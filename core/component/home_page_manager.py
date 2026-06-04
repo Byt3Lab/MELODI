@@ -30,11 +30,12 @@ class HomePageManager:
                 if hasattr(res, '__await__'):
                     res = await res
 
-            if isinstance(res, str):
-                return res
-            else:
-                return str(res)
-        except:
+            if res is None:
+                return None
+
+            return res if isinstance(res, str) else str(res)
+        except Exception as e:
+            print(f"Erreur lors du rendu de la page d'accueil : {e}")
             return None
     
     def register(self, name_module:str, infos:dict, home_page:str|function):

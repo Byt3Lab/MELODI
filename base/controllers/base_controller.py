@@ -100,7 +100,7 @@ class BaseController(WebController):
 
     async def home(self): 
         home_page = await self.app.home_page_manager.render_home_page() 
-
+        
         if home_page: 
             return home_page
 

@@ -10,7 +10,7 @@
     <div class="mb-4">
         <span class="badge bg-primary">Total déclarée(s) : {{ home_pages_len }}</span>
 
-        <a href="/admin/settings/home_page_clear"
+        <a href="/admin/base/settings/home_page_clear"
            class="btn btn-danger btn-sm ms-3"
            onclick="return confirm('Voulez-vous vraiment réinitialiser la configuration ?')">
            Réinitialiser
@@ -50,7 +50,7 @@
                         </td>
                         <td>
                             {% if home_page != home_page_on %}
-                                <a href="/admin/settings/home_page/{{ home_page }}/on"
+                                <a href="/admin/base/settings/home_page/{{ home_page }}/on"
                                    class="btn btn-outline-primary btn-sm">
                                     Définir comme page d'accueil
                                 </a>

@@ -28,7 +28,7 @@ admin_content → contenu principal de la page
 {% set theme = "light" %}
 
 {% block content %}
-{% if user_is_authenticated == True %}
+{% if user_is_authenticated %}
 
 <div class="admin-wrapper">
 
@@ -65,5 +65,10 @@ admin_content → contenu principal de la page
 {# ── Scripts JS (toggle sidebar + WebSocket) ── #}
 {% include "base/components/layout_admin_scripts.html" %}
 
+{% else %}
+<div class="container text-center py-5">
+    <h1 class="display-4">Accès refusé</h1>
+    <p class="lead">Vous devez être connecté pour accéder à ce contenu.</p>
+    <a href="/login" class="btn btn-primary mt-3">Se connecter</a>
 {% endif %}
 {% endblock %}

@@ -84,7 +84,7 @@ class Module:
     def get_api_router(self)->APIRouter:
         return self.api_router
     
-    def register_home_page(self, home_page, infos):
+    def register_home_page(self, home_page:str|function, infos:dict):
         self.app.home_page_manager.register(name_module=self.dirname, home_page=home_page, infos=infos)
 
     def register_middlewares(self, middlewares:dict[str, Callable]):

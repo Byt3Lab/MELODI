@@ -473,5 +473,5 @@ class ModuleManager:
         """
         import re
 
-        pattern = r"^[A-Za-z][A-Za-z_]*$"
+        pattern = r"^[A-Za-z][A-Za-z0-9_]*$"
         return bool(re.match(pattern, name))
