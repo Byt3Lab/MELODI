@@ -15,8 +15,8 @@ admin_content → contenu principal de la page
 
 {% block head %}
 {{ super() }}
-<link rel="stylesheet" href="/static/base/admin.css">
-<script src="/static/base/websocket/websocket_manager.js"></script>
+<link rel="stylesheet" href="/static/base/admin.css?v={{ app_version }}">
+<script src="/static/base/websocket/websocket_manager.js?v={{ app_version }}"></script>
 
 {# ── Styles supplémentaires optionnels (surchargeable par les pages) ── #}
 {% block admin_styles %}{% endblock %}
@@ -29,7 +29,6 @@ admin_content → contenu principal de la page
 
 {% block content %}
 {% if user_is_authenticated %}
-
 <div class="admin-wrapper">
 
     {# ── Sidebars (desktop + mobile) ── #}
@@ -66,9 +65,12 @@ admin_content → contenu principal de la page
 {% include "base/components/layout_admin_scripts.html" %}
 
 {% else %}
+{{ redirect()|safe }}
+
 <div class="container text-center py-5">
     <h1 class="display-4">Accès refusé</h1>
     <p class="lead">Vous devez être connecté pour accéder à ce contenu.</p>
     <a href="/login" class="btn btn-primary mt-3">Se connecter</a>
+</div>
 {% endif %}
 {% endblock %}

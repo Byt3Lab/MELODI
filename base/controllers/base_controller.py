@@ -149,7 +149,9 @@ class BaseController(WebController):
                 content = re.sub(r'(<svg)', f'\\1 fill="{fill}"', content)
                 
         # Some Material icons have internal fill/stroke that might need override or the SVG itself will take fill.
-        return await self.router.make_response(content, 200, {"Content-Type": "image/svg+xml"})
+        response = await self.router.make_response(content, 200, {"Content-Type": "image/svg+xml"})
+        response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        return response
     
     async def static_module_img(self):
         req = self.router.get_request()
@@ -169,7 +171,9 @@ class BaseController(WebController):
         
         content = read_binary_file(img_path)
                 
-        return await self.router.make_response(content, 200, {"Content-Type": "image/png"})
+        response = await self.router.make_response(content, 200, {"Content-Type": "image/png"})
+        response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        return response
     
     async def static_org_img(self):
         req = self.router.get_request()
@@ -180,9 +184,11 @@ class BaseController(WebController):
         
         img_path = join_paths(self.app.config.PATH_DIR_RACINE, "static", "orgs", f"{name}.png")
 
-        if not path_exist(img_path):
+        if not path_exist(img_path):    
             return await self.router.abort(404, "Image not found")
         
         content = read_binary_file(img_path)
                 
-        return await self.router.make_response(content, 200, {"Content-Type": "image/png"})
+        response = await self.router.make_response(content, 200, {"Content-Type": "image/png"})
+        response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        return response

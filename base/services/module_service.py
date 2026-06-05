@@ -130,10 +130,10 @@ class ModuleService(Service):
                         backup_already_exist = True
                         shutil.rmtree(target_dir)
                 
-                shutil.move(module_source_dir, module_dir)
-   
-               # migration de la base de donnes
-                self.app.migration._run_migrations_for_module(module_name, target_dir)
+                    shutil.move(module_source_dir, module_dir)
+
+                    # migration de la base de donnes (appel asynchrone attendu)
+                    await self.app.migration._run_migrations_for_module(module_name, target_dir)
             except Exception as e:
                 if backup_dir and os.path.exists(backup_dir):
                     shutil.move(backup_dir, target_dir)

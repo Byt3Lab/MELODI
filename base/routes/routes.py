@@ -60,7 +60,7 @@ class BaseRoutes(WebRouter):
         ], before_request=[self.get_middleware("auth_required")]) # self.get_middleware("admin_only")])
 
     def load_installer(self):
-        from ..controllers.base_controller import BaseController
+        from base.controllers.base_controller import BaseController
 
         base_controller = BaseController(router=self)
         base_controller.load()

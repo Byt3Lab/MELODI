@@ -66,12 +66,16 @@ class Base(ApplicationModule):
         else:
             user = None
 
+        def redirect_to_login():
+            return " <script> window.location.href = '/login'; </script> "
         return {
+            "app_version": self.app.config.APP_VERSION,
             "current_user":          user,
             "user_is_authenticated":  user is not None,
             "user_role":             user.get("role") if user else None,
             "user_is_sudo":             user.get("is_sudo") if user else None,
             "user_permissions":      user.get("permissions", []) if user else [],
+            "redirect": redirect_to_login
         }
 
     def add_404_not_found(self):
