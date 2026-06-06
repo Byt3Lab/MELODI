@@ -37,7 +37,6 @@ class BaseController(WebController):
         return await self.router.render_template("update.html")
     
     async def update_module(self, mod:str):
-            
         return await self.router.render_template("update_module.html", mod=mod)
         
     async def logs(self):

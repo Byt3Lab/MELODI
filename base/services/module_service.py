@@ -47,6 +47,7 @@ class ModuleService(Service):
         create_dir_if_not_exist(temp_dir, permissions={"read":True,"write":True,"execute":True})
         temp_zip_path = join_paths(temp_dir, filename)
         allow_update = options.get('allow_update', False)
+        allow_upgrade = options.get('allow_upgrade', False)
         allow_backup = options.get('allow_backup', False)
         backup_already_exist = False
 
@@ -121,7 +122,24 @@ class ModuleService(Service):
                     if not allow_update:
                         return False, f"Un module nommé '{module_name}' existe déjà."
 
-                    backup_dir = join_paths(self.app.config.PATH_DIR_STORAGE_BACKUPS, "module_backup_" + module_name + "_v" + infos_data.get("version", "0.0.0"))
+                    # Check version compatibility
+                    old_infos = self.app.module_manager.get_module_infos(module_name)
+                    if old_infos:
+                        old_version = old_infos.get("version", "0.0.0")
+                        new_version = infos_data.get("version", "0.0.0")
+
+                        # We check if new_version > old_version.
+                        # ModuleManager.check_compatibility only supports ==, >=, <=. 
+                        # So new_version > old_version is equivalent to NOT (new_version <= old_version).
+                        is_superior = not self.app.module_manager.check_compatibility(
+                            constraints=[{"operator": "<=", "version": old_version}],
+                            target_version=new_version
+                        )
+
+                        if not is_superior and not allow_upgrade:
+                            return False, f"La version du module ({new_version}) doit être supérieure à la version installée ({old_version})."
+
+                    backup_dir = join_paths(self.app.config.PATH_DIR_STORAGE_BACKUPS, "module_backup_" + module_name + "_v" + (old_infos.get("version", "0.0.0") if old_infos else "0.0.0"))
 
                     if not os.path.exists(backup_dir):
                         create_dir_if_not_exist(backup_dir, permissions={"read":True,"write":True,"execute":True})
@@ -130,10 +148,11 @@ class ModuleService(Service):
                         backup_already_exist = True
                         shutil.rmtree(target_dir)
                 
-                    shutil.move(module_source_dir, module_dir)
+                # Installation / Move to target folder
+                shutil.move(module_source_dir, target_dir)
 
-                    # migration de la base de donnes (appel asynchrone attendu)
-                    await self.app.migration._run_migrations_for_module(module_name, target_dir)
+                # migration de la base de donnes (appel asynchrone attendu)
+                await self.app.migration._run_migrations_for_module(module_name, target_dir)
             except Exception as e:
                 if backup_dir and os.path.exists(backup_dir):
                     shutil.move(backup_dir, target_dir)

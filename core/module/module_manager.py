@@ -88,10 +88,7 @@ class ModuleManager:
         if self.isLoad(name_module):
             return
         
-        if not self.isOn(name_module):
-            return
-
-        if not self.isInstall(name_module):
+        if not self.isOn(name_module) or not self.isInstall(name_module):
             return
 
         path_dir_to_current_module = join_paths(self.PATH_DIR_MODULES, name_module)
@@ -141,18 +138,35 @@ class ModuleManager:
                 parse = self.parse_module_name(depend)
                 name = parse.get("name", "")
                 constraints = parse.get("constraints", [])
+                is_optional = parse.get("is_optional", False)
+                is_on = self.isOn(name)
+                is_install = self.isInstall(name)
+
+                if not is_install:
+                    if is_optional:
+                        continue
+                    else:
+                        return
+
+                if not is_on:
+                    if is_optional:
+                        continue
+                    else:
+                        return
 
                 version = self.get_module_infos(name).get("version")
-            except:
-                return
 
-            if not self.check_compatibility(constraints, version):
+                if not self.check_compatibility(constraints, version):
+                    if is_optional:
+                        continue
+                    else:
+                        return
+            except:
                 return
             
             try:
                 await self._load_module(name)
             except:
-                # self.off_module(name_module)
                 return
             
         # appeler la méthode load() si disponible
@@ -365,44 +379,48 @@ class ModuleManager:
 
     def parse_module_name(self, requirement: str) -> dict:
         """
-        Analyse une chaîne comme 'stock>=1.0.0,==2.2.2' ou 'users==1.2' ou 'compta'
-        et retourne :
-        {
-            "name": "stock",
-            "constraints": [
-                { "operator": ">=", "version": "1.0.0" },
-                { "operator": "==", "version": "2.2.2" }
-            ]
-        }
+        Analyse une chaîne de dépendance.
+        Formats supportés : 
+        - 'stock >= 1.0.0'  (Obligatoire)
+        - 'stock? >= 1.0.0' ou 'stock?' (Optionnel : charge 'stock' avant s'il existe)
         """
-
         import re
 
-        # Regex pour capturer le nom et les contraintes
-        pattern = r"^([a-zA-Z0-9_\-]+)((?:[=<>!]+[\d\.]+(?:,)?)+)?$"
-        match = re.match(pattern, requirement.strip())
+        requirement = requirement.strip()
+        
+        # 1. On détecte si le nom du module se termine par '?' (indiquant qu'il est optionnel)
+        # Le pattern cherche le nom, et regarde s'il y a un '?' juste après
+        match_name = re.match(r"^([a-zA-Z0-9_\-]+)(\?)?\s*(.*)$", requirement)
+        
+        if not match_name:
+            raise ValueError(f"Format de module invalide : {requirement}")
 
-        if not match:
-            raise ValueError(f"Format invalide : {requirement}")
-
-        name = match.group(1)
-        constraints_str = match.group(2)
+        name = match_name.group(1)
+        is_optional = match_name.group(2) == '?'
+        constraints_str = match_name.group(3).strip()
 
         constraints = []
+        SUPPORTED_OPERATORS = ["==", ">=", "<="]
+
         if constraints_str:
-            # Trouver toutes les paires (opérateur, version)
-            sub_pattern = r"([=<>!]+)\s*([\d\.]+)"
-            for op, ver in re.findall(sub_pattern, constraints_str):
+            sub_pattern = r"([=<>!]+)\s*([\d\w\.\-]+)"
+            all_matches = re.findall(sub_pattern, constraints_str)
+            
+            for op, ver in all_matches:
+                if op not in SUPPORTED_OPERATORS:
+                    raise ValueError(f"L'opérateur '{op}' n'est pas supporté.")
+                
                 constraints.append({
                     "operator": op,
-                    "version": ver
+                    "version": ver.rstrip(',')
                 })
 
         return {
             "name": name,
+            "is_optional": is_optional, # True si optionnel, False si obligatoire
             "constraints": constraints
         }
-    
+
     def check_compatibility(self, constraints: list[dict[str, str]], target_version: str) -> bool:
         """
         Détermine si une version cible satisfait toutes les contraintes de version spécifiées.
@@ -446,12 +464,6 @@ class ModuleManager:
                 is_satisfied = (v_target >= v_constraint)
             elif op == "<=":
                 is_satisfied = (v_target <= v_constraint)
-            elif op == ">":
-                is_satisfied = (v_target > v_constraint)
-            elif op == "<":
-                is_satisfied = (v_target < v_constraint)
-            elif op == "!=":
-                is_satisfied = (v_target != v_constraint)
             else:
                 # Opérateur inconnu
                 print(f"Avertissement: Opérateur inconnu '{op}' ignoré.")
@@ -467,11 +479,13 @@ class ModuleManager:
     def is_valid_module_name(self, name: str) -> bool:
         """
         Vérifie que le nom du module :
-        - contient uniquement des lettres et des underscores (_)
-        - ne commence pas par un underscore
-        - ne contient pas de chiffres ni de caractères spéciaux
+        - commence obligatoirement par une lettre
+        - contient uniquement des lettres, des chiffres et des underscores (_)
+        - ne contient aucun caractère spécial (espaces, tirets, accents)
         """
         import re
 
         pattern = r"^[A-Za-z][A-Za-z0-9_]*$"
         return bool(re.match(pattern, name))
+
+        

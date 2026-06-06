@@ -43,6 +43,7 @@ class BaseAPIController(APIController):
         
         options = {
             "allow_update": options.get("allow_update", False),
+            "allow_upgrade": options.get("allow_upgrade", False),
             "allow_backup": options.get("allow_backup", False),
         }
         
@@ -57,7 +58,8 @@ class BaseAPIController(APIController):
         request = self.router.get_request()
         params = await request.params
         allow_backup =  params.get("allow_backup", False)
-        return await self.upload_module_to_install(options={"allow_update": True, "allow_backup": allow_backup})
+        allow_upgrade =  params.get("allow_upgrade", False)
+        return await self.upload_module_to_install(options={"allow_update": True, "allow_upgrade": allow_upgrade, "allow_backup": allow_backup})
 
     async def upload_core_to_update(self):
         request = self.router.get_request()
