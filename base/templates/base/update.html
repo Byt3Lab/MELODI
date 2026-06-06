@@ -237,6 +237,8 @@
             e.preventDefault();
             const form = e.target;
             const formData = new FormData(form);
+            formData.append("allow_backup", document.getElementById('backupCheckbox').checked);
+            formData.append("allow_upgrade", document.getElementById('upgradeCheckbox').checked);
 
             const hash = document.getElementById('hashFile').value;
             log(`Démarrage de la mise à jour du core...`);
