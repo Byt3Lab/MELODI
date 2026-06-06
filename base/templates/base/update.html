@@ -22,29 +22,164 @@
         --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
     }
 
-    body { background-color: var(--bg-body); color: var(--text-main); font-family: 'Inter', system-ui, sans-serif; line-height: 1.5; margin: 0; }
-    .admin-container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
-    .page-header { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color); }
-    .page-header h1 { margin: 0; font-size: 1.8rem; color: var(--melodi-primary); font-weight: 700; }
-    .version-badge { display: inline-flex; align-items: center; background: #e0f2fe; color: var(--melodi-accent); padding: 0.25rem 0.75rem; border-radius: 99px; font-size: 0.875rem; font-weight: 600; width: fit-content; }
-    .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
-    @media (min-width: 992px) { .dashboard-grid { grid-template-columns: repeat(2, 1fr); } }
-    .card { background: var(--bg-card); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; }
-    .card-title { margin: 0 0 1rem 0; font-size: 1.25rem; color: var(--melodi-primary); display: flex; align-items: center; gap: 0.5rem; }
-    .form-group { margin-bottom: 1.25rem; }
-    label { display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main); font-size: 0.95rem; }
-    input[type="file"], input[type="url"], input[type="text"] { width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background-color: #f8fafc; box-sizing: border-box; font-family: inherit; }
-    input[type="text"] { font-family: 'Fira Code', monospace; font-size: 0.85rem; }
-    .checkbox-wrapper { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; margin-bottom: 1rem; }
-    .btn-group { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: auto; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.25rem; border-radius: var(--radius-md); border: none; font-weight: 600; cursor: pointer; transition: all 0.2s ease; flex: 1; }
-    .btn-primary { background-color: var(--melodi-primary); color: white; }
-    .btn-outline { background-color: transparent; color: var(--text-main); border: 1px solid var(--border-color); }
-    .btn-danger { background-color: #fee2e2; color: var(--danger); }
-    .progress-container { margin-top: 2rem; background: var(--bg-card); padding: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color); }
-    .progress-bar-bg { width: 100%; height: 12px; background-color: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 0.5rem; }
-    .progress-bar-fill { height: 100%; width: 0%; background-color: var(--melodi-accent); transition: width 0.3s ease-out; }
-    .console-output { background-color: #0f172a; color: #38bdf8; padding: 1rem; border-radius: var(--radius-lg); font-family: monospace; font-size: 0.9rem; height: 300px; overflow-y: auto; white-space: pre-wrap; margin: 0; }
+    body {
+        background-color: var(--bg-body);
+        color: var(--text-main);
+        font-family: 'Inter', system-ui, sans-serif;
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    .admin-container {
+        max-width: 1200px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+    }
+
+    .page-header {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .page-header h1 {
+        margin: 0;
+        font-size: 1.8rem;
+        color: var(--melodi-primary);
+        font-weight: 700;
+    }
+
+    .version-badge {
+        display: inline-flex;
+        align-items: center;
+        background: #e0f2fe;
+        color: var(--melodi-accent);
+        padding: 0.25rem 0.75rem;
+        border-radius: 99px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        width: fit-content;
+    }
+
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    @media (min-width: 992px) {
+        .dashboard-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    .card {
+        background: var(--bg-card);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        box-shadow: var(--shadow-sm);
+        border: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .card-title {
+        margin: 0 0 1rem 0;
+        font-size: 1.25rem;
+        color: var(--melodi-primary);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.25rem;
+    }
+
+    label {
+        display: block;
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+        color: var(--text-main);
+        font-size: 0.95rem;
+    }
+
+    input[type="file"],
+    input[type="url"],
+    input[type="text"] {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background-color: #f8fafc;
+        box-sizing: border-box;
+        font-family: inherit;
+    }
+
+    input[type="text"] {
+        font-family: 'Fira Code', monospace;
+        font-size: 0.85rem;
+    }
+
+    .checkbox-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+        margin-bottom: 1rem;
+    }
+
+    .btn-group {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-top: auto;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.25rem;
+        border-radius: var(--radius-md);
+        border: none;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        flex: 1;
+    }
+
+    .btn-primary {
+        background-color: var(--melodi-primary);
+        color: white;
+    }
+
+    .btn-outline {
+        background-color: transparent;
+        color: var(--text-main);
+        border: 1px solid var(--border-color);
+    }
+
+
+
+
+
+    .console-output {
+        background-color: #0f172a;
+        color: #38bdf8;
+        padding: 1rem;
+        border-radius: var(--radius-lg);
+        font-family: monospace;
+        font-size: 0.9rem;
+        height: 300px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        margin: 0;
+    }
 </style>
 {% endblock %}
 
@@ -58,51 +193,36 @@
     <div class="dashboard-grid">
         <!-- Installation manuelle -->
         <div class="card">
-            <h2 class="card-title">Installation manuelle</h2>
+            <h2 class="card-title">Installation du Core</h2>
             <form id="uploadForm" style="display: flex; flex-direction: column; height: 100%;">
                 <div class="form-group">
                     <label for="updateFile">Sélectionner l'archive (.zip)</label>
-                    <input type="file" id="updateFile" name="update_file" accept=".zip" required />
+                    <input type="file" id="updateFile" name="file" accept=".zip" required />
                 </div>
                 <div class="form-group">
                     <label for="hashFile">Signature SHA-256 (Optionnel)</label>
-                    <input type="text" id="hashFile" name="hash_file" placeholder="ex: 8b1a9953c461..." />
+                    <input type="text" id="hashFile" name="module_hash" placeholder="ex: 8b1a9953c461..." />
                 </div>
-                <div class="checkbox-wrapper"><input type="checkbox" id="backupCheckbox" checked /> <label for="backupCheckbox">Créer un point de restauration</label></div>
-                <div class="btn-group"><button class="btn btn-primary" type="submit" id="uploadBtn">Installer l'archive</button></div>
-            </form>
-        </div>
-
-        <!-- Installation via URL -->
-        <div class="card">
-            <h2 class="card-title">Installation via URL</h2>
-            <form id="remoteForm" style="display: flex; flex-direction: column; height: 100%;">
-                <div class="form-group">
-                    <label for="updateUrl">Lien de téléchargement</label>
-                    <input type="url" id="updateUrl" name="update_url" placeholder="https://..." required />
+                <div class="checkbox-wrapper">
+                    <input type="checkbox" id="backupCheckbox" name="allow_backup" checked />
+                    <label for="backupCheckbox">Créer une sauvegarde (melodi_erp)</label>
                 </div>
-                <div class="form-group">
-                    <label for="hashUrl">Signature SHA-256 (Optionnel)</label>
-                    <input type="text" id="hashUrl" name="hash_url" placeholder="ex: 8b1a9953c461..." />
+                <div class="checkbox-wrapper">
+                    <input type="checkbox" id="upgradeCheckbox" name="allow_upgrade" />
+                    <label for="upgradeCheckbox">Autoriser l'upgrade / Downgrade (Force)</label>
                 </div>
-                <div class="checkbox-wrapper"><input type="checkbox" id="backupRemote" checked /> <label for="backupRemote">Créer un point de restauration</label></div>
                 <div class="btn-group">
-                    <button class="btn btn-outline" type="button" id="checkBtn">Vérifier</button>
-                    <button class="btn btn-primary" type="submit" id="remoteBtn">Télécharger & Installer</button>
+                    <button class="btn btn-primary" type="submit" id="uploadBtn">Installer la mise à jour</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div class="progress-container">
-        <div class="progress-status"><span id="progressText">En attente d'une action...</span><span id="progressPercentage">0%</span></div>
-        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
-    </div>
+
 
     <div style="margin-top: 2rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+        <div style="margin-bottom: 0.5rem;">
             <h3>Terminal Système</h3>
-            <button class="btn btn-danger" style="padding: 0.4rem 0.8rem;" id="btnRollback">Annuler (Rollback)</button>
         </div>
         <pre class="console-output" id="outputPane">Système Melodi ERP prêt. En attente de commandes...</pre>
     </div>
@@ -113,18 +233,38 @@
         const output = document.getElementById('outputPane');
         function log(msg) { output.textContent += `\n[${new Date().toLocaleTimeString()}] ${msg}`; output.scrollTop = output.scrollHeight; }
 
-        document.getElementById('uploadForm').addEventListener('submit', (e) => {
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const hash = document.getElementById('hashFile').value;
-            log(`Validation : Démarrage installation avec hash ${hash ? hash.substring(0,8) : 'NON SPÉCIFIÉ'}...`);
-            // Intégrer ici la logique d'upload réelle
-        });
+            const form = e.target;
+            const formData = new FormData(form);
 
-        document.getElementById('remoteForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const hash = document.getElementById('hashUrl').value;
-            log(`Validation : Démarrage téléchargement distant avec hash ${hash ? hash.substring(0,8) : 'NON SPÉCIFIÉ'}...`);
-            // Intégrer ici la logique de fetch réelle
+            const hash = document.getElementById('hashFile').value;
+            log(`Démarrage de la mise à jour du core...`);
+
+            const btn = document.getElementById('uploadBtn');
+            btn.disabled = true;
+            btn.textContent = "Installation en cours...";
+
+            try {
+                const response = await fetch('/api/base/core/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    log(`Succès : ${result.message}`);
+                    log("Redémarrage du serveur requis...");
+                    // Optionnel: déclencher un redémarrage via API
+                } else {
+                    log(`Erreur : ${result.error || result.message}`);
+                }
+            } catch (error) {
+                log(`Erreur système : ${error.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Installer la mise à jour";
+            }
         });
     });
 </script>

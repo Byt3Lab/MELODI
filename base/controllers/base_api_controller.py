@@ -56,9 +56,13 @@ class BaseAPIController(APIController):
     
     async def upload_module_to_update(self):
         request = self.router.get_request()
-        params = await request.params
-        allow_backup =  params.get("allow_backup", False)
-        allow_upgrade =  params.get("allow_upgrade", False)
+        form = await request.form
+        allow_backup = form.get("allow_backup", "false").lower() == "true"
+        allow_upgrade = form.get("allow_upgrade", "false").lower() == "true"
+        module_name = form.get("module_name")
+        
+        if not self.app.module_manager.isInstall(module_name):
+            return self.router.render_json({"error": f"Module {module_name} is not installed"}, status_code=400)
         return await self.upload_module_to_install(options={"allow_update": True, "allow_upgrade": allow_upgrade, "allow_backup": allow_backup})
 
     async def upload_core_to_update(self):
@@ -66,8 +70,8 @@ class BaseAPIController(APIController):
         files = await request.files
         file_storage = files.get("file")
         form = await request.form
-        params = await request.params
-        allow_backup =  params.get("allow_backup", False)
+        allow_backup = form.get("allow_backup", "false").lower() == "true"
+        allow_upgrade = form.get("allow_upgrade", "false").lower() == "true"
 
         module_hash = form.get('module_hash') if form else None
         try:
@@ -76,7 +80,7 @@ class BaseAPIController(APIController):
         except Exception:
             pass
         
-        success, message = await self.module_service.extract_and_update_core_zip(file_storage, options={"allow_backup": allow_backup})
+        success, message = await self.module_service.extract_and_update_core_zip(file_storage, options={"allow_backup": allow_backup, "allow_upgrade": allow_upgrade})
         
         if success:
             return self.router.render_json({"message": message}, status_code=200)

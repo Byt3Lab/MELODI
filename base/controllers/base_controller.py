@@ -36,8 +36,10 @@ class BaseController(WebController):
     async def update(self):
         return await self.router.render_template("update.html")
     
-    async def update_module(self, mod:str):
-        return await self.router.render_template("update_module.html", mod=mod)
+    async def update_module(self, mod: str):
+        infos = self.app.module_manager.get_module_infos(mod)
+        current_version = infos.get("version", "v1.0") if infos else "v1.0"
+        return await self.router.render_template("update_module.html", mod=mod, current_version=current_version)
         
     async def logs(self):
         return await self.router.render_template("admin_logs.html")
