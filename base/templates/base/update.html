@@ -330,11 +330,21 @@
         document.getElementById('uploadForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const form = e.target;
-            const formData = new FormData(form);
-            formData.append("allow_backup", document.getElementById('backupCheckbox').checked);
-            formData.append("allow_upgrade", document.getElementById('upgradeCheckbox').checked);
-
+            const formData = new FormData();
+            const file = fileInput.files[0];
+            const allow_backup = document.getElementById('backupCheckbox').checked;
+            const allow_upgrade = document.getElementById('upgradeCheckbox').checked;
             const hash = document.getElementById('hashFile').value.trim();
+
+            form.append("file", file);
+
+            if (allow_backup) {
+                formData.append("allow_backup", "true");
+            }
+            if (allow_upgrade) {
+                formData.append("allow_upgrade", "true");
+            }
+
             log(`Initialisation de la mise à jour du Core...`, 'process');
 
             const btn = document.getElementById('uploadBtn');
@@ -344,7 +354,6 @@
 
             if (hash) {
                 log(`Vérification de l'empreinte numérique...`, 'process');
-                const file = fileInput.files[0];
                 try {
                     const calculatedHash = await calculateSHA256(file);
                     if (calculatedHash.toLowerCase() !== hash.toLowerCase()) {

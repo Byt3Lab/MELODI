@@ -75,6 +75,7 @@ class BaseAPIController(APIController):
         allow_backup = form.get("allow_backup", "false").lower() == "true"
         allow_upgrade = form.get("allow_upgrade", "false").lower() == "true"
         module_hash = form.get('module_hash') if form else None
+
         try:
             if module_hash and file_storage:
                 setattr(file_storage, '_module_hash', module_hash)
