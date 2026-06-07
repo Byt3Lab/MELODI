@@ -335,8 +335,10 @@
             const allow_backup = document.getElementById('backupCheckbox').checked;
             const allow_upgrade = document.getElementById('upgradeCheckbox').checked;
             const hash = document.getElementById('hashFile').value.trim();
+            const btn = document.getElementById('uploadBtn');
+            const originalBtnContent = btn.innerHTML;
 
-            form.append("file", file);
+            formData.append('file', file);
 
             if (allow_backup) {
                 formData.append("allow_backup", "true");
@@ -347,8 +349,6 @@
 
             log(`Initialisation de la mise à jour du Core...`, 'process');
 
-            const btn = document.getElementById('uploadBtn');
-            const originalBtnContent = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>En cours...`;
 
