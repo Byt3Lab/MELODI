@@ -5,226 +5,298 @@
 {% block head %}
 {{ super() }}
 <style>
-    /* Variables globales (Palette Melodi ERP) */
     :root {
         --melodi-primary: #002a4e;
         --melodi-accent: #0395D1;
+        --melodi-dark: #001f3b;
+        --melodi-gradient: linear-gradient(135deg, #002a4e 0%, #0395D1 100%);
         --bg-body: #f1f5f9;
-        --bg-card: #ffffff;
-        --text-main: #1e293b;
-        --text-muted: #64748b;
         --border-color: #e2e8f0;
-        --success: #10b981;
-        --danger: #ef4444;
-        --radius-lg: 12px;
-        --radius-md: 8px;
-        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
-        --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        --radius-lg: 1.25rem;
+        --radius-md: 0.75rem;
+        --shadow-premium: 0 10px 30px rgba(0, 0, 0, 0.08);
+        --terminal-bg: #0f172a;
+        --terminal-text: #38bdf8;
     }
 
     body {
         background-color: var(--bg-body);
-        color: var(--text-main);
-        font-family: 'Inter', system-ui, sans-serif;
-        line-height: 1.5;
-        margin: 0;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
 
-    .admin-container {
+    .container-modern {
         max-width: 1200px;
         margin: 2rem auto;
-        padding: 0 1rem;
+        padding: 0 1.5rem;
+    }
+
+    .glass-card {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-premium);
     }
 
     .page-header {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-        margin-bottom: 2rem;
-        padding-bottom: 1rem;
-        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 2.5rem;
     }
 
-    .page-header h1 {
-        margin: 0;
-        font-size: 1.8rem;
-        color: var(--melodi-primary);
-        font-weight: 700;
-    }
-
-    .version-badge {
-        display: inline-flex;
-        align-items: center;
-        background: #e0f2fe;
-        color: var(--melodi-accent);
-        padding: 0.25rem 0.75rem;
-        border-radius: 99px;
-        font-size: 0.875rem;
-        font-weight: 600;
-        width: fit-content;
-    }
-
-    .dashboard-grid {
+    .status-dashboard {
         display: grid;
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
         gap: 1.5rem;
+        margin-bottom: 2.5rem;
     }
 
-    @media (min-width: 992px) {
-        .dashboard-grid {
-            grid-template-columns: repeat(2, 1fr);
-        }
-    }
-
-    .card {
-        background: var(--bg-card);
-        border-radius: var(--radius-lg);
+    .stat-card {
         padding: 1.5rem;
-        box-shadow: var(--shadow-sm);
-        border: 1px solid var(--border-color);
-        display: flex;
-        flex-direction: column;
-    }
-
-    .card-title {
-        margin: 0 0 1rem 0;
-        font-size: 1.25rem;
-        color: var(--melodi-primary);
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 1.25rem;
     }
 
-    .form-group {
-        margin-bottom: 1.25rem;
-    }
-
-    label {
-        display: block;
-        font-weight: 500;
-        margin-bottom: 0.5rem;
-        color: var(--text-main);
-        font-size: 0.95rem;
-    }
-
-    input[type="file"],
-    input[type="url"],
-    input[type="text"] {
-        width: 100%;
-        padding: 0.75rem;
-        border: 1px solid var(--border-color);
-        border-radius: var(--radius-md);
-        background-color: #f8fafc;
-        box-sizing: border-box;
-        font-family: inherit;
-    }
-
-    input[type="text"] {
-        font-family: 'Fira Code', monospace;
-        font-size: 0.85rem;
-    }
-
-    .checkbox-wrapper {
+    .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 1rem;
         display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        cursor: pointer;
-        margin-bottom: 1rem;
-    }
-
-    .btn-group {
-        display: flex;
-        gap: 0.75rem;
-        flex-wrap: wrap;
-        margin-top: auto;
-    }
-
-    .btn {
-        display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.5rem;
-        padding: 0.75rem 1.25rem;
-        border-radius: var(--radius-md);
-        border: none;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        flex: 1;
-    }
-
-    .btn-primary {
-        background-color: var(--melodi-primary);
+        font-size: 1.5rem;
+        background: var(--melodi-gradient);
         color: white;
     }
 
-    .btn-outline {
-        background-color: transparent;
-        color: var(--text-main);
-        border: 1px solid var(--border-color);
+    .terminal-container {
+        border-radius: var(--radius-lg);
+        background: var(--terminal-bg);
+        overflow: hidden;
+        border: 1px solid #1e293b;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
     }
 
+    .terminal-header {
+        background: #1e293b;
+        padding: 0.75rem 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
 
+    .terminal-dots {
+        display: flex;
+        gap: 6px;
+    }
 
+    .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
 
+    .dot-1 {
+        background: #ff5f56;
+    }
+
+    .dot-2 {
+        background: #ffbd2e;
+    }
+
+    .dot-3 {
+        background: #27c93f;
+    }
 
     .console-output {
-        background-color: #0f172a;
-        color: #38bdf8;
-        padding: 1rem;
-        border-radius: var(--radius-lg);
-        font-family: monospace;
+        padding: 1.5rem;
+        font-family: 'Fira Code', 'JetBrains Mono', monospace;
         font-size: 0.9rem;
-        height: 300px;
+        height: 350px;
         overflow-y: auto;
-        white-space: pre-wrap;
-        margin: 0;
+        color: var(--terminal-text);
+        scrollbar-width: thin;
+        scrollbar-color: #334155 transparent;
+    }
+
+    .form-section {
+        padding: 2rem;
+    }
+
+    .form-group-modern {
+        margin-bottom: 1.5rem;
+    }
+
+    .checkbox-modern {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 1rem;
+        background: #f8fafc;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .checkbox-modern:hover {
+        border-color: var(--melodi-accent);
+        background: #f0f9ff;
+    }
+
+    .btn-melodi {
+        padding: 0.875rem 2rem;
+        border-radius: var(--radius-md);
+        font-weight: 600;
+        transition: all 0.3s;
+        border: none;
+    }
+
+    .btn-melodi-primary {
+        background: var(--melodi-gradient);
+        color: white;
+        box-shadow: 0 4px 15px rgba(3, 149, 209, 0.3);
+    }
+
+    .btn-melodi-primary:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(3, 149, 209, 0.4);
+    }
+
+    .upload-input-custom {
+        border: 2px dashed var(--border-color);
+        padding: 2rem;
+        text-align: center;
+        border-radius: var(--radius-md);
+        background: #f8fafc;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .upload-input-custom:hover {
+        border-color: var(--melodi-accent);
+        background: #f0f9ff;
+    }
+
+    .animate-fade-in {
+        animation: fadeIn 0.6s ease-out;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
 </style>
 {% endblock %}
 
 {% block admin_content %}
-<div class="admin-container">
-    <div class="page-header">
-        <h1>Gestionnaire de Mises à jour</h1>
-        <div class="version-badge">Version actuelle : {{ current_version|default('v1.0.0') }}</div>
+<div class="container-modern">
+    <div class="page-header animate-fade-in">
+        <h1 class="h2 fw-bold text-melodi-primary mb-1">Mises à jour du Core</h1>
+        <p class="text-muted">Gérez l'intégrité et l'évolution du moteur MELODI ERP</p>
     </div>
 
-    <div class="dashboard-grid">
-        <!-- Installation manuelle -->
-        <div class="card">
-            <h2 class="card-title">Installation du Core</h2>
-            <form id="uploadForm" style="display: flex; flex-direction: column; height: 100%;">
-                <div class="form-group">
-                    <label for="updateFile">Sélectionner l'archive (.zip)</label>
-                    <input type="file" id="updateFile" name="file" accept=".zip" required />
+    <div class="row">
+        <!-- Configuration & Form -->
+        <div class="col-lg-5 animate-fade-in" style="animation-delay: 0.1s;">
+            <div class="glass-card h-100 p-0 overflow-hidden">
+                <div class="p-4 bg-light border-bottom">
+                    <h5 class="fw-bold mb-0">Configuration</h5>
                 </div>
-                <div class="form-group">
-                    <label for="hashFile">Signature SHA-256 (Optionnel)</label>
-                    <input type="text" id="hashFile" name="module_hash" placeholder="ex: 8b1a9953c461..." />
+                <div class="form-section">
+                    <form id="uploadForm">
+                        <div class="form-group-modern">
+                            <label class="form-label small fw-bold text-melodi-primary">Archive de mise à jour</label>
+                            <div class="upload-input-custom" onclick="document.getElementById('updateFile').click()">
+                                <i class="bi bi-file-earmark-zip display-6 mb-2 d-block text-melodi-accent"></i>
+                                <span class="small text-muted" id="fileNameHint">Sélectionner un fichier .zip</span>
+                                <input type="file" id="updateFile" name="file" accept=".zip" required class="d-none" />
+                            </div>
+                        </div>
+
+                        <div class="form-group-modern">
+                            <label for="hashFile" class="form-label small fw-bold text-melodi-primary">Signature SHA-256
+                                (Optionnel)</label>
+                            <input type="text" id="hashFile" name="module_hash"
+                                class="form-control form-control-lg rounded-3" placeholder="ex: 8b1a9953c461..."
+                                style="font-size: 0.9rem;">
+                        </div>
+
+                        <div class="form-group-modern">
+                            <label class="checkbox-modern" for="backupCheckbox">
+                                <input type="checkbox" id="backupCheckbox" name="allow_backup" checked
+                                    class="form-check-input mt-0">
+                                <div class="small">
+                                    <div class="fw-bold">Sauvegarde automatique</div>
+                                    <div class="text-muted x-small">Sauvegarder le core actuel avant mise à jour</div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="form-group-modern">
+                            <label class="checkbox-modern border-warning-subtle" for="upgradeCheckbox">
+                                <input type="checkbox" id="upgradeCheckbox" name="allow_upgrade"
+                                    class="form-check-input mt-0">
+                                <div class="small text-warning">
+                                    <div class="fw-bold">Forcer la version</div>
+                                    <div class="text-muted x-small">Autoriser Downgrade / Upgrade forcé</div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <button
+                            class="btn btn-melodi btn-melodi-primary w-100 mt-3 shadow-sm d-flex align-items-center justify-content-center"
+                            type="submit" id="uploadBtn">
+                            <i class="bi bi-rocket-takeoff-fill me-2"></i>
+                            <span>Lancer la mise à jour</span>
+                        </button>
+                    </form>
                 </div>
-                <div class="checkbox-wrapper">
-                    <input type="checkbox" id="backupCheckbox" name="allow_backup" checked />
-                    <label for="backupCheckbox">Créer une sauvegarde (melodi_erp)</label>
-                </div>
-                <div class="checkbox-wrapper">
-                    <input type="checkbox" id="upgradeCheckbox" name="allow_upgrade" />
-                    <label for="upgradeCheckbox">Autoriser l'upgrade / Downgrade (Force)</label>
-                </div>
-                <div class="btn-group">
-                    <button class="btn btn-primary" type="submit" id="uploadBtn">Installer la mise à jour</button>
-                </div>
-            </form>
+            </div>
         </div>
-    </div>
 
+        <!-- Terminal & Status -->
+        <div class="col-lg-7 animate-fade-in" style="animation-delay: 0.2s;">
+            <div class="status-dashboard">
+                <div class="glass-card stat-card">
+                    <div class="stat-icon"><i class="bi bi-info-circle"></i></div>
+                    <div>
+                        <div class="text-muted x-small fw-bold text-uppercase">Version Actuelle</div>
+                        <div class="h5 fw-bold mb-0 text-melodi-primary">{{ current_version|default('v1.0.0') }}</div>
+                    </div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-icon bg-success"><i class="bi bi-shield-check"></i></div>
+                    <div>
+                        <div class="text-muted x-small fw-bold text-uppercase">État Système</div>
+                        <div class="h5 fw-bold mb-0 text-success">MELODI Sain</div>
+                    </div>
+                </div>
+            </div>
 
-
-    <div style="margin-top: 2rem;">
-        <div style="margin-bottom: 0.5rem;">
-            <h3>Terminal Système</h3>
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-dots">
+                        <div class="dot dot-1"></div>
+                        <div class="dot dot-2"></div>
+                        <div class="dot dot-3"></div>
+                    </div>
+                    <div class="text-white-50 x-small fw-bold font-monospace">melodi@server: ~system/update</div>
+                    <button class="btn btn-sm btn-link text-white-50 p-0"
+                        onclick="document.getElementById('outputPane').textContent = ''">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+                <pre class="console-output" id="outputPane"># En attente de commande...
+# Prêt pour la mise à jour système.</pre>
+            </div>
         </div>
-        <pre class="console-output" id="outputPane">Système Melodi ERP prêt. En attente de commandes...</pre>
     </div>
 </div>
 
@@ -233,7 +305,27 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         const output = document.getElementById('outputPane');
-        function log(msg) { output.textContent += `\n[${new Date().toLocaleTimeString()}] ${msg}`; output.scrollTop = output.scrollHeight; }
+        const fileInput = document.getElementById('updateFile');
+        const fileNameHint = document.getElementById('fileNameHint');
+
+        function log(msg, type = 'info') {
+            const time = new Date().toLocaleTimeString();
+            let prefix = "  ";
+            if (type === 'error') prefix = "✖ ";
+            if (type === 'success') prefix = "✔ ";
+            if (type === 'process') prefix = "➤ ";
+
+            output.textContent += `\n[${time}] ${prefix}${msg}`;
+            output.scrollTop = output.scrollHeight;
+        }
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                fileNameHint.textContent = e.target.files[0].name;
+                fileNameHint.classList.remove('text-muted');
+                fileNameHint.classList.add('text-melodi-primary', 'fw-bold');
+            }
+        });
 
         document.getElementById('uploadForm').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -242,24 +334,34 @@
             formData.append("allow_backup", document.getElementById('backupCheckbox').checked);
             formData.append("allow_upgrade", document.getElementById('upgradeCheckbox').checked);
 
-            const hash = document.getElementById('hashFile').value;
-            log(`Démarrage de la mise à jour du core...`);
-
-            if (hash) {
-                log(`Vérification de l'intégrité du fichier...`);
-                const file = document.getElementById('updateFile').files[0];
-                const calculatedHash = await calculateSHA256(file);
-                if (calculatedHash !== hash) {
-                    log(`Erreur : Le hash du fichier ne correspond pas au hash attendu.`);
-                    return;
-                }
-
-                formData.append('module_hash', hash);
-            }
+            const hash = document.getElementById('hashFile').value.trim();
+            log(`Initialisation de la mise à jour du Core...`, 'process');
 
             const btn = document.getElementById('uploadBtn');
+            const originalBtnContent = btn.innerHTML;
             btn.disabled = true;
-            btn.textContent = "Installation en cours...";
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>En cours...`;
+
+            if (hash) {
+                log(`Vérification de l'empreinte numérique...`, 'process');
+                const file = fileInput.files[0];
+                try {
+                    const calculatedHash = await calculateSHA256(file);
+                    if (calculatedHash.toLowerCase() !== hash.toLowerCase()) {
+                        log(`Hash invalide ! Calculé : ${calculatedHash.substring(0, 16)}...`, 'error');
+                        resetBtn();
+                        return;
+                    }
+                    log(`Signature vérifiée avec succès.`, 'success');
+                    formData.append('module_hash', hash);
+                } catch (err) {
+                    log(`Erreur de calcul d'empreinte.`, 'error');
+                    resetBtn();
+                    return;
+                }
+            }
+
+            log(`Transfert de l'archive vers le serveur...`, 'process');
 
             try {
                 const response = await fetch('/api/base/core/upload', {
@@ -269,17 +371,23 @@
 
                 const result = await response.json();
                 if (response.ok) {
-                    log(`Succès : ${result.message}`);
-                    log("Redémarrage du serveur requis...");
-                    // Optionnel: déclencher un redémarrage via API
+                    log(`${result.message || 'Mise à jour réussie'}`, 'success');
+                    log("Redémarrage du serveur en cours...", 'process');
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 5000);
                 } else {
-                    log(`Erreur : ${result.error || result.message}`);
+                    log(`${result.error || result.message}`, 'error');
                 }
             } catch (error) {
-                log(`Erreur système : ${error.message}`);
+                log(`Erreur système critique : ${error.message}`, 'error');
             } finally {
+                resetBtn();
+            }
+
+            function resetBtn() {
                 btn.disabled = false;
-                btn.textContent = "Installer la mise à jour";
+                btn.innerHTML = originalBtnContent;
             }
         });
     });

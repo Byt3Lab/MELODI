@@ -1,91 +1,133 @@
 {% extends "base/components/layout_admin.html" %}
 
-{% block title %}Ajouter un module{% endblock %}
+{% block title %}Ajouter un Module | MELODI ERP{% endblock %}
 
 {% block admin_content %}
-<div class="container-fluid p-0">
-    <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="mb-1 fw-bold">Ajouter un module</h4>
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb mb-0 small">
-                    <li class="breadcrumb-item"><a href="/admin/base/modules"
-                            class="text-decoration-none text-muted">Modules</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Ajouter</li>
-                </ol>
-            </nav>
+
+<div class="container-fluid py-4">
+    <!-- Header Interface -->
+    <div class="row mb-4 animate-fade-in">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h3 mb-1 fw-bold text-melodi-primary">Ajouter un Module</h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0 small">
+                        <li class="breadcrumb-item"><a href="/admin/base/modules"
+                                class="text-decoration-none text-melodi-accent">Modules</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Installation manuelle</li>
+                    </ol>
+                </nav>
+            </div>
+            <a href="/admin/base/modules" class="btn btn-outline-melodi btn-sm px-3 rounded-pill shadow-sm">
+                <i class="bi bi-arrow-left me-1"></i> Retour à la liste
+            </a>
         </div>
-        <a href="/admin/base/modules" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-left me-1"></i> Retour
-        </a>
     </div>
 
-    <div class="row">
-        <div class="col-lg-8 mx-auto">
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
-                    <ul class="nav nav-pills" id="addModuleTabs" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active" id="zip-tab" data-bs-toggle="tab" data-bs-target="#zip-pane"
-                                type="button" role="tab" aria-controls="zip-pane" aria-selected="true">
-                                <i class="bi bi-file-earmark-zip me-2"></i>Fichier ZIP
-                            </button>
-                        </li>
-                    </ul>
-                </div>
-                <div class="card-body p-4">
-                    <div class="tab-content" id="addModuleTabsContent">
+    <div class="row justify-content-center">
+        <div class="col-xl-7 col-lg-9">
+            <div class="card border-0 shadow-premium overflow-hidden glass-card">
+                <div class="card-body p-0">
+                    <!-- Progress / Banner Section -->
+                    <div class="p-4 bg-melodi-gradient text-white text-center position-relative overflow-hidden">
+                        <div class="position-relative z-index-1">
+                            <i class="bi bi-file-earmark-zip display-4 mb-3 d-block op-8"></i>
+                            <h4 class="fw-bold mb-1">Installation locale</h4>
+                            <p class="mb-0 text-white-50 small">Déployez vos modules personnalisés en quelques secondes
+                            </p>
+                        </div>
+                        <!-- Decorative Shapes -->
+                        <div class="shape shape-1"></div>
+                        <div class="shape shape-2"></div>
+                    </div>
 
-                        <!-- Tab: ZIP -->
-                        <div class="tab-pane fade show active" id="zip-pane" role="tabpanel" aria-labelledby="zip-tab"
-                            tabindex="0">
-                            <div class="text-center mb-4">
-                                <h5 class="fw-bold">Téléverser une archive ZIP</h5>
-                                <p class="text-muted small">Sélectionnez un fichier ZIP contenant un module MELODI
-                                    valide (avec <code>infos.json</code> et <code>module.py</code>).</p>
+                    <div class="p-4 p-md-5">
+                        <form id="uploadZipForm" enctype="multipart/form-data">
+                            <!-- Enhanced Drop Zone -->
+                            <div class="upload-container mb-4">
+                                <div class="upload-area" id="dropZone">
+                                    <div class="upload-content text-center py-5">
+                                        <div class="upload-icon-wrapper mb-3">
+                                            <i class="bi bi-cloud-arrow-up display-5 text-melodi-accent"
+                                                id="mainUploadIcon"></i>
+                                            <div class="upload-spinner d-none" id="uploadProcessSpinner">
+                                                <div class="spinner-border text-melodi-accent" role="status"></div>
+                                            </div>
+                                        </div>
+                                        <h5 class="fw-bold">Glissez-déposez l'archive ZIP ici</h5>
+                                        <p class="text-muted small px-4 mb-4">L'archive doit contenir un module MELODI
+                                            valide (<code>infos.json</code> et <code>module.py</code>)</p>
+
+                                        <label for="moduleZipInput"
+                                            class="btn btn-melodi-primary px-5 rounded-pill shadow-sm transition-all hover-lift">
+                                            <i class="bi bi-folder2-open me-2"></i>Parcourir les fichiers
+                                        </label>
+                                        <input type="file" id="moduleZipInput" name="file" class="d-none" accept=".zip"
+                                            required>
+                                    </div>
+
+                                    <!-- Selected File Feedback -->
+                                    <div id="fileSelectedInfo" class="file-info-overlay d-none">
+                                        <div
+                                            class="d-flex align-items-center justify-content-between p-3 bg-white border rounded shadow-sm">
+                                            <div class="d-flex align-items-center">
+                                                <div class="file-icon bg-light rounded p-2 me-3">
+                                                    <i class="bi bi-file-earmark-zip-fill text-melodi-accent fs-4"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="fw-bold text-melodi-primary small mb-0"
+                                                        id="fileNameDisplay">module.zip</div>
+                                                    <div class="text-muted x-small" id="fileSizeDisplay">-- KB</div>
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn-close small" id="clearFileBtn"
+                                                aria-label="Supprimer"></button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
-                            <form id="uploadZipForm" enctype="multipart/form-data">
-                                <div class="upload-area p-5 mb-4 text-center border rounded bg-light" id="dropZone">
-                                    <i class="bi bi-cloud-arrow-up display-3 text-muted mb-3"></i>
-                                    <h5>Glissez-déposez votre archive ici</h5>
-                                    <p class="text-muted small mb-3">ou</p>
-                                    <label for="moduleZipInput" class="btn btn-primary px-4 rounded-pill">
-                                        Parcourir les fichiers
+                            <!-- Hash Input Section (Elegant) -->
+                            <div class="mb-5">
+                                <div class="d-flex align-items-center mb-2">
+                                    <label for="moduleHashInput"
+                                        class="form-label mb-0 small fw-bold text-melodi-primary">
+                                        Signature SHA-256
                                     </label>
-                                    <input type="file" id="moduleZipInput" name="file" class="d-none" accept=".zip"
-                                        required>
-                                    <div id="fileSelectedInfo" class="mt-3 d-none text-primary fw-medium small">
-                                        Fichier sélectionné : <span id="fileNameDisplay"></span>
-                                    </div>
+                                    <span
+                                        class="badge bg-light text-muted ms-2 fw-normal rounded-pill x-small">Optionnel</span>
+                                    <i class="bi bi-info-circle ms-auto text-muted cursor-pointer"
+                                        data-bs-toggle="tooltip"
+                                        title="Utilisé pour vérifier l'intégrité de l'archive avant installation"></i>
                                 </div>
-
-                                <div class="mb-4">
-                                    <label for="moduleHashInput" class="form-label small fw-bold text-muted">Hash
-                                        SHA-256 (Optionnel)</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-white bg-opacity-50"><i
-                                                class="bi bi-shield-check"></i></span>
-                                        <input type="text" id="moduleHashInput" name="module_hash" class="form-control"
-                                            placeholder="Entrez le hash SHA-256 pour vérifier l'intégrité">
-                                    </div>
-                                    <div class="form-text x-small mt-1">Si fourni, l'archive sera vérifiée avant
-                                        l'installation.</div>
+                                <div class="input-group input-group-modern shadow-sm transition-all">
+                                    <span class="input-group-text border-end-0 bg-white"><i
+                                            class="bi bi-shield-check text-melodi-accent"></i></span>
+                                    <input type="text" id="moduleHashInput" name="module_hash"
+                                        class="form-control border-start-0 ps-0"
+                                        placeholder="Coller le hash SHA-256 ici...">
                                 </div>
-
-                                <div id="uploadAlert" class="alert d-none" role="alert"></div>
-                                <div class="text-end">
-                                    <button type="submit" class="btn btn-dark w-100 py-2 button-spinner"
-                                        id="btnUploadSubmit" disabled>
-                                        <span class="spinner-border spinner-border-sm me-2 d-none" role="status"
-                                            aria-hidden="true"></span>
-                                        Installer le module
-                                    </button>
+                                <div class="form-text x-small mt-2 text-muted">Ex: 8b1a9953c4611296a827abf8c47804d7...
                                 </div>
-                            </form>
-                        </div>
+                            </div>
 
+                            <div id="uploadAlert" class="alert alert-modern animate-shake d-none" role="alert"></div>
+
+                            <div class="text-center pt-3 border-top mt-4">
+                                <button type="submit"
+                                    class="btn btn-melodi-dark w-100 py-3 rounded-pill fw-bold transition-all shadow hover-lift d-flex align-items-center justify-content-center"
+                                    id="btnUploadSubmit" disabled>
+                                    <i class="bi bi-lightning-fill me-2"></i>
+                                    <span>Installer le module</span>
+                                    <span class="spinner-border spinner-border-sm ms-2 d-none" role="status"
+                                        aria-hidden="true"></span>
+                                </button>
+                                <p class="text-muted x-small mt-3 mb-0">
+                                    <i class="bi bi-shield-lock me-1"></i> MELODI vérifie automatiquement la structure
+                                    du module
+                                </p>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -94,28 +136,197 @@
 </div>
 
 <style>
-    .nav-pills .nav-link {
-        color: #495057;
-        transition: all 0.2s;
+    :root {
+        --melodi-primary: #002a4e;
+        --melodi-accent: #0395D1;
+        --melodi-dark: #001f3b;
+        --melodi-gradient: linear-gradient(135deg, #002a4e 0%, #0395D1 100%);
+        --shadow-premium: 0 10px 30px rgba(0, 0, 0, 0.08);
+        --radius-lg: 1.25rem;
     }
 
-    .nav-pills .nav-link:hover:not(.active) {
-        background-color: #f8f9fa;
-        color: #0d6efd !important;
+    .text-melodi-primary {
+        color: var(--melodi-primary);
     }
 
-    .nav-pills .nav-link.active {
-        color: #fff !important;
+    .text-melodi-accent {
+        color: var(--melodi-accent);
     }
 
-    .upload-area {
-        border: 2px dashed #dee2e6 !important;
+    .bg-melodi-gradient {
+        background: var(--melodi-gradient);
+    }
+
+    .x-small {
+        font-size: 0.75rem;
+    }
+
+    .op-8 {
+        opacity: 0.8;
+    }
+
+    .transition-all {
         transition: all 0.3s ease;
     }
 
+    .hover-lift:hover {
+        transform: translateY(-3px);
+    }
+
+    .shadow-premium {
+        box-shadow: var(--shadow-premium);
+    }
+
+    .glass-card {
+        border-radius: var(--radius-lg);
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+    }
+
+    .upload-area {
+        border: 2px dashed #e2e8f0;
+        border-radius: 1rem;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        background-color: #f8fafc;
+    }
+
+    .upload-area:hover,
     .upload-area.dragover {
-        border-color: #0d6efd !important;
-        background-color: rgba(13, 110, 253, 0.05) !important;
+        border-color: var(--melodi-accent);
+        background-color: rgba(3, 149, 209, 0.03);
+    }
+
+    .upload-icon-wrapper {
+        position: relative;
+        display: inline-block;
+    }
+
+    .upload-area.dragover #mainUploadIcon {
+        transform: scale(1.1) translateY(-5px);
+        opacity: 0.5;
+    }
+
+    .file-info-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        z-index: 5;
+    }
+
+    .input-group-modern {
+        border-radius: 0.75rem;
+        overflow: hidden;
+    }
+
+    .input-group-modern .form-control,
+    .input-group-modern .input-group-text {
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+        border-color: #e2e8f0;
+    }
+
+    .input-group-modern:focus-within {
+        box-shadow: 0 0 0 4px rgba(3, 149, 209, 0.1);
+    }
+
+    .btn-melodi-primary {
+        background-color: var(--melodi-accent);
+        color: white;
+        border: none;
+    }
+
+    .btn-melodi-dark {
+        background-color: var(--melodi-primary);
+        color: white;
+        border: none;
+    }
+
+    .btn-outline-melodi {
+        border-color: #e2e8f0;
+        color: var(--melodi-primary);
+        background-color: white;
+    }
+
+    .btn-outline-melodi:hover {
+        background-color: var(--melodi-primary);
+        color: white;
+        border-color: var(--melodi-primary);
+    }
+
+    /* Decorative Shapes */
+    .shape {
+        position: absolute;
+        border-radius: 50%;
+        background: white;
+        opacity: 0.1;
+        z-index: 0;
+    }
+
+    .shape-1 {
+        width: 150px;
+        height: 150px;
+        top: -50px;
+        right: -50px;
+    }
+
+    .shape-2 {
+        width: 100px;
+        height: 100px;
+        bottom: -30px;
+        left: -20px;
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .animate-fade-in {
+        animation: fadeIn 0.5s ease forwards;
+    }
+
+    @keyframes shake {
+
+        0%,
+        100% {
+            transform: translateX(0);
+        }
+
+        25% {
+            transform: translateX(-5px);
+        }
+
+        75% {
+            transform: translateX(5px);
+        }
+    }
+
+    .animate-shake {
+        animation: shake 0.4s ease;
+    }
+
+    .alert-modern {
+        border: none;
+        border-radius: 0.75rem;
+        font-weight: 500;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
     }
 </style>
 
@@ -127,11 +338,14 @@
         const fileInput = document.getElementById('moduleZipInput');
         const fileSelectedInfo = document.getElementById('fileSelectedInfo');
         const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const fileSizeDisplay = document.getElementById('fileSizeDisplay');
+        const clearFileBtn = document.getElementById('clearFileBtn');
         const btnSubmit = document.getElementById('btnUploadSubmit');
         const form = document.getElementById('uploadZipForm');
         const alertBox = document.getElementById('uploadAlert');
-
         const moduleHashInput = document.getElementById('moduleHashInput');
+        const mainUploadIcon = document.getElementById('mainUploadIcon');
+        const uploadProcessSpinner = document.getElementById('uploadProcessSpinner');
 
         // Drag and drop setup
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
@@ -161,27 +375,46 @@
             handleFiles(this.files);
         });
 
+        clearFileBtn.addEventListener('click', () => {
+            resetFileInput();
+        });
+
         function handleFiles(files) {
             if (files.length > 0) {
                 const file = files[0];
                 if (file.name.endsWith('.zip') || file.type === 'application/zip' || file.type === 'application/x-zip-compressed') {
-                    // To attach dragged file to the input explicitly (some browsers allow, some need DataTransfer object)
+                    // Update input files
                     const dataTransfer = new DataTransfer();
                     dataTransfer.items.add(file);
                     fileInput.files = dataTransfer.files;
 
+                    // Update UI
                     fileNameDisplay.textContent = file.name;
+                    fileSizeDisplay.textContent = formatBytes(file.size);
                     fileSelectedInfo.classList.remove('d-none');
                     btnSubmit.disabled = false;
                     showAlert(); // hide alert
                 } else {
                     showAlert('Veuillez sélectionner un fichier .zip valide.', 'danger');
-                    fileNameDisplay.textContent = '';
-                    fileSelectedInfo.classList.add('d-none');
-                    btnSubmit.disabled = true;
-                    fileInput.value = '';
+                    resetFileInput();
                 }
             }
+        }
+
+        function resetFileInput() {
+            fileInput.value = '';
+            fileSelectedInfo.classList.add('d-none');
+            btnSubmit.disabled = true;
+            fileNameDisplay.textContent = '';
+        }
+
+        function formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
         }
 
         function showAlert(msg = '', type = 'danger') {
@@ -189,8 +422,8 @@
                 alertBox.classList.add('d-none');
                 return;
             }
-            alertBox.className = `alert alert-${type} flex-grow-1`;
-            alertBox.innerHTML = msg;
+            alertBox.className = `alert alert-${type} alert-modern animate-shake`;
+            alertBox.innerHTML = `<i class="bi bi-${type === 'danger' ? 'exclamation-triangle' : 'check-circle'} me-2"></i> ${msg}`;
             alertBox.classList.remove('d-none');
         }
 
@@ -208,24 +441,22 @@
             btnSubmit.disabled = true;
             const spinner = btnSubmit.querySelector('.spinner-border');
             spinner.classList.remove('d-none');
+            mainUploadIcon.classList.add('d-none');
+            uploadProcessSpinner.classList.remove('d-none');
             showAlert();
 
             if (providedHash) {
                 try {
                     const calculatedHash = await calculateSHA256(file);
                     if (calculatedHash.toLowerCase() !== providedHash.toLowerCase()) {
-                        showAlert(`Erreur : Le hash du fichier ne correspond pas au hash attendu.<br><small class="text-muted">Calculé : ${calculatedHash.substring(0, 16)}...</small>`, 'danger');
-                        btnSubmit.disabled = false;
-                        spinner.classList.add('d-none');
+                        showAlert(`Le hash ne correspond pas.<br><small class="op-8">Calculé: ${calculatedHash.substring(0, 16)}...</small>`, 'danger');
+                        resetLoadingState();
                         return;
                     }
-
                     formData.append('module_hash', providedHash);
                 } catch (err) {
-                    console.error('Hash calculation error:', err);
-                    showAlert('Erreur lors de la vérification du hash.', 'danger');
-                    btnSubmit.disabled = false;
-                    spinner.classList.add('d-none');
+                    showAlert('Erreur lors du calcul du hash.', 'danger');
+                    resetLoadingState();
                     return;
                 }
             }
@@ -237,30 +468,31 @@
                 });
 
                 let response = null;
-
                 try {
                     response = await fetchResponse.json();
                 } catch (error) {
-                    throw new Error('Erreur lors du téléversement du module.');
+                    throw new Error('Réponse invalide du serveur.');
                 }
 
                 if (!fetchResponse.ok) {
-                    throw new Error(response.error || 'Erreur lors du téléversement du module.');
+                    throw new Error(response.error || 'Échec de l\'installation.');
                 }
 
-                showAlert(response.message || 'Module installé et enregistré avec succès ! Redémarrez le serveur pour activer le module.', 'success');
+                showAlert(response.message || 'Module installé ! Redémarrage...', 'success');
+                setTimeout(() => window.location.href = '/admin/base/modules', 1500);
 
-                // Redirect after success
-                setTimeout(() => {
-                    window.location.href = '/admin/base/modules';
-                }, 1500);
             } catch (error) {
-                showAlert(error.message || 'Une erreur est survenue lors du téléversement.', 'danger');
-                btnSubmit.disabled = false;
-            } finally {
-                spinner.classList.add('d-none');
+                showAlert(error.message, 'danger');
+                resetLoadingState();
             }
         });
+
+        function resetLoadingState() {
+            btnSubmit.disabled = false;
+            btnSubmit.querySelector('.spinner-border').classList.add('d-none');
+            mainUploadIcon.classList.remove('d-none');
+            uploadProcessSpinner.classList.add('d-none');
+        }
     });
 </script>
 {% endblock %}
