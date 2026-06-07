@@ -4,7 +4,7 @@ import shutil
 import json
 import uuid
 from werkzeug.utils import secure_filename
-from core.utils import join_paths, create_dir_if_not_exist, read_file
+from core.utils import join_paths, create_dir_if_not_exist, read_file, calculateSHA256
 from core.service import Service
 
 class ModuleService(Service):
@@ -49,6 +49,7 @@ class ModuleService(Service):
         allow_update = options.get('allow_update', False)
         allow_upgrade = options.get('allow_upgrade', False)
         allow_backup = options.get('allow_backup', False)
+        module_hash = options.get('module_hash', None)
         backup_already_exist = False
 
         try:
@@ -57,21 +58,9 @@ class ModuleService(Service):
 
             # If an expected hash was provided in the request, the controller should attach it
             # to the file_storage as attribute '_module_hash'. We check and verify it here.
-            expected_hash = None
-            try:
-                expected_hash = getattr(file_storage, '_module_hash', None)
-            except Exception:
-                expected_hash = None
-
+            expected_hash = module_hash
             if expected_hash:
-                # Compute SHA-256 of the uploaded archive for integrity check
-                import hashlib
-                sha256 = hashlib.sha256()
-                with open(temp_zip_path, 'rb') as f:
-                    for chunk in iter(lambda: f.read(8192), b''):
-                        sha256.update(chunk)
-
-                calculated_hash = sha256.hexdigest()
+                calculated_hash = await calculateSHA256(temp_zip_path)
                 if expected_hash.strip().lower() != calculated_hash.lower():
                     return False, "Le hash fourni ne correspond pas à l'archive téléchargée (intégrité invalide)."
 
@@ -103,12 +92,14 @@ class ModuleService(Service):
             # Parse infos.json to get the module name
             try:
                 infos_data = json.loads(read_file(infos_path))
-                module_name = infos_data.get("name")
+                dirname = os.path.basename(module_source_dir)
+                module_name = dirname
                 if not module_name:
                     return False, "Le champ 'name' est manquant dans infos.json."
             except Exception as e:
                 return False, f"Impossible de lire infos.json: {str(e)}"
 
+            print(f"Installing module '{module_name}' from archive...")
             # Basic validation of module name (letters and underscores only)
             if not self.app.module_manager.is_valid_module_name(module_name):
                  return False, f"Le nom du module '{module_name}' est invalide."
@@ -192,6 +183,7 @@ class ModuleService(Service):
         """
         allow_backup = options.get("allow_backup", True)
         allow_upgrade = options.get("allow_upgrade", False)
+        module_hash = options.get("module_hash", None)
         racine_dir = self.app.config.PATH_DIR_RACINE
 
         if not file_storage or not file_storage.filename.endswith('.zip'):
@@ -207,14 +199,10 @@ class ModuleService(Service):
             await file_storage.save(temp_zip_path)
 
             # Integrity check
-            expected_hash = getattr(file_storage, '_module_hash', None)
+            expected_hash = module_hash
             if expected_hash:
-                import hashlib
-                sha256 = hashlib.sha256()
-                with open(temp_zip_path, 'rb') as f:
-                    for chunk in iter(lambda: f.read(8192), b''):
-                        sha256.update(chunk)
-                if expected_hash.strip().lower() != sha256.hexdigest().lower():
+                calculated_hash = await calculateSHA256(temp_zip_path)
+                if expected_hash.strip().lower() != calculated_hash.lower():
                     return False, "L'intégrité de l'archive est invalide (hash mismatch)."
 
             # Extraction

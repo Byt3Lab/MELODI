@@ -45,6 +45,7 @@ class BaseAPIController(APIController):
             "allow_update": options.get("allow_update", False),
             "allow_upgrade": options.get("allow_upgrade", False),
             "allow_backup": options.get("allow_backup", False),
+            "module_hash": module_hash,
         }
         
         success, message = await self.module_service.extract_and_install_zip(file_storage, options)
@@ -60,10 +61,11 @@ class BaseAPIController(APIController):
         allow_backup = form.get("allow_backup", "false").lower() == "true"
         allow_upgrade = form.get("allow_upgrade", "false").lower() == "true"
         module_name = form.get("module_name")
-        
+        module_hash = form.get('module_hash') if form else None
+       
         if not self.app.module_manager.isInstall(module_name):
             return self.router.render_json({"error": f"Module {module_name} is not installed"}, status_code=400)
-        return await self.upload_module_to_install(options={"allow_update": True, "allow_upgrade": allow_upgrade, "allow_backup": allow_backup})
+        return await self.upload_module_to_install(options={"allow_update": True, "allow_upgrade": allow_upgrade, "allow_backup": allow_backup, "module_hash": module_hash})
 
     async def upload_core_to_update(self):
         request = self.router.get_request()
@@ -72,7 +74,6 @@ class BaseAPIController(APIController):
         form = await request.form
         allow_backup = form.get("allow_backup", "false").lower() == "true"
         allow_upgrade = form.get("allow_upgrade", "false").lower() == "true"
-
         module_hash = form.get('module_hash') if form else None
         try:
             if module_hash and file_storage:
@@ -80,7 +81,7 @@ class BaseAPIController(APIController):
         except Exception:
             pass
         
-        success, message = await self.module_service.extract_and_update_core_zip(file_storage, options={"allow_backup": allow_backup, "allow_upgrade": allow_upgrade})
+        success, message = await self.module_service.extract_and_update_core_zip(file_storage, options={"allow_backup": allow_backup, "allow_upgrade": allow_upgrade, "module_hash": module_hash})
         
         if success:
             return self.router.render_json({"message": message}, status_code=200)

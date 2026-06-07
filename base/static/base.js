@@ -14,14 +14,14 @@
     }
 
     class Alert {
-        constructor(id='mljsAlertPlaceholder') {
+        constructor(id = 'mljsAlertPlaceholder') {
             this.message = message;
             this.type = type;
             this.id = id;
             this.el = document.getElementById(id);
         }
 
-        show(message, type="info") {
+        show(message, type = "info") {
             const alertPlaceholder = this.el;
             const wrapper = document.createElement('div');
             wrapper.innerHTML = `
@@ -55,8 +55,7 @@
         window.addEventListener("beforeunload", function (e) {
             function alertUser(message) {
                 e.preventDefault();
-                e.returnValue = message;
-                return message; 
+                return message;
             }
 
             callback(alertUser);

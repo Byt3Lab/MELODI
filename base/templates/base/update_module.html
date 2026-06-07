@@ -343,7 +343,9 @@ Aucune opération en cours.</pre>
 
 </div>
 
-<script>
+<script type="module">
+    import calculateSHA256 from "/static/base/utils/calculateSHA256.js";
+
     document.addEventListener('DOMContentLoaded', function () {
         const output = document.getElementById('outputPane');
         const moduleName = "{{ mod|default('inconnu') }}";
@@ -383,8 +385,15 @@ Aucune opération en cours.</pre>
             formData.append('module_name', "{{ mod }}");
 
             if (hashInput) {
-                formData.append('module_hash', hashInput);
                 logMsg(`Signature SHA-256 fournie : ${hashInput.substring(0, 16)}...`);
+
+                const calculatedHash = await calculateSHA256(file);
+                if (calculatedHash !== hashInput) {
+                    logMsg(`Erreur : Le hash du fichier ne correspond pas au hash attendu.`);
+                    return;
+                }
+
+                formData.append('module_hash', hashInput);
             }
 
             if (allowUpgrade) {

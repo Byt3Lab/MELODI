@@ -32,18 +32,6 @@
                                 <i class="bi bi-file-earmark-zip me-2"></i>Fichier ZIP
                             </button>
                         </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="url-tab" data-bs-toggle="tab" data-bs-target="#url-pane"
-                                type="button" role="tab" aria-controls="url-pane" aria-selected="false">
-                                <i class="bi bi-link-45deg me-2"></i>Lien URL
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="store-tab" data-bs-toggle="tab" data-bs-target="#store-pane"
-                                type="button" role="tab" aria-controls="store-pane" aria-selected="false">
-                                <i class="bi bi-shop me-2"></i>Store MELODI
-                            </button>
-                        </li>
                     </ul>
                 </div>
                 <div class="card-body p-4">
@@ -72,6 +60,20 @@
                                         Fichier sélectionné : <span id="fileNameDisplay"></span>
                                     </div>
                                 </div>
+
+                                <div class="mb-4">
+                                    <label for="moduleHashInput" class="form-label small fw-bold text-muted">Hash
+                                        SHA-256 (Optionnel)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white bg-opacity-50"><i
+                                                class="bi bi-shield-check"></i></span>
+                                        <input type="text" id="moduleHashInput" name="module_hash" class="form-control"
+                                            placeholder="Entrez le hash SHA-256 pour vérifier l'intégrité">
+                                    </div>
+                                    <div class="form-text x-small mt-1">Si fourni, l'archive sera vérifiée avant
+                                        l'installation.</div>
+                                </div>
+
                                 <div id="uploadAlert" class="alert d-none" role="alert"></div>
                                 <div class="text-end">
                                     <button type="submit" class="btn btn-dark w-100 py-2 button-spinner"
@@ -82,44 +84,6 @@
                                     </button>
                                 </div>
                             </form>
-                        </div>
-
-                        <!-- Tab: URL -->
-                        <div class="tab-pane fade" id="url-pane" role="tabpanel" aria-labelledby="url-tab" tabindex="0">
-                            <div class="text-center mb-4 mt-3">
-                                <div class="mb-3">
-                                    <i class="bi bi-link display-4 text-secondary opacity-50"></i>
-                                </div>
-                                <h5>Téléchargement depuis une URL</h5>
-                                <p class="text-muted small">Entrez le lien direct vers le fichier ZIP du module.</p>
-                            </div>
-                            <div class="form-group mb-4">
-                                <div class="input-group input-group-lg shadow-sm">
-                                    <span class="input-group-text bg-white bg-opacity-50"><i
-                                            class="bi bi-globe2 text-muted"></i></span>
-                                    <input type="url" class="form-control"
-                                        placeholder="https://exemple.com/mon-module.zip" disabled>
-                                    <button class="btn btn-secondary px-4" disabled>Télécharger</button>
-                                </div>
-                            </div>
-                            <div class="alert alert-info border-0 bg-info bg-opacity-10 text-info text-center small">
-                                <i class="bi bi-info-circle me-1"></i> Cette fonctionnalité sera disponible
-                                prochainement.
-                            </div>
-                        </div>
-
-                        <!-- Tab: Store -->
-                        <div class="tab-pane fade" id="store-pane" role="tabpanel" aria-labelledby="store-tab"
-                            tabindex="0">
-                            <div class="text-center py-5">
-                                <i class="bi bi-shop display-1 text-primary opacity-50 mb-3"></i>
-                                <h4 class="fw-bold">Store MELODI</h4>
-                                <p class="text-muted">Parcourez et installez des modules certifiés directement depuis
-                                    notre catalogue en ligne.</p>
-                                <hr class="w-25 mx-auto my-4 text-muted">
-                                <span class="badge bg-secondary px-3 py-2 rounded-pill fs-6"><i
-                                        class="bi bi-tools me-1"></i> En cours de développement</span>
-                            </div>
                         </div>
 
                     </div>
@@ -155,7 +119,9 @@
     }
 </style>
 
-<script>
+<script type="module">
+    import calculateSHA256 from "/static/base/utils/calculateSHA256.js";
+
     document.addEventListener('DOMContentLoaded', () => {
         const dropZone = document.getElementById('dropZone');
         const fileInput = document.getElementById('moduleZipInput');
@@ -164,6 +130,8 @@
         const btnSubmit = document.getElementById('btnUploadSubmit');
         const form = document.getElementById('uploadZipForm');
         const alertBox = document.getElementById('uploadAlert');
+
+        const moduleHashInput = document.getElementById('moduleHashInput');
 
         // Drag and drop setup
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
@@ -231,14 +199,36 @@
 
             if (!fileInput.files.length) return;
 
+            const file = fileInput.files[0];
+            const providedHash = moduleHashInput.value.trim();
             const formData = new FormData();
-            formData.append('file', fileInput.files[0]);
+            formData.append('file', file);
 
             // Loading state
             btnSubmit.disabled = true;
             const spinner = btnSubmit.querySelector('.spinner-border');
             spinner.classList.remove('d-none');
             showAlert();
+
+            if (providedHash) {
+                try {
+                    const calculatedHash = await calculateSHA256(file);
+                    if (calculatedHash.toLowerCase() !== providedHash.toLowerCase()) {
+                        showAlert(`Erreur : Le hash du fichier ne correspond pas au hash attendu.<br><small class="text-muted">Calculé : ${calculatedHash.substring(0, 16)}...</small>`, 'danger');
+                        btnSubmit.disabled = false;
+                        spinner.classList.add('d-none');
+                        return;
+                    }
+
+                    formData.append('module_hash', providedHash);
+                } catch (err) {
+                    console.error('Hash calculation error:', err);
+                    showAlert('Erreur lors de la vérification du hash.', 'danger');
+                    btnSubmit.disabled = false;
+                    spinner.classList.add('d-none');
+                    return;
+                }
+            }
 
             try {
                 const fetchResponse = await fetch('/api/base/modules/install/upload', {
@@ -258,7 +248,7 @@
                     throw new Error(response.error || 'Erreur lors du téléversement du module.');
                 }
 
-                showAlert(response.message || 'Module installé et enregistré avec succès ! redemarrer le serveur pour activer le module', 'success');
+                showAlert(response.message || 'Module installé et enregistré avec succès ! Redémarrez le serveur pour activer le module.', 'success');
 
                 // Redirect after success
                 setTimeout(() => {

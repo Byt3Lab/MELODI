@@ -228,7 +228,9 @@
     </div>
 </div>
 
-<script>
+<script type="module">
+    import calculateSHA256 from "/static/base/utils/calculateSHA256.js";
+
     document.addEventListener('DOMContentLoaded', function () {
         const output = document.getElementById('outputPane');
         function log(msg) { output.textContent += `\n[${new Date().toLocaleTimeString()}] ${msg}`; output.scrollTop = output.scrollHeight; }
@@ -242,6 +244,18 @@
 
             const hash = document.getElementById('hashFile').value;
             log(`Démarrage de la mise à jour du core...`);
+
+            if (hash) {
+                log(`Vérification de l'intégrité du fichier...`);
+                const file = document.getElementById('updateFile').files[0];
+                const calculatedHash = await calculateSHA256(file);
+                if (calculatedHash !== hash) {
+                    log(`Erreur : Le hash du fichier ne correspond pas au hash attendu.`);
+                    return;
+                }
+
+                formData.append('module_hash', hash);
+            }
 
             const btn = document.getElementById('uploadBtn');
             btn.disabled = true;
