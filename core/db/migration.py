@@ -6,6 +6,7 @@ import re
 import importlib.util
 from sqlalchemy import text
 from core.utils import join_paths, path_exist
+from base.config import PREFIX_TABLE as BASE_PREFIX_TABLE
 
 if TYPE_CHECKING:
     from core.application import Application
@@ -23,6 +24,7 @@ class Migration:
     def __init__(self, app: Application):
         self.app = app
         self.current_session = None
+        self.prefix_table = BASE_PREFIX_TABLE
 
     async def execute_safe_query(self, sql_query: str, params: dict = None) -> Any:
         """
@@ -79,14 +81,14 @@ class Migration:
         );
         """
 
-        query = table_creation_query.replace("{PREFIX_TABLE}", self.app.config.PREFIX_TABLE)
+        query = table_creation_query.replace("{PREFIX_TABLE}", self.prefix_table)
 
         await self.app.db.execute(query = query, query_type="write")
 
     async def _update_tracking_version(self, session, module_name: str, version: int):
         """Met à jour ou insère la nouvelle version atteinte par le module dans la base."""
         query = "SELECT 1 FROM {PREFIX_TABLE}schema_migrations WHERE module_name = :m"
-        query = query.replace("{PREFIX_TABLE}", self.app.config.PREFIX_TABLE)
+        query = query.replace("{PREFIX_TABLE}", self.prefix_table)
         check_res = await self.app.db.execute(query = query, params = {"m": module_name})
 
         if len(check_res) == 1:
@@ -96,17 +98,17 @@ class Migration:
 
         if exists:
             query = "UPDATE {PREFIX_TABLE}schema_migrations SET current_version = :v, last_update = CURRENT_TIMESTAMP WHERE module_name = :m"
-            query = query.replace("{PREFIX_TABLE}", self.app.config.PREFIX_TABLE)
+            query = query.replace("{PREFIX_TABLE}", self.prefix_table)
             await self.app.db.execute(query = query, params = {"v": version, "m": module_name}, query_type="write")
         else:
             query = "INSERT INTO {PREFIX_TABLE}schema_migrations (module_name, current_version) VALUES (:m, :v)"
-            query = query.replace("{PREFIX_TABLE}", self.app.config.PREFIX_TABLE)
+            query = query.replace("{PREFIX_TABLE}", self.prefix_table)
             await self.app.db.execute(query = query, params = {"m": module_name, "v": version}, query_type="write")
 
     async def _get_current_module_version(self, module_name: str) -> int:
         """Récupère la version actuelle du module depuis la base de données."""
         query = "SELECT current_version FROM {PREFIX_TABLE}schema_migrations WHERE module_name = :module_name"
-        query = query.replace("{PREFIX_TABLE}", self.app.config.PREFIX_TABLE)
+        query = query.replace("{PREFIX_TABLE}", self.prefix_table)
         res = await self.app.db.execute(query = query, params = {"module_name": module_name})
         if len(res) == 0:
             return 0

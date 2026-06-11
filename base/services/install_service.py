@@ -1,6 +1,7 @@
 from core.service import Service
 from base.repositories import UserRepository
 from core.utils import join_paths, path_exist, write_file
+
 class InstallService(Service):
     async def install(self, data:None|dict):
         if data is None:
@@ -247,7 +248,7 @@ class InstallService(Service):
 
     async def _create_all_base_tables(self):
         from core.db import Model
-        import base.models  # Importer pour enregistrer le modèle
+        # import base.models  # Importer pour enregistrer le modèle
 
         await self.app.db.create_all(Model)
 

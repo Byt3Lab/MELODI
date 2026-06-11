@@ -26,32 +26,29 @@ class Storage:
             # Or raise error. For now, assuming local default.
             return LocalStorage(base_path="./storage")
 
-        storage_type = self.app.config.get('STORAGE_TYPE', 'local').lower()
+        storage_type = self.app.config.TYPE_STORAGE
 
         if storage_type == 's3':
             return S3Storage(
-                aws_access_key_id=self.app.config.get('AWS_ACCESS_KEY_ID'),
-                aws_secret_access_key=self.app.config.get('AWS_SECRET_ACCESS_KEY'),
-                bucket_name=self.app.config.get('AWS_BUCKET_NAME'),
-                region_name=self.app.config.get('AWS_REGION')
+                aws_access_key_id=self.app.config.AWS_ACCESS_KEY_ID,
+                aws_secret_access_key=self.app.config.AWS_SECRET_ACCESS_KEY,
+                bucket_name=self.app.config.AWS_BUCKET_NAME,
+                region_name=self.app.config.AWS_REGION
             )
         elif storage_type == 'gcs':
             return GoogleCloudStorage(
-                bucket_name=self.app.config.get('GCS_BUCKET_NAME'),
-                credentials_path=self.app.config.get('GOOGLE_APPLICATION_CREDENTIALS')
+                bucket_name=self.app.config.GCS_BUCKET_NAME,
+                credentials_path=self.app.config.GOOGLE_APPLICATION_CREDENTIALS
             )
         elif storage_type == 'custom_api':
             return CustomAPIStorage(
-                api_url=self.app.config.get('CUSTOM_STORAGE_API_URL'),
-                api_key=self.app.config.get('CUSTOM_STORAGE_API_KEY')
+                api_url=self.app.config.CUSTOM_STORAGE_API_URL,
+                api_key=self.app.config.CUSTOM_STORAGE_API_KEY
             )
         else:
             # Default to local
-            return LocalStorage(base_path=self.app.config.get('PATH_DIR_STORAGE', './storage'))
+            return LocalStorage(base_path=self.app.config.PATH_DIR_STORAGE)
 
-    # --------------------------
-    # 🔹 PROXY METHODS
-    # --------------------------
     def save(self, file, path_dir: Union[str, List[str]] = "", access_rights="rw", visibility="private"):
         """
         Sauvegarde un fichier uploadé et crée ses métadonnées.

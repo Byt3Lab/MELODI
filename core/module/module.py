@@ -18,12 +18,13 @@ class Module:
         self.router_name = router_name
         self.router:WebRouter | None = None
         self.api_router:APIRouter | None = None
+        self.prefix_table = ""
 
     def init_translation(self, default_lang:str):
         path_dir = []
 
         if self.dirname == "base":
-            path_dir = [self.app.config.PATH_DIR_RACINE, self.dirname, "langs"]
+            path_dir = [self.app.config.PATH_DIR_BASE_MODULE, "langs"]
         else:
             path_dir = [self.app.config.PATH_DIR_MODULES, self.dirname, "langs"]
 
@@ -45,11 +46,13 @@ class Module:
     def init(self, app:Application, dirname:str):
         self.app = app
         self.dirname = dirname
-
+        self.prefix_table = app.prefix_table.get(module_name=self.dirname)
+        self.init_translation(default_lang=self.app.config.LANG)
+        
         if self.dirname == "base":
-            path_template_folder = self.app.config.PATH_DIR_BASE_MODULE + f"/templates"
+            path_template_folder = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "templates")
         else:
-            path_template_folder = self.app.config.PATH_DIR_MODULES + f"/{self.dirname}/templates"
+            path_template_folder = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "templates")
 
         if not path_exist(path_template_folder):
             path_template_folder = None

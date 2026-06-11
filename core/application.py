@@ -12,6 +12,8 @@ from core.utils import ActionManager
 from core.websocket import WebSocketManager
 from core.email import EmailManager
 from core.db.migration import Migration
+from core.prefix_table import PrefixTable
+
 class Application:
     def __init__(self):
         self.server = QuartAdapter()
@@ -19,11 +21,11 @@ class Application:
 
     def init(self):
         self.config = Config()
+        self.prefix_table = PrefixTable()
         self.db = DataBase(self)
         self.migration = Migration(self)
         self.router = WebRouter(name="main", app=self, module=None)
         self.api_router = APIRouter(app=self, name="main_api")
-        
         self.event_listener = EventListener()
         self.timer_manager = TimerManager()
         self.module_manager = ModuleManager(app=self)
@@ -35,7 +37,7 @@ class Application:
         self.email_manager = EmailManager(app=self)
         self.registry = Registry(app=self)
 
-        # self.storage = Storage(app=self)
+        self.storage = Storage(app=self)
         self.app_is_installed = self.config.is_installed()
         self.user_sudo_exist = False
         self.cache = Cache()
@@ -166,7 +168,7 @@ class Application:
     async def verify_user_sudo_exist(self):
         try:
             query = "SELECT user_id from {PREFIX_TABLE}users WHERE is_sudo = true LIMIT 1;"
-            query = query.replace("{PREFIX_TABLE}", self.config.PREFIX_TABLE)
+            query = query.replace("{PREFIX_TABLE}", self.prefix_table.get("base"))
             res = await self.db.execute(query)
                 
             if len(res) > 0:

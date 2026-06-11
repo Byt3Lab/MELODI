@@ -22,6 +22,7 @@ class Config:
     PATH_DIR_STORAGE_BACKUPS = join_paths(PATH_DIR_STORAGE, "backups")
     PATH_DIR_STORAGE_APP_DATA = join_paths(PATH_DIR_STORAGE, "appData")
     TYPE_DISTRIBUTION = "cloud"
+    TYPE_STORAGE = "local"
     PREFIX_TABLE = "ml_"
     CURRENCY = "XAF"
     TIME_ZONE = "UTC"
@@ -31,6 +32,15 @@ class Config:
     infos_org = {}
     secret_key = "default_secret_key"
     jwt_secret_key = "default_secret_key"
+    PORT = 5000
+
+    def load_port(self):
+        path = join_paths(self.PATH_DIR_CONFIG, "port.txt")
+        if path_exist(path):
+            self.PORT = int(read_file(path_file=path).strip())
+        else:
+            self.PORT = 5000
+            write_file(path_file=path, content=str(self.PORT))
 
     def __init__(self):
         self.ensure_storage_directories()
@@ -46,6 +56,7 @@ class Config:
         self.load_currency()
         self.load_lang()
         self.load_time_zone()
+        self.load_port()
 
     def load_prefix_table(self):
         path = join_paths(self.PATH_DIR_CONFIG, "prefix_table.txt")
