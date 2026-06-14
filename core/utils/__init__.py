@@ -1,3 +1,6 @@
+import os
+from datetime import datetime
+
 def read_file(path_file: str, mode="r", encoding="utf-8") -> str|bytes:
     if not path_exist(path_file):
         raise FileNotFoundError(f"The file at {path_file} does not exist.")
@@ -24,8 +27,6 @@ def write_file(path_file: str, content: str, mode="w") -> None:
 
     with open(path_file, mode=mode) as file:
         file.write(content)
-
-import os
 
 def join_paths(*paths: str) -> str:
     return os.path.join(*paths)
@@ -73,6 +74,55 @@ async def get_current_position():
     except httpx.HTTPError as e:
         print(f"Error fetching location: {e}")
         return None
+
+def get_local_ip():
+    import socket
+
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(('8.8.8.8', 80))
+        local_ip = s.getsockname()[0]
+    except Exception:
+        local_ip = '127.0.0.1'
+    finally:
+        s.close()
+    return local_ip
+
+def get_cpu_count():
+    return os.cpu_count()
+
+def get_memory_info():
+    import psutil
+    return psutil.virtual_memory()
+
+def get_storage_info(path = "/"):
+    import shutil
+    return shutil.disk_usage(path)
+
+def get_datetime():
+    return datetime.now()
+
+def get_os_type():
+    if os.name == "nt":
+        return "windows"
+    elif os.name == "posix":
+        return "linux"
+    else:
+        return "unknown"
+
+def get_port():
+    from core.config import PATH_DIR_CONFIG
+    path_file = join_paths(PATH_DIR_CONFIG, "port.txt")
+    if path_exist(path_file):
+        return int(read_file(path_file))
+    return 8000
+
+def get_service_name():
+    from core.config import PATH_DIR_CONFIG
+    path_file = join_paths(PATH_DIR_CONFIG, "service_name.txt")
+    if path_exist(path_file):
+        return read_file(path_file)
+    return "erp-melodi"
 
 from .timer_manager import TimerManager   
 from .event_listener import EventListener  

@@ -30,6 +30,7 @@ class BaseRoutes(WebRouter):
             {"path": "/logout", "methods": ["GET"], "handler": base_controller.logout},
             {"path": "/admin", "methods": ["GET"], "handler": base_controller.admin_dashboard,
                 "children": [
+                    {"path": "/base", "methods": ["GET"], "handler": base_controller.base_dashboard},
                     {"path": "/base/users", "methods": ["GET"], "handler": base_controller.admin_users},
                     {"path": "/base/profile", "methods": ["GET"], "handler": base_controller.profile},
                     {"path": "/base/settings", "methods": ["GET"], "handler": base_controller.admin_settings,
@@ -59,7 +60,7 @@ class BaseRoutes(WebRouter):
             }
         ], before_request=[self.get_middleware("auth_required")]) # self.get_middleware("admin_only")])
 
-    def load_installer(self):
+    async def load_installer(self):
         from base.controllers.base_controller import BaseController
 
         base_controller = BaseController(router=self)

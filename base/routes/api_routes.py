@@ -1,6 +1,6 @@
 from core.router import APIRouter
 class BaseApiRoutes(APIRouter):
-    def load(self):
+    async def load(self):
         from base.services import HomePageService, WidgetService, InstallService
         
         self.home_page_service = HomePageService(module=self.module)
@@ -37,7 +37,7 @@ class BaseApiRoutes(APIRouter):
 
         self.add_many_routes(routes, before_request=[self.get_middleware("api_auth_required")])
 
-    def load_installer(self):
+    async def load_installer(self):
         from base.controllers.base_api_controller import BaseAPIController
 
 

@@ -17,7 +17,7 @@ def install_module_dependencies():
     Parcourt tous les modules et installe leurs dépendances dans un dossier 'vendor' local.
     """
     # Chemin racine du projet
-    BASE_DIR = Path(__file__).resolve().parent
+    BASE_DIR = Path(__file__).parent.parent.resolve()
     MODULES_DIR = BASE_DIR / "modules"
 
     if not MODULES_DIR.exists():

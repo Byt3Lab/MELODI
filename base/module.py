@@ -5,15 +5,14 @@ from core.utils import join_paths
 import json
 class Base(ApplicationModule):
     async def load(self):
-        print(f"DEBUG: Base module load() called on instance {id(self)}")
         self.init_load()
         from base.routes import BaseRoutes, BaseApiRoutes
 
-        routes = BaseRoutes(name="base", app=self.app, module=self)
-        api_routes = BaseApiRoutes(name="base", app=self.app, module=self)
+        routes = BaseRoutes(name=self.dirname, app=self.app, module=self)
+        api_routes = BaseApiRoutes(name=self.dirname, app=self.app, module=self)
 
         await routes.load()
-        api_routes.load()
+        await api_routes.load()
 
         self.add_router(routes) 
         self.add_api_router(api_routes) 
@@ -21,16 +20,15 @@ class Base(ApplicationModule):
         super().load()
     
     async def load_installer(self):
-        print(f"DEBUG: Base module load_installer() called on instance {id(self)}")
         self.init_load()
 
         from base.routes import BaseRoutes, BaseApiRoutes
 
-        routes = BaseRoutes(name="base", app=self.app, module=self)
-        api_routes = BaseApiRoutes(name="base", app=self.app, module=self)
+        routes = BaseRoutes(name=self.dirname, app=self.app, module=self)
+        api_routes = BaseApiRoutes(name=self.dirname, app=self.app, module=self)
 
-        routes.load_installer()
-        api_routes.load_installer()
+        await routes.load_installer()
+        await api_routes.load_installer()
 
         self.add_router(routes) 
         self.add_api_router(api_routes)
@@ -107,6 +105,7 @@ class Base(ApplicationModule):
             icon="name=admin_panel_settings&fill=white",
             priority=90,
             children=[
+                {"label": "Tableau de bord", "icon": "name=dashboard&fill=white", "url": "/admin/base"},
                 {"label": "Utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "children": [
                     {"label": "Tous les utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users"},
                     {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users/add"},

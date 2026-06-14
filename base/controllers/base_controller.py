@@ -7,6 +7,9 @@ class BaseController(WebController):
         self.message = "BaseController initialized"
         self.user_service = UserService(module=self.module)
 
+    async def base_dashboard(self):
+        return await self.router.render_template("base_dashboard.html")
+
     async def login(self):
         req = self.router.get_request()  # Example of accessing session
         method = req.method
