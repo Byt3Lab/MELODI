@@ -51,44 +51,11 @@ class Application:
         self.server.app.before_serving(self.build)
         self.server.app.before_serving(self.websocket_manager.start)
 
-    async def restart(self):
-        import sys
-        import os
-        import asyncio
-        print("Restarting application...")
-        
-        if self.db:
-            await self.db.close_engine()
-            
-        self.stop()
-        
-        if self.config.is_production():
-            import signal
-            print("Sending SIGHUP to parent process for restart...")
-            os.kill(os.getppid(), signal.SIGHUP)
-            return
+    def restart(self):
+        import scripts.restart
 
-        # Give a moment for resources to be released
-        await asyncio.sleep(0.5)
-
-        # Close all open file descriptors except stdin, stdout, stderr
-        # to ensure the listening socket is not inherited by the new process.
-        import resource
-        max_fd = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
-        if max_fd == resource.RLIM_INFINITY:
-            max_fd = 1024
-        
-        for fd in range(3, max_fd):
-            try:
-                os.close(fd)
-            except OSError:
-                pass
-
-        python = sys.executable
-        os.execl(python, python, *sys.argv)
-    
     def stop(self):
-        self.server.clear()
+        import scripts.stop
 
     async def build(self):
         if not self.app_is_installed:

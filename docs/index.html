@@ -377,6 +377,9 @@
                 <div class="nav-header">Introduction</div>
                 <a href="#intro" class="nav-link">Qu'est-ce que MELODI ?</a>
                 <a href="#installation" class="nav-link">Installation</a>
+                <a href="#scripts" class="nav-link">Scripts utiles</a>
+                <a href="#tests" class="nav-link">Tests</a>
+                <a href="#contribution" class="nav-link">Contribution</a>
             </div>
             <div class="nav-group">
                 <div class="nav-header">Architecture</div>
@@ -403,6 +406,7 @@
                 <div class="nav-header">Systèmes</div>
                 <a href="#events" class="nav-link">Événements asynchrones</a>
                 <a href="#actions-hooks" class="nav-link">Actions & Hooks</a>
+                <a href="#registry" class="nav-link">Gestion du Registry (Widgets)</a>
                 <a href="#services" class="nav-link">Services</a>
                 <a href="#translation" class="nav-link">Translation (i18n)</a>
                 <a href="#storage" class="nav-link">Storage</a>
@@ -442,12 +446,63 @@
                 </div>
 
                 <h3>Points Forts</h3>
+                </ul>
+            </section>
+
+            <section id="websockets">
+                <h2>WebSockets — Enregistrement de handlers</h2>
+                <p>MELODI expose un point WebSocket central (par défaut <code>/ws</code>) via
+                    <code>WebSocketManager</code>. Les modules peuvent exposer des fonctions appelables depuis le
+                    client à l'aide du décorateur <code>@self.register_ws_function()</code>.
+                </p>
+
+                <h3>Signature du handler</h3>
+                <p>Un handler doit avoir la signature suivante :</p>
+                <pre><code>async def my_handler(params: dict, client: Client) -> Any: ...</code></pre>
+
+                <h3>Format du message (client → serveur)</h3>
+                <pre><code>{
+  "id": "<unique-message-id>",
+  "module": "<module_name>",
+  "function": "<function_name>",
+  "params": { ... }
+}
+                </code></pre>
+
+                <h3>Format de réponse (serveur → client)</h3>
+                <pre><code>{
+  "id": "<same-id>",
+  "status": "ok" | "error",
+  "result": <handler-return-value>,   # présent si status == "ok"
+  "error": "<message>"               # présent si status == "error"
+}
+                </code></pre>
+
+                <h3>Exemple d'enregistrement</h3>
+                <pre><code>@self.register_ws_function()
+async def get_info(params, client):
+    return {"version": "1.0"}
+
+# Optionnel: nom personnalisé
+@self.register_ws_function("custom.ping")
+async def ping(params, client):
+    await self.app.websocket_manager.send_to(client.id, "pong")
+    return "ok"
+                </code></pre>
+
+                <h3>Notes techniques</h3>
                 <ul>
-                    <li><strong>Modularité totale</strong> : Isolation stricte des responsabilités</li>
-                    <li><strong>Performance</strong> : Core léger, chargement à la demande</li>
-                    <li><strong>Extensibilité</strong> : Système de plugins dynamiques</li>
-                    <li><strong>DX (Developer Experience)</strong> : API claire, conventions simples</li>
-                    <li><strong>i18n natif</strong> : Support multi-langues intégré</li>
+                    <li><code>WebSocketManager</code> supporte handlers <code>async</code> et sync (les handlers
+                        sync sont exécutés dans un executor).</li>
+                    <li>La méthode <code>Module.register_ws_function</code> enregistre la fonction auprès du
+                        manager via <code>websocket_manager.register_function(module_name, name, handler)</code>.</li>
+                    <li>Le dispatch retourne toujours une réponse JSON récapitulant l'ID et le statut.</li>
+                </ul>
+            </section>
+
+            <section id="quart">
+                <li><strong>DX (Developer Experience)</strong> : API claire, conventions simples</li>
+                <li><strong>i18n natif</strong> : Support multi-langues intégré</li>
                 </ul>
             </section>
 
@@ -477,6 +532,123 @@ docker compose up --build
 # Ouvrez http://localhost:8080</code></pre>
             </section>
 
+            <section id="scripts">
+                <h2>Scripts utiles</h2>
+                <p>Le dépôt contient plusieurs scripts utilitaires pour démarrer, déployer, et gérer le projet :</p>
+                <ul>
+                    <li><code>dev.sh</code> / <code>dev.bat</code> : lance l'application en mode développement
+                        (Linux/macOS / Windows).</li>
+                    <li><code>start.sh</code> / <code>start.bat</code> : lance l'application en mode production léger.
+                    </li>
+                    <li><code>stop.sh</code> / <code>stop.bat</code> : arrête l'application.</li>
+                    <li><code>restart.sh</code> / <code>restart.bat</code> : redémarre l'application.</li>
+                    <li><code>install.sh</code> / <code>install.bat</code> : installe les dépendances et effectue des
+                        tâches d'installation initiales.</li>
+                    <li><code>install_service.sh</code> / <code>install_service.bat</code> : installe l'application
+                        comme service système.</li>
+                    <li><code>deploy.sh</code> / <code>deploy.bat</code> : script de déploiement automatisé.</li>
+                    <li><code>scripts/</code> : scripts Python utilitaires (ex. <code>start_server.py</code>,
+                        <code>install.py</code>, etc.).
+                    </li>
+                </ul>
+
+                <h3>Exemples rapides</h3>
+                <pre><code># Mode développement (Linux/macOS)
+./dev.sh
+
+# Exécution directe
+python3 main.py
+
+# Démarrer via Docker (recommandé pour isolation)
+docker compose up --build</code></pre>
+            </section>
+
+            <section id="tests">
+                <h2>Tests</h2>
+                <p>Pour exécuter la suite de tests unitaires :</p>
+                <pre><code>pip install -r requirements.txt
+pytest -q</code></pre>
+                <p><em>Remarque :</em> Certains tests peuvent nécessiter une configuration spécifique (base de
+                    données, variables d'environnement).</p>
+            </section>
+
+            <section id="contribution">
+                <h2>Contribution</h2>
+                <p>Deux flux de contribution sont supportés :</p>
+
+                <h3>1) Installation / publication rapide : Upload ZIP (runtime)</h3>
+                <p>Si vous souhaitez simplement proposer un module autonome, créez un dossier module complet et
+                    compressez-le en <code>.zip</code>. Dans l'interface d'administration : <strong>Gestion &gt; Modules
+                        &gt; Ajouter</strong>,
+                    téléversez l'archive. Le système extrait et installe le module sans accès SSH.</p>
+
+                <h3>2) Contribution au code (Pull Request)</h3>
+                <p>Pour les contributions au dépôt source (nouveaux modules, correctifs, améliorations) :</p>
+                <ul>
+                    <li>Créez une branche <code>feature/&lt;description-courte&gt;</code> ou
+                        <code>fix/&lt;id&gt;</code>.
+                    </li>
+                    <li>Ajoutez/mettre à jour les tests unitaires dans <code>tests/</code> et assurez-vous qu'ils
+                        passent localement (<code>pytest -q</code>).</li>
+                    <li>Pour un module : placez-le sous <code>modules/&lt;module&gt;/</code> avec au moins
+                        <code>infos.json</code> et <code>module.py</code>. Mettez à jour <code>infos.json</code>
+                        (version, dépendances).
+                    </li>
+                    <li>Si votre modification nécessite des changements de schéma, ajoutez une migration dans
+                        <code>modules/&lt;module&gt;/migrations/</code> (voir la section Migrations ci‑dessus).
+                    </li>
+                    <li>Respectez le style du projet et documentez votre module si nécessaire (templates, static, README
+                        du module).</li>
+                    <li>Ouvrez une Pull Request en décrivant le but, les changements et les instructions de test.</li>
+                </ul>
+
+                <h3>Exigences spécifiques pour les modules</h3>
+                <ul>
+                    <li><strong><code>infos.json</code></strong> exemplaire minimal :
+                        <pre><code>{
+  "version": "1.0",
+  "name": "mon_module",
+  "title": "Mon Module",
+  "description": "Description courte",
+  "depends": {"modules": []}
+</code></pre>
+
+                        <h3>Dépendances des modules</h3>
+                        <p>Si votre module requiert des paquets externes, placez un <code>requirements.txt</code> au
+                            niveau du module et utilisez <code>scripts/install_module_dependencies.py</code> pour
+                            installer ces paquets dans <code>modules/&lt;module&gt;/vendor/</code> :</p>
+
+                        <pre><code># Installe les dépendances pour tous les modules ayant un requirements.txt
+python3 scripts/install_module_dependencies.py
+                </code></pre>
+
+                        <p>Le script crée un répertoire <code>vendor/</code> par module et installe les paquets via
+                            <code>pip -t</code>. Pour que Python trouve ces paquets au runtime, ajoutez le dossier
+                            <code>modules/&lt;module&gt;/vendor</code> à <code>sys.path</code> depuis votre
+                            <code>module.py</code> (ex. dans <code>load()</code>) :
+                        </p>
+
+                        <pre><code>import sys
+from core.utils import join_paths
+
+vendor_path = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, 'vendor')
+if vendor_path not in sys.path:
+    sys.path.insert(0, vendor_path)
+                </code></pre>
+
+                        <h3>Classes Principales</h3>
+                        éventuellement les scripts Python compagnons (<code>.py</code>) selon la convention.
+                    </li>
+                    <li>Ajoutez des tests couvrant la logique métier et vérifiez l'intégration (routes, API) si
+                        nécessaire.</li>
+                </ul>
+
+                <h3>Relecture & intégration</h3>
+                <p>Les mainteneurs vérifieront que la PR respecte les exigences : tests, migrations, compatibilité et
+                    documentation. Une fois validée, la PR sera mergée et le module sera déployé selon le processus du
+                    projet.</p>
+            </section>
+
             <section id="architecture">
                 <h2>Architecture - Vue d'ensemble</h2>
                 <p>MELODI repose sur une architecture en couches où le <strong>Core</strong> orchestre les
@@ -498,9 +670,25 @@ docker compose up --build
 │       ├── infos.json
 │       ├── module.py
 │       ├── templates/
+        │   └── module_name/
+        │   └── melodijs/
 │       └── static/
-├── plugins/            # Scripts dynamiques
+│       └── vendor/ # bibliothèques python tierces pour ce module (ex. un ORM spécifique, une API client, etc.)
+│       └── langs/  # contient les fichiers de traduction pour ce module
+        │   └── fr/
+        │   └── en/
+│       └── migrations/ # CONTIENT LES CODE DE MIGRATION DE LA BASE DONNÉES POUR CE MODULE
+      │   └── v1_alpha.py # script de migration en python (optionnel) EXECUTER AVANT LE SQL PEUT INTEROPRE SON EXECUTION EN RETOURNANT FALSE
+      │   └── v1_alpha.sql # script de migration en SQL (optionnel)
+      │   └── v1_data.json  # données de migration au format JSON (optionnel)
+├── scripts/            # Scripts dynamiques
 ├── config/             # Configuration
+├── storage/             # stockage de fichiers
+│   └── backups/
+│   ├── appData/
+│   ├── logs/
+│   ├── temp/
+│   ├── uploads/
 └── main.py             # Point d'entrée</code></pre>
 
                 <h3>Classes Principales</h3>
@@ -509,7 +697,7 @@ docker compose up --build
                     <li><code>ApplicationModule</code> : Classe de base pour vos modules</li>
                     <li><code>ModuleManager</code> : Découvre et charge les modules</li>
                     <li><code>WebRouter / APIRouter</code> : Gestion des routes</li>
-                    <li><code>DataBase</code> : ORM SQLite simplifié</li>
+                    <li><code>DataBase</code> : ORM SQLAlchemy </li>
                 </ul>
             </section>
 
@@ -634,10 +822,10 @@ async def api_liste_clients():
 ├── templates/
 │   └── mon_module/     # Templates standard Jinja2 (IMPORTANT!)
 │       └── page.html
-└── templates/melodijs/ # Composants MelodiJS réactifs
-    ├── demo.html
-    ├── demo.js
-    └── widget.html</code></pre>
+    └── melodijs/ # Composants MelodiJS réactifs
+        ├── demo.html
+        ├── demo.js
+        └── widget.html</code></pre>
 
                 <div class="alert alert-warning">
                     <strong>Attention :</strong> Les templates Jinja2 doivent être dans
@@ -911,23 +1099,147 @@ self.register_home_page(ma_home_page, {"priority": 10})</code></pre>
 
             <section id="events">
                 <h2>Système d'Événements (EventListener)</h2>
-                <p>Pour éviter le couplage fort entre modules, utilisez le système d'événements pub/sub.</p>
+                <p>Pour éviter le couplage fort entre modules, utilisez le système d'événements pub/sub. Attention :
+                    l'API est entièrement asynchrone — les listeners doivent être des coroutines.</p>
 
-                <h3>Émettre un événement</h3>
-                <pre><code># Module A
-self.app.event_listener.emit("commande_creee", {
-    "id": 123,
-    "montant": 1500,
-    "client_id": 45
-})</code></pre>
+                <h3>Enregistrement d'un listener</h3>
+                <p>Un module s'abonne aux événements d'un autre module via la méthode utilitaire
+                    <code>add_event_listener(target_module, event_name, listener)</code> du module (ou
+                    <code>EventListener.add_event_listener(module_name, event_name, callback)</code> si vous
+                    souhaitez appeler le manager directement). Le <strong>callback</strong> doit être une coroutine
+                    (async def).
+                </p>
+                <pre><code># Module B (abonné)
+async def on_commande_creee(data):
+    # traitement asynchrone (envoi d'email, appel API, ...)
+    await some_async_notify(data)
 
-                <h3>Écouter un événement</h3>
-                <pre><code># Module B
-def on_commande_creee(data):
-    print(f"Nouvelle commande #{data['id']} - {data['montant']}€")
-    # Envoi email, mise à jour stock, etc.
+# s'abonner à l'événement 'commande_creee' émis par le module 'orders'
+self.add_event_listener("orders", "commande_creee", on_commande_creee)</code></pre>
 
-self.app.event_listener.on("commande_creee", on_commande_creee)</code></pre>
+                <h3>Déclencher (notifier) un événement</h3>
+                <p>Le module propriétaire déclenche ses propres événements via
+                    <code>notify_event(event_name, data)</code>, qui est une coroutine — utilisez <code>await</code>.
+                    Les listeners sont lancés en tâche de fond et accessibles via la propriété
+                    <code>event_listener.background_tasks</code>.
+                </p>
+                <pre><code># Module A (émetteur)
+async def create_order(order):
+    # ... logique de création
+    await self.notify_event("commande_creee", {"id": order.id, "montant": order.total})
+
+# ou en appel direct sur le manager
+await self.app.event_listener.notify_event("orders", "commande_creee", payload)
+                </code></pre>
+
+                <h3>Notes importantes</h3>
+                <ul>
+                    <li>Les callbacks doivent être des <code>async def</code>. Un <code>ValueError</code> est levé
+                        sinon.</li>
+                    <li>Les listeners sont exécutés en tâches de fond (non-bloquantes) et stockées dans
+                        <code>event_listener.background_tasks</code> tant qu'elles ne sont pas terminées.
+                    </li>
+                    <li>Pour retirer un listener utilisez
+                        <code>remove_event_listener(module_name, event_name, callback)</code>
+                        ou la méthode utilitaire du module.
+                    </li>
+                </ul>
+            </section>
+
+            <section id="actions-hooks">
+                <h2>Actions & Hooks (Pipeline & Async)</h2>
+                <p>MELODI fournit une architecture Action/Hook robuste, asynchrone, et ciblée pour communiquer et
+                    modifier des données entre les modules.</p>
+
+                <h3>Actions</h3>
+                <p>Les <strong>Actions</strong> permettent d'enregistrer une fonction appelable par d'autres modules.
+                    Une action est toujours liée au module qui l'enregistre, et un module ne peut pas appeler ses
+                    propres actions.</p>
+                <pre><code># Enregistrement (dans le module "facturation")
+def load(self):
+    async def generer_facture(payload):
+        return {"num": "F-100", "total": payload["montant"]}
+    
+    self.add_action("generer", generer_facture)
+    super().load()
+
+# Utilisation (dans un autre module)
+resultat = await self.execute_action("facturation", "generer", {"montant": 500})
+print(resultat["num"]) # "F-100"</code></pre>
+
+                <h3>Hooks</h3>
+                <p>Les <strong>Hooks</strong> sont exécutés en <em>pipeline</em>. Un module déclenche son propre hook
+                    avec un <code>payload</code>. Les autres modules inscrits (listeners) recevront ce payload, pourront
+                    le modifier et <strong>doivent</strong> le retourner pour le passer au module suivant dans le
+                    pipeline.</p>
+                <pre><code># Abonnement (Module A s'abonne au hook 'pre_calcul' du module 'panier')
+def load(self):
+    async def appliquer_remise(payload):
+        # On modifie le payload et on DOIT le retourner
+        payload["total"] *= 0.90 
+        return payload
+    
+    self.add_hook("panier", "pre_calcul", appliquer_remise)
+    super().load()
+
+# Déclenchement (Le module 'panier' l'exécute)
+payload_modifie = await self.execute_hook("pre_calcul", {"total": 100})
+# payload_modifie["total"] est maintenant 90</code></pre>
+            </section>
+
+            <section id="registry">
+                <h2>Gestion du Registry (Plugin-Base)</h2>
+                <p>Le <strong>Registry</strong> permet de contribuer dynamiquement à l'interface globale de
+                    l'application (Widgets Dashboard, statuts, menu de navigation) via des méthodes standard incluses
+                    dans <code>ApplicationModule</code>.</p>
+
+                <h3>Navigation (Sidebar)</h3>
+                <p>Ajoutez un élément au menu principal avec la méthode de l'API de module :</p>
+                <pre><code>self.register_navigation(
+    label="Mon Dashboard",
+    icon="fas fa-home", # Ou icon_url="/static/mod/icon.svg"
+    url="/mon_module/start",
+    priority=10,
+    required_role="admin"
+)</code></pre>
+
+                <h3>Dashboard Widgets</h3>
+                <p>Injectez un composant dans le Dashboard d'accueil. Vous pouvez passer une fonction asynchrone
+                    générant du HTML ou une string HTML brute.</p>
+                <pre><code>async def stats_widget():
+    # ... accès à self.app.db ...
+    return "&lt;div&gt;Stats HTML...&lt;/div&gt;"
+
+self.register_dashboard_widget(
+    title="Widgets Statistiques",
+    component=stats_widget,
+    dimensions={"w": 4, "h": 2},
+    priority=5
+)</code></pre>
+
+                <h3>Status Bar</h3>
+                <p>Injectez un composant dans la barre de statut supérieure :</p>
+                <pre><code>self.register_statusbar_item(
+    component="&lt;span class='badge'&gt;En Ligne&lt;/span&gt;",
+    priority=1
+)</code></pre>
+
+                <h3>Composants Personnalisés (Registry Générique)</h3>
+                <p>En plus de la navigation et des widgets prédéfinis, un module peut enregistrer des données ou des
+                    composants arbitraires (dictionnaire ou fonction) dans n'importe quelle "zone" personnalisée du
+                    Registry via <code>register_contribution</code>. Un autre module (ou le Core) pourra alors récupérer
+                    ces composants dynamiquement avec <code>app.registry.get_zone("nom_de_la_zone")</code>.</p>
+                <pre><code># Module A : Enregistrement d'un composant personnalisé dans la zone "mes_extensions"
+self.register_contribution("mes_extensions", {
+    "nom": "Extension personnalisé",
+    "handler": mon_handler_fonction,
+    "priority": 10
+})
+
+# Module B : Récupération (évalue automatiquement les callables et trie par "priority")
+extensions = self.app.registry.get_zone("mes_extensions")
+for ext in extensions:
+    print(ext["nom"]) # "Extension personnalisé"</code></pre>
             </section>
 
             <section id="services">
@@ -1050,21 +1362,89 @@ self.app.db.delete("produits", where={"id": 1})</code></pre>
 
             <section id="migrations">
                 <h2>Migrations de Base de Données</h2>
-                <p>MELODI gère de manière autonome l'évolution de la structure de la base de données de vos modules à travers un système de migration modulaire.</p>
+                <p>MELODI gère de manière autonome l'évolution de la structure de la base de données de vos modules à
+                    travers un système de migration modulaire.</p>
 
                 <h3>Fonctionnement</h3>
-                <p>Chaque module héberge ses propres scripts de migration SQL dans un dossier <code>migrations/</code>. Au démarrage, l'application vérifie automatiquement les versions grâce à la table globale <code>schema_migrations</code> et exécute de manière séquentielle les scripts manquants au sein d'une transaction (COMMIT/ROLLBACK).</p>
+                <p>Chaque module héberge ses scripts de migration dans un dossier <code>migrations/</code>. Au
+                    démarrage, l'application vérifie la table globale <code>schema_migrations</code> et exécute
+                    séquentiellement les scripts manquants pour chaque module dans l'ordre de dépendance des
+                    modules (tri topologique basé sur <code>infos.json</code>).</p>
 
-                <h3>Structure des Fichiers</h3>
-                <p>Vos fichiers SQL doivent être nommés avec une version numérique logique. Le système parse l'identifiant numérique présent immédiatement après le "v" (ex : v1, v1.0.0, v2_ajout, etc) pour définir l'ordre logique d'exécution :</p>
+                <h3>Structure des fichiers & convention</h3>
+                <p>Le moteur recherche les fichiers <code>*.sql</code> dans <code>migrations/</code>. Pour chaque
+                    fichier SQL, il exécutera avant lui un fichier Python compagnon portant le même nom mais avec
+                    extension <code>.py</code> s'il existe. Les versions sont extraites en lisant le premier groupe
+                    numérique rencontré dans le nom (ex: <code>v2_add.sql</code> → version 2). Utilisez une
+                    numérotation croissante (entiers) pour ordonner les migrations.</p>
+
                 <pre><code>mon_module/
 └── migrations/
-    ├── v1_initial.sql
-    ├── v2_ajout_champ_statut.sql
-    └── v10.0.0.sql</code></pre>
+    ├── v1_initial.sql        # script SQL détecté et exécuté
+    ├── v1_initial.py         # (optionnel) script Python exécuté AVANT le SQL
+    ├── v2_add_column.sql
+    └── v2_add_column.py      # (optionnel)
 
-                <h3>Contenu du script SQL</h3>
-                <p>Écrivez simplement du code SQL valide. Au démarrage (dans <code>core/application.py</code>), MELODI s'assure d'exécuter ce script et d'enregistrer le succès dans <code>schema_migrations</code>. S'il échoue, il annule les changements (ROLLBACK) et arrête l'exécution de la boucle pour préserver la cohérence des données de votre module.</p>
+    # Données auxiliaires (optionnel)
+    v2_data.json              # utilisé pour remplacer placeholders dans le SQL
+                </code></pre>
+
+                <h3>Fichiers Python de migration</h3>
+                <p>Si vous avez besoin d'une migration plus complexe, créez un fichier <code>.py</code> compagnon
+                    exposant une coroutine <code>async def migrate(options)</code>. Elle est appelée
+                    <strong>avant</strong>
+                    l'exécution du SQL associé. Le paramètre <code>options</code> contient :
+                    <code>{"migration": Migration, "module_name": str, "version": int, "sql_filename": str, "migrations_dir": str}</code>.
+                </p>
+
+                <pre><code># Exemple : v2_add_column.py
+async def migrate(options):
+    migration = options['migration']
+    # utiliser execute_safe_query pour exécuter des requêtes dans la session courante
+    await migration.execute_safe_query("ALTER TABLE {PREFIX_TABLE}products ADD COLUMN sku TEXT;")
+    # retourner False pour annuler l'exécution du SQL compagnon
+    return True
+                </code></pre>
+
+                <h3>Placeholders et données de migration</h3>
+                <p>Vous pouvez utiliser deux mécanismes de substitution dans vos scripts SQL :</p>
+                <ul>
+                    <li><code>{PREFIX_TABLE}</code> : remplacé automatiquement par le préfixe de table configuré.</li>
+                    <li><code>{+key+}</code> : remplacé par une valeur issue d'un fichier
+                        <code>v{version}_data.json</code> placé
+                        dans le dossier <code>migrations/</code> (ex : <code>v2_data.json</code>).
+                    </li>
+                </ul>
+
+                <pre><code>-- Exemple SQL (v2_add_column.sql)
+ALTER TABLE {PREFIX_TABLE}products ADD COLUMN {+new_column_name+} TEXT;
+-- v2_data.json -> {"new_column_name": "sku"}
+                </code></pre>
+
+                <h3>Comportement transactionnel & erreurs</h3>
+                <ul>
+                    <li>Les migrations d'un même module s'exécutent dans une transaction (un commit par fichier SQL
+                        réussi).</li>
+                    <li>Si un script Python retourne <code>False</code> ou qu'une erreur survient lors du SQL, la
+                        transaction est annulée (ROLLBACK),
+                        le module est désactivé (<code>module_manager.off_module(module_name)</code>) et l'exécution des
+                        migrations pour ce
+                        module s'arrête.</li>
+                    <li>La table <code>{PREFIX_TABLE}schema_migrations</code> contient l'état courant
+                        (<code>current_version</code>)
+                        pour chaque module et est mise à jour après chaque migration réussie.</li>
+                </ul>
+
+                <h3>Bonnes pratiques pour les contributeurs</h3>
+                <ul>
+                    <li>Créez un fichier SQL pour chaque migration détectable (même si vous n'avez qu'un script Python,
+                        fournissez un SQL vide si nécessaire).</li>
+                    <li>Numérotez vos migrations avec des entiers croissants (v1, v2, v3,...).</li>
+                    <li>Placez la logique complexe dans le fichier <code>.py</code> compagnon et utilisez
+                        <code>migration.execute_safe_query()</code> pour exécuter des requêtes dans la session courante.
+                    </li>
+                    <li>Testez localement les migrations (sur une DB de test) avant d'ouvrir une PR.</li>
+                </ul>
             </section>
 
             <section id="tutorial-contact">
@@ -1411,12 +1791,92 @@ module = BlogModule(name="Blog", router_name="blog")</code></pre>
                     <div class="api-body">
                         <ul class="method-list">
                             <li class="method-item">
-                                <div class="method-sig">emit(event_name: str, data: dict) -> None</div>
-                                <div class="method-desc">Émet un événement.</div>
+                                <div class="method-sig">add_event_listener(module_name: str, event_name: str, callback:
+                                    coroutine) -> None</div>
+                                <div class="method-desc">Enregistre un listener asynchrone pour un événement spécifique
+                                    d'un module.</div>
                             </li>
                             <li class="method-item">
-                                <div class="method-sig">on(event_name: str, callback: callable) -> None</div>
-                                <div class="method-desc">Écoute un événement.</div>
+                                <div class="method-sig">remove_event_listener(module_name: str, event_name: str,
+                                    callback: coroutine) -> None</div>
+                                <div class="method-desc">Supprime un listener enregistré.</div>
+                            </li>
+                            <li class="method-item">
+                                <div class="method-sig">clear_event_listeners(module_name: str, event_name: str) -> None
+                                </div>
+                                <div class="method-desc">Supprime tous les listeners pour un événement donné.</div>
+                            </li>
+                            <li class="method-item">
+                                <div class="method-sig">remove_all_listeners() -> None</div>
+                                <div class="method-desc">Supprime tous les listeners de tous les modules.</div>
+                            </li>
+                            <li class="method-item">
+                                <div class="method-sig">notify_event(module_name: str, event_name: str, data: Any =
+                                    None) -> coroutine</div>
+                                <div class="method-desc">Déclenche l'événement : les listeners enregistrés sont exécutés
+                                    en tâches de fond.</div>
+                            </li>
+                        </ul>
+                        <p class="method-desc">Attribut utile : <code>background_tasks</code> (set) contient les tâches
+                            en cours.</p>
+                    </div>
+                </div>
+
+                <div class="api-card">
+                    <div class="api-header">class core.utils.HookManager</div>
+                    <div class="api-body">
+                        <ul class="method-list">
+                            <li class="method-item">
+                                <div class="method-sig">register_hook(module_name: str, hook_name: str, func: coroutine)
+                                    -> None</div>
+                                <div class="method-desc">Enregistre un hook asynchrone pour un module et un nom de hook.
+                                </div>
+                            </li>
+                            <li class="method-item">
+                                <div class="method-sig">execute_hook(module_name: str, hook_name: str, payload: Any =
+                                    None) -> coroutine</div>
+                                <div class="method-desc">Exécute les hooks dans l'ordre : chaque hook reçoit et retourne
+                                    le payload (pipeline).</div>
+                            </li>
+                            <li class="method-item">
+                                <div class="method-sig">remove_hook(module_name: str, hook_name: str, func: coroutine)
+                                    -> None</div>
+                                <div class="method-desc">Supprime un hook spécifique.</div>
+                            </li>
+                            <li class="method-item">
+                                <div class="method-sig">clear_hooks(module_name: str = None, hook_name: str = None) ->
+                                    None</div>
+                                <div class="method-desc">Vide les hooks, soit globalement, soit pour un module/hook
+                                    donné.</div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="api-card">
+                    <div class="api-header">class core.utils.ActionManager</div>
+                    <div class="api-body">
+                        <ul class="method-list">
+                            <li class="method-item">
+                                <div class="method-sig">register_action(module_name: str, action_name: str, action_func:
+                                    coroutine) -> None</div>
+                                <div class="method-desc">Enregistre une action asynchrone (unique par module/action).
+                                </div>
+                            </li>
+                            <li class="method-item">
+                                <div class="method-sig">execute_action(module_name: str, action_name: str, payload:
+                                    dict) -> coroutine</div>
+                                <div class="method-desc">Exécute l'action et retourne sa valeur retournée (awaitable).
+                                </div>
+                            </li>
+                            <li class="method-item">
+                                <div class="method-sig">remove_action(module_name: str, action_name: str) -> None</div>
+                                <div class="method-desc">Supprime une action enregistrée.</div>
+                            </li>
+                            <li class="method-item">
+                                <div class="method-sig">clear_actions(module_name: str = None) -> None</div>
+                                <div class="method-desc">Efface toutes les actions (globalement ou pour un module).
+                                </div>
                             </li>
                         </ul>
                     </div>
@@ -1465,14 +1925,54 @@ module = MonModule("mon_module", "mon_module")</code></pre>
             <section id="middlewares">
                 <h2>Middlewares Web & API</h2>
                 <p>Les middlewares interceptent les requêtes avant (<code>before_request</code>) ou après
-                    (<code>after_request</code>) la route. C'est idéal pour ajouter une vérification de la session, des
-                    rôles, ou formater des données.</p>
-                <pre><code># Récupérer un middleware natif (ex. vérifier la connexion)
-auth_mw = self.get_middleware("auth_required")
+                    (<code>after_request</code>) la route. Ils sont utiles pour vérifier les sessions, contrôler
+                    l'accès (rôles), ou enrichir/filtrer la réponse (CORS, headers, logging).</p>
 
-@self.router.add_route("/prive", before_request=[auth_mw])
+                <h3>Enregistrer des middlewares dans un module</h3>
+                <p>Déclarez vos middlewares dans <code>load()</code> et enregistrez-les via
+                    <code>self.register_middlewares(dict)</code>. Chaque entrée du dictionnaire mappe un nom à un
+                    callable (async ou sync).
+                </p>
+
+                <pre><code># Exemple dans `load()` d'un module
+async def auth_required(router: WebRouter):
+    # appelé avant la route
+    session = router.get_session()
+    if not session.get('user_is_authenticated'):
+        return await router.redirect('/login')
+    return None
+
+async def add_cors(response, router: WebRouter, request):
+    # appelé après la route
+    response.headers['Access-Control-Allow-Origin'] = '*'
+    return response
+
+self.register_middlewares({
+    'auth_required': auth_required,
+    'add_cors': add_cors
+})
+                </code></pre>
+
+                <h3>Utiliser un middleware sur une route</h3>
+                <pre><code># Récupérer le middleware (doit avoir été enregistré auparavant)
+auth_mw = self.get_middleware('auth_required')
+
+@self.router.add_route('/prive', before_request=[auth_mw])
 async def prive():
-    return "Contenu sécurisé uniquement accessible aux connectés"</code></pre>
+    return 'Contenu sécurisé uniquement accessible aux connectés'
+                </code></pre>
+
+                <h3>Remarques & bonnes pratiques</h3>
+                <ul>
+                    <li>Enregistrez vos middlewares tôt (dans <code>load()</code>) pour les rendre disponibles.</li>
+                    <li><code>register_middlewares</code> ne remplace pas des middlewares déjà enregistrés pour
+                        le module (retourne immédiatement si une entrée existe) — appelez-le une seule fois.</li>
+                    <li>Les middlewares <em>before</em> peuvent être <code>async def</code> ou sync. Les middlewares
+                        sync sont exécutés via <code>asyncio.to_thread</code> pour ne pas bloquer la boucle.</li>
+                    <li>Si vous récupérez un middleware via <code>get_middleware</code>, assurez-vous qu'il a bien
+                        été enregistré (sinon la valeur peut être absente). Préférez <code>get_middlewares()</code>
+                        pour obtenir l'ensemble du mapping si nécessaire.</li>
+                </ul>
             </section>
 
             <section id="dashboard">
@@ -1494,27 +1994,60 @@ async def prive():
 
             <section id="actions-hooks">
                 <h2>ActionManager & HookManager</h2>
-                <p>En plus de l'<code>EventListener</code> (qui orchestre du pub/sub asynchrone), MELODI expose
-                    l'<strong>ActionManager</strong> (pour exécuter des actions, souvent UI, depuis divers endroits) et
-                    le <strong>HookManager</strong> (pour modifier dynamiquement une valeur de manière synchrone).</p>
-                <h3>HookManager (Modifier les données)</h3>
-                <p>Un module peut autoriser d'autres modules à filtrer ou altérer une donnée précise en l'injectant dans
-                    un Hook :</p>
-                <pre><code># Execution dans Module A (Donneur d'ordre)
-data = self.app.hook_manager.execute("modifier_facture", facture)
+                <p>MELODI propose deux mécanismes complémentaires pour l'extension inter-module :</p>
+                <ul>
+                    <li><strong>HookManager</strong> : pipeline de transformation de données (chaîne de hooks).</li>
+                    <li><strong>ActionManager</strong> : actions nommées exposées par un module et exécutables par
+                        d'autres modules.</li>
+                </ul>
 
-# Ecoute dans Module B (Abonné)
-def add_tva(fact):
-    fact['tva'] = 20
+                <h3>HookManager (pipeline de données)</h3>
+                <p>Les hooks sont exécutés séquentiellement en tant que pipeline. Chaque hook reçoit le payload,
+                    le modifie et retourne la nouvelle valeur qui sera passée au hook suivant. Tous les hooks
+                    doivent être des coroutines <code>async def</code>.</p>
+
+                <pre><code># Module B (abonné) - s'inscrit pour modifier la facture
+async def add_tva(fact):
+    fact['tva'] = round(fact.get('total_ht', 0) * 0.20, 2)
     return fact
-self.app.hook_manager.register("modifier_facture", add_tva)</code></pre>
 
-                <h3>ActionManager (Déclencher des comportements)</h3>
-                <p>Les actions permettent de récupérer des valeurs aggrégées, comme des générateurs de code HTML fournis
-                    par plusieurs modules pour alimenter un Header ou une Toolbar :</p>
-                <pre><code># Exécution synchronisée d'actions enregistrées sous un identifiant
-html_buttons = self.app.action_manager.execute("admin_toolbar_buttons", user=current_user)
+# s'inscrire au hook exposé par 'billing'
+self.add_hook("billing", "modifier_facture", add_tva)
+
+# Module A (propriétaire) - déclenche le hook pour permettre aux abonnés de modifier la facture
+facture = {"id": 1, "total_ht": 1000}
+facture = await self.execute_hook("modifier_facture", facture)
+# 'facture' est maintenant le résultat après passage dans tous les hooks enregistrés
 </code></pre>
+
+                <h3>ActionManager (exposer des comportements)</h3>
+                <p>Une action est une fonction asynchrone unique par module qui peut être exécutée par d'autres
+                    modules via <code>execute_action(target_module, action_name, payload)</code>.</p>
+
+                <pre><code># Module A - enregistre une action pour rendre un fragment HTML
+async def render_toolbar(payload):
+    user = payload.get('user')
+    return f"&lt;button&gt;Salut {user['name']}&lt;/button&gt;"
+
+self.add_action("render_toolbar", render_toolbar)
+
+# Module B - appelle l'action exposée par 'module_a'
+html = await self.execute_action("module_a", "render_toolbar", {"user": current_user})
+</code></pre>
+
+                <h3>Bonnes pratiques & erreurs courantes</h3>
+                <ul>
+                    <li>Toutes les fonctions enregistrées (hooks, actions, listeners) doivent être
+                        <code>async def</code>.
+                    </li>
+                    <li><code>register_action</code> lève une erreur si le nom d'action existe déjà pour le module —
+                        choisissez des noms uniques.</li>
+                    <li>Utilisez les méthodes utilitaires fournies par le `Module` (`add_hook`, `execute_hook`,
+                        `add_action`, `execute_action`, `add_event_listener`, `notify_event`) plutôt que d'appeler
+                        directement les managers quand c'est possible.</li>
+                    <li>Prévoyez la gestion d'erreurs dans vos hooks/actions pour éviter qu'une exception arrête la
+                        chaîne ou remonte au caller sans contrôle.</li>
+                </ul>
             </section>
         </main>
     </div>

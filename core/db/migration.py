@@ -265,7 +265,7 @@ class Migration:
     def _format_sql_query(self, query: str, migrations_dir: str, version: int) -> str:
         """Remplace les balises {PREFIX_TABLE} et {migration_data} de façon sécurisée."""
         
-        query = query.replace("{PREFIX_TABLE}", self.app.config.PREFIX_TABLE)
+        query = query.replace("{PREFIX_TABLE}", self.prefix_table)
         
         migration_data = self._get_migration_data(migrations_dir, version)
                 

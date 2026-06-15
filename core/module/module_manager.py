@@ -27,10 +27,25 @@ class ModuleManager:
         self.modules_infos: dict[str, object] = {}
         self.modules_on: list[str] = []
         self.list_modules_installs = []
+        self.run_func_when_module_loaded_list: dict[str, list[Callable]] = {}
+
         self.load_list_modules_installs()
         self.load_modules_on()
         self.check_modules_on()
-        
+
+    async def run_func_when_module_loaded(self, func: Callable, module_name: str):
+        if self.isLoad(module_name):
+            if asyncio.iscoroutinefunction(func):
+                await func()
+            else:
+                func()
+            return
+        if module_name not in self.run_func_when_module_loaded_list:
+            if not self.isOn(module_name) or not self.isInstall(module_name):
+                return
+            self.run_func_when_module_loaded_list[module_name] = []
+        self.run_func_when_module_loaded_list[module_name].append(func)
+
     def load_modules_on(self):
         path = join_paths(self.app.config.PATH_DIR_CONFIG, "modules_on.json")
         if not path_exist(path):
@@ -183,6 +198,14 @@ class ModuleManager:
         # ajouter au registre d'application
         try:
             self.add_module(module_instance, name_module)
+          
+            if name_module in self.run_func_when_module_loaded_list:
+                for func in self.run_func_when_module_loaded_list[name_module]:
+                    if asyncio.iscoroutinefunction(func):
+                        await func()
+                    else:
+                        func()
+                del self.run_func_when_module_loaded_list[name_module]
         except Exception as e:
             print(f"Erreur lors de l'enregistrement du module {name_module}: {e}")
 
@@ -453,7 +476,7 @@ class ModuleManager:
                 v_constraint = parse_version(ver_str)
             except Exception:
                 print(f"Avertissement: La contrainte '{op}{ver_str}' est invalide et ignorée.")
-                continue
+                return False
 
             # 4. Évaluer la contrainte
             is_satisfied = False
@@ -467,10 +490,10 @@ class ModuleManager:
             else:
                 # Opérateur inconnu
                 print(f"Avertissement: Opérateur inconnu '{op}' ignoré.")
-                continue
+                return False
                 
             # Si une seule contrainte n'est pas satisfaite, le module est incompatible
-            if not is_satisfied:
+            if  is_satisfied == False:
                 return False
 
         # Si toutes les contraintes ont été vérifiées et satisfaites

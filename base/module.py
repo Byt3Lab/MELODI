@@ -5,6 +5,12 @@ from core.utils import join_paths
 import json
 class Base(ApplicationModule):
     async def load(self):
+        r = self.check_compatibility_module_version("suku", [{"version": "3.0.0", "operator": "<="},{"version": "0.0.0", "operator": ">="}])
+
+        async def test():
+            print("test will run when suku module is loaded, and compatibility check passed:", r)
+        await self.run_func_when_module_loaded(test, "suku")
+
         self.init_load()
         from base.routes import BaseRoutes, BaseApiRoutes
 
@@ -54,6 +60,7 @@ class Base(ApplicationModule):
             - user_role         : str  — rôle de l'utilisateur (ex. 'admin', 'user') ou None
             - user_permissions  : list — liste des permissions de l'utilisateur ou []
         """
+
         from quart import session
         raw = session.get("user_payload")
         if raw:

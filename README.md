@@ -55,6 +55,50 @@ docker compose up --build
 ```
 L'URL d'accès par défaut est : [http://localhost:8080](http://localhost:8080).
 
+## 🧰 Scripts utiles
+
+Le dépôt contient plusieurs scripts utilitaires pour démarrer, déployer, et gérer le projet :
+
+- `dev.sh` / `dev.bat`: lance l'application en mode développement (Linux/macOS / Windows).
+- `start.sh` / `start.bat`: lance l'application en mode production léger.
+- `stop.sh` / `stop.bat`: arrête l'application.
+- `restart.sh` / `restart.bat`: redémarre l'application.
+- `install.sh` / `install.bat`: installe les dépendances et effectue des tâches d'installation initiales.
+- `install_service.sh` / `install_service.bat`: installe l'application comme service système.
+- `deploy.sh` / `deploy.bat`: script de déploiement automatisé.
+- `scripts/` : scripts Python utilitaires (ex. `start_server.py`, `install.py`, etc.)
+
+Exemples rapides:
+
+```bash
+# Mode développement (Linux/macOS)
+./dev.sh
+
+# Exécution directe
+python3 main.py
+
+# Démarrer via Docker (recommandé pour isolation)
+docker compose up --build
+```
+
+## ✅ Tests
+
+Pour exécuter la suite de tests unitaires :
+
+```bash
+pip install -r requirements.txt
+pytest -q
+```
+
+(Remarque : certains tests peuvent nécessiter une configuration spécifique telle qu'une base de données ou des variables d'environnement.)
+
+## 🤝 Contribution rapide
+
+- Créez une branche `feature/<nom>` pour vos modifications.
+- Assurez-vous que les tests passent localement.
+- Ouvrez une Pull Request décrivant vos changements.
+- Pour les modifications de modules, mettez à jour `modules/<module>/infos.json` si nécessaire.
+
 ## 📂 Structure Principale du Projet
 
 L'organisation des dossiers favorise la stricte séparation entre le socle technique et les règles métiers :

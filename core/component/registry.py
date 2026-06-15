@@ -17,8 +17,23 @@ class Registry:
         self.zones: dict[str, dict[str, list[dict | Callable]]] = {
             "navigation": {},
             "dashboard": {},
-            "statusbar": {}
+            "statusbar": {},
+            "views": {}
         }
+
+    def add_zone(self, zone: str):
+        """
+        Add a new zone to the registry.
+        """
+        if zone not in self.zones:
+            self.zones[zone] = {}
+
+    def remove_zone(self, zone: str):
+        """
+        Remove a zone from the registry.
+        """
+        if zone in self.zones:
+            del self.zones[zone]
 
     def register(self, zone: str, module_name: str, item: dict | Callable):
         """

@@ -20,6 +20,33 @@ class Module:
         self.api_router:APIRouter | None = None
         self.prefix_table = ""
 
+    def module_is_installed(self, module_name:str|None=None) -> bool:
+        return self.app.module_manager.isInstall(module_name)
+    
+    def module_is_active(self, module_name:str|None=None) -> bool:
+        return self.app.module_manager.isOn(module_name)
+
+    def module_is_loaded(self, module_name:str|None=None) -> bool:
+        return self.app.module_manager.isLoad(module_name)
+
+    async def run_func_when_module_loaded(self, func:Callable, module_name:str):
+        await self.app.module_manager.run_func_when_module_loaded(func, module_name)
+
+    def get_module_infos(self, module_name:str|None=None) -> dict:
+        if module_name is None:
+            module_name = self.dirname
+        return self.app.module_manager.get_module_infos(module_name)
+
+    def check_compatibility_module_version(self, module_name:str|None=None, contraints:str|None=None) -> bool:
+        if module_name is None:
+            module_name = self.dirname
+        
+        version_module = (self.get_module_infos(module_name)).get("version", None)
+        if version_module is None:
+            return False
+
+        return self.app.module_manager.check_compatibility(contraints, version_module)
+
     def init_translation(self, default_lang:str):
         path_dir = []
 
@@ -207,6 +234,12 @@ class Module:
             "priority": priority,
             "required_role": required_role
         })
+
+    def add_registry_zone(self, zone: str):
+        """
+        Add a new zone to the registry.
+        """
+        self.app.registry.add_zone(zone)
 
     def add_context_processor(self, func: Callable) -> Callable:
         """Registers a context processor for Jinja2 templates.
