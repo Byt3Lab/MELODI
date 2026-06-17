@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any, Callable
 from core.router import WebRouter
 from core.router import APIRouter
@@ -19,6 +20,7 @@ class Module:
         self.router:WebRouter | None = None
         self.api_router:APIRouter | None = None
         self.prefix_table = ""
+        self.integration = {}
 
     def module_is_installed(self, module_name:str|None=None) -> bool:
         return self.app.module_manager.isInstall(module_name)
@@ -30,7 +32,33 @@ class Module:
         return self.app.module_manager.isLoad(module_name)
 
     async def run_func_when_module_loaded(self, func:Callable, module_name:str):
-        await self.app.module_manager.run_func_when_module_loaded(func, module_name)
+        async def wrapper():
+            if module_name in self.integration:
+                self.integration[module_name]["is_loaded"] = True
+                self.integration[module_name]["integration_is_done"] = True
+            
+            if asyncio.iscoroutinefunction(func):
+                await func()
+            else:
+                func()
+
+        await self.app.module_manager.run_func_when_module_loaded(wrapper, module_name)
+
+    async def integration_with_module(self, module_name:str, func:Callable, contraints:str|None=None):
+        if module_name not in self.integration:
+            self.integration[module_name] = {
+                "is_installed": self.module_is_installed(module_name),
+                "is_active": self.module_is_active(module_name),
+                "is_loaded": self.module_is_loaded(module_name),
+                "is_compatible": self.check_compatibility_module_version(module_name, contraints) if contraints is not None else True,
+                "contraints": contraints,
+                "integration_is_done": False
+            }
+
+        if self.integration[module_name]["is_installed"] and self.integration[module_name]["is_active"] and self.integration[module_name]["is_compatible"]:
+            print(f"Integration request with module: {module_name} 3")
+
+            await self.run_func_when_module_loaded(func, module_name)
 
     def get_module_infos(self, module_name:str|None=None) -> dict:
         if module_name is None:

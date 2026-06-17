@@ -12,6 +12,10 @@
     --nav-height: 70px;
 }
 
+body {
+    font-family: 'Roboto', sans-serif;
+}
+
 /* Header Styles */
 .navbar-custom {
     background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand-light) 100%);

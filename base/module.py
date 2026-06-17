@@ -5,13 +5,8 @@ from core.utils import join_paths
 import json
 class Base(ApplicationModule):
     async def load(self):
-        r = self.check_compatibility_module_version("suku", [{"version": "3.0.0", "operator": "<="},{"version": "0.0.0", "operator": ">="}])
-
-        async def test():
-            print("test will run when suku module is loaded, and compatibility check passed:", r)
-        await self.run_func_when_module_loaded(test, "suku")
-
         self.init_load()
+
         from base.routes import BaseRoutes, BaseApiRoutes
 
         routes = BaseRoutes(name=self.dirname, app=self.app, module=self)

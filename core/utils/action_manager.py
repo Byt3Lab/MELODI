@@ -3,7 +3,6 @@ import inspect
 class ActionManager:
     def __init__(self):
         self._actions = {}
-
     def register_action(self, module_name: str, action_name: str, action_func):
         if not inspect.iscoroutinefunction(action_func):
             raise ValueError(f"L'action '{action_name}' doit être une fonction asynchrone (async def).")

@@ -4,7 +4,7 @@ import json
 import os
 import sys
 import asyncio
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 from core.utils import join_paths, path_exist, read_file
 from .module import Module
 
