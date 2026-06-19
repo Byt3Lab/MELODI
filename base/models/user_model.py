@@ -1,11 +1,8 @@
-from core.db import Model
-from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import String, DateTime
 from datetime import datetime
+from core.db.model import Model, Mapped, mapped_column, DateTime, String, Boolean
 from core.utils import run_sync
 from ..config import BaseTables  
 
-print(BaseTables.get_all())
 class UserModel(Model):
     __tablename__ = BaseTables.USERS
 
@@ -13,12 +10,12 @@ class UserModel(Model):
     username: Mapped[str] = mapped_column(String(50), unique=True)
     password: Mapped[str] = mapped_column(String(255))
     email: Mapped[str] = mapped_column(String(100), unique=True)
-    is_sudo: Mapped[bool] = mapped_column(default=False)
-    is_active: Mapped[bool] = mapped_column(default=False)
+    is_sudo: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False)
     first_name: Mapped[str] = mapped_column(String(100))
     last_name: Mapped[str] = mapped_column(String(100), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
+    created_at: Mapped[DateTime] = mapped_column(DateTime, default=datetime.now)
+    updated_at: Mapped[DateTime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
     
     def __repr__(self):
         return f"<UserModel(id={self.user_id}, username={self.username}, email={self.email}, is_sudo={self.is_sudo})>"
