@@ -1,8 +1,6 @@
 from __future__ import annotations
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
-from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
-from .model import Model
+from .model import BaseModel, text
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -21,7 +19,7 @@ class DataBase():
             
         self.engine = create_async_engine(url)
 
-    async def create_all(self, model:Model|list[Model]):
+    async def create_all(self, model:BaseModel|list[BaseModel]):
         async with self.engine.begin() as conn:
             if isinstance(model, list):
                 for m in model:
@@ -29,7 +27,7 @@ class DataBase():
             else:
                 await conn.run_sync(model.metadata.create_all)
 
-    async def drop_all(self, model:Model|list[Model]):
+    async def drop_all(self, model:BaseModel|list[BaseModel]):
         async with self.engine.begin() as conn:
             if isinstance(model, list):
                 for m in model:

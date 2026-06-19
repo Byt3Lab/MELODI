@@ -1,9 +1,9 @@
 from datetime import datetime
-from core.db.model import Model, Mapped, mapped_column, DateTime, String, Boolean
+from core.db.model import BaseModel, Mapped, mapped_column, DateTime, String, Boolean
 from core.utils import run_sync
 from ..config import BaseTables  
 
-class UserModel(Model):
+class UserModel(BaseModel):
     __tablename__ = BaseTables.USERS
 
     user_id: Mapped[str] = mapped_column(String(100), primary_key=True)
