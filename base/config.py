@@ -1,10 +1,10 @@
 from core import get_prefix_table
-from core.db.module_tables import ModuleTables
+from core.db.base_module_tables import BaseModuleTables
 
 MODULE_NAME = "base"
 PREFIX_TABLE = get_prefix_table(MODULE_NAME)
 
-class BaseTables(ModuleTables):
+class BaseTables(BaseModuleTables):
     """Centralisation dynamique des tables SQL du module de base de l'ERP."""
     USERS = f"{PREFIX_TABLE}users"
     CONTACTS = f"{PREFIX_TABLE}contacts"
