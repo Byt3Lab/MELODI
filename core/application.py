@@ -1,5 +1,5 @@
 from core.router import WebRouter, APIRouter
-from core.utils import TimerManager, EventListener, MiddlewareManager, path_exist, read_file, run_sync
+from core.utils import TimerManager, EventListener, MiddlewareManager, path_exist, read_file
 from core.component import HomePageManager, Registry
 from core.module import ModuleManager
 from core.adapters.quart_adapter import QuartAdapter
@@ -133,9 +133,10 @@ class Application:
         self.api_router.add_route("/<path:path>")(api_route_not_found_path)
 
     async def verify_user_sudo_exist(self):
+        from base.config import BaseTables
+
         try:
-            query = "SELECT user_id from {PREFIX_TABLE}users WHERE is_sudo = true LIMIT 1;"
-            query = query.replace("{PREFIX_TABLE}", self.prefix_table.get("base"))
+            query = f"SELECT user_id from {BaseTables.USERS} WHERE is_sudo = true LIMIT 1;"
             res = await self.db.execute(query)
                 
             if len(res) > 0:

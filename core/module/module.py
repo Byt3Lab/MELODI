@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, Callable
 from core.router import WebRouter
 from core.router import APIRouter
 from core.utils import join_paths, path_exist, Translation
+from core.utils.log import log
 
 if TYPE_CHECKING:
     from core.application import Application
@@ -336,3 +337,6 @@ class Module:
             ws_manager.register_function(self.dirname, name, func)
             return func
         return decorator
+
+    def log(self,message:str, options:dict|None=None):
+        log(message=message, module_name=self.dirname, options=options)

@@ -3,10 +3,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import String, DateTime
 from datetime import datetime
 from core.utils import run_sync
-from ..config import PREFIX_TABLE
+from ..config import BaseTables  
 
+print(BaseTables.get_all())
 class UserModel(Model):
-    __tablename__ = PREFIX_TABLE + "users"
+    __tablename__ = BaseTables.USERS
 
     user_id: Mapped[str] = mapped_column(String(100), primary_key=True)
     username: Mapped[str] = mapped_column(String(50), unique=True)
