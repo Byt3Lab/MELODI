@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Callable
 
 from .router import Router
 from core.utils import path_exist, read_file
+from core.server import render_template, render_template_string, redirect, url_for, send_file, abort
 
 if TYPE_CHECKING:
     from core import Application
@@ -51,21 +52,16 @@ class WebRouter(Router):
         merged.update(context)  # les valeurs explicites ont la priorité
         return merged
 
-    async def render_template(self, template_name: str, **context):
-        from quart import render_template
-        
+    async def render_template(self, template_name: str, **context):        
         if not self.dirname_module == "":
             template_name = self.dirname_module + "/" + template_name
 
         return await render_template(template_name, **await self._build_context(context))
     
     async def render_template_(self, template_name: str, **context):
-        from quart import render_template
-
         return await render_template(template_name, **await self._build_context(context))
     
     async def render_template_string(self, template_string: str, **context):
-        from quart import render_template_string
         return await render_template_string(template_string, **await self._build_context(context))
     
     async def render_template_from_file(self, path_file: str, **context):
@@ -75,17 +71,13 @@ class WebRouter(Router):
         return await self.render_template_string(template_string, **await self._build_context(context))
     
     async def redirect(self, location: str, code: int = 302):
-        from quart import redirect
         return redirect(location, code=code)
     
     async def abort(self, code: int, description: str = None):
-        from quart import abort
         return abort(code, description=description)
     
     async def url_for(self, endpoint: str, **values):
-        from quart import url_for
         return url_for(endpoint, **values)
     
     async def send_file(self, file_path_or_io: str|bytes, **kwargs):
-        from quart import send_file
         return await send_file( file_path_or_io, **kwargs)

@@ -2,7 +2,7 @@ from core.router import WebRouter, APIRouter
 from core.utils import TimerManager, EventListener, MiddlewareManager, path_exist, read_file
 from core.component import HomePageManager, Registry
 from core.module import ModuleManager
-from core.adapters.quart_adapter import QuartAdapter
+from core.server import Server
 from core.db import DataBase
 from core.config import Config
 from core.file_management import Storage
@@ -16,7 +16,7 @@ from core.prefix_table import PrefixTable
 
 class Application:
     def __init__(self):
-        self.server = QuartAdapter()
+        self.server = Server()
         self.init()
 
     def init(self):
@@ -42,14 +42,14 @@ class Application:
         self.user_sudo_exist = False
         self.cache = Cache()
         
-        self.server.app.secret_key = self.config.secret_key
+        self.server.set_secret_key(self.config.secret_key)
         
-        @self.server.app.context_processor
+        @self.server.context_processor
         async def inject_registry():
             return dict(registry=self.registry)
         
-        self.server.app.before_serving(self.build)
-        self.server.app.before_serving(self.websocket_manager.start)
+        self.server.before_serving(self.build)
+        self.server.before_serving(self.websocket_manager.start)
 
     def restart(self):
         import scripts.restart

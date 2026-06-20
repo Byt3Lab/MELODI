@@ -1,5 +1,5 @@
 from .router import Router
-from quart import jsonify
+from core.server import jsonify
 
 class APIRouter(Router):
     def jwt_encode(self, payload, delay=3600):

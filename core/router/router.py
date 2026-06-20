@@ -4,7 +4,7 @@ from functools import wraps
 from typing import TYPE_CHECKING, Any, Callable
 import uuid
 import asyncio
-from quart import Blueprint, make_response, Response
+from core.server import Blueprint, make_response, Response
 from datetime import datetime, timedelta
 
 if TYPE_CHECKING:
@@ -199,7 +199,7 @@ class Router:
         return request
     
     async def make_response(self, content, status_code=200, headers=None):
-        from quart import make_response
+        from core.server import make_response
         response = await make_response(content, status_code)
         if headers:
             for key, value in headers.items():
@@ -210,7 +210,7 @@ class Router:
         self.app.server.set_request_context(callback=callback)
 
     def get_request(self):
-        from quart import request
+        from core.server import request
         return request
     
     def get_scope_attr(self, key: str, default = None, module_name: str | None = None):
@@ -241,11 +241,11 @@ class Router:
         self.router.register_blueprint(router.get_router(), url_prefix=url_prefix)
 
     def redirect(self, location: str, code: int = 302):
-        from quart import redirect
+        from core.server import redirect
         return redirect(location, code=code)
     
     def url_for(self, endpoint: str, **values):
-        from quart import url_for
+        from core.server import url_for
         return url_for(endpoint, **values)
    
     def get_middlewares(self, module_name:str|None=None) -> dict[str, Any]|None:
@@ -258,12 +258,12 @@ class Router:
         return self.module.translate(filename, keys, lang)
     
     def get_header(self, key:str):
-        from quart import request
+        from core.server import request
 
         return request.headers.get(key)
     
     def get_session(self, key:str|None=None):
-        from quart import session
+        from core.server import session
 
         try:
             if isinstance(key, str):
@@ -273,7 +273,7 @@ class Router:
             return session
         
     def set_session(self, key:str, value):
-        from quart import session
+        from core.server import session
 
         try:
             session[key] = value
@@ -282,7 +282,7 @@ class Router:
             return False
         
     def delete_session(self, key:str):
-        from quart import session
+        from core.server import session
 
         try:
             session.pop(key, None)
@@ -291,7 +291,7 @@ class Router:
             return False
         
     def clear_session(self):
-        from quart import session
+        from core.server import session
 
         try:
             session.clear()
@@ -300,7 +300,7 @@ class Router:
             return False    
     
     def get_cookie(self, key:str):
-        from quart import request
+        from core.server import request
 
         return request.cookies.get(key)
 
