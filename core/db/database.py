@@ -1,6 +1,6 @@
 from __future__ import annotations
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
-from .model import BaseModel, text
+from core.orm import create_async_engine, AsyncSession
+from core.orm.model import BaseModel, text
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:

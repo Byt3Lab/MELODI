@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Any
 import os
 import re
 import importlib.util
-from sqlalchemy import text
 from core.utils import join_paths, path_exist
 from base.config import BaseTables
 

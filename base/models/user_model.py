@@ -1,5 +1,5 @@
 from datetime import datetime
-from core.db.model import BaseModel, Mapped, mapped_column, DateTime, String, Boolean
+from core.orm.model import BaseModel, Mapped, mapped_column, DateTime, String, Boolean
 from core.utils import run_sync
 from ..config import BaseTables  
 

@@ -8,4 +8,4 @@ class BaseTables(BaseModuleTables):
     """Centralisation dynamique des tables SQL du module de base de l'ERP."""
     USERS = f"{PREFIX_TABLE}users"
     CONTACTS = f"{PREFIX_TABLE}contacts"
-    SCHEMA_MIGRATIONS = f"{PREFIX_TABLE}schema_migrations"  # Une nouvelle table s'ajoute ici...
+    SCHEMA_MIGRATIONS = f"{PREFIX_TABLE}schema_migrations"

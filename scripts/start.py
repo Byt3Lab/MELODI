@@ -1,7 +1,9 @@
 import subprocess
 from core.utils import get_os_type, get_cpu_count, get_port, get_service_name
+from scripts.utils import is_service_installed
 
 service_name = get_service_name()
+os_type = get_os_type()
 
 def start_on_linux():
     if is_service_installed(service_name, os_type):

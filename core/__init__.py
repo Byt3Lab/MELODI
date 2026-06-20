@@ -49,3 +49,14 @@ def get_prefix_table(module_name: str | None = None) -> str:
 
 from .config import Config
 from .application import Application
+
+__all__ = [
+    "Application",
+    "Config",
+    "get_prefix_table",
+    "PATH_DIR_BASE_MODULE",
+    "PATH_DIR_MODULES",
+    "PATH_DIR_CORE",
+    "PATH_DIR_CONFIG",
+    "PATH_DIR_RACINE",
+]

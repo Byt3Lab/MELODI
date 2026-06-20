@@ -1,6 +1,6 @@
 from core.db import Repository
 from base.models import UserModel
-from sqlalchemy import select, func, or_
+from core.orm import select, func, or_
 
 class UserRepository(Repository):
     async def get_all_users(self, filter:None|dict=None, limit: int = 30, offset: int = 0, count: bool = False):
