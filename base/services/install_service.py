@@ -247,10 +247,10 @@ class InstallService(Service):
         await user_repo.create_user(new_admin)
 
     async def _create_all_base_tables(self):
-        from core.db import Model
+        from core.orm.model import BaseModel
         # import base.models  # Importer pour enregistrer le modèle
 
-        await self.app.db.create_all(Model)
+        await self.app.db.create_all(BaseModel)
 
     def _lock_installation(self):
         install_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "instal.lock")
