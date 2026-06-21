@@ -163,34 +163,34 @@ class Module:
         """S'abonne à un événement émis par un autre module."""
         if target_module == self.dirname:
             raise ValueError("Un module ne peut pas s'abonner à ses propres événements.")
-        self.app.event_listener.add_event_listener(target_module, event_name, listener)
+        self.app.hook_manager.event_listener.add(target_module, event_name, listener)
 
-    async def notify_event(self, event_name: str, data: Any = None):
+    async def notify_event_listener(self, event_name: str, data: Any = None):
         """Déclenche un événement propre à ce module."""
-        await self.app.event_listener.notify_event(self.dirname, event_name, data)
+        await self.app.hook_manager.event_listener.notify(self.dirname, event_name, data)
 
     def add_filter(self, target_module: str, hook_name: str, hook: Callable):
         """S'abonne à un hook exposé par un autre module."""
         if target_module == self.dirname:
             raise ValueError("Un module ne peut pas s'abonner à ses propres hooks.")
-        self.app.filter_manager.register_hook(target_module, hook_name, hook)
+        self.app.hook_manager.filter.register(target_module, hook_name, hook)
 
     async def execute_filter(self, hook_name: str, payload=None):
         """Déclenche un hook pour informer le reste de l'application."""
         # Un module déclenche toujours ses propres hooks
-        return await self.app.filter_manager.execute_filter(self.dirname, hook_name, payload)
+        return await self.app.hook_manager.filter.execute(self.dirname, hook_name, payload)
 
     def add_action(self, action_name: str, action: Callable):
         """Enregistre une nouvelle action disponible pour ce module."""
         # Un module ne devrait enregistrer des actions que pour lui-même
-        self.app.action_manager.register_action(self.dirname, action_name, action)
+        self.app.hook_manager.action.register(self.dirname, action_name, action)
 
     async def execute_action(self, target_module: str, action_name: str, payload:dict):
         """Demande l'exécution d'une action appartenant à un autre module."""
         if target_module == self.dirname:
             raise ValueError("Un module ne peut pas exécuter ses propres actions.")
         # On exige le module cible
-        return await self.app.action_manager.execute_action(target_module, action_name, payload)
+        return await self.app.hook_manager.action.execute(target_module, action_name, payload)
 
     def translate(self, filename:list[str]|str, keys:list[str]|str, lang:str|None = None, ):
         if self.translation == None:

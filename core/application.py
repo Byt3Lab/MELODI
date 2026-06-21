@@ -1,5 +1,5 @@
 from core.router import WebRouter, APIRouter
-from core.utils import TimerManager, EventListener, MiddlewareManager, path_exist, read_file
+from core.utils import TimerManager, HookManager, MiddlewareManager, path_exist, read_file
 from core.component import HomePageManager, Registry
 from core.module import ModuleManager
 from core.server import Server
@@ -7,8 +7,6 @@ from core.db import DataBase
 from core.config import Config
 from core.file_management import Storage
 from core.cache import Cache
-from core.utils import FilterManager
-from core.utils import ActionManager
 from core.websocket import WebSocketManager
 from core.email import EmailManager
 from core.db.migration import Migration
@@ -26,12 +24,10 @@ class Application:
         self.migration = Migration(self)
         self.router = WebRouter(name="main", app=self, module=None)
         self.api_router = APIRouter(app=self, name="main_api")
-        self.event_listener = EventListener()
+        self.hook_manager = HookManager()
         self.timer_manager = TimerManager()
         self.module_manager = ModuleManager(app=self)
         self.home_page_manager = HomePageManager(app=self)
-        self.filter_manager = FilterManager()
-        self.action_manager = ActionManager()
         self.middleware_manager = MiddlewareManager()
         self.websocket_manager = WebSocketManager(app=self)
         self.email_manager = EmailManager(app=self)

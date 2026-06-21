@@ -125,14 +125,12 @@ def get_service_name():
     return "erp-melodi"
 
 from .timer_manager import TimerManager   
-from .event_listener import EventListener  
 from .middleware_manager import MiddlewareManager 
 from .translation import Translation 
 from .middleware import Middleware
 from .run_sync import run_sync
-from .filter_manager import FilterManager
-from .action_manager import ActionManager
 from .calculateSHA256 import calculateSHA256
+from .hook_manager import HookManager
 
 __all__ = [
     "read_file",
@@ -153,12 +151,10 @@ __all__ = [
     "get_port",
     "get_service_name",
     "TimerManager",
-    "EventListener",
+    "HookManager",
     "MiddlewareManager",
     "Translation",
     "Middleware",
     "run_sync",
-    "FilterManager",
-    "ActionManager",
     "calculateSHA256"
 ]
