@@ -7,7 +7,7 @@ from core.db import DataBase
 from core.config import Config
 from core.file_management import Storage
 from core.cache import Cache
-from core.utils import HookManager
+from core.utils import FilterManager
 from core.utils import ActionManager
 from core.websocket import WebSocketManager
 from core.email import EmailManager
@@ -30,7 +30,7 @@ class Application:
         self.timer_manager = TimerManager()
         self.module_manager = ModuleManager(app=self)
         self.home_page_manager = HomePageManager(app=self)
-        self.hook_manager = HookManager()
+        self.filter_manager = FilterManager()
         self.action_manager = ActionManager()
         self.middleware_manager = MiddlewareManager()
         self.websocket_manager = WebSocketManager(app=self)

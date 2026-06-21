@@ -130,7 +130,7 @@ from .middleware_manager import MiddlewareManager
 from .translation import Translation 
 from .middleware import Middleware
 from .run_sync import run_sync
-from .hook_manager import HookManager
+from .filter_manager import FilterManager
 from .action_manager import ActionManager
 from .calculateSHA256 import calculateSHA256
 
@@ -158,7 +158,7 @@ __all__ = [
     "Translation",
     "Middleware",
     "run_sync",
-    "HookManager",
+    "FilterManager",
     "ActionManager",
     "calculateSHA256"
 ]

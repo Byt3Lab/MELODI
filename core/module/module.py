@@ -169,16 +169,16 @@ class Module:
         """Déclenche un événement propre à ce module."""
         await self.app.event_listener.notify_event(self.dirname, event_name, data)
 
-    def add_hook(self, target_module: str, hook_name: str, hook: Callable):
+    def add_filter(self, target_module: str, hook_name: str, hook: Callable):
         """S'abonne à un hook exposé par un autre module."""
         if target_module == self.dirname:
             raise ValueError("Un module ne peut pas s'abonner à ses propres hooks.")
-        self.app.hook_manager.register_hook(target_module, hook_name, hook)
+        self.app.filter_manager.register_hook(target_module, hook_name, hook)
 
-    async def execute_hook(self, hook_name: str, payload=None):
+    async def execute_filter(self, hook_name: str, payload=None):
         """Déclenche un hook pour informer le reste de l'application."""
         # Un module déclenche toujours ses propres hooks
-        return await self.app.hook_manager.execute_hook(self.dirname, hook_name, payload)
+        return await self.app.filter_manager.execute_filter(self.dirname, hook_name, payload)
 
     def add_action(self, action_name: str, action: Callable):
         """Enregistre une nouvelle action disponible pour ce module."""
