@@ -12,8 +12,8 @@
     --nav-height: 70px;
 }
 
-body {
-    font-family: 'Roboto', sans-serif;
+* {
+    font-family: "Roboto", sans-serif;
 }
 
 /* Header Styles */

@@ -131,6 +131,7 @@ from .middleware import Middleware
 from .run_sync import run_sync
 from .calculateSHA256 import calculateSHA256
 from .hook_manager import HookManager
+from .background_task import run_background
 
 __all__ = [
     "read_file",
@@ -156,5 +157,6 @@ __all__ = [
     "Translation",
     "Middleware",
     "run_sync",
-    "calculateSHA256"
+    "calculateSHA256",
+    "run_background"
 ]

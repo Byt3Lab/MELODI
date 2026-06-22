@@ -16,8 +16,16 @@
 }
 
 @font-face {
-    font-family: "Roboto-regular";
-    src: url('/static/base/fonts/Roboto-Regular.ttf') format('truetype');
+    font-family: "Roboto-Black";
+    src: url('/static/base/fonts/Roboto-Black.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Roboto-Bold";
+    src: url('/static/base/fonts/Roboto-Bold.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
     font-display: swap;
@@ -25,8 +33,8 @@
 
 @font-face {
     font-family: "Roboto";
-    src: url('/static/base/fonts/Roboto-Bold.ttf') format('truetype');
-    font-weight: bold;
+    src: url('/static/base/fonts/Roboto-Regular.ttf') format('truetype');
+    font-weight: normal;
     font-style: normal;
     font-display: swap;
 }
@@ -44,6 +52,14 @@
     font-family: 'Roboto', 'sans-serif';
 }
 
+.f-roboto-black {
+    font-family: 'Roboto-Black', 'sans-serif';
+}
+
+.f-roboto-bold {
+    font-family: 'Roboto-Bold', 'sans-serif';
+}
+
 .f-roboto-regular {
-    font-family: 'Roboto-regular', 'sans-serif';
+    font-family: 'Roboto-Regular', 'sans-serif';
 }
