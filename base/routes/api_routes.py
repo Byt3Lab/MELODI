@@ -1,55 +1,44 @@
-from core.router import APIRouter
-class BaseApiRoutes(APIRouter):
+from core.routing import Router
+from base.controllers.api import (
+    LoginAPIController,
+    AdminModulesAPIController, UploadModuleToInstallController, UploadModuleToUpdateController,
+    UploadCoreToUpdateController, OnModuleAPIController, OffModuleAPIController, RemoveModuleAPIController,
+    SettingsHomePageOnAPIController, SettingsHomePageClearAPIController,
+    StatusController, InstallAPIController, NotFoundAPIController,
+    RestartServerController, TestAsyncController,
+)
+
+
+class BaseApiRoutes(Router):
     async def load(self):
-        from base.services import HomePageService, WidgetService, InstallService
-        
+        from base.services import HomePageService, WidgetService
+
         self.home_page_service = HomePageService(module=self.module)
         self.widget_service = WidgetService(module=self.module)
 
-        self.before_request()(self.get_middleware("check_maintenance"))
-        self.after_request()(self.get_middleware("deny_iframe"))
+        self.add_route(path="/login", methods=["POST"], controller=LoginAPIController(self))
 
-        from base.controllers.base_api_controller import BaseAPIController
-
-        base_api_controller = BaseAPIController(router=self)
-        base_api_controller.load()
-
-        self.add_route(path="/login", methods=["POST"], before_request=[self.get_middleware("api_guest_only")])(base_api_controller.login)
-
-        routes = [
-            {"path": "/status", "methods": ["GET"], "handler": base_api_controller.status},
-            {"path": "/test_async", "methods": ["GET"], "handler": base_api_controller.test_async},
-            {"path": "/settings/home_page/<path:home_page>/on", "methods": ["GET"], "handler": base_api_controller.settings_home_page_on},
-            {"path": "/settings/home_page_clear", "methods": ["GET"], "handler": base_api_controller.settings_home_page_clear},
-            {"path": "/modules", "methods": ["GET"], "handler": base_api_controller.admin_modules,
+        self.add_many_routes([
+            {"path": "/status", "methods": ["GET"], "controller": StatusController(self)},
+            {"path": "/test_async", "methods": ["GET"], "controller": TestAsyncController(self)},
+            {"path": "/settings/home_page/<path:home_page>/on", "methods": ["GET"], "controller": SettingsHomePageOnAPIController(self)},
+            {"path": "/settings/home_page_clear", "methods": ["GET"], "controller": SettingsHomePageClearAPIController(self)},
+            {"path": "/modules", "methods": ["GET"], "controller": AdminModulesAPIController(self),
                 "children": [
-                    {"path": "/install/upload", "methods": ["POST"], "handler": base_api_controller.upload_module_to_install},
-                    {"path": "/update/upload", "methods": ["POST"], "handler": base_api_controller.upload_module_to_update},
-                    {"path": "/<path:mod>/off", "methods": ["GET"], "handler": base_api_controller.off_module},
-                    {"path": "/<path:mod>/on", "methods": ["GET"], "handler": base_api_controller.on_module},
-                    {"path": "/<path:mod>/remove", "methods": ["GET"], "handler": base_api_controller.remove_module}
+                    {"path": "/install/upload", "methods": ["POST"], "controller": UploadModuleToInstallController(self)},
+                    {"path": "/update/upload", "methods": ["POST"], "controller": UploadModuleToUpdateController(self)},
+                    {"path": "/<path:mod>/off", "methods": ["GET"], "controller": OffModuleAPIController(self)},
+                    {"path": "/<path:mod>/on", "methods": ["GET"], "controller": OnModuleAPIController(self)},
+                    {"path": "/<path:mod>/remove", "methods": ["GET"], "controller": RemoveModuleAPIController(self)},
                 ]
             },
-            {"path": "/core/upload", "methods": ["POST"], "handler": base_api_controller.upload_core_to_update},
-            {"path": "/restart_server", "methods": ["GET"], "handler": base_api_controller.restart_server},
-            {"path": "/<path:path>", "methods": ["GET"], "handler": base_api_controller.not_found},
-        ]
-
-        self.add_many_routes(routes, before_request=[self.get_middleware("api_auth_required")])
+            {"path": "/core/upload", "methods": ["POST"], "controller": UploadCoreToUpdateController(self)},
+            {"path": "/restart_server", "methods": ["GET"], "controller": RestartServerController(self)},
+            {"path": "/<path:path>", "methods": ["GET"], "controller": NotFoundAPIController(self)},
+        ])
 
     async def load_installer(self):
-        from base.controllers.base_api_controller import BaseAPIController
-
-
-        base_api_controller = BaseAPIController(router=self)
-        base_api_controller.load()
-
-        self.before_request()(self.get_middleware("check_maintenance"))
-        self.after_request()(self.get_middleware("deny_iframe"))
-        installer_routes = [
-            {"path": "/install", "methods": ["POST"], "handler": base_api_controller.install},
-            {"path": "/<path:path>", "methods": ["GET"], "handler": base_api_controller.not_found},
-        ]
-
-        self.add_many_routes(installer_routes)
-        
+        self.add_many_routes([
+            {"path": "/install", "methods": ["POST"], "handler": InstallAPIController(self)},
+            {"path": "/<path:path>", "methods": ["GET"], "handler": NotFoundAPIController(self)},
+        ])

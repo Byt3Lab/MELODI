@@ -1,4 +1,4 @@
-from core.router import WebRouter, APIRouter
+from core.routing import Router, Dispatcher
 from core.utils import TimerManager, HookManager, MiddlewareManager, path_exist, read_file
 from core.component import HomePageManager, Registry
 from core.module import ModuleManager
@@ -8,7 +8,6 @@ from core.config import Config
 from core.file_management import Storage
 from core.cache import Cache
 from core.websocket import WebSocketManager
-from core.email import EmailManager
 from core.db.migration import Migration
 from core.prefix_table import PrefixTable
 
@@ -22,17 +21,18 @@ class Application:
         self.prefix_table = PrefixTable()
         self.db = DataBase(self)
         self.migration = Migration(self)
-        self.router = WebRouter(name="main", app=self, module=None)
-        self.api_router = APIRouter(app=self, name="main_api")
+        self.router = Router(id="main")
+        self.api_router = Router(id="api")
+        self.api_router.app = self
+        self.router.add_router(self.api_router, url_prefix="/api")
+        self.dispatcher = Dispatcher(router=self.router)
         self.hook_manager = HookManager()
         self.timer_manager = TimerManager()
         self.module_manager = ModuleManager(app=self)
         self.home_page_manager = HomePageManager(app=self)
         self.middleware_manager = MiddlewareManager()
         self.websocket_manager = WebSocketManager(app=self)
-        self.email_manager = EmailManager(app=self)
         self.registry = Registry(app=self)
-
         self.storage = Storage(app=self)
         self.app_is_installed = self.config.is_installed()
         self.user_sudo_exist = False
@@ -99,34 +99,34 @@ class Application:
         self.register_routers()
 
     def run(self, host="0.0.0.0", port=5000, debug=True):
-        self.server.app.run(host=host, port=port, debug=debug)
+        self.server.run(host=host, port=port, debug=debug)
 
     def get_server(self):
-        return self.server.app
+        return self.server.get_app()
 
     def register_routers(self):
-        self.server.add_router(self.router.get_router())
-        self.server.add_router(self.api_router.get_router(), url_prefix="/api")
+        self.server.set_dispatcher(self.dispatcher)
 
     def register_route_not_found(self):
-        async def route_not_found(path):
-            if not self.app_is_installed:
-                return self.router.redirect("/")
+        # async def route_not_found(path):
+        #     if not self.app_is_installed:
+        #         return self.router.redirect("/")
 
-            path_file_not_found = self.config.path_template_404_not_found
-            if path_exist(path_file_not_found):
-                return await self.router.render_template_string(read_file(self.config.path_template_404_not_found), path=path, hide_header=True, hide_footer=True), 404
-            return await self.router.render_template_string(f"route : {path} not found 404"), 404
+        #     path_file_not_found = self.config.path_template_404_not_found
+        #     if path_exist(path_file_not_found):
+        #         return await self.router.render_template_string(read_file(self.config.path_template_404_not_found), path=path, hide_header=True, hide_footer=True), 404
+        #     return await self.router.render_template_string(f"route : {path} not found 404"), 404
 
-        async def api_route_not_found_path(path):
-            return self.api_router.render_json({"error": "route not found", "path": path}), 404
+        # async def api_route_not_found_path(path):
+        #     return self.api_router.render_json({"error": "route not found", "path": path}), 404
 
-        async def api_route_not_found_root():
-            return self.api_router.render_json({"error": "route not found", "path": "/"}), 404
+        # async def api_route_not_found_root():
+        #     return self.api_router.render_json({"error": "route not found", "path": "/"}), 404
 
-        self.router.add_route("/<path:path>")(route_not_found)
-        self.api_router.add_route("/")(api_route_not_found_root)
-        self.api_router.add_route("/<path:path>")(api_route_not_found_path)
+        # self.router.add_route("/<path:path>")(route_not_found)
+        # self.api_router.add_route("/")(api_route_not_found_root)
+        # self.api_router.add_route("/<path:path>")(api_route_not_found_path)
+        pass
 
     async def verify_user_sudo_exist(self):
         from base.config import BaseTables

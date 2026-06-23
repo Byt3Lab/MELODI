@@ -1,6 +1,6 @@
 from quart import Response
 from core.module import ApplicationModule
-from core.router import WebRouter, APIRouter
+from core.routing import WebRouter, APIRouter
 from core.utils import join_paths
 import json
 class Base(ApplicationModule):

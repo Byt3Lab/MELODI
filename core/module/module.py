@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import TYPE_CHECKING, Any, Callable
-from core.router import WebRouter
-from core.router import APIRouter
+from core.routing import Router
 from core.utils import join_paths, path_exist, Translation
 from core.utils.log import log
 
@@ -18,8 +17,8 @@ class Module:
         self.app:Application | None = None
         self.translation = None
         self.router_name = router_name
-        self.router:WebRouter | None = None
-        self.api_router:APIRouter | None = None
+        self.router:Router | None = None
+        self.api_router:Router | None = None
         self.prefix_table = ""
         self.integration = {}
 
@@ -93,10 +92,10 @@ class Module:
         print(f"Stopping module {self.name}")
         pass
 
-    def add_router(self, router:WebRouter, url_prefix=''):
+    def add_router(self, router: Router, url_prefix: str = ''):
         self.router.add_router(router, url_prefix=url_prefix)
     
-    def add_api_router(self, router:APIRouter, url_prefix=''):
+    def add_api_router(self, router: Router, url_prefix: str = ''):
         self.api_router.add_router(router, url_prefix=url_prefix)
 
     def init(self, app:Application, dirname:str):
@@ -114,12 +113,18 @@ class Module:
             path_template_folder = None
 
         router_name = f'{self.type_module}_{self.dirname}'
-        self.router = WebRouter(app=self.app, name=router_name, template_folder=path_template_folder, module=self)
-        self.api_router = APIRouter(app=self.app, name=f'{self.router_name}_api')
+        self.router = Router(id=router_name, module=self)
+        self.api_router = Router(id=f'{self.router_name}_api', module=self)
 
     def _run(self):
         if self.app is None:
             raise ValueError("Application instance is not set for the module.")
+            
+        if self.router.template_folder:
+            from quart import Blueprint
+            dummy_bp = Blueprint(f"{self.dirname}_templates_loader", __name__, template_folder=self.router.template_folder)
+            self.app.server.app.register_blueprint(dummy_bp)
+            
         self.app.router.add_router(self.router)
         self.app.api_router.add_router(self.api_router, url_prefix=self.dirname)
         prefix_url = self.dirname
@@ -137,10 +142,10 @@ class Module:
         if path_exist(path_dir_templates_melodijs):  
             self.app.server.serve_static_templates_melodijs_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_templates_melodijs)
 
-    def get_router(self)->WebRouter:
+    def get_router(self)->Router:
         return self.router
     
-    def get_api_router(self)->APIRouter:
+    def get_api_router(self)->Router:
         return self.api_router
     
     def register_home_page(self, home_page:str|function, infos:dict):

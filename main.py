@@ -8,7 +8,7 @@ if __name__ == "__main__":
     # port = app.config.PORT
     port = 3000
     print(f"Votre adresse IP locale est : http://{get_local_ip()}:{port}")
-    app.run(host="localhost", port=port, debug=True)
-    # app.run(host="0.0.0.0", port=port, debug=True)
+    # app.run(host="localhost", port=port, debug=True)
+    app.run(host="0.0.0.0", port=3000, debug=True)
 else:
     app = app.get_server()

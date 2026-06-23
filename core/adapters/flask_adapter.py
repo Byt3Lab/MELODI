@@ -1,7 +1,11 @@
 # adapters/flask_adapter.py
 from flask import Flask, Blueprint, send_from_directory, Request, g
 from .web_server_interface import WebServerInterface
-from core.router import RequestContext
+
+class RequestContext:
+    """Stub for legacy compatibility."""
+    pass
+
 
 class FlaskAdapter(WebServerInterface):
     def __init__(self):

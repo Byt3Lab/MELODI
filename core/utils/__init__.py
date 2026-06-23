@@ -52,6 +52,9 @@ def create_dir_if_not_exist(path_dir, parents=True, exist_ok=True, permissions=N
         fp = FilePermissions(path_dir)
         fp.set_permissions(permissions)
 
+def is_async_function(func):
+    import asyncio
+    return asyncio.iscoroutinefunction(func)
 
 async def get_current_position():
     """

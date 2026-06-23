@@ -1,4 +1,4 @@
-from core.router import BasicAPIRouter
-class UserApiRoutes(BasicAPIRouter):
-    def load(self):
+from core.routing import APIRouter
+class UserApiRoutes(APIRouter):
+    async def load(self):
         pass

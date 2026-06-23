@@ -1,4 +1,4 @@
-from core.router import WebRouter
+from core.routing import WebRouter
 
 class UserRoutes(WebRouter):
     def load(self):
