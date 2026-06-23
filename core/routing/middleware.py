@@ -1,12 +1,18 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING
 from abc import ABC, abstractmethod
 from core.routing.request import Request
 from core.routing.response import Response
 
+if TYPE_CHECKING:
+    from core.routing import Router
+
 class Middleware(ABC):
-    def __init__(self, options: dict | None = None):
+    def __init__(self, router: Router|None = None, options: dict | None = None):
         if options is not None and not isinstance(options, dict):
             raise TypeError(f"Options doit être un dictionnaire, reçu : {type(options).__name__}")
         self.options = options or {}
+        self.router = router
 
     @abstractmethod
     async def handler(self, request: Request, response: Response) -> Response | None:

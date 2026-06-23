@@ -1,15 +1,26 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
 from quart import render_template, render_template_string, jsonify, redirect, send_file, make_response
 
+if TYPE_CHECKING:
+    from core.module import Module
+
 class Response:
-    def __init__(self):
+    def __init__(self, module: Module|None=None):
         self.status = 200
         self.headers = {}
         self.cookies = []
+        self.module = module
 
     async def render_template(self, template: str, **context):
+        if self.module:
+            template = f"{self.module.name}/templates/{template}"
         return await render_template(template, **context)
 
     async def render_template_string(self, template: str, **context):
+        if self.module:
+            template = f"{self.module.name}/templates/{template}"
         return await render_template_string(template, **context)
 
     def render_json(self, data: dict):

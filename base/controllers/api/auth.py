@@ -1,10 +1,10 @@
-from core.routing import APIController
+from core.routing import Controller
 from core.routing.request import Request
 from core.routing.response import Response
 from base.services import UserService
 
 
-class LoginAPIController(APIController):
+class LoginAPIController(Controller):
     def __init__(self, router):
         super().__init__(router)
         self.user_service = UserService(module=self.module)
@@ -19,6 +19,6 @@ class LoginAPIController(APIController):
 
             if user_has_auth:
                 token = self.router.jwt_encode(user_has_auth)
-                return self.router.render_json({"message": "Login successful", "token": token}, status_code=200)
+                return response.render_json({"message": "Login successful", "token": token}, status_code=200)
 
-        return self.router.render_json({"message": "Login page"}, status_code=404)
+        return response.render_json({"message": "Login page"}), 404

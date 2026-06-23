@@ -1,16 +1,16 @@
-from core.routing import APIController
+from core.routing import Controller
 from core.routing.request import Request
 from core.routing.response import Response
 from base.services.module_service import ModuleService
 
 
-class AdminModulesAPIController(APIController):
+class AdminModulesAPIController(Controller):
     async def handler(self, request: Request, response: Response):
         modules = self.app.module_manager.list_modules()
-        return self.router.render_json({"modules": modules, "modules_len": len(modules)})
+        return response.render_json({"modules": modules, "modules_len": len(modules)})
 
 
-class UploadModuleToInstallController(APIController):
+class UploadModuleToInstallController(Controller):
     async def handler(self, request: Request, response: Response):
         return await self._install(request, response, options={})
 
@@ -41,7 +41,7 @@ class UploadModuleToInstallController(APIController):
         return self.router.render_json({"error": message}, status_code=400)
 
 
-class UploadModuleToUpdateController(APIController):
+class UploadModuleToUpdateController(Controller):
     async def handler(self, request: Request, response: Response):
         form = request.form
         allow_backup = form.get("allow_backup", "false").lower() == "true"
@@ -67,13 +67,13 @@ class UploadModuleToUpdateController(APIController):
             {"allow_update": True, "allow_upgrade": allow_upgrade, "allow_backup": allow_backup, "module_hash": module_hash},
         )
         if success:
-            return self.router.render_json({"message": message}, status_code=200)
-        return self.router.render_json({"error": message}, status_code=400)
+            return response.render_json({"message": message})
+        return response.render_json({"error": message}), 400
 
 
-class UploadCoreToUpdateController(APIController):
+class UploadCoreToUpdateController(Controller):
     async def handler(self, request: Request, response: Response):
-        files = request.files
+        files = request.files   
         file_storage = files.get("file")
         form = request.form
         allow_backup = form.get("allow_backup", "false").lower() == "true"
@@ -92,29 +92,29 @@ class UploadCoreToUpdateController(APIController):
             options={"allow_backup": allow_backup, "allow_upgrade": allow_upgrade, "module_hash": module_hash},
         )
         if success:
-            return self.router.render_json({"message": message}, status_code=200)
-        return self.router.render_json({"error": message}, status_code=400)
+            return response.render_json({"message": message})
+        return response.render_json({"error": message}), 400
 
 
-class OnModuleAPIController(APIController):
+class OnModuleAPIController(Controller):
     async def handler(self, request: Request, response: Response):
         mod = request.params.get("mod")
         await self.app.module_manager.on_module(mod)
-        return self.router.render_json({"module": mod})
+        return response.render_json({"module": mod})
 
 
-class OffModuleAPIController(APIController):
+class OffModuleAPIController(Controller):
     async def handler(self, request: Request, response: Response):
         mod = request.params.get("mod")
         await self.app.module_manager.off_module(mod)
-        return self.router.render_json({"module": mod})
+        return response.render_json({"module": mod})
 
 
-class RemoveModuleAPIController(APIController):
+class RemoveModuleAPIController(Controller):
     async def handler(self, request: Request, response: Response):
         mod = request.params.get("mod")
         module_service = ModuleService(module=self.module)
         success, message = await module_service.remove_module(mod)
         if success:
-            return self.router.render_json({"message": message}, status_code=200)
-        return self.router.render_json({"error": message}, status_code=400)
+            return response.render_json({"message": message})
+        return response.render_json({"error": message}), 400

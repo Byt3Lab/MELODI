@@ -1,5 +1,11 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from core.module import Module
+
 class Request:
-    def __init__(self):
+    def __init__(self, module: Module|None=None):
         self.data = {}
         self.params = {}
         self.query = {}

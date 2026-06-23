@@ -1,8 +1,9 @@
 from quart import Response
 from core.module import ApplicationModule
-from core.routing import WebRouter, APIRouter
+from core.routing import Router
 from core.utils import join_paths
 import json
+
 class Base(ApplicationModule):
     async def load(self):
         self.init_load()
@@ -167,80 +168,75 @@ class Base(ApplicationModule):
             return {"message": "pong", "received": params}
         
     def add_middlewares(self):
-        async def auth_required_middleware(router:WebRouter):
-            user = router.get_session("user_payload")
-            if not user:
-                return await router.redirect("/login") 
-            payload = json.loads(user)
-            router.set_scope_attr("user_payload", payload)
+        from base.middlewares.auth_required import AuthRequiredMiddleware
 
-        async def guest_only_middleware(router:WebRouter):
-            user = router.get_session("user_payload")
+        # async def guest_only_middleware(router:WebRouter):
+        #     user = router.get_session("user_payload")
 
-            if user:
-                return await router.redirect("/")
+        #     if user:
+        #         return await router.redirect("/")
                 
-        async def api_auth_required_middleware(router:APIRouter):
-            payload = None
+        # async def api_auth_required_middleware(router:APIRouter):
+        #     payload = None
 
-            user = router.get_session("user_payload")
+        #     user = router.get_session("user_payload")
 
-            if user:
-                payload = json.loads(user)
-                return None
+        #     if user:
+        #         payload = json.loads(user)
+        #         return None
             
-            auth_header = router.get_header("Authorization")
+        #     auth_header = router.get_header("Authorization")
 
-            if auth_header and auth_header.startswith("Bearer "):
-                jwt_token = auth_header.split(" ")[1]
+        #     if auth_header and auth_header.startswith("Bearer "):
+        #         jwt_token = auth_header.split(" ")[1]
                 
-                payload = router.jwt_decode(jwt_token)
+        #         payload = router.jwt_decode(jwt_token)
                 
-                if payload:
-                    router.set_scope_attr("user_payload", payload)
-                    return None
+        #         if payload:
+        #             router.set_scope_attr("user_payload", payload)
+        #             return None
                 
-            return await router.render_json({"error": "Unauthorized"}, status_code=401)
+        #     return await router.render_json({"error": "Unauthorized"}, status_code=401)
             
-        async def api_guest_only_middleware(router:APIRouter):
-            user = router.get_session("user_payload")
+        # async def api_guest_only_middleware(router:APIRouter):
+        #     user = router.get_session("user_payload")
 
-            if user:
-                return router.render_json({"error": "Unauthorized"}, status_code=400)
+        #     if user:
+        #         return router.render_json({"error": "Unauthorized"}, status_code=400)
             
-            if router.get_header("Authorization"):
-                return router.render_json({"error": "Unauthorized"}, status_code=400)
+        #     if router.get_header("Authorization"):
+        #         return router.render_json({"error": "Unauthorized"}, status_code=400)
             
-        async def admin_only_middleware(router:WebRouter):
-            user = router.get_scope_attr("user_payload")
+        # async def admin_only_middleware(router:WebRouter):
+        #     user = router.get_scope_attr("user_payload")
 
-            if not user or user.get("role") != "admin":
-                return await router.redirect("/")
+        #     if not user or user.get("role") != "admin":
+        #         return await router.redirect("/")
 
-        async def api_admin_only_middleware(router:APIRouter):
-            user = await router.get_scope_attr("user_payload")
+        # async def api_admin_only_middleware(router:APIRouter):
+        #     user = await router.get_scope_attr("user_payload")
 
-            if not user or user.get("role") != "admin":
-                return router.render_json({"error": "Unauthorized"}, status_code=403)
+        #     if not user or user.get("role") != "admin":
+        #         return router.render_json({"error": "Unauthorized"}, status_code=403)
             
-        def deny_iframe_middelware(response: Response) -> Response:
-            response.headers['X-Frame-Options'] = 'DENY'
-            return response
+        # def deny_iframe_middelware(response: Response) -> Response:
+        #     response.headers['X-Frame-Options'] = 'DENY'
+        #     return response
         
-        def check_maintenance_middleware():
-            if not self.app.config.allow_request:
-                return "Service Unavailable for maintenance", 503
+        # def check_maintenance_middleware():
+        #     if not self.app.config.allow_request:
+        #         return "Service Unavailable for maintenance", 503
 
-        self.register_middlewares({
-            "auth_required": auth_required_middleware,
-            "guest_only": guest_only_middleware,
-            "api_auth_required": api_auth_required_middleware,
-            "api_guest_only": api_guest_only_middleware,
-            "deny_iframe": deny_iframe_middelware,
-            "check_maintenance": check_maintenance_middleware,
-            "admin_only": admin_only_middleware,
-            "api_admin_only": api_admin_only_middleware,
-        })
+        # self.register_middlewares({
+        #     "auth_required": AuthRequiredMiddleware(),
+        #     "guest_only": guest_only_middleware,
+        #     "api_auth_required": api_auth_required_middleware,
+        #     "api_guest_only": api_guest_only_middleware,
+        #     "deny_iframe": deny_iframe_middelware,
+        #     "check_maintenance": check_maintenance_middleware,
+        #     "admin_only": admin_only_middleware,
+        #     "api_admin_only": api_admin_only_middleware,
+        # })
         
 module = Base(
     name="base", 

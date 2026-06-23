@@ -1,37 +1,37 @@
 import asyncio
 import threading
-from core.routing import APIController
+from core.routing import Controller
 from core.routing.request import Request
 from core.routing.response import Response
 from base.services.install_service import InstallService
 
 
-class StatusController(APIController):
+class StatusController(Controller):
     async def handler(self, request: Request, response: Response):
-        return self.router.render_json({"status": "Admin API is working!"}, status_code=200)
+        return response.render_json({"status": "Admin API is working!"})
 
 
-class InstallAPIController(APIController):
+class InstallAPIController(Controller):
     async def handler(self, request: Request, response: Response):
         data = request.json or {}
         install_service = InstallService(self)
         res = await install_service.install(data)
-        return self.router.render_json(data=res.data, status_code=res.status_code)
+        return response.render_json(data=res.data), res.status_code
 
 
-class NotFoundAPIController(APIController):
+class NotFoundAPIController(Controller):
     async def handler(self, request: Request, response: Response):
         path = request.params.get("path", request.path)
-        return self.router.render_json({"end_point_not_found": path}, status_code=404)
+        return response.render_json({"end_point_not_found": path}), 404
 
 
-class RestartServerController(APIController):
+class RestartServerController(Controller):
     async def handler(self, request: Request, response: Response):
         await self.app.restart()
-        return self.router.render_json({"status": "Server restarted"})
+        return response.render_json({"status": "Server restarted"})
 
 
-class TestAsyncController(APIController):
+class TestAsyncController(Controller):
     async def handler(self, request: Request, response: Response):
         threading_name = threading.current_thread().name
         threading_id = threading.get_ident()
@@ -39,7 +39,7 @@ class TestAsyncController(APIController):
         await asyncio.sleep(3)
         end = __import__("time").perf_counter()
         duration = end - start
-        return self.router.render_json({
+        return response.render_json({
             "start": start,
             "end": end,
             "duration": f"{duration:.2f}s",

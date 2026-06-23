@@ -6,7 +6,6 @@ from core.routing.response import Response
 
 if TYPE_CHECKING:
     from core.routing.router import Router
-    from core.routing.router import Router
 
 class Controller(ABC):
     """Base controller. Abstract — must implement handler()."""

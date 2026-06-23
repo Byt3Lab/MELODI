@@ -1,5 +1,5 @@
-from core.routing import WebRouter
+from core.routing import Router
 
-class UserRoutes(WebRouter):
+class UserRoutes(Router):
     def load(self):
         pass
