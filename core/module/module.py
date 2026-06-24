@@ -18,10 +18,8 @@ class Module:
         self.translation = None
         self.router_name = router_name
         self.admin_router:AdminRouter | None = None
-        self.api_admin_router:AdminRouter | None = None
-        self.api_public_router:Router | None = None
+        self.api_router:AdminRouter | None = None
         self.router:Router | None = None
-        self.api_router:Router | None = None
         self.prefix_table = ""
         self.integration = {}
         self.data_context = {}
@@ -118,7 +116,8 @@ class Module:
 
         router_name = f'{self.type_module}_{self.dirname}'
         self.router = Router(id=router_name, module=self)
-        self.api_router = Router(id=f'{self.router_name}_api', module=self)
+        self.admin_router = AdminRouter(id=f'{self.router_name}_admin', module=self)
+        self.api_router = AdminRouter(id=f'{self.router_name}_api', module=self)
 
     def _run(self):
         if self.app is None:

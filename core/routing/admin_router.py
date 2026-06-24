@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from core.module.module import Module
 
 class AdminRouter:
-    def __init__(self, id: str, type_router:str = "web", module: Module | None = None):
+    def __init__(self, id: str, type_router: str = "web", module: Module | None = None):
         self.id = id
         self.module = module
         self.type_router = type_router
@@ -18,26 +18,28 @@ class AdminRouter:
         self.children: list[dict] = []     # Sous-routeurs d'administration
         self.middlewares: list[Middleware] = []
 
-    def add_route(self, path: str, controller: Controller | None = None, methods: list[str] = ["GET"], middlewares: list[Middleware] = [], options: dict | None = None):
+    def add_route(self, path: str, controller: Controller | type[Controller] | None = None, methods: list[str] = ["GET"], middlewares: list[Middleware] = [], options: dict | None = None):
         """
         Ajoute une route statique d'administration.
-        Exemple : /products ou /settings
+        Supporte l'appel direct et le mode décorateur.
+        Exemple : @admin_router.add_route("/settings")
         """
-        def decorator(c: Controller):
+        def decorator(c: Controller | type[Controller]):
+            # 1. Résolution de l'instance du contrôleur
             if isinstance(c, Controller) or (isclass(c) and issubclass(c, Controller)):
                 handler_callable = c.handler if isinstance(c, Controller) else c.handler
                 instance = c if isinstance(c, Controller) else c()
             else:
-                handler_callable = c
-                instance = c
+                raise TypeError(f"Le handler '{getattr(c, '__name__', str(c))}' doit être une instance ou une sous-classe de Controller.")
 
+            # 2. Validation de l'asynchronisme
             if not is_async_function(handler_callable):
-                raise TypeError(f"Le handler de '{getattr(c, '__name__', str(c))}' doit être asynchrone.")
+                raise TypeError(f"La méthode 'handler' de '{type(instance).__name__}' doit être une fonction asynchrone (async def).")
             
-            # Normalisation stricte du chemin statique (ex: "/products")
+            # 3. Normalisation stricte du chemin statique (ex: "/products")
             cleaned_path = "/" + path.strip("/") if path != "/" else "/"
             
-            # Enregistrement direct pour chaque méthode HTTP demandée
+            # 4. Enregistrement direct O(1) pour chaque méthode HTTP demandée
             for method in methods:
                 route_key = f"{method.upper()}:{cleaned_path}"
                 self.routes[route_key] = {
@@ -48,6 +50,7 @@ class AdminRouter:
                 }
             return c
 
+        # Gestion du mode d'appel direct ou décorateur
         if controller is not None:
             return decorator(controller)
         
@@ -67,7 +70,7 @@ class AdminRouter:
     def match(self, path: str, method: str) -> tuple[Controller | None, list[Middleware]]:
         """
         Recherche par correspondance exacte (Statique).
-        Retourne : (Controller, Total_Middlewares) - Pas de dictionnaire de paramètres requis !
+        Retourne : (Controller, Total_Middlewares)
         """
         method = method.upper()
         cleaned_path = "/" + path.strip("/") if path != "/" else "/"
@@ -87,7 +90,6 @@ class AdminRouter:
             if prefix:
                 prefix_path = "/" + prefix
                 if cleaned_path.startswith(prefix_path):
-                    # Découpage du préfixe fixe
                     remaining = cleaned_path[len(prefix_path):]
                     remaining = "/" + remaining.strip("/") if remaining != "/" else "/"
                     

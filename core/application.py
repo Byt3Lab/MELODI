@@ -107,7 +107,8 @@ class Application:
         return self.server.get_app()
 
     def register_routers(self):
-        public_dispatcher = Dispatcher(router=self.public_router)
+        public_router = self.website_manager.get_active_router()
+        public_dispatcher = Dispatcher(router=public_router)
         admin_dispatcher = AdminDispatcher(admin_router=self.admin_router)
         api_dispatcher = AdminDispatcher(admin_router=self.api_router, type_dispatcher="api")
         

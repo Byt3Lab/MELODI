@@ -1,12 +1,15 @@
-from quart import Response
 from core.module import ApplicationModule
 from core.routing import Router
 from core.utils import join_paths
 import json
+from core.routing import Controller, Request, Response
 
 class Base(ApplicationModule):
     async def load(self):
-        pass
+        class Cont(Controller):
+            async def handler(self, request: Request, response: Response):
+                return await response.send_response("hello")
+        self.admin_router.add_route("/hello", controller=Cont(self.admin_router), methods=["GET"])
 
     async def load_installer(self):
         pass
