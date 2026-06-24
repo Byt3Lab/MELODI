@@ -135,6 +135,7 @@ from .run_sync import run_sync
 from .calculateSHA256 import calculateSHA256
 from .hook_manager import HookManager
 from .background_task import run_background
+from .web_site_manager import WebSiteManager
 
 __all__ = [
     "read_file",
@@ -161,5 +162,6 @@ __all__ = [
     "Middleware",
     "run_sync",
     "calculateSHA256",
-    "run_background"
+    "run_background",
+    "WebSiteManager"
 ]

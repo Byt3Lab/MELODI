@@ -10,9 +10,10 @@ if TYPE_CHECKING:
     from core.module.module import Module
 
 class Router:
-    def __init__(self, id: str, module: Module | None = None):
+    def __init__(self, id: str, type_router:str="web", module: Module | None = None):
         self.id = id
         self.module = module
+        self.type_router = type_router
         self.app = module.app if module else None
         self.routes: list[dict] = []
         self.children: list[dict] = []  # Stocke {"router": Router, "prefix": str}
@@ -184,8 +185,8 @@ class Router:
                 controller, params, child_middlewares = child.match(cleaned_path, method)
                 if controller:
                     return controller, params, self.middlewares + child_middlewares
-                
-                return None, {}, []
+
+        return None, {}, []
 
     # ------------------------------------------------------------------ #
     # Session and Request helpers                                          #

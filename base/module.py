@@ -6,34 +6,39 @@ import json
 
 class Base(ApplicationModule):
     async def load(self):
-        self.init_load()
+        pass
 
-        from base.routes import BaseRoutes, BaseApiRoutes
-
-        routes = BaseRoutes(name=self.dirname, app=self.app, module=self)
-        api_routes = BaseApiRoutes(name=self.dirname, app=self.app, module=self)
-
-        await routes.load()
-        await api_routes.load()
-
-        self.add_router(routes) 
-        self.add_api_router(api_routes) 
-        
-        super().load()
-    
     async def load_installer(self):
-        self.init_load()
+        pass
+    # async def load(self):
+    #     self.init_load()
 
-        from base.routes import BaseRoutes, BaseApiRoutes
+    #     from base.routes import BaseRoutes, BaseApiRoutes
 
-        routes = BaseRoutes(name=self.dirname, app=self.app, module=self)
-        api_routes = BaseApiRoutes(name=self.dirname, app=self.app, module=self)
+    #     routes = BaseRoutes(name=self.dirname, app=self.app, module=self)
+    #     api_routes = BaseApiRoutes(name=self.dirname, app=self.app, module=self)
 
-        await routes.load_installer()
-        await api_routes.load_installer()
+    #     await routes.load()
+    #     await api_routes.load()
 
-        self.add_router(routes) 
-        self.add_api_router(api_routes)
+    #     self.add_router(routes) 
+    #     self.add_api_router(api_routes) 
+        
+    #     super().load()
+    
+    # async def load_installer(self):
+    #     self.init_load()
+
+    #     from base.routes import BaseRoutes, BaseApiRoutes
+
+    #     routes = BaseRoutes(name=self.dirname, app=self.app, module=self)
+    #     api_routes = BaseApiRoutes(name=self.dirname, app=self.app, module=self)
+
+    #     await routes.load_installer()
+    #     await api_routes.load_installer()
+
+    #     self.add_router(routes) 
+    #     self.add_api_router(api_routes)
 
     def init_load(self):
         self.init_translation("fr")

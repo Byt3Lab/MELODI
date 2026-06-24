@@ -7,12 +7,13 @@ if TYPE_CHECKING:
     from core.routing.router import Router
 
 class Dispatcher:
-    def __init__(self, router: Router):
+    def __init__(self, router: Router, type_dispatcher:str = "web"):
         from core.routing.router import Router
         if not isinstance(router, Router):
             raise TypeError(f"Router : {type(router).__name__} must be an instance of Router")
         
         self.router = router
+        self.type_dispatcher = type_dispatcher
     
     async def dispatch(self, path: str, request: Request, response: Response):
         if not isinstance(request, Request):
@@ -30,7 +31,12 @@ class Dispatcher:
         # 2. Match route
         handler, params, route_middlewares = self.router.match(path, request.method)
         if not handler:
-            return await response.send_response(f"Route {path} [{request.method}] not found"), 404
+            if self.type_dispatcher == "web":
+                return await response.send_response(f"La page publique '{request.method} {path}' n'existe pas."), 404
+            elif self.type_dispatcher == "api":
+                return response.send_json({"error": f"Le endpoint api '{request.method} {path}' n'existe pas."}), 404
+            else:
+                raise ValueError(f"Type d'administration invalide : {self.type_dispatcher}")
         
         request.params = params
 
@@ -47,7 +53,7 @@ class Dispatcher:
             if hasattr(handler, 'handler'):
                 result = await handler.handler(request, response)
             else:
-                result = await handler(request, response)
+                raise TypeError(f"Handler : {type(handler).__name__} is not a Controller")
             return result
         except Exception as e:
             print(f"Error dispatching {path}: {e}")

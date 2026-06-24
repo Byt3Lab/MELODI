@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import TYPE_CHECKING, Any, Callable
-from core.routing import Router
+from core.routing import Router, AdminRouter
 from core.utils import join_paths, path_exist, Translation
 from core.utils.log import log
 
@@ -17,10 +17,14 @@ class Module:
         self.app:Application | None = None
         self.translation = None
         self.router_name = router_name
+        self.admin_router:AdminRouter | None = None
+        self.api_admin_router:AdminRouter | None = None
+        self.api_public_router:Router | None = None
         self.router:Router | None = None
         self.api_router:Router | None = None
         self.prefix_table = ""
         self.integration = {}
+        self.data_context = {}
 
     def module_is_installed(self, module_name:str|None=None) -> bool:
         return self.app.module_manager.isInstall(module_name)
@@ -119,28 +123,33 @@ class Module:
     def _run(self):
         if self.app is None:
             raise ValueError("Application instance is not set for the module.")
-            
-        if self.router.template_folder:
-            from quart import Blueprint
-            dummy_bp = Blueprint(f"{self.dirname}_templates_loader", __name__, template_folder=self.router.template_folder)
-            self.app.server.app.register_blueprint(dummy_bp)
-            
-        self.app.router.add_router(self.router)
-        self.app.api_router.add_router(self.api_router, url_prefix=self.dirname)
-        prefix_url = self.dirname
+        
 
-        if self.dirname == "base":
-            path_dir_static = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "static")
-            path_dir_templates_melodijs = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "templates", "melodijs")
-        else:
-            path_dir_static = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "static")
-            path_dir_templates_melodijs = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "templates", "melodijs")
+    # def _run(self):
+    #     if self.app is None:
+    #         raise ValueError("Application instance is not set for the module.")
             
-        if path_exist(path_dir_static):    
-            self.app.server.serve_static_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_static)
+    #     if self.router.template_folder:
+    #         from quart import Blueprint
+    #         dummy_bp = Blueprint(f"{self.dirname}_templates_loader", __name__, template_folder=self.router.template_folder)
+    #         self.app.server.app.register_blueprint(dummy_bp)
+            
+    #     self.app.router.add_router(self.router)
+    #     self.app.api_router.add_router(self.api_router, url_prefix=self.dirname)
+    #     prefix_url = self.dirname
 
-        if path_exist(path_dir_templates_melodijs):  
-            self.app.server.serve_static_templates_melodijs_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_templates_melodijs)
+    #     if self.dirname == "base":
+    #         path_dir_static = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "static")
+    #         path_dir_templates_melodijs = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "templates", "melodijs")
+    #     else:
+    #         path_dir_static = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "static")
+    #         path_dir_templates_melodijs = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "templates", "melodijs")
+            
+    #     if path_exist(path_dir_static):    
+    #         self.app.server.serve_static_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_static)
+
+    #     if path_exist(path_dir_templates_melodijs):  
+    #         self.app.server.serve_static_templates_melodijs_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_templates_melodijs)
 
     def get_router(self)->Router:
         return self.router

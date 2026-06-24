@@ -1,5 +1,5 @@
-from core.routing import Router, Dispatcher
-from core.utils import TimerManager, HookManager, MiddlewareManager, path_exist, read_file
+from core.routing import Router, Dispatcher, AdminDispatcher, AdminRouter   
+from core.utils import TimerManager, HookManager, MiddlewareManager, path_exist, read_file, WebSiteManager
 from core.component import HomePageManager, Registry
 from core.module import ModuleManager
 from core.server import Server
@@ -21,11 +21,13 @@ class Application:
         self.prefix_table = PrefixTable()
         self.db = DataBase(self)
         self.migration = Migration(self)
-        self.router = Router(id="main")
-        self.api_router = Router(id="api")
-        self.api_router.app = self
-        self.router.add_router(self.api_router, url_prefix="/api")
-        self.dispatcher = Dispatcher(router=self.router)
+        
+        self.admin_router = AdminRouter(id="admin")
+        self.api_router = AdminRouter(id="api", type_router="api")
+        self.public_router = Router(id="public")
+
+        self.website_manager = WebSiteManager(app=self)
+
         self.hook_manager = HookManager()
         self.timer_manager = TimerManager()
         self.module_manager = ModuleManager(app=self)
@@ -37,7 +39,7 @@ class Application:
         self.app_is_installed = self.config.is_installed()
         self.user_sudo_exist = False
         self.cache = Cache()
-        
+        self.data_context = {}
         self.server.set_secret_key(self.config.secret_key)
         
         @self.server.context_processor
@@ -105,9 +107,15 @@ class Application:
         return self.server.get_app()
 
     def register_routers(self):
-        self.server.set_dispatcher(self.dispatcher)
+        public_dispatcher = Dispatcher(router=self.public_router)
+        admin_dispatcher = AdminDispatcher(admin_router=self.admin_router)
+        api_dispatcher = AdminDispatcher(admin_router=self.api_router, type_dispatcher="api")
+        
+        self.server.set_dispatcher(public_dispatcher, "public")
+        self.server.set_dispatcher(admin_dispatcher, "admin")
+        self.server.set_dispatcher(api_dispatcher, "api")
 
-    def register_route_not_found(self):
+    def register_route_not_found(self): 
         # async def route_not_found(path):
         #     if not self.app_is_installed:
         #         return self.router.redirect("/")

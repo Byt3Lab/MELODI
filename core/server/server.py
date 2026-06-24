@@ -2,29 +2,57 @@ from core.adapters.quart_adapter import QuartAdapter
 from functools import wraps
 import inspect
 from core.routing.dispatcher import Dispatcher
+from core.routing.admin_dispatcher import AdminDispatcher
 from core.routing.request import Request
 from core.routing.response import Response
 
 class Server(QuartAdapter):
     def __init__(self):
         super().__init__()
-        self.dispatcher = None
+        self.admin_dispatcher:AdminDispatcher = None
+        self.public_dispatcher:Dispatcher = None
+        self.api_dispatcher:AdminDispatcher = None
 
-        # Route unique qui intercepte TOUT (sauf les assets statiques si gérés par Flask/Quart)
-        @self.app.route('/', defaults={'path': ''}, methods=['GET', 'POST', 'PUT', 'DELETE'])
-        @self.app.route('/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
-        async def global_dispatcher(path):
-            if self.dispatcher is None:
+        @self.app.route('/admin', defaults={'path': ''}, methods=['GET', 'POST', 'PUT', 'DELETE'])
+        @self.app.route('/admin/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
+        async def admin_dispacher(path):
+            if self.admin_dispatcher is None:
                 return "Dispatcher not initialized", 500
             
             request = Request()
             response = Response()
-            return await self.dispatcher.dispatch(path, request, response)
+            return await self.admin_dispatcher.dispatch(path, request, response)
+
+        @self.app.route('/api', defaults={'path': ''}, methods=['GET', 'POST', 'PUT', 'DELETE'])
+        @self.app.route('/api/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
+        async def api_dispacher(path):
+            if self.api_dispatcher is None:
+                return "Dispatcher not initialized", 500
+            
+            request = Request()
+            response = Response()
+            return await self.api_dispatcher.dispatch(path, request, response)
+
+        @self.app.route('/', defaults={'path': ''}, methods=['GET', 'POST', 'PUT', 'DELETE'])
+        @self.app.route('/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
+        async def public_dispatcher(path):
+            if self.public_dispatcher is None:
+                return "Dispatcher not initialized", 500
+            
+            request = Request()
+            response = Response()
+            return await self.public_dispatcher.dispatch(path, request, response)
     
-    def set_dispatcher(self, dispatcher: Dispatcher):
-        if not isinstance(dispatcher, Dispatcher):
-            raise TypeError(f"Dispatcher must be an instance of Dispatcher, got {type(dispatcher).__name__}")
-        self.dispatcher = dispatcher
+    def set_dispatcher(self, dispatcher: Dispatcher | AdminDispatcher, target:str):
+        if not isinstance(dispatcher, (Dispatcher, AdminDispatcher)):
+            raise TypeError(f"Dispatcher must be an instance of Dispatcher or AdminDispatcher, got {type(dispatcher).__name__}")
+        match target:
+            case "public":
+                self.public_dispatcher = dispatcher
+            case "admin":
+                self.admin_dispatcher = dispatcher
+            case "api":
+                self.api_dispatcher = dispatcher
 
     def context_processor(self, f=None):
         """Register a context processor. Can be used as a decorator or called
