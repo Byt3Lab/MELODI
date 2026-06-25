@@ -38,7 +38,7 @@ class WebSiteManager:
         }
 
     def get_active_router(self) -> Router:
-        from core.routing import Routers
+        from core.routing import Router
         """
         Retourne le routeur actif pour le dispatcher public.
         Sécurisé par un fallback automatique sur le site 'base'.

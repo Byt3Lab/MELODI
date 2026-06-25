@@ -9,10 +9,20 @@ class Base(ApplicationModule):
         class Cont(Controller):
             async def handler(self, request: Request, response: Response):
                 return await response.send_response("hello")
-        self.admin_router.add_route("/hello", controller=Cont(self.admin_router), methods=["GET"])
+        self.admin_router.add_route("/hi", controller=Cont(self.admin_router), methods=["GET"])
 
+        self.router.add_route("/", controller=Cont(self.router), methods=["GET"])
+        self.register_webSite(infos={"name": "base", "url": "/"})
+
+        self.app.admin_router.add_router(self.admin_router)
     async def load_installer(self):
-        pass
+        class Cont(Controller):
+            async def handler(self, request: Request, response: Response):
+                return await response.send_response("hello")
+        self.admin_router.add_route("/", controller=Cont(self.admin_router), methods=["GET"])
+
+        self.router.add_route("/", controller=Cont(self.router), methods=["GET"])
+        self.register_webSite(infos={"name": "base", "url": "/"})
     # async def load(self):
     #     self.init_load()
 

@@ -1,10 +1,10 @@
 from core.adapters.quart_adapter import QuartAdapter
 from functools import wraps
-import inspect
 from core.routing.dispatcher import Dispatcher
 from core.routing.admin_dispatcher import AdminDispatcher
 from core.routing.request import Request
 from core.routing.response import Response
+from core.utils import is_async_function
 
 class Server(QuartAdapter):
     def __init__(self):
@@ -12,9 +12,10 @@ class Server(QuartAdapter):
         self.admin_dispatcher:AdminDispatcher = None
         self.public_dispatcher:Dispatcher = None
         self.api_dispatcher:AdminDispatcher = None
-
-        @self.app.route('/admin', defaults={'path': ''}, methods=['GET', 'POST', 'PUT', 'DELETE'])
-        @self.app.route('/admin/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
+        methods = ['GET', 'POST', 'PUT', 'DELETE']
+        
+        @self.app.route('/admin', defaults={'path': ''}, methods=methods)
+        @self.app.route('/admin/<path:path>', methods=methods)
         async def admin_dispacher(path):
             if self.admin_dispatcher is None:
                 return "Dispatcher not initialized", 500
@@ -23,8 +24,8 @@ class Server(QuartAdapter):
             response = Response()
             return await self.admin_dispatcher.dispatch(path, request, response)
 
-        @self.app.route('/api', defaults={'path': ''}, methods=['GET', 'POST', 'PUT', 'DELETE'])
-        @self.app.route('/api/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
+        @self.app.route('/api', defaults={'path': ''}, methods=methods)
+        @self.app.route('/api/<path:path>', methods=methods)
         async def api_dispacher(path):
             if self.api_dispatcher is None:
                 return "Dispatcher not initialized", 500
@@ -33,8 +34,8 @@ class Server(QuartAdapter):
             response = Response()
             return await self.api_dispatcher.dispatch(path, request, response)
 
-        @self.app.route('/', defaults={'path': ''}, methods=['GET', 'POST', 'PUT', 'DELETE'])
-        @self.app.route('/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
+        @self.app.route('/', defaults={'path': ''}, methods=methods)
+        @self.app.route('/<path:path>', methods=methods)
         async def public_dispatcher(path):
             if self.public_dispatcher is None:
                 return "Dispatcher not initialized", 500
@@ -64,7 +65,7 @@ class Server(QuartAdapter):
                 @self.app.context_processor
                 @wraps(func)
                 async def wrapper(*args, **kwargs):
-                    if inspect.iscoroutinefunction(func):
+                    if is_async_function(func):
                         return await func(*args, **kwargs)
                     return func(*args, **kwargs)
 
@@ -78,7 +79,7 @@ class Server(QuartAdapter):
         @self.app.context_processor
         @wraps(func)
         async def wrapper(*args, **kwargs):
-            if inspect.iscoroutinefunction(func):
+            if is_async_function(func):
                 return await func(*args, **kwargs)
             return func(*args, **kwargs)
 
@@ -97,7 +98,7 @@ class Server(QuartAdapter):
                 @self.app.before_serving
                 @wraps(func)
                 async def wrapper(*args, **kwargs):
-                    if inspect.iscoroutinefunction(func):
+                    if is_async_function(func):
                         return await func(*args, **kwargs)
                     return func(*args, **kwargs)
 
@@ -110,7 +111,7 @@ class Server(QuartAdapter):
         @self.app.before_serving
         @wraps(func)
         async def wrapper(*args, **kwargs):
-            if inspect.iscoroutinefunction(func):
+            if is_async_function(func):
                 return await func(*args, **kwargs)
             return func(*args, **kwargs)
 

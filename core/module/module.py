@@ -156,6 +156,12 @@ class Module:
     def get_api_router(self)->Router:
         return self.api_router
     
+    def get_admin_router(self)->Router:
+        return self.admin_router
+    
+    def register_webSite(self, infos:dict|None=None):
+        self.app.website_manager.register_site(module_name=self.dirname, router=self.router, infos=infos)
+
     def register_home_page(self, home_page:str|function, infos:dict):
         self.app.home_page_manager.register(name_module=self.dirname, home_page=home_page, infos=infos)
 

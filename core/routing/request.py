@@ -8,6 +8,7 @@ class Request:
     def __init__(self, module: Module|None=None):
         self.data = {}
         self.params = {}
+        self.options = {}
         self.query = {}
         self.body = {}
         self.headers = {}
@@ -44,9 +45,9 @@ class Request:
         self.user_agent = request.user_agent
         self.referrer = request.referrer
         self.cookies = request.cookies
-        self.files = await request.files
-        self.json = await request.get_json(silent=True) or {}
-        self.form = await request.form
+        self.files = request.files
+        self.json = request.get_json(silent=True) or {}
+        self.form = request.form
 
         # Safe access to remote information
         self.remote_addr = getattr(request, 'remote_addr', "")

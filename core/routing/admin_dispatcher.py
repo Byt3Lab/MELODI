@@ -18,12 +18,16 @@ class AdminDispatcher:
         if not isinstance(response, Response):
             raise TypeError(f"Response invalide, reçu : {type(response).__name__}")
 
+        await request.init_set()
+
         method = request.method.upper()
 
         if not self.admin_router:
             return await response.send_response("Admin router not initialized"), 500
 
-        controller, middlewares = self.admin_router.match(path, method)
+        controller, middlewares, options = self.admin_router.match(path, method)
+
+        request.options = options
 
         if not controller:
             if self.type_dispatcher == "web":

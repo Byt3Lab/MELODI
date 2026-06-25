@@ -14,7 +14,17 @@ class AdminRouter:
         self.module = module
         self.type_router = type_router
         self.app = module.app if module else None
-        self.routes: dict[str, dict] = {}  # Clé : "METHOD:path" -> Valeur : dict configuration
+        self.routes: dict[str, dict] = {
+            "GET": {},
+            "POST": {},
+            "PUT": {},
+            "DELETE": {},
+            "PATCH": {},
+            "OPTIONS": {},
+            "HEAD": {},
+            "TRACE": {},
+            "CONNECT": {}
+        }
         self.children: list[dict] = []     # Sous-routeurs d'administration
         self.middlewares: list[Middleware] = []
 
@@ -25,6 +35,8 @@ class AdminRouter:
         Exemple : @admin_router.add_route("/settings")
         """
         def decorator(c: Controller | type[Controller]):
+            print(f"Adding route {path} to admin router {self.id}")
+
             # 1. Résolution de l'instance du contrôleur
             if isinstance(c, Controller) or (isclass(c) and issubclass(c, Controller)):
                 handler_callable = c.handler if isinstance(c, Controller) else c.handler
@@ -41,8 +53,9 @@ class AdminRouter:
             
             # 4. Enregistrement direct O(1) pour chaque méthode HTTP demandée
             for method in methods:
-                route_key = f"{method.upper()}:{cleaned_path}"
-                self.routes[route_key] = {
+                if method.upper() not in self.routes:
+                    raise ValueError(f"Méthode HTTP '{method.upper()}' invalide")
+                self.routes[method.upper()][cleaned_path] = {
                     "path": cleaned_path,
                     "controller": instance,
                     "middlewares": middlewares or [],
@@ -53,7 +66,6 @@ class AdminRouter:
         # Gestion du mode d'appel direct ou décorateur
         if controller is not None:
             return decorator(controller)
-        
         return decorator
 
     def add_router(self, router: 'AdminRouter', url_prefix: str = ""):
@@ -67,20 +79,22 @@ class AdminRouter:
             raise TypeError("Middleware doit être une instance de Middleware")
         self.middlewares.append(middleware)
 
-    def match(self, path: str, method: str) -> tuple[Controller | None, list[Middleware]]:
+    def match(self, path: str, method: str) -> tuple[Controller | None, list[Middleware], dict|None]:
         """
         Recherche par correspondance exacte (Statique).
-        Retourne : (Controller, Total_Middlewares)
+        Retourne : (Controller, Total_Middlewares, Options)
         """
         method = method.upper()
         cleaned_path = "/" + path.strip("/") if path != "/" else "/"
-        route_key = f"{method}:{cleaned_path}"
-
-        # 1. Recherche directe dans le routeur admin actuel
-        if route_key in self.routes:
-            route = self.routes[route_key]
+        
+        if method not in self.routes:
+            raise ValueError(f"Méthode HTTP '{method}' invalide")
+        
+        print(f"self.admin_routes[method] : {self.routes[method]}")
+        if cleaned_path in self.routes[method]:
+            route = self.routes[method][cleaned_path]
             total_middlewares = list(self.middlewares) + route["middlewares"]
-            return route["controller"], total_middlewares
+            return route["controller"], total_middlewares, route["options"]
 
         # 2. Recherche dans les sous-routeurs admin (ex: modules d'administration)
         for child_info in self.children:
@@ -93,14 +107,14 @@ class AdminRouter:
                     remaining = cleaned_path[len(prefix_path):]
                     remaining = "/" + remaining.strip("/") if remaining != "/" else "/"
                     
-                    controller, child_middlewares = child.match(remaining, method)
+                    controller, child_middlewares, options = child.match(remaining, method)
                     if controller:
-                        return controller, self.middlewares + child_middlewares
+                        return controller, self.middlewares + child_middlewares, options
             else:
-                controller, child_middlewares = child.match(cleaned_path, method)
+                controller, child_middlewares, options = child.match(cleaned_path, method)
                 if controller:
-                    return controller, self.middlewares + child_middlewares
+                    return controller, self.middlewares + child_middlewares, options
 
-        return None, []
+        return None, [], None
 
 __all__ = ["AdminRouter"]

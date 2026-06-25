@@ -27,10 +27,10 @@ class Dispatcher:
 
         # 1. Initialize request data from Quart's context
         await request.init_set()
-        
+
         # 2. Match route
-        handler, params, route_middlewares = self.router.match(path, request.method)
-        if not handler:
+        controller, params, route_middlewares, options = self.router.match(path, request.method)
+        if not controller:
             if self.type_dispatcher == "web":
                 return await response.send_response(f"La page publique '{request.method} {path}' n'existe pas."), 404
             elif self.type_dispatcher == "api":
@@ -39,6 +39,7 @@ class Dispatcher:
                 raise ValueError(f"Type d'administration invalide : {self.type_dispatcher}")
         
         request.params = params
+        request.options = options
 
         # 3. Handle global and route-specific middlewares
         # (Router.match now returns fused middlewares)
@@ -49,11 +50,11 @@ class Dispatcher:
 
         # 4. Execute handler
         try:
-            # The handler can be a callable or a Controller's handler method
-            if hasattr(handler, 'handler'):
-                result = await handler.handler(request, response)
-            else:
-                raise TypeError(f"Handler : {type(handler).__name__} is not a Controller")
+            # The controller can be a callable or a Controller's handler method
+            if not hasattr(controller, 'handler'):
+                raise TypeError(f"Controller : {type(controller).__name__} is not a Controller")
+            
+            result = await controller.handler(request, response)
             return result
         except Exception as e:
             print(f"Error dispatching {path}: {e}")

@@ -51,8 +51,12 @@ class ModuleManager:
         if not path_exist(path):
             self.modules_on = [] 
             return
-        self.modules_on = json.loads(read_file(path_file=path))
 
+        try:
+            self.modules_on = json.loads(read_file(path_file=path))
+        except:
+            self.modules_on = []
+            
     def load_list_modules_installs(self):
         if not os.path.isdir(self.PATH_DIR_MODULES):
             return
