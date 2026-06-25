@@ -20,7 +20,7 @@ class AdminDispatcher:
 
         await request.init_set()
 
-        method = request.method.upper()
+        method = request.method
 
         if not self.admin_router:
             return await response.send_response("Admin router not initialized"), 500
@@ -47,13 +47,13 @@ class AdminDispatcher:
             # 3. Exécution du contrôleur d'administration final
             controller_res = await controller.handler(request, response)
             
-            if isinstance(controller_res, Response):
+            if controller_res:
                 return controller_res
                 
-            return response
+            return await response.send_response("Error"), 500
 
         except Exception as e:
             # Isolation des erreurs d'administration pour préserver le reste de l'application
-            return response.send_json({"error": f"[Admin Error] Erreur critique d'administration : {str(e)}"}), 500
+            return await response.send_response({"error": f"[Admin Error] Erreur critique d'administration : {str(e)}"}), 500
 
 __all__ = ["AdminDispatcher"]

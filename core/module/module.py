@@ -123,6 +123,8 @@ class Module:
         if self.app is None:
             raise ValueError("Application instance is not set for the module.")
         
+        self.app.api_router.add_router(self.api_router, url_prefix=self.dirname)
+        self.app.admin_router.add_router(self.admin_router, url_prefix=self.dirname)
 
     # def _run(self):
     #     if self.app is None:

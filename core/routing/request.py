@@ -36,7 +36,7 @@ class Request:
         self.data = await request.data
         self.query = request.args
         self.headers = request.headers
-        self.method = request.method
+        self.method = request.method.upper()
         self.path = request.path
         self.url = request.url
         self.host = request.host

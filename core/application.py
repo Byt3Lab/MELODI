@@ -86,8 +86,6 @@ class Application:
 
         self.module_manager.run_modules()
         
-        self.register_route_not_found()
-        
         self.register_routers()
 
     async def build_installer(self):
@@ -97,7 +95,6 @@ class Application:
         await base_module.load_installer()
         base_module._run()
 
-        self.register_route_not_found()
         self.register_routers()
 
     def run(self, host="0.0.0.0", port=5000, debug=True):
@@ -108,10 +105,6 @@ class Application:
 
     def register_routers(self):
         self.public_router.add_router(self.website_manager.get_active_router())
-        
-        print("admin_router", self.admin_router.routes)
-        print("api_router", self.api_router.routes)
-        print("public_router", self.public_router.routes)
 
         public_dispatcher = Dispatcher(router=self.public_router)
         admin_dispatcher = AdminDispatcher(admin_router=self.admin_router)

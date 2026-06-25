@@ -88,11 +88,13 @@ class Router:
         return decorator
     
     def add_router(self, router: 'Router', url_prefix: str = ""):
+        if not isinstance(router, Router):
+            raise f"router is not instance of router"
+
         self.children.append({
             "router": router,
             "prefix": url_prefix.strip("/")
         })
-        print(self.routes)
 
     def add_child(self, router: 'Router', url_prefix: str = ""):
         self.add_router(router, url_prefix)
@@ -102,13 +104,12 @@ class Router:
             raise TypeError(f"Middleware doit être une instance de Middleware")
         self.middlewares.append(middleware)
 
-    def match(self, path: str, method: str) -> tuple[Controller | None, dict, list[Middleware], dict|None]:
+    def match(self, path: str, method: str) -> tuple[Controller | None, dict, list[Middleware]|None, dict|None]:
         """
         Recherche récursivement la route.
         Retourne un tuple : (Controller, URL_Params, Total_Middlewares, Options)
         """
-        from core.routing.controller import Controller
-        method = method.upper()
+        
         cleaned_path = "/" + path.strip("/") if path != "/" else "/"
         method = method.upper()
         
@@ -117,7 +118,6 @@ class Router:
 
         # 1. Analyse des routes du routeur actuel
         # 1. Analyse séquentielle des Regex pour la méthode demandée
-        print(f"self.routes[method] : {self.routes[method]}")
         for route in self.routes[method]:
             match = route["regex"].match(cleaned_path)
             if match:

@@ -1,5 +1,5 @@
 from core.module import ApplicationModule
-from core.routing import Router
+from core.routing import Router, AdminRouter
 from core.utils import join_paths
 import json
 from core.routing import Controller, Request, Response
@@ -8,13 +8,40 @@ class Base(ApplicationModule):
     async def load(self):
         class Cont(Controller):
             async def handler(self, request: Request, response: Response):
-                return await response.send_response("hello")
-        self.admin_router.add_route("/hi", controller=Cont(self.admin_router), methods=["GET"])
+                return await response.send_response(f"hello")
+        class Cont2(Controller):
+            async def handler(self, request: Request, response: Response):
+                return response.render_json({"message": "hello"})
+        
+        self.admin_router.add_route("/", controller=Cont(self.admin_router), methods=["GET"])
+        
+        r = AdminRouter(id="user")
+        r.add_route("/",Cont(r))
+        r.add_route("/u",Cont(r))
 
-        self.router.add_route("/", controller=Cont(self.router), methods=["GET"])
+        self.admin_router.add_router(r,"users")
+
+        # START speciale routes
+        self.app.admin_router.add_route("/", Cont2(self.app.admin_router))
+        self.app.admin_router.add_route("/login", Cont2(self.app.admin_router))
+        self.app.admin_router.add_route("/register", Cont2(self.app.admin_router))
+        self.app.admin_router.add_route("/logout", Cont2(self.app.admin_router))
+        self.app.admin_router.add_route("/forget-password", Cont2(self.app.admin_router))
+        self.app.admin_router.add_route("/reset-password", Cont2(self.app.admin_router))
+        self.app.admin_router.add_route("/about", Cont2(self.app.admin_router))
+        self.app.admin_router.add_route("/docs", Cont2(self.app.admin_router))
+        # END speciale routes
+
+        rr = Router(id="user")
+        rr.add_route("/", Cont(rr))
+        rr.add_route("/<id>", Cont(rr))
+        self.router.add_route("/",Cont(self.router))
+        self.router.add_router(rr, "users")
         self.register_webSite(infos={"name": "base", "url": "/"})
 
-        self.app.admin_router.add_router(self.admin_router)
+      
+        self.api_router.add_route("/", controller=Cont2(self.api_router), methods=["GET"])
+
     async def load_installer(self):
         class Cont(Controller):
             async def handler(self, request: Request, response: Response):
@@ -74,28 +101,28 @@ class Base(ApplicationModule):
             - user_role         : str  — rôle de l'utilisateur (ex. 'admin', 'user') ou None
             - user_permissions  : list — liste des permissions de l'utilisateur ou []
         """
+        pass
+        # from quart import session
+        # raw = session.get("user_payload")
+        # if raw:
+        #     try:
+        #         user = json.loads(raw) if isinstance(raw, str) else raw
+        #     except (ValueError, TypeError):
+        #         user = None
+        # else:
+        #     user = None
 
-        from quart import session
-        raw = session.get("user_payload")
-        if raw:
-            try:
-                user = json.loads(raw) if isinstance(raw, str) else raw
-            except (ValueError, TypeError):
-                user = None
-        else:
-            user = None
-
-        def redirect_to_login():
-            return " <script> window.location.href = '/login'; </script> "
-        return {
-            "app_version": self.app.config.APP_VERSION,
-            "current_user":          user,
-            "user_is_authenticated":  user is not None,
-            "user_role":             user.get("role") if user else None,
-            "user_is_sudo":             user.get("is_sudo") if user else None,
-            "user_permissions":      user.get("permissions", []) if user else [],
-            "redirect": redirect_to_login
-        }
+        # def redirect_to_login():
+        #     return " <script> window.location.href = '/login'; </script> "
+        # return {
+        #     "app_version": self.app.config.APP_VERSION,
+        #     "current_user":          user,
+        #     "user_is_authenticated":  user is not None,
+        #     "user_role":             user.get("role") if user else None,
+        #     "user_is_sudo":             user.get("is_sudo") if user else None,
+        #     "user_permissions":      user.get("permissions", []) if user else [],
+        #     "redirect": redirect_to_login
+        # }
 
     def add_404_not_found(self):
         PATH_DIR_BASE_MODULE = self.app.config.PATH_DIR_BASE_MODULE

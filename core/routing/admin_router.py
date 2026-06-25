@@ -69,6 +69,9 @@ class AdminRouter:
         return decorator
 
     def add_router(self, router: 'AdminRouter', url_prefix: str = ""):
+        if not isinstance(router, AdminRouter):
+            raise f"router is not instance of Admin router"
+
         self.children.append({
             "router": router,
             "prefix": url_prefix.strip("/")
@@ -79,18 +82,16 @@ class AdminRouter:
             raise TypeError("Middleware doit être une instance de Middleware")
         self.middlewares.append(middleware)
 
-    def match(self, path: str, method: str) -> tuple[Controller | None, list[Middleware], dict|None]:
+    def match(self, path: str, method: str) -> tuple[Controller | None, list[Middleware]|None, dict|None]:
         """
         Recherche par correspondance exacte (Statique).
         Retourne : (Controller, Total_Middlewares, Options)
         """
-        method = method.upper()
         cleaned_path = "/" + path.strip("/") if path != "/" else "/"
         
         if method not in self.routes:
             raise ValueError(f"Méthode HTTP '{method}' invalide")
         
-        print(f"self.admin_routes[method] : {self.routes[method]}")
         if cleaned_path in self.routes[method]:
             route = self.routes[method][cleaned_path]
             total_middlewares = list(self.middlewares) + route["middlewares"]
