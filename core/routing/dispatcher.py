@@ -40,6 +40,7 @@ class Dispatcher:
         
         request.params = params
         request.options = options
+        response.set_module(self.router.module)
 
         # 3. Handle global and route-specific middlewares
         # (Router.match now returns fused middlewares)

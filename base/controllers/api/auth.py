@@ -7,7 +7,7 @@ from base.services import UserService
 class LoginAPIController(Controller):
     def __init__(self, router):
         super().__init__(router)
-        self.user_service = UserService(module=self.module)
+        self.user_service = UserService()
 
     async def handler(self, request: Request, response: Response):
         if request.method == "POST":

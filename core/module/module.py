@@ -122,35 +122,29 @@ class Module:
     def _run(self):
         if self.app is None:
             raise ValueError("Application instance is not set for the module.")
+        prefix_url = self.dirname
         
-        self.app.api_router.add_router(self.api_router, url_prefix=self.dirname)
-        self.app.admin_router.add_router(self.admin_router, url_prefix=self.dirname)
+        self.app.api_router.add_router(self.api_router, url_prefix=prefix_url)
+        self.app.admin_router.add_router(self.admin_router, url_prefix=prefix_url)
 
-    # def _run(self):
-    #     if self.app is None:
-    #         raise ValueError("Application instance is not set for the module.")
-            
-    #     if self.router.template_folder:
-    #         from quart import Blueprint
-    #         dummy_bp = Blueprint(f"{self.dirname}_templates_loader", __name__, template_folder=self.router.template_folder)
-    #         self.app.server.app.register_blueprint(dummy_bp)
-            
-    #     self.app.router.add_router(self.router)
-    #     self.app.api_router.add_router(self.api_router, url_prefix=self.dirname)
-    #     prefix_url = self.dirname
+        if self.dirname == "base":
+            template_folder = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "templates")
+            path_dir_static = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "static")
+            path_dir_templates_melodijs = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "templates", "melodijs")
+        else:
+            template_folder = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "templates")
+            path_dir_static = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "static")
+            path_dir_templates_melodijs = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "templates", "melodijs")
 
-    #     if self.dirname == "base":
-    #         path_dir_static = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "static")
-    #         path_dir_templates_melodijs = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "templates", "melodijs")
-    #     else:
-    #         path_dir_static = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "static")
-    #         path_dir_templates_melodijs = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "templates", "melodijs")
+        if path_exist(template_folder):
+            self.app.server.add_template_directory(self.dirname, __name__)
             
-    #     if path_exist(path_dir_static):    
-    #         self.app.server.serve_static_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_static)
+            if path_exist(path_dir_templates_melodijs):
+                self.app.server.serve_static_templates_melodijs_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_templates_melodijs)
 
-    #     if path_exist(path_dir_templates_melodijs):  
-    #         self.app.server.serve_static_templates_melodijs_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_templates_melodijs)
+        if path_exist(path_dir_static):    
+            self.app.server.serve_static_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_static)
+
 
     def get_router(self)->Router:
         return self.router

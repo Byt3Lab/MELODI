@@ -61,7 +61,7 @@ class UploadModuleToUpdateController(Controller):
         except Exception:
             pass
 
-        module_service = ModuleService(module=self.module)
+        module_service = ModuleService()
         success, message = await module_service.extract_and_install_zip(
             file_storage,
             {"allow_update": True, "allow_upgrade": allow_upgrade, "allow_backup": allow_backup, "module_hash": module_hash},
@@ -86,7 +86,7 @@ class UploadCoreToUpdateController(Controller):
         except Exception:
             pass
 
-        module_service = ModuleService(module=self.module)
+        module_service = ModuleService()
         success, message = await module_service.extract_and_update_core_zip(
             file_storage,
             options={"allow_backup": allow_backup, "allow_upgrade": allow_upgrade, "module_hash": module_hash},
@@ -113,7 +113,7 @@ class OffModuleAPIController(Controller):
 class RemoveModuleAPIController(Controller):
     async def handler(self, request: Request, response: Response):
         mod = request.params.get("mod")
-        module_service = ModuleService(module=self.module)
+        module_service = ModuleService()
         success, message = await module_service.remove_module(mod)
         if success:
             return response.render_json({"message": message})

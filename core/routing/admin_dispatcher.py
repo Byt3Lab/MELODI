@@ -28,6 +28,7 @@ class AdminDispatcher:
         controller, middlewares, options = self.admin_router.match(path, method)
 
         request.options = options
+        response.set_module(self.admin_router.module)
 
         if not controller:
             if self.type_dispatcher == "web":

@@ -3,53 +3,32 @@ from core.routing import Router, AdminRouter
 from core.utils import join_paths
 import json
 from core.routing import Controller, Request, Response
+from base.controllers.web import LoginController
 
 class Base(ApplicationModule):
     async def load(self):
-        class Cont(Controller):
-            async def handler(self, request: Request, response: Response):
-                return await response.send_response(f"hello")
-        class Cont2(Controller):
-            async def handler(self, request: Request, response: Response):
-                return response.render_json({"message": "hello"})
-        
-        self.admin_router.add_route("/", controller=Cont(self.admin_router), methods=["GET"])
-        
-        r = AdminRouter(id="user")
-        r.add_route("/",Cont(r))
-        r.add_route("/u",Cont(r))
-
-        self.admin_router.add_router(r,"users")
-
-        # START speciale routes
-        self.app.admin_router.add_route("/", Cont2(self.app.admin_router))
-        self.app.admin_router.add_route("/login", Cont2(self.app.admin_router))
-        self.app.admin_router.add_route("/register", Cont2(self.app.admin_router))
-        self.app.admin_router.add_route("/logout", Cont2(self.app.admin_router))
-        self.app.admin_router.add_route("/forget-password", Cont2(self.app.admin_router))
-        self.app.admin_router.add_route("/reset-password", Cont2(self.app.admin_router))
-        self.app.admin_router.add_route("/about", Cont2(self.app.admin_router))
-        self.app.admin_router.add_route("/docs", Cont2(self.app.admin_router))
-        # END speciale routes
-
-        rr = Router(id="user")
-        rr.add_route("/", Cont(rr))
-        rr.add_route("/<id>", Cont(rr))
-        self.router.add_route("/",Cont(self.router))
-        self.router.add_router(rr, "users")
-        self.register_webSite(infos={"name": "base", "url": "/"})
-
-      
-        self.api_router.add_route("/", controller=Cont2(self.api_router), methods=["GET"])
+        self.register_special_routes()
+        self.router.add_route("/", controller=LoginController(), methods=["GET"])
+        self.register_webSite(infos={"name": "base", "title": "site par defaut", "description": "site par defaut"})
 
     async def load_installer(self):
         class Cont(Controller):
             async def handler(self, request: Request, response: Response):
                 return await response.send_response("hello")
-        self.admin_router.add_route("/", controller=Cont(self.admin_router), methods=["GET"])
+        self.admin_router.add_route("/", controller=Cont(), methods=["GET"])
 
-        self.router.add_route("/", controller=Cont(self.router), methods=["GET"])
+        self.router.add_route("/", controller=Cont(), methods=["GET"])
         self.register_webSite(infos={"name": "base", "url": "/"})
+
+    def register_special_routes(self):
+        self.app.admin_router.add_route("/login", LoginController())
+        self.app.admin_router.add_route("/register", LoginController())
+        self.app.admin_router.add_route("/logout", LoginController())
+        self.app.admin_router.add_route("/forget-password", LoginController())
+        self.app.admin_router.add_route("/reset-password", LoginController())
+        self.app.admin_router.add_route("/about", LoginController())
+        self.app.admin_router.add_route("/docs", LoginController())
+
     # async def load(self):
     #     self.init_load()
 

@@ -7,20 +7,21 @@ if TYPE_CHECKING:
     from core.module import Module
 
 class Response:
-    def __init__(self, module: Module|None=None):
+    def __init__(self):
         self.status = 200
         self.headers = {}
         self.cookies = []
+        self.module:Module|None = None
+
+    def set_module(self,module:Module):
         self.module = module
 
     async def render_template(self, template: str, **context):
         if self.module:
-            template = f"{self.module.name}/templates/{template}"
-        return await render_template(template, **context)
+            template = f"{self.module.dirname}/{template}"
+        return await render_template(template+".html", **context)
 
     async def render_template_string(self, template: str, **context):
-        if self.module:
-            template = f"{self.module.name}/templates/{template}"
         return await render_template_string(template, **context)
 
     def render_json(self, data: dict):

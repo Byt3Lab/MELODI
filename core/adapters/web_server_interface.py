@@ -13,11 +13,6 @@ class WebServerInterface(ABC):
     @abstractmethod
     def serve_static_directory(self, directory: str, path: str):
         pass
-
-    @abstractmethod
-    def serve_template(self, template_name: str, **context):
-        pass
-
     @abstractmethod
     def add_error_handler(self, error_code: int, handler):
         pass

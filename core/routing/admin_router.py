@@ -28,25 +28,22 @@ class AdminRouter:
         self.children: list[dict] = []     # Sous-routeurs d'administration
         self.middlewares: list[Middleware] = []
 
-    def add_route(self, path: str, controller: Controller | type[Controller] | None = None, methods: list[str] = ["GET"], middlewares: list[Middleware] = [], options: dict | None = None):
+    def add_route(self, path: str, controller: Controller | None = None, methods: list[str] = ["GET"], middlewares: list[Middleware] = [], options: dict | None = None):
         """
         Ajoute une route statique d'administration.
         Supporte l'appel direct et le mode décorateur.
         Exemple : @admin_router.add_route("/settings")
         """
-        def decorator(c: Controller | type[Controller]):
-            print(f"Adding route {path} to admin router {self.id}")
-
+        def decorator(controller: Controller):
             # 1. Résolution de l'instance du contrôleur
-            if isinstance(c, Controller) or (isclass(c) and issubclass(c, Controller)):
-                handler_callable = c.handler if isinstance(c, Controller) else c.handler
-                instance = c if isinstance(c, Controller) else c()
-            else:
-                raise TypeError(f"Le handler '{getattr(c, '__name__', str(c))}' doit être une instance ou une sous-classe de Controller.")
+            if not isinstance(controller, Controller):
+                raise TypeError(f"Le handler '{getattr(controller, '__name__', str(controller))}' doit être une instance de Controller.")
+            controller.set_router(self)
+            handler_callable = controller.handler
 
             # 2. Validation de l'asynchronisme
             if not is_async_function(handler_callable):
-                raise TypeError(f"La méthode 'handler' de '{type(instance).__name__}' doit être une fonction asynchrone (async def).")
+                raise TypeError(f"La méthode 'handler' de '{type(controller).__name__}' doit être une fonction asynchrone (async def).")
             
             # 3. Normalisation stricte du chemin statique (ex: "/products")
             cleaned_path = "/" + path.strip("/") if path != "/" else "/"
@@ -57,11 +54,11 @@ class AdminRouter:
                     raise ValueError(f"Méthode HTTP '{method.upper()}' invalide")
                 self.routes[method.upper()][cleaned_path] = {
                     "path": cleaned_path,
-                    "controller": instance,
+                    "controller": controller,
                     "middlewares": middlewares or [],
                     "options": options or {}
                 }
-            return c
+            return controller
 
         # Gestion du mode d'appel direct ou décorateur
         if controller is not None:
