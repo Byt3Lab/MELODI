@@ -5,7 +5,6 @@ from base.controllers.web import (
     AdminDashboardController, BaseDashboardController,
     AdminUsersController, ProfileController, NotificationsController, LogsController,
     AdminSettingsController, SettingsWidgetsController,
-    SettingsHomePageController, SettingsHomePageOnController, SettingsHomePageClearController,
     AdminModulesController, AdminAddModuleController,
     OnModuleController, OffModuleController, DeleteModuleController,
     UpdateController, UpdateModuleController,
@@ -41,9 +40,6 @@ class BaseRoutes(AdminRouter):
                     {"path": "/base/settings", "methods": ["GET"], "controller": AdminSettingsController(),
                         "children": [
                             {"path": "/widgets", "methods": ["GET"], "handler": SettingsWidgetsController()},
-                            {"path": "/home_page", "methods": ["GET"], "controller": SettingsHomePageController()},
-                            {"path": "/home_page/<path:home_page>/on", "methods": ["GET"], "controller": SettingsHomePageOnController()},
-                            {"path": "/home_page_clear", "methods": ["GET"], "controller": SettingsHomePageClearController()},
                         ]
                     },
                     {"path": "/base/modules", "methods": ["GET"], "controller": AdminModulesController(),

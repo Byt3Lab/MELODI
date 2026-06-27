@@ -7,7 +7,7 @@ from .admin import (
 )
 from .settings import (
     AdminSettingsController, SettingsWidgetsController,
-    SettingsHomePageController, SettingsHomePageOnController, SettingsHomePageClearController,
+    SettingsWebSitesController, SettingsWebSiteOnController, SettingsWebSitesClearController,
 )
 from .modules import (
     AdminModulesController, AdminAddModuleController,

@@ -17,7 +17,7 @@ class LoginController(Controller):
 
             if user_has_auth:
                 if response.set_session("user_payload", json.dumps(user_has_auth)):
-                    return response.redirect("/admin")
+                    return response.redirect("/admin/base")
 
         return await response.render_template("login")
 

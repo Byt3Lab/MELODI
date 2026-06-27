@@ -13,26 +13,29 @@ class SettingsWidgetsController(Controller):
         return await response.render_template("admin_widgets")
 
 
-class SettingsHomePageController(Controller):
+class SettingsWebSitesController(Controller):
     async def handler(self, request: Request, response: Response):
-        home_page_on = self.app.home_page_manager.home_page_on
-        home_pages = self.app.home_page_manager.list_home_pages()
+        site_active = self.app.website_manager.site_active
+        sites = self.app.website_manager.get_sites()
         return await response.render_template(
-            "admin_home_page",
-            home_pages=home_pages,
-            home_pages_len=len(home_pages),
-            home_page_on=home_page_on,
+            "admin_web_sites",
+            sites=sites,
+            sites_len=len(sites),
+            site_active=site_active,
         )
 
 
-class SettingsHomePageOnController(Controller):
+class SettingsWebSiteOnController(Controller):
     async def handler(self, request: Request, response: Response):
-        home_page = request.params.get("home_page")
-        self.app.home_page_manager.on(home_page)
-        return response.redirect("/admin/base/settings/home_page")
+        web_site = request.params.get("web_site")
+        try:
+            self.app.website_manager.set_site_active(web_site)
+        except Exception as e:
+            print(f"Error activating site {web_site}: {e}")
+        return response.redirect("/admin/base/settings/web_sites")
 
 
-class SettingsHomePageClearController(Controller):
+class SettingsWebSitesClearController(Controller):
     async def handler(self, request: Request, response: Response):
-        self.app.home_page_manager.clear()
-        return response.redirect("/admin/base/settings/home_page")
+        self.app.website_manager.clear()
+        return response.redirect("/admin/base/settings/web_sites")

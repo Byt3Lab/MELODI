@@ -5,9 +5,6 @@ from core.routing.response import Response
 
 class HomeController(Controller):
     async def handler(self, request: Request, response: Response):
-        home_page = await self.app.home_page_manager.render_home_page()
-        if home_page:
-            return home_page
         return await response.render_template("home")
 
 

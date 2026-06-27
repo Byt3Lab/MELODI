@@ -1,0 +1,112 @@
+{% extends "base/components/layout_admin.html" %}
+
+{% block title %}Gestion des sites web{% endblock %}
+
+{% block admin_content %}
+<div class="card p-4 shadow-sm">
+    <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-3">
+        <div>
+            <h1 class="h3 mb-1">Gestion des sites web</h1>
+            <p class="text-muted mb-0">Sélectionnez le site web à activer ou réinitialisez vers le site par défaut.</p>
+        </div>
+        <div>
+            <a href="/admin/base/settings/web_sites_clear"
+               class="btn btn-outline-danger btn-sm"
+               onclick="return confirm('Voulez-vous vraiment réinitialiser la configuration pour réactiver le site base par défaut ?')">
+               <i class="bi bi-arrow-counterclockwise me-1"></i>Réinitialiser par défaut
+            </a>
+        </div>
+    </div>
+
+    <!-- Résumé et État -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="p-3 bg-light rounded border d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted d-block small">Nombre de sites enregistrés</span>
+                    <strong class="fs-4 text-primary">{{ sites_len }}</strong>
+                </div>
+                <span class="badge bg-primary px-3 py-2">Actifs & Disponibles</span>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="p-3 bg-light rounded border d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted d-block small">Site actif actuellement</span>
+                    <strong class="fs-5 text-success">
+                        {% if site_active %}
+                            {{ site_active }}
+                        {% else %}
+                            base
+                        {% endif %}
+                    </strong>
+                </div>
+                <span class="badge bg-success px-3 py-2">En ligne</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des sites -->
+    <div class="card shadow-none border">
+        <div class="card-header bg-white py-3">
+            <h5 class="card-title mb-0">Liste des sites déclarés par les modules</h5>
+        </div>
+        <div class="table-responsive">
+            {% if sites %}
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Module</th>
+                            <th>Titre / Nom descriptif</th>
+                            <th>Description</th>
+                            <th class="pe-4 text-end" style="width: 220px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for site_name, site_data in sites.items() %}
+                        {% set site_title = site_data.infos.get('title') if site_data.infos and site_data.infos.get('title') else site_name %}
+                        {% set site_desc = site_data.infos.get('description') if site_data.infos and site_data.infos.get('description') else 'Aucune description fournie.' %}
+                        <tr class="{% if site_name == site_active %}table-success-light{% endif %}">
+                            <td class="ps-4 font-monospace fw-bold text-secondary">
+                                {{ site_name }}
+                            </td>
+                            <td>
+                                <span class="fw-semibold">{{ site_title }}</span>
+                                {% if site_name == site_active %}
+                                    <span class="badge bg-success ms-2 small">Actif</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-muted small">
+                                {{ site_desc }}
+                            </td>
+                            <td class="pe-4 text-end">
+                                {% if site_name != site_active %}
+                                    <a href="/admin/base/settings/web_sites/{{ site_name }}/on"
+                                       class="btn btn-primary btn-sm">
+                                        <i class="bi bi-check-circle me-1"></i>Activer ce site
+                                    </a>
+                                {% else %}
+                                    <span class="text-success small fw-semibold">
+                                        <i class="bi bi-check-lg me-1"></i>Site actif
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="p-4 text-center">
+                    <p class="text-muted mb-0">Aucun site enregistré dans le gestionnaire.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.table-success-light {
+    background-color: rgba(25, 135, 84, 0.05) !important;
+}
+</style>
+{% endblock %}

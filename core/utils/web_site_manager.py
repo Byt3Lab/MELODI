@@ -29,7 +29,34 @@ class WebSiteManager:
         path_file = os.path.join(self.PATH_DIR_CONFIG, "site_active.txt")
         with open(path_file, "w", encoding="utf-8") as f:
             f.write(module_name)
+        
+        old_router = self.get_active_router()
         self.site_active = module_name
+        new_router = self.get_active_router()
+        
+        if hasattr(self.app, 'public_router') and self.app.public_router:
+            for child in self.app.public_router.children:
+                if child["router"] == old_router:
+                    child["router"] = new_router
+                    break
+
+    def clear(self):
+        path_file = os.path.join(self.PATH_DIR_CONFIG, "site_active.txt")
+        if os.path.exists(path_file):
+            try:
+                os.remove(path_file)
+            except:
+                pass
+        
+        old_router = self.get_active_router()
+        self.site_active = "base"
+        new_router = self.get_active_router()
+        
+        if hasattr(self.app, 'public_router') and self.app.public_router:
+            for child in self.app.public_router.children:
+                if child["router"] == old_router:
+                    child["router"] = new_router
+                    break
 
     def register_site(self, module_name:str, router:Router, infos:dict|None):
         self.list_sites[module_name] = {

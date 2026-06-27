@@ -3,7 +3,6 @@ from base.controllers.api import (
     LoginAPIController,
     AdminModulesAPIController, UploadModuleToInstallController, UploadModuleToUpdateController,
     UploadCoreToUpdateController, OnModuleAPIController, OffModuleAPIController, RemoveModuleAPIController,
-    SettingsHomePageOnAPIController, SettingsHomePageClearAPIController,
     StatusController, InstallAPIController, NotFoundAPIController,
     RestartServerController, TestAsyncController,
 )

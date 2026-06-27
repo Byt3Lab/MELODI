@@ -1,6 +1,6 @@
 from core.routing import Router, Dispatcher, AdminDispatcher, AdminRouter   
 from core.utils import TimerManager, HookManager, MiddlewareManager, path_exist, read_file, WebSiteManager
-from core.component import HomePageManager, Registry
+from core.component import Registry
 from core.module import ModuleManager
 from core.server import Server
 from core.db import DataBase
@@ -31,7 +31,6 @@ class Application:
         self.hook_manager = HookManager()
         self.timer_manager = TimerManager()
         self.module_manager = ModuleManager(app=self)
-        self.home_page_manager = HomePageManager(app=self)
         self.middleware_manager = MiddlewareManager()
         self.websocket_manager = WebSocketManager(app=self)
         self.registry = Registry(app=self)
@@ -104,7 +103,8 @@ class Application:
         return self.server.get_app()
 
     def register_routers(self):
-        self.public_router.add_router(self.website_manager.get_active_router())
+        if self.app_is_installed:
+            self.public_router.add_router(self.website_manager.get_active_router())
 
         public_dispatcher = Dispatcher(self, router=self.public_router)
         admin_dispatcher = AdminDispatcher(self, admin_router=self.admin_router)

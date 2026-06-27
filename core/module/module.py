@@ -158,9 +158,6 @@ class Module:
     def register_webSite(self, infos:dict|None=None):
         self.app.website_manager.register_site(module_name=self.dirname, router=self.router, infos=infos)
 
-    def register_home_page(self, home_page:str|function, infos:dict):
-        self.app.home_page_manager.register(name_module=self.dirname, home_page=home_page, infos=infos)
-
     def register_middlewares(self, middlewares:dict[str, Callable]):
         self.app.middleware_manager.register_middlewares(module_name=self.dirname, middlewares=middlewares)
         

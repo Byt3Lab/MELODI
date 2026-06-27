@@ -7,18 +7,18 @@ import json
 from base.controllers.web import (
     HomeController, StaticBaseIconsController, StaticModuleImgController, StaticOrgImgController,
     AdminDashboardController, BaseDashboardController, AdminUsersController, ProfileController,
-    AdminSettingsController, SettingsWidgetsController, SettingsHomePageController,
-    SettingsHomePageOnController, SettingsHomePageClearController, AdminModulesController,
+    AdminSettingsController, SettingsWidgetsController, AdminModulesController,
     OnModuleController, OffModuleController, DeleteModuleController, AdminAddModuleController,
     NotificationsController, LogsController, UpdateController, UpdateModuleController,
-    LoginController, RegisterController, LogoutController, InstallController
+    LoginController, RegisterController, LogoutController, InstallController,
+    SettingsWebSitesController, SettingsWebSiteOnController, SettingsWebSitesClearController,
+    HomeWelcomeController
 )
 
 from base.controllers.api import (
     LoginAPIController, StatusController, AdminModulesAPIController,
     UploadModuleToInstallController, UploadModuleToUpdateController,
     UploadCoreToUpdateController, OnModuleAPIController, OffModuleAPIController, RemoveModuleAPIController,
-    SettingsHomePageOnAPIController, SettingsHomePageClearAPIController,
     InstallAPIController, RestartServerController
 )
 
@@ -28,7 +28,9 @@ class Base(ApplicationModule):
         
         # 1. Register Public (Frontend) Routes
         self.router.add_route("/", HomeController, methods=["GET"])
-
+        self.router.add_route("/about", HomeController)
+        self.router.add_route("/docs", HomeController)
+        
         # 2. Register Administration Web Routes (mounted under /admin/base)
         self.admin_router.add_route("/", AdminDashboardController, methods=["GET"])
         self.admin_router.add_route("/base", BaseDashboardController, methods=["GET"])
@@ -37,9 +39,9 @@ class Base(ApplicationModule):
         
         self.admin_router.add_route("/settings", AdminSettingsController, methods=["GET"])
         self.admin_router.add_route("/settings/widgets", SettingsWidgetsController, methods=["GET"])
-        self.admin_router.add_route("/settings/home_page", SettingsHomePageController, methods=["GET"])
-        self.admin_router.add_route("/settings/home_page/<path:home_page>/on", SettingsHomePageOnController, methods=["GET"])
-        self.admin_router.add_route("/settings/home_page_clear", SettingsHomePageClearController, methods=["GET"])
+        self.admin_router.add_route("/settings/web_sites", SettingsWebSitesController, methods=["GET"])
+        self.admin_router.add_route("/settings/web_sites/<path:web_site>/on", SettingsWebSiteOnController, methods=["GET"])
+        self.admin_router.add_route("/settings/web_sites_clear", SettingsWebSitesClearController, methods=["GET"])
         
         self.admin_router.add_route("/modules", AdminModulesController, methods=["GET"])
         self.admin_router.add_route("/modules/<path:mod>/off", OffModuleController, methods=["GET"])
@@ -74,9 +76,8 @@ class Base(ApplicationModule):
         self.init_load()
 
         # Web route
-        self.router.add_route("/", InstallController, methods=["GET"])
+        self.router.add_route("/", HomeWelcomeController, methods=["GET"])
         self.router.add_route("/install", InstallController, methods=["GET"])
-        self.admin_router.add_route("/", InstallController, methods=["GET"])
 
         # API installer route
         self.api_router.add_route("/install", InstallAPIController, methods=["POST"])
@@ -86,20 +87,25 @@ class Base(ApplicationModule):
     def register_special_routes(self):
         # Dedicated router with module=self for correct template resolution
         # Mounted at root level so routes are at /admin/login, not /admin/base/login
-        special_router = AdminRouter(id="base_special", module=self)
+        special_admin_router = AdminRouter(id="base_special", module=self)
 
-        special_router.add_route("/static_base_icons", StaticBaseIconsController, methods=["GET"])
-        special_router.add_route("/static_module_img", StaticModuleImgController, methods=["GET"])
-        special_router.add_route("/static_org_img", StaticOrgImgController, methods=["GET"])
-        special_router.add_route("/login", LoginController, methods=["GET", "POST"])
-        special_router.add_route("/register", RegisterController, methods=["GET", "POST"])
-        special_router.add_route("/logout", LogoutController)
-        special_router.add_route("/forget-password", HomeController)
-        special_router.add_route("/reset-password", HomeController)
-        special_router.add_route("/about", HomeController)
-        special_router.add_route("/docs", HomeController)
+        special_admin_router.add_route("/", AdminDashboardController)
+        special_admin_router.add_route("/login", LoginController, methods=["GET", "POST"])
+        special_admin_router.add_route("/register", RegisterController, methods=["GET", "POST"])
+        special_admin_router.add_route("/logout", LogoutController)
+        special_admin_router.add_route("/forget-password", HomeController)
+        special_admin_router.add_route("/reset-password", HomeController)
+        
+        self.app.admin_router.add_router(special_admin_router, url_prefix="")
 
-        self.app.admin_router.add_router(special_router, url_prefix="")
+        # Dedicated router for root-level web routes not belonging to admin
+        special_web_router = Router(id="base_web_special", module=self)
+
+        special_web_router.add_route("/static_base_icons", StaticBaseIconsController, methods=["GET"])
+        special_web_router.add_route("/static_module_img", StaticModuleImgController, methods=["GET"])
+        special_web_router.add_route("/static_org_img", StaticOrgImgController, methods=["GET"])
+        
+        self.app.public_router.add_router(special_web_router, url_prefix="")
 
     def init_load(self):
         self.init_translation("fr")
