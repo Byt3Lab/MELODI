@@ -386,7 +386,7 @@
                 <a href="#architecture" class="nav-link">Vue d'ensemble</a>
                 <a href="#quart" class="nav-link">Quart & Asynchrone</a>
                 <a href="#lifecycle" class="nav-link">Cycle de Vie</a>
-                <a href="#modules-vs-plugins" class="nav-link">Modules vs Plugins</a>
+                <a href="#modules" class="nav-link">Les Modules</a>
                 <a href="#creation-module" class="nav-link">Création de Module</a>
             </div>
             <div class="nav-group">
@@ -722,54 +722,51 @@ if vendor_path not in sys.path:
                 </div>
             </section>
 
-            <section id="modules-vs-plugins">
-                <h2>Modules vs Plugins</h2>
-
-                <h3>Modules (ApplicationModule)</h3>
-                <p>Les modules sont des packages Python complets avec leur propre structure, templates, et routes.</p>
+            <section id="modules">
+                <h2>Les Modules</h2>
+                <p>Les modules sont des packages Python complets avec leur propre structure, templates, et routes. Ils constituent la base de toutes les fonctionnalités de MELODI.</p>
                 <pre><code>class MonModule(ApplicationModule):
     def load(self):
         # Routes, Services, Widgets, DB
         super().load()
 
 module = MonModule(name="Mon Module", router_name="mon_module")</code></pre>
-
-                <h3>Plugins (PluginModule)</h3>
-                <p>Les plugins sont des scripts Python simples pour des tâches ponctuelles ou des extensions légères.
-                </p>
-                <pre><code># plugins/mon_script.py
-def run():
-    print("Plugin exécuté!")</code></pre>
-
-                <div class="alert alert-info">
-                    <strong>Conseil :</strong> Utilisez un <code>ApplicationModule</code> pour des fonctionnalités
-                    complexes, un <code>Plugin</code> pour des scripts utilitaires.
-                </div>
             </section>
 
             <section id="routers">
-                <h2>WebRouter & APIRouter</h2>
-                <p>MELODI propose deux types de routers pour séparer clairement UI et API. Ils sont basés sur Quart et
-                    supportent l'asynchrone.</p>
+                <h2>WebRouter, AdminRouter & APIRouter</h2>
+                <p>MELODI utilise une architecture MVC basée sur des Contrôleurs pour séparer clairement la logique de présentation et l'API. Chaque route pointe vers une classe héritant de <code>Controller</code>.</p>
 
-                <h3>WebRouter</h3>
-                <p>Pour les routes retournant du HTML (pages web).</p>
-                <pre><code>@self.router.add_route("/clients", methods=["GET"])
-async def liste_clients():
-    clients = await self.app.db.select("clients")
-    return await self.router.render_template("clients.html", clients=clients)</code></pre>
+                <h3>WebRouter & AdminRouter</h3>
+                <p>Pour les routes web publiques ou d'administration retournant du HTML.</p>
+                <pre><code>from core.routing import Controller
+
+class ClientsController(Controller):
+    async def handler(self, request, response):
+        clients = await self.app.db.select("clients")
+        return await response.render_template("clients.html", clients=clients)
+
+# Dans la méthode load() du module :
+self.router.add_route("/clients", ClientsController, methods=["GET"]) # Publique
+self.admin_router.add_route("/clients", ClientsController, methods=["GET"]) # Admin</code></pre>
 
                 <h3>APIRouter</h3>
                 <p>Pour les routes retournant du JSON (API REST).</p>
-                <pre><code>@self.api_router.add_route("/clients", methods=["GET"])
-async def api_liste_clients():
-    clients = await self.app.db.select("clients")
-    return {"status": "success", "data": clients}</code></pre>
+                <pre><code>from core.routing import Controller
+
+class ApiClientsController(Controller):
+    async def handler(self, request, response):
+        clients = await self.app.db.select("clients")
+        return response.json({"status": "success", "data": clients})
+
+# Dans la méthode load() du module :
+self.api_router.add_route("/clients", ApiClientsController, methods=["GET"])</code></pre>
 
                 <div class="alert alert-info">
                     <strong>URLs :</strong>
                     <ul>
                         <li>WebRouter : <code>/mon_module/clients</code></li>
+                        <li>AdminRouter : <code>/admin/mon_module/clients</code></li>
                         <li>APIRouter : <code>/api/mon_module/clients</code></li>
                     </ul>
                 </div>
@@ -1489,32 +1486,39 @@ class ContactModule(ApplicationModule):
             "created_at": "DATETIME DEFAULT CURRENT_TIMESTAMP"
         })
 
+        from core.routing import Controller
+
         # Route liste
-        @self.router.add_route("/list")
-        def liste():
-            contacts = self.app.db.select("contacts")
-            return self.router.render_template("list.html", contacts=contacts)
+        class ListController(Controller):
+            async def handler(self, request, response):
+                contacts = await self.app.db.select("contacts")
+                return await response.render_template("list.html", contacts=contacts)
+        self.router.add_route("/list", ListController)
 
         # Route ajout (POST)
-        @self.router.add_route("/add", methods=["POST"])
-        def add():
-            data = {
-                "nom": request.form.get("nom"),
-                "email": request.form.get("email"),
-                "telephone": request.form.get("telephone")
-            }
-            contact_id = self.app.db.insert("contacts", data)
-            
-            # Émettre événement
-            self.app.event_listener.emit("contact_cree", {"id": contact_id, **data})
-            
-            return redirect("/contacts/list")
+        class AddController(Controller):
+            async def handler(self, request, response):
+                form = await request.form()
+                data = {
+                    "nom": form.get("nom"),
+                    "email": form.get("email"),
+                    "telephone": form.get("telephone")
+                }
+                contact_id = await self.app.db.insert("contacts", data)
+                
+                # Émettre événement
+                await self.app.event_listener.notify_event(self.dirname, "contact_cree", {"id": contact_id, **data})
+                
+                return response.redirect("/contacts/list")
+        self.router.add_route("/add", AddController, methods=["POST"])
 
         # Route suppression
-        @self.router.add_route("/delete/&lt;int:id&gt;")
-        def delete(id):
-            self.app.db.delete("contacts", where={"id": id})
-            return redirect("/contacts/list")
+        class DeleteController(Controller):
+            async def handler(self, request, response):
+                contact_id = request.view_args.get("id")
+                await self.app.db.delete("contacts", where={"id": contact_id})
+                return response.redirect("/contacts/list")
+        self.router.add_route("/delete/&lt;id&gt;", DeleteController)
 
         # Widget compteur
         @self.register_widget("compteur_contacts")
@@ -1609,12 +1613,17 @@ module = ContactModule(name="Contacts", router_name="contacts")</code></pre>
             "published_at": "DATETIME DEFAULT CURRENT_TIMESTAMP"
         })
 
-        @self.router.add_route("/")
-        def index():
-            posts = self.app.db.select("posts")
-            lang = request.args.get("lang", "fr")
-            t = self.translate("messages", ["title", "new_post", "no_posts"], lang=lang)
-            return self.router.render_template("index.html", posts=posts, t=t)
+        from core.routing import Controller
+        
+        class IndexController(Controller):
+            async def handler(self, request, response):
+                posts = await self.app.db.select("posts")
+                lang = request.args.get("lang", "fr")
+                # Utiliser self.module pour accéder aux méthodes du module
+                t = self.module.translate("messages", ["title", "new_post", "no_posts"], lang=lang)
+                return await response.render_template("index.html", posts=posts, t=t)
+
+        self.router.add_route("/", IndexController)
 
         super().load()
 
@@ -1924,54 +1933,46 @@ module = MonModule("mon_module", "mon_module")</code></pre>
 
             <section id="middlewares">
                 <h2>Middlewares Web & API</h2>
-                <p>Les middlewares interceptent les requêtes avant (<code>before_request</code>) ou après
-                    (<code>after_request</code>) la route. Ils sont utiles pour vérifier les sessions, contrôler
-                    l'accès (rôles), ou enrichir/filtrer la réponse (CORS, headers, logging).</p>
+                <p>Les middlewares s'exécutent avant d'atteindre le contrôleur de la route. Ils sont implémentés sous forme de classes héritant de <code>Middleware</code>. Ils sont idéaux pour vérifier l'authentification, les droits d'accès ou logger les requêtes.</p>
 
-                <h3>Enregistrer des middlewares dans un module</h3>
-                <p>Déclarez vos middlewares dans <code>load()</code> et enregistrez-les via
-                    <code>self.register_middlewares(dict)</code>. Chaque entrée du dictionnaire mappe un nom à un
-                    callable (async ou sync).
-                </p>
+                <h3>Créer un Middleware</h3>
+                <p>Créez une classe qui hérite de <code>core.routing.middleware.Middleware</code> et implémentez la méthode asynchrone <code>handler(self, request, response)</code>.</p>
 
-                <pre><code># Exemple dans `load()` d'un module
-async def auth_required(router: WebRouter):
-    # appelé avant la route
-    session = router.get_session()
-    if not session.get('user_is_authenticated'):
-        return await router.redirect('/login')
-    return None
+                <pre><code>from core.routing.middleware import Middleware
 
-async def add_cors(response, router: WebRouter, request):
-    # appelé après la route
-    response.headers['Access-Control-Allow-Origin'] = '*'
-    return response
-
-self.register_middlewares({
-    'auth_required': auth_required,
-    'add_cors': add_cors
-})
+class AuthRequiredMiddleware(Middleware):
+    async def handler(self, request, response):
+        session_user = request.get_session("user")
+        
+        # Si non connecté, on court-circuite la requête et on renvoie une redirection
+        if not session_user:
+            return response.redirect('/login')
+            
+        # Si OK, retourner None pour laisser la requête continuer vers le Controller
+        return None
                 </code></pre>
 
                 <h3>Utiliser un middleware sur une route</h3>
-                <pre><code># Récupérer le middleware (doit avoir été enregistré auparavant)
-auth_mw = self.get_middleware('auth_required')
+                <p>Passez simplement une liste d'instances de vos middlewares lors de l'enregistrement de votre route avec <code>add_route</code>.</p>
+                <pre><code>from core.routing import Controller
 
-@self.router.add_route('/prive', before_request=[auth_mw])
-async def prive():
-    return 'Contenu sécurisé uniquement accessible aux connectés'
+class PriveController(Controller):
+    async def handler(self, request, response):
+        return response.html('Contenu sécurisé uniquement accessible aux connectés')
+
+# Enregistrement avec des middlewares
+self.router.add_route(
+    '/prive', 
+    PriveController, 
+    middlewares=[AuthRequiredMiddleware()]
+)
                 </code></pre>
 
                 <h3>Remarques & bonnes pratiques</h3>
                 <ul>
-                    <li>Enregistrez vos middlewares tôt (dans <code>load()</code>) pour les rendre disponibles.</li>
-                    <li><code>register_middlewares</code> ne remplace pas des middlewares déjà enregistrés pour
-                        le module (retourne immédiatement si une entrée existe) — appelez-le une seule fois.</li>
-                    <li>Les middlewares <em>before</em> peuvent être <code>async def</code> ou sync. Les middlewares
-                        sync sont exécutés via <code>asyncio.to_thread</code> pour ne pas bloquer la boucle.</li>
-                    <li>Si vous récupérez un middleware via <code>get_middleware</code>, assurez-vous qu'il a bien
-                        été enregistré (sinon la valeur peut être absente). Préférez <code>get_middlewares()</code>
-                        pour obtenir l'ensemble du mapping si nécessaire.</li>
+                    <li>Un middleware qui retourne <code>None</code> autorise l'exécution de la suite du pipeline (le contrôleur).</li>
+                    <li>Un middleware qui retourne un objet <code>Response</code> (ex: une redirection ou une erreur JSON) interrompt immédiatement le traitement et renvoie cette réponse.</li>
+                    <li>Vous pouvez passer un dictionnaire <code>options</code> au constructeur de votre middleware pour le configurer dynamiquement.</li>
                 </ul>
             </section>
 

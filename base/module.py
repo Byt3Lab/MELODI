@@ -28,8 +28,6 @@ class Base(ApplicationModule):
         
         # 1. Register Public (Frontend) Routes
         self.router.add_route("/", HomeController, methods=["GET"])
-        self.router.add_route("/about", HomeController)
-        self.router.add_route("/docs", HomeController)
         
         # 2. Register Administration Web Routes (mounted under /admin/base)
         self.admin_router.add_route("/", AdminDashboardController, methods=["GET"])
@@ -53,7 +51,7 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/logs", LogsController, methods=["GET"])
         self.admin_router.add_route("/update", UpdateController, methods=["GET"])
         self.admin_router.add_route("/update/module", UpdateModuleController, methods=["GET"])
-
+  
         # 3. Register Admin API Routes (mounted under /api/base)
         self.api_router.add_route("/login", LoginAPIController, methods=["GET", "POST"])
         self.api_router.add_route("/status", StatusController, methods=["GET"])
@@ -66,7 +64,7 @@ class Base(ApplicationModule):
         self.api_router.add_route("/on-module", OnModuleAPIController, methods=["GET"])
         self.api_router.add_route("/remove-module", RemoveModuleAPIController, methods=["GET"])
         self.api_router.add_route("/restart_server", RestartServerController, methods=["GET"])
-
+        
         # 4. Register Root-level Admin Web Routes (/admin/login, /admin/logout etc)
         self.register_special_routes()
         
@@ -89,6 +87,9 @@ class Base(ApplicationModule):
         # Mounted at root level so routes are at /admin/login, not /admin/base/login
         special_admin_router = AdminRouter(id="base_special", module=self)
 
+        special_admin_router.add_route("/support", HomeController, methods=["GET"])
+        special_admin_router.add_route("/documentation", HomeController, methods=["GET"])
+        
         special_admin_router.add_route("/", AdminDashboardController)
         special_admin_router.add_route("/login", LoginController, methods=["GET", "POST"])
         special_admin_router.add_route("/register", RegisterController, methods=["GET", "POST"])
