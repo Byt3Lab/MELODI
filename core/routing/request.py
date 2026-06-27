@@ -3,10 +3,12 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from core.module import Module
+    from core import Application
+    from core.routing import Router
+    from core.routing import AdminRouter
 
 class Request:
-    def __init__(self, module: Module|None=None):
-        self.data = {}
+    def __init__(self):
         self.params = {}
         self.options = {}
         self.query = {}
@@ -29,11 +31,15 @@ class Request:
         self.remote_host = ""
         self.remote_user = ""
         self.remote_password = ""
-
+        self.data_context = {}
+        self.module:Module|None = None
+        self.app:Application|None = None
+        self.router:Router|AdminRouter|None = None
+        self.session = None
+        
     async def init_set(self):
-        from quart import request
+        from quart import request, session
 
-        self.data = await request.data
         self.query = request.args
         self.headers = request.headers
         self.method = request.method.upper()
@@ -45,10 +51,11 @@ class Request:
         self.user_agent = request.user_agent
         self.referrer = request.referrer
         self.cookies = request.cookies
-        self.files = request.files
-        self.json = request.get_json(silent=True) or {}
-        self.form = request.form
-
+        self.files = await request.files
+        self.json = await request.get_json(silent=True) or {}
+        self.form = await request.form
+        self.session = session
+        
         # Safe access to remote information
         self.remote_addr = getattr(request, 'remote_addr', "")
         self.remote_port = getattr(request, 'remote_port', "")
@@ -64,7 +71,13 @@ class Request:
 
     def get_body(self):
         return self.body
-    
+
+    def get_session(self, key:str, default=None):
+        return self.session.get(key, default)
+
+    def get_cookie(self, key:str, default=None):
+        return self.cookies.get(key, default)
+
     def get_headers(self):
         return self.headers
 
@@ -104,9 +117,6 @@ class Request:
     def get_form(self):
         return self.form
 
-    def get_data(self):
-        return self.data
-
     def get_remote_addr(self):
         return self.remote_addr
 
@@ -121,6 +131,3 @@ class Request:
 
     def get_remote_password(self):
         return self.remote_password
-
-    def get_remote_port(self):
-        return self.remote_port

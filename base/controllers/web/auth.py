@@ -6,7 +6,7 @@ from base.services import UserService
 
 class LoginController(Controller):
     async def handler(self, request: Request, response: Response):
-        self.user_service = UserService()
+        self.user_service = UserService(self.module)
 
         if request.method == "POST":
             form = request.form
@@ -17,22 +17,22 @@ class LoginController(Controller):
 
             if user_has_auth:
                 if response.set_session("user_payload", json.dumps(user_has_auth)):
-                    return await response.redirect("/admin")
+                    return response.redirect("/admin")
 
-        return await response.render_template("base/login")
+        return await response.render_template("login")
 
 
 class RegisterController(Controller):
     async def handler(self, request: Request, response: Response):
-        return await response.render_template("base/register")
+        return await response.render_template("register")
 
 
 class LogoutController(Controller):
     async def handler(self, request: Request, response: Response):
-        self.router.delete_session("user_payload")
-        return await response.redirect("/admin/login")
+        response.delete_session("user_payload")
+        return response.redirect("/admin/login")
 
 
 class InstallController(Controller):
     async def handler(self, request: Request, response: Response):
-        return await response.render_template("base/install/install.html")
+        return await response.render_template("install/install")

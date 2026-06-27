@@ -1,9 +1,11 @@
 from core.routing.middleware import Middleware
+import json
 
 class AuthRequiredMiddleware(Middleware):
     async def handler(self, request, response):
-        user = router.get_session("user_payload")
+        user = request.get_session("user_payload")
         if not user:
-            return await router.redirect("/login") 
+            return response.redirect("/admin/login") 
         payload = json.loads(user)
-        router.set_scope_attr("user_payload", payload)
+        request.data_context["user_payload"] = payload
+        return None

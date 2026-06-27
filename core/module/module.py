@@ -119,7 +119,7 @@ class Module:
         self.admin_router = AdminRouter(id=f'{self.router_name}_admin', module=self)
         self.api_router = AdminRouter(id=f'{self.router_name}_api', module=self)
 
-    def _run(self):
+    def _run(self): 
         if self.app is None:
             raise ValueError("Application instance is not set for the module.")
         prefix_url = self.dirname
@@ -137,7 +137,7 @@ class Module:
             path_dir_templates_melodijs = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "templates", "melodijs")
 
         if path_exist(template_folder):
-            self.app.server.add_template_directory(self.dirname, __name__)
+            self.app.server.add_template_directory(self.dirname, template_folder=template_folder)
             
             if path_exist(path_dir_templates_melodijs):
                 self.app.server.serve_static_templates_melodijs_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_templates_melodijs)

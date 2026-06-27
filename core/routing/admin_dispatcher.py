@@ -1,13 +1,27 @@
-from core.routing.request import Request
-from core.routing.response import Response
-from core.routing.admin_router import AdminRouter
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
+from core.routing import Request
+from core.routing import Response
+from core.routing import AdminRouter
+
+if TYPE_CHECKING:
+    from core.routing import Router
+    from core import Application
 
 class AdminDispatcher:
-    def __init__(self, admin_router: AdminRouter | None = None, type_dispatcher:str = "web"):
+    def __init__(self, app:Application, admin_router: AdminRouter | None = None, type_dispatcher:str = "web"):
+        from core.application import Application
+
+        if not isinstance(app, Application):
+            raise TypeError(f"Application : {type(app).__name__} must be an instance of Application")
         if admin_router and not isinstance(admin_router, AdminRouter):
             raise TypeError("AdminDispatcher requiert une instance de AdminRouter")
+        self.app = app
         self.admin_router = admin_router
         self.type_dispatcher = type_dispatcher
+
+        self.admin_router.app = self.app
 
     async def dispatch(self, path: str, request: Request, response: Response) -> Response:
         """
@@ -28,7 +42,9 @@ class AdminDispatcher:
         controller, middlewares, options = self.admin_router.match(path, method)
 
         request.options = options
-        response.set_module(self.admin_router.module)
+        request.app = self.app
+        request.module = getattr(controller, 'module', None)
+        response.set_module(getattr(controller, 'module', None) or self.admin_router.module)
 
         if not controller:
             if self.type_dispatcher == "web":
@@ -46,15 +62,23 @@ class AdminDispatcher:
                     return middleware_res
 
             # 3. Exécution du contrôleur d'administration final
-            controller_res = await controller.handler(request, response)
+            # controller_res = await controller.handler(request, response)
             
-            if controller_res:
-                return controller_res
+            # if controller_res:
+            #     return controller_res
                 
-            return await response.send_response("Error"), 500
-
+            # return await response.send_response("Error"), 500
         except Exception as e:
             # Isolation des erreurs d'administration pour préserver le reste de l'application
+            print(f"Error dispatching {path}: {e}")
+            if self.type_dispatcher == "api":
+                return await response.send_json({message:f"[Admin Error] Erreur critique d'administration: {e}"}), 500
             return await response.send_response({"error": f"[Admin Error] Erreur critique d'administration : {str(e)}"}), 500
 
+        controller_res = await controller.handler(request, response)
+        
+        if controller_res:
+            return controller_res
+            
+        return await response.send_response("Error"), 500
 __all__ = ["AdminDispatcher"]

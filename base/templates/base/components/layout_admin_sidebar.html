@@ -128,7 +128,7 @@ Macro : pied de sidebar (mini-profil)
 ───────────────────────────────────────────────────────────────── #}
 {% macro sidebar_footer_profile() %}
 <div class="sidebar-footer">
-    <a href="/admin/profile" class="user-mini-profile">
+    <a href="/admin/base/profile" class="user-mini-profile">
         <div class="avatar bg-primary rounded-circle d-flex align-items-center
                     justify-content-center text-white fw-bold" style="width:36px;height:36px;">
             {{ user.username[0]|upper if user.username else 'A' }}

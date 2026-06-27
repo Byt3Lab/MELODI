@@ -7,14 +7,14 @@ from core.routing.middleware import Middleware
 
 if TYPE_CHECKING:
     from core.routing.controller import Controller
-    from core.module.module import Module
+    from core.module import Module
 
 class Router:
     def __init__(self, id: str, type_router:str="web", module: Module | None = None):
         self.id = id
-        self.module = module
+        self.module :Module|None = module
         self.type_router = type_router
-        self.app = module.app if module else None
+        self.app :Application|None = module.app if module else None
         self.routes: dict[str, dict] = {
             "GET": [],
             "POST": [],
@@ -38,16 +38,13 @@ class Router:
         """
 
         def decorator(c):
-            # Determine if 'c' is a controller instance (has .handler) or a plain async callable
-            if not hasattr(c, 'handler'):
-                raise TypeError(f"Le handler ou la méthode 'handler' de '{getattr(c, '__name__', type(c).__name__)}' doit être une fonction asynchrone (async def).")
-            
-            handler_callable = c.handler
-            instance = c
+            # Instantiate if a class is passed
+            from inspect import isclass as _isclass
+            if _isclass(c):
+                instance = c(self)
+            else:
+                instance = c
 
-            if not is_async_function(handler_callable):
-                raise TypeError(f"Le handler ou la méthode 'handler' de '{getattr(c, '__name__', type(c).__name__)}' doit être une fonction asynchrone (async def).")
-            
             # Nettoyage et normalisation du chemin
             cleaned_path = "/" + path.strip("/") if path != "/" else "/"
             

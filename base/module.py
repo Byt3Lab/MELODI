@@ -1,63 +1,105 @@
 from core.module import ApplicationModule
-from core.routing import Router, AdminRouter
-from core.utils import join_paths
+from core.routing import Router, AdminRouter, Controller, Request, Response
+from core.utils import join_paths, path_exist
 import json
-from core.routing import Controller, Request, Response
-from base.controllers.web import LoginController
+
+# Web Controllers
+from base.controllers.web import (
+    HomeController, StaticBaseIconsController, StaticModuleImgController, StaticOrgImgController,
+    AdminDashboardController, BaseDashboardController, AdminUsersController, ProfileController,
+    AdminSettingsController, SettingsWidgetsController, SettingsHomePageController,
+    SettingsHomePageOnController, SettingsHomePageClearController, AdminModulesController,
+    OnModuleController, OffModuleController, DeleteModuleController, AdminAddModuleController,
+    NotificationsController, LogsController, UpdateController, UpdateModuleController,
+    LoginController, RegisterController, LogoutController, InstallController
+)
+
+from base.controllers.api import (
+    LoginAPIController, StatusController, AdminModulesAPIController,
+    UploadModuleToInstallController, UploadModuleToUpdateController,
+    UploadCoreToUpdateController, OnModuleAPIController, OffModuleAPIController, RemoveModuleAPIController,
+    SettingsHomePageOnAPIController, SettingsHomePageClearAPIController,
+    InstallAPIController, RestartServerController
+)
 
 class Base(ApplicationModule):
     async def load(self):
+        self.init_load()
+        
+        # 1. Register Public (Frontend) Routes
+        self.router.add_route("/", HomeController, methods=["GET"])
+
+        # 2. Register Administration Web Routes (mounted under /admin/base)
+        self.admin_router.add_route("/", AdminDashboardController, methods=["GET"])
+        self.admin_router.add_route("/base", BaseDashboardController, methods=["GET"])
+        self.admin_router.add_route("/users", AdminUsersController, methods=["GET"])
+        self.admin_router.add_route("/profile", ProfileController, methods=["GET"])
+        
+        self.admin_router.add_route("/settings", AdminSettingsController, methods=["GET"])
+        self.admin_router.add_route("/settings/widgets", SettingsWidgetsController, methods=["GET"])
+        self.admin_router.add_route("/settings/home_page", SettingsHomePageController, methods=["GET"])
+        self.admin_router.add_route("/settings/home_page/<path:home_page>/on", SettingsHomePageOnController, methods=["GET"])
+        self.admin_router.add_route("/settings/home_page_clear", SettingsHomePageClearController, methods=["GET"])
+        
+        self.admin_router.add_route("/modules", AdminModulesController, methods=["GET"])
+        self.admin_router.add_route("/modules/<path:mod>/off", OffModuleController, methods=["GET"])
+        self.admin_router.add_route("//on", OnModuleController, methods=["GET"])
+        self.admin_router.add_route("/modules/<path:mod>/delete", DeleteModuleController, methods=["GET"])
+        
+        self.admin_router.add_route("/add_module", AdminAddModuleController, methods=["GET"])
+        self.admin_router.add_route("/notifications", NotificationsController, methods=["GET"])
+        self.admin_router.add_route("/logs", LogsController, methods=["GET"])
+        self.admin_router.add_route("/update", UpdateController, methods=["GET"])
+        self.admin_router.add_route("/update/module/<path:mod>", UpdateModuleController, methods=["GET"])
+
+        # 3. Register Admin API Routes (mounted under /api/base)
+        self.api_router.add_route("/login", LoginAPIController, methods=["GET", "POST"])
+        self.api_router.add_route("/status", StatusController, methods=["GET"])
+        self.api_router.add_route("/modules", AdminModulesAPIController, methods=["GET"])
+        
+        self.api_router.add_route("/install-module", UploadModuleToInstallController, methods=["POST"])
+        self.api_router.add_route("/update-module", UploadModuleToUpdateController, methods=["POST"])
+        self.api_router.add_route("/update-core", UploadCoreToUpdateController, methods=["POST"])
+        self.api_router.add_route("/off-module", OffModuleAPIController, methods=["GET"])
+        self.api_router.add_route("/on-module", OnModuleAPIController, methods=["GET"])
+        self.api_router.add_route("/remove-module", RemoveModuleAPIController, methods=["GET"])
+        self.api_router.add_route("/restart_server", RestartServerController, methods=["GET"])
+
+        # 4. Register Root-level Admin Web Routes (/admin/login, /admin/logout etc)
         self.register_special_routes()
-        self.router.add_route("/", controller=LoginController(), methods=["GET"])
+        
         self.register_webSite(infos={"name": "base", "title": "site par defaut", "description": "site par defaut"})
 
     async def load_installer(self):
-        class Cont(Controller):
-            async def handler(self, request: Request, response: Response):
-                return await response.send_response("hello")
-        self.admin_router.add_route("/", controller=Cont(), methods=["GET"])
+        self.init_load()
 
-        self.router.add_route("/", controller=Cont(), methods=["GET"])
+        # Web route
+        self.router.add_route("/", InstallController, methods=["GET"])
+        self.router.add_route("/install", InstallController, methods=["GET"])
+        self.admin_router.add_route("/", InstallController, methods=["GET"])
+
+        # API installer route
+        self.api_router.add_route("/install", InstallAPIController, methods=["POST"])
+
         self.register_webSite(infos={"name": "base", "url": "/"})
 
     def register_special_routes(self):
-        self.app.admin_router.add_route("/login", LoginController())
-        self.app.admin_router.add_route("/register", LoginController())
-        self.app.admin_router.add_route("/logout", LoginController())
-        self.app.admin_router.add_route("/forget-password", LoginController())
-        self.app.admin_router.add_route("/reset-password", LoginController())
-        self.app.admin_router.add_route("/about", LoginController())
-        self.app.admin_router.add_route("/docs", LoginController())
+        # Dedicated router with module=self for correct template resolution
+        # Mounted at root level so routes are at /admin/login, not /admin/base/login
+        special_router = AdminRouter(id="base_special", module=self)
 
-    # async def load(self):
-    #     self.init_load()
+        special_router.add_route("/static_base_icons", StaticBaseIconsController, methods=["GET"])
+        special_router.add_route("/static_module_img", StaticModuleImgController, methods=["GET"])
+        special_router.add_route("/static_org_img", StaticOrgImgController, methods=["GET"])
+        special_router.add_route("/login", LoginController, methods=["GET", "POST"])
+        special_router.add_route("/register", RegisterController, methods=["GET", "POST"])
+        special_router.add_route("/logout", LogoutController)
+        special_router.add_route("/forget-password", HomeController)
+        special_router.add_route("/reset-password", HomeController)
+        special_router.add_route("/about", HomeController)
+        special_router.add_route("/docs", HomeController)
 
-    #     from base.routes import BaseRoutes, BaseApiRoutes
-
-    #     routes = BaseRoutes(name=self.dirname, app=self.app, module=self)
-    #     api_routes = BaseApiRoutes(name=self.dirname, app=self.app, module=self)
-
-    #     await routes.load()
-    #     await api_routes.load()
-
-    #     self.add_router(routes) 
-    #     self.add_api_router(api_routes) 
-        
-    #     super().load()
-    
-    # async def load_installer(self):
-    #     self.init_load()
-
-    #     from base.routes import BaseRoutes, BaseApiRoutes
-
-    #     routes = BaseRoutes(name=self.dirname, app=self.app, module=self)
-    #     api_routes = BaseApiRoutes(name=self.dirname, app=self.app, module=self)
-
-    #     await routes.load_installer()
-    #     await api_routes.load_installer()
-
-    #     self.add_router(routes) 
-    #     self.add_api_router(api_routes)
+        self.app.admin_router.add_router(special_router, url_prefix="")
 
     def init_load(self):
         self.init_translation("fr")
@@ -66,10 +108,6 @@ class Base(ApplicationModule):
         self.add_navigation()
         self.add_ws_function()
         self.add_middlewares()
-        # ------------------------------------------------------------------
-        # Context Processor: User info available in all templates
-        # ------------------------------------------------------------------
-
         self.add_context_processor(self.inject_user_context)
 
     async def inject_user_context(self):
@@ -80,28 +118,28 @@ class Base(ApplicationModule):
             - user_role         : str  — rôle de l'utilisateur (ex. 'admin', 'user') ou None
             - user_permissions  : list — liste des permissions de l'utilisateur ou []
         """
-        pass
-        # from quart import session
-        # raw = session.get("user_payload")
-        # if raw:
-        #     try:
-        #         user = json.loads(raw) if isinstance(raw, str) else raw
-        #     except (ValueError, TypeError):
-        #         user = None
-        # else:
-        #     user = None
+        from quart import session
+        raw = session.get("user_payload")
+        if raw:
+            try:
+                user = json.loads(raw) if isinstance(raw, str) else raw
+            except (ValueError, TypeError):
+                user = None
+        else:
+            user = None
 
-        # def redirect_to_login():
-        #     return " <script> window.location.href = '/login'; </script> "
-        # return {
-        #     "app_version": self.app.config.APP_VERSION,
-        #     "current_user":          user,
-        #     "user_is_authenticated":  user is not None,
-        #     "user_role":             user.get("role") if user else None,
-        #     "user_is_sudo":             user.get("is_sudo") if user else None,
-        #     "user_permissions":      user.get("permissions", []) if user else [],
-        #     "redirect": redirect_to_login
-        # }
+        def redirect_to_login():
+            return " <script> window.location.href = '/admin/login'; </script> "
+
+        return {
+            "app_version": self.app.config.APP_VERSION if self.app else "1.0",
+            "current_user":          user,
+            "user_is_authenticated":  user is not None,
+            "user_role":             user.get("role") if user else None,
+            "user_is_sudo":             user.get("is_sudo") if user else None,
+            "user_permissions":      user.get("permissions", []) if user else [],
+            "redirect": redirect_to_login
+        }
 
     def add_404_not_found(self):
         PATH_DIR_BASE_MODULE = self.app.config.PATH_DIR_BASE_MODULE
@@ -114,15 +152,20 @@ class Base(ApplicationModule):
             dimensions={"w": 4, "h": 2},
             priority=10
         )
-
-        # StatusBar Zone (Top Admin Header)
         self.register_statusbar_item(component=self.render_widget_template("ws_status"), priority=100)
 
+    def render_widget_template(self, name: str) -> str:
+        # A simple helper since render_widget_template is not defined in ApplicationModule
+        # We read the widget template file directly
+        try:
+            PATH_DIR_BASE_MODULE = self.app.config.PATH_DIR_BASE_MODULE
+            file_path = join_paths(PATH_DIR_BASE_MODULE, 'templates', 'base', 'components', f'{name}.html')
+            with open(file_path, 'r', encoding='utf-8') as f:
+                return f.read()
+        except Exception:
+            return ""
+
     def add_navigation(self):
-        # ------------------------------------------------------------------
-        # Contribution Registry: Layout Injection
-        # ------------------------------------------------------------------
-        
         # Dashboard item
         self.register_navigation(label="Tableau de bord", icon="name=dashboard&fill=white", url="/admin", priority=100)
         
@@ -165,102 +208,43 @@ class Base(ApplicationModule):
         @self.register_ws_function()
         async def ping(params, client):
             import asyncio
-
             await asyncio.sleep(2)
-
-            # send broadcast message to all connected clients
             await self.app.websocket_manager.broadcast(f"Ping received from client {client.id}")
-           
             await asyncio.sleep(2)
-
             await self.app.websocket_manager.send_to(client.id, f"Direct response to client {client.id}")
-
             return {"message": "pong", "received": params}
 
         @self.register_ws_function("base.ping")
-        async def ping(params, client):
+        async def base_ping(params, client):
             import asyncio
             await asyncio.sleep(2)
-
-            # send broadcast message to all connected clients
             await self.app.websocket_manager.broadcast(f"Ping received from client {client.id}")
-           
             await asyncio.sleep(2)
-
             await self.app.websocket_manager.send_to(client.id, f"Direct response to client {client.id}")
-
             return {"message": "pong", "received": params}
         
     def add_middlewares(self):
         from base.middlewares.auth_required import AuthRequiredMiddleware
 
-        # async def guest_only_middleware(router:WebRouter):
-        #     user = router.get_session("user_payload")
-
-        #     if user:
-        #         return await router.redirect("/")
-                
-        # async def api_auth_required_middleware(router:APIRouter):
-        #     payload = None
-
-        #     user = router.get_session("user_payload")
-
-        #     if user:
-        #         payload = json.loads(user)
-        #         return None
+        async def guest_only_middleware(request, response):
+            user = request.get_session("user_payload")
+            if user:
+                return response.redirect("/")
+            return None
             
-        #     auth_header = router.get_header("Authorization")
+        async def admin_only_middleware(request, response):
+            user_raw = request.get_session("user_payload")
+            if user_raw:
+                user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
+                if user and user.get("role") == "admin":
+                    return None
+            return response.redirect("/")
 
-        #     if auth_header and auth_header.startswith("Bearer "):
-        #         jwt_token = auth_header.split(" ")[1]
-                
-        #         payload = router.jwt_decode(jwt_token)
-                
-        #         if payload:
-        #             router.set_scope_attr("user_payload", payload)
-        #             return None
-                
-        #     return await router.render_json({"error": "Unauthorized"}, status_code=401)
-            
-        # async def api_guest_only_middleware(router:APIRouter):
-        #     user = router.get_session("user_payload")
-
-        #     if user:
-        #         return router.render_json({"error": "Unauthorized"}, status_code=400)
-            
-        #     if router.get_header("Authorization"):
-        #         return router.render_json({"error": "Unauthorized"}, status_code=400)
-            
-        # async def admin_only_middleware(router:WebRouter):
-        #     user = router.get_scope_attr("user_payload")
-
-        #     if not user or user.get("role") != "admin":
-        #         return await router.redirect("/")
-
-        # async def api_admin_only_middleware(router:APIRouter):
-        #     user = await router.get_scope_attr("user_payload")
-
-        #     if not user or user.get("role") != "admin":
-        #         return router.render_json({"error": "Unauthorized"}, status_code=403)
-            
-        # def deny_iframe_middelware(response: Response) -> Response:
-        #     response.headers['X-Frame-Options'] = 'DENY'
-        #     return response
-        
-        # def check_maintenance_middleware():
-        #     if not self.app.config.allow_request:
-        #         return "Service Unavailable for maintenance", 503
-
-        # self.register_middlewares({
-        #     "auth_required": AuthRequiredMiddleware(),
-        #     "guest_only": guest_only_middleware,
-        #     "api_auth_required": api_auth_required_middleware,
-        #     "api_guest_only": api_guest_only_middleware,
-        #     "deny_iframe": deny_iframe_middelware,
-        #     "check_maintenance": check_maintenance_middleware,
-        #     "admin_only": admin_only_middleware,
-        #     "api_admin_only": api_admin_only_middleware,
-        # })
+        self.register_middlewares({
+            "auth_required": AuthRequiredMiddleware(),
+            "guest_only": guest_only_middleware,
+            "admin_only": admin_only_middleware,
+        })
         
 module = Base(
     name="base", 

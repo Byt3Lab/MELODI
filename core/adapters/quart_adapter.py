@@ -46,8 +46,8 @@ class QuartAdapter(WebServerInterface):
             self.app.after_request(f)
         return decorator
     
-    def add_template_directory(self,module_name:str, n:str=__name__):
-        dummy_bp = Blueprint(f"{module_name}_templates_loader", n, template_folder="templates")
+    def add_template_directory(self, module_name:str, template_folder:str=None):
+        dummy_bp = Blueprint(f"{module_name}_templates_loader", __name__, template_folder=template_folder)
         self.app.register_blueprint(dummy_bp)
 
     def add_router(self, router: Blueprint, url_prefix: str = ""):

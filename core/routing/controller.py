@@ -12,15 +12,10 @@ if TYPE_CHECKING:
 
 class Controller(ABC):
     """Base controller. Abstract — must implement handler()."""
-    def __init__(self):
-        self.router: Router|AdminRouter|None = None
-        self.module:Module|None = None
-        self.app:Application|None = None
-    def set_router(self, router: Router|AdminRouter):
-        print("Controller.module=", router.module)
+    def __init__(self, router:Router|AdminRouter|None = None):
         self.router = router
-        self.module = router.module
-        # self.app = router.app
+        self.module:Module|None = getattr(router, 'module', None)
+        self.app:Application|None = getattr(router, 'app', None)
 
     @abstractmethod
     async def handler(self, request: Request, response: Response) -> Response | None:

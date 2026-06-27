@@ -12,5 +12,9 @@ class Response:
         self.message = message    
 
 class Service:
+    def __init__(self, module):
+        self.module = module
+        self.app = getattr(module, 'app', None)
+        
     def response(self, data=None, status_code=200, message=""):
         return Response(data,status_code,message)

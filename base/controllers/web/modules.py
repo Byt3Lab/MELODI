@@ -7,7 +7,7 @@ class AdminModulesController(Controller):
     async def handler(self, request: Request, response: Response):
         modules = self.app.module_manager.list_modules()
         return await response.render_template(
-            "base/admin_modules.html",
+            "admin_modules",
             modules=modules,
             modules_len=len(modules),
         )
@@ -15,21 +15,21 @@ class AdminModulesController(Controller):
 
 class AdminAddModuleController(Controller):
     async def handler(self, request: Request, response: Response):
-        return await response.render_template("base/admin_add_module.html")
+        return await response.render_template("admin_add_module")
 
 
 class OnModuleController(Controller):
     async def handler(self, request: Request, response: Response):
         mod = request.params.get("mod")
         await self.app.module_manager.on_module(mod)
-        return await response.redirect("/admin/base/modules")
+        return response.redirect("/admin/base/modules")
 
 
 class OffModuleController(Controller):
     async def handler(self, request: Request, response: Response):
         mod = request.params.get("mod")
         await self.app.module_manager.off_module(mod)
-        return await response.redirect("/admin/base/modules")
+        return response.redirect("/admin/base/modules")
 
 
 class DeleteModuleController(Controller):
@@ -39,12 +39,12 @@ class DeleteModuleController(Controller):
         module_service = ModuleService(self.module)
         success, message = await module_service.remove_module(mod)
         print(f"Delete module result: success={success}, message='{message}'")
-        return await response.redirect("/admin/base/modules")
+        return response.redirect("/admin/base/modules")
 
 
 class UpdateController(Controller):
     async def handler(self, request: Request, response: Response):
-        return await response.render_template("base/update.html")
+        return await response.render_template("update")
 
 
 class UpdateModuleController(Controller):
@@ -53,5 +53,5 @@ class UpdateModuleController(Controller):
         infos = self.app.module_manager.get_module_infos(mod)
         current_version = infos.get("version", "v1.0") if infos else "v1.0"
         return await response.render_template(
-            "base/update_module.html", mod=mod, current_version=current_version
+            "update_module", mod=mod, current_version=current_version
         )

@@ -377,7 +377,7 @@
       <div class="lp-alert-danger">⚠ {{ error }}</div>
       {% endif %}
 
-      <form method="post" action="/login">
+      <form method="post" action="/admin/login">
         {% if csrf_token %}
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         {% endif %}
@@ -426,7 +426,7 @@
 
         <p class="auth-footer-link">
           Pas de compte ?
-          <a href="/register" class="f-nasalization">Demander un accès</a>
+          <a href="/admin/register" class="f-nasalization">Demander un accès</a>
         </p>
       </form>
 

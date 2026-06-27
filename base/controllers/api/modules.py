@@ -37,8 +37,8 @@ class UploadModuleToInstallController(Controller):
         success, message = await module_service.extract_and_install_zip(file_storage, resolved)
 
         if success:
-            return self.router.render_json({"message": message}, status_code=200)
-        return self.router.render_json({"error": message}, status_code=400)
+            return response.render_json({"message": message}, status_code=200)
+        return response.render_json({"error": message}, status_code=400)
 
 
 class UploadModuleToUpdateController(Controller):
@@ -50,7 +50,7 @@ class UploadModuleToUpdateController(Controller):
         module_hash = form.get("module_hash") if form else None
 
         if not self.app.module_manager.isInstall(module_name):
-            return self.router.render_json({"error": f"Module {module_name} is not installed"}, status_code=400)
+            return response.render_json({"error": f"Module {module_name} is not installed"}), 400
 
         # Reuse install logic with update options
         files = request.files
@@ -61,7 +61,7 @@ class UploadModuleToUpdateController(Controller):
         except Exception:
             pass
 
-        module_service = ModuleService()
+        module_service = ModuleService(module=self.module)
         success, message = await module_service.extract_and_install_zip(
             file_storage,
             {"allow_update": True, "allow_upgrade": allow_upgrade, "allow_backup": allow_backup, "module_hash": module_hash},
@@ -86,7 +86,7 @@ class UploadCoreToUpdateController(Controller):
         except Exception:
             pass
 
-        module_service = ModuleService()
+        module_service = ModuleService(module=self.module)
         success, message = await module_service.extract_and_update_core_zip(
             file_storage,
             options={"allow_backup": allow_backup, "allow_upgrade": allow_upgrade, "module_hash": module_hash},
@@ -113,7 +113,7 @@ class OffModuleAPIController(Controller):
 class RemoveModuleAPIController(Controller):
     async def handler(self, request: Request, response: Response):
         mod = request.params.get("mod")
-        module_service = ModuleService()
+        module_service = ModuleService(module=self.module)
         success, message = await module_service.remove_module(mod)
         if success:
             return response.render_json({"message": message})

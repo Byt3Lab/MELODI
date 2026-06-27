@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
-from quart import render_template, render_template_string, jsonify, redirect, send_file, make_response
+from quart import render_template, render_template_string, jsonify, redirect, send_file, make_response, session, abort as quart_abort
 
 if TYPE_CHECKING:
     from core.module import Module
@@ -12,32 +12,52 @@ class Response:
         self.headers = {}
         self.cookies = []
         self.module:Module|None = None
-
-    def set_module(self,module:Module):
+        self.session = session
+        
+    def set_module(self, module:Module):
         self.module = module
 
     async def render_template(self, template: str, **context):
         if self.module:
             template = f"{self.module.dirname}/{template}"
-        return await render_template(template+".html", **context)
+        if not template.endswith(".html"):
+            template += ".html"
+        return await render_template(template, **context)
 
     async def render_template_string(self, template: str, **context):
         return await render_template_string(template, **context)
 
-    def render_json(self, data: dict):
+    def render_json(self, data: dict, status_code: int | None = None):
+        if status_code is not None:
+            self.status = status_code
         return jsonify(data)
 
     def redirect(self, location: str):
         return redirect(location)
 
-    async def make_response(self, response):
-        return await make_response(response)
+    async def make_response(self, content, status: int = None, headers: dict = None):
+        """Create a response object. Supports (content), (content, status), 
+        or (content, status, headers) signatures."""
+        res = await make_response(content)
+        if status is not None:
+            res.status_code = status
+        if headers:
+            for key, value in headers.items():
+                res.headers[key] = value
+        return res
+
+    async def abort(self, status_code: int, message: str = ""):
+        """Abort the request with a given status code and message."""
+        quart_abort(status_code, message)
 
     def set_header(self, key: str, value: str):
         self.headers[key] = value
 
-    def set_cookie(self, key: str, value: str, **kwargs):
-        self.cookies.append((key, value, kwargs))
+    def set_cookie(self, key: str, value: str, max_age: int = 60*60*24*7, **kwargs):
+        self.cookies.append((key, value, {"max_age": max_age, **kwargs}))
+
+    def delete_cookie(self, key: str):
+        self.cookies.append((key, "", {"max_age": 0}))
 
     def set_status(self, status: int):
         self.status = status
@@ -50,6 +70,13 @@ class Response:
 
     def send_json(self, data: dict):
         return jsonify(data)
+
+    def set_session(self, key: str, value):
+        session[key] = value
+        return True
+
+    def delete_session(self, key: str):
+        session.pop(key, None)
 
     async def send_response(self, response):
         # make_response can take a string, dictionary, or a response object
