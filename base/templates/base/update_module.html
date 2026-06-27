@@ -348,7 +348,7 @@
             logMsg(`Téléversement vers le serveur...`);
 
             try {
-                const response = await fetch('/api/base/modules/update/upload', {
+                const response = await fetch('/api/base/update-module', {
                     method: "POST",
                     body: formData
                 });

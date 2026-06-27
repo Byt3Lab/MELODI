@@ -20,14 +20,14 @@ class AdminAddModuleController(Controller):
 
 class OnModuleController(Controller):
     async def handler(self, request: Request, response: Response):
-        mod = request.params.get("mod")
+        mod = request.query.get("mod")
         await self.app.module_manager.on_module(mod)
         return response.redirect("/admin/base/modules")
 
 
 class OffModuleController(Controller):
     async def handler(self, request: Request, response: Response):
-        mod = request.params.get("mod")
+        mod = request.query.get("mod")
         await self.app.module_manager.off_module(mod)
         return response.redirect("/admin/base/modules")
 
@@ -35,7 +35,7 @@ class OffModuleController(Controller):
 class DeleteModuleController(Controller):
     async def handler(self, request: Request, response: Response):
         from base.services import ModuleService
-        mod = request.params.get("mod")
+        mod = request.query.get("mod")
         module_service = ModuleService(self.module)
         success, message = await module_service.remove_module(mod)
         print(f"Delete module result: success={success}, message='{message}'")
@@ -49,7 +49,7 @@ class UpdateController(Controller):
 
 class UpdateModuleController(Controller):
     async def handler(self, request: Request, response: Response):
-        mod = request.params.get("mod")
+        mod = request.query.get("mod")
         infos = self.app.module_manager.get_module_infos(mod)
         current_version = infos.get("version", "v1.0") if infos else "v1.0"
         return await response.render_template(

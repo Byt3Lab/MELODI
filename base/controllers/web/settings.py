@@ -27,7 +27,7 @@ class SettingsWebSitesController(Controller):
 
 class SettingsWebSiteOnController(Controller):
     async def handler(self, request: Request, response: Response):
-        web_site = request.params.get("web_site")
+        web_site = request.query.get("web_site")
         try:
             self.app.website_manager.set_site_active(web_site)
         except Exception as e:
