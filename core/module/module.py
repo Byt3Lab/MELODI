@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Any, Callable
 from core.routing import Router, AdminRouter
-from core.utils import join_paths, path_exist, Translation
+from core.utils import join_paths, path_exist, Translation, read_file
 from core.utils.log import log
 
 if TYPE_CHECKING:
@@ -349,6 +349,25 @@ class Module:
             ws_manager.register_function(self.dirname, name, func)
             return func
         return decorator
+
+    def render_widget_template(self, name: str) -> str:
+        # A simple helper since render_widget_template is not defined in ApplicationModule
+        # We read the widget template file directly
+        try:
+            if self.dirname == "base":
+                path_dir = [self.app.config.PATH_DIR_BASE_MODULE, "widgets"]
+            else:
+                path_dir = [self.app.config.PATH_DIR_MODULES, self.dirname, "widgets"]
+
+            file_path = join_paths(path_dir, f'{name}.html')
+            if path_exist(file_path):
+                return read_file(file_path)
+            else:
+                self.log(f"Error: Could not read widget template {name}", options={"module": self.dirname, "file_path": file_path})
+                return ""
+        except Exception as e:
+            self.log(f"Error: Could not read widget template {name}", options={"module": self.dirname, "file_path": file_path, "error": str(e)})
+            return ""
 
     def log(self,message:str, options:dict|None=None):
         log(message=message, module_name=self.dirname, options=options)

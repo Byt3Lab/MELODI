@@ -160,17 +160,6 @@ class Base(ApplicationModule):
         )
         self.register_statusbar_item(component=self.render_widget_template("ws_status"), priority=100)
 
-    def render_widget_template(self, name: str) -> str:
-        # A simple helper since render_widget_template is not defined in ApplicationModule
-        # We read the widget template file directly
-        try:
-            PATH_DIR_BASE_MODULE = self.app.config.PATH_DIR_BASE_MODULE
-            file_path = join_paths(PATH_DIR_BASE_MODULE, 'templates', 'base', 'components', f'{name}.html')
-            with open(file_path, 'r', encoding='utf-8') as f:
-                return f.read()
-        except Exception:
-            return ""
-
     def add_navigation(self):
         # Dashboard item
         self.register_navigation(label="Tableau de bord", icon="name=dashboard&fill=white", url="/admin", priority=100)
