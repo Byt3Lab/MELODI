@@ -24,7 +24,7 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/", AdminWebController.admin_dashboard, methods=["GET"])
         self.admin_router.add_route("/base", AdminWebController.base_dashboard, methods=["GET"])
         self.admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
-        self.admin_router.add_route("/AdminWebController.profile", AdminWebController.profile, methods=["GET"])
+        self.admin_router.add_route("/profile", AdminWebController.profile, methods=["GET"])
         
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
         self.admin_router.add_route("/settings/widgets", SettingsWebController.settings_widgets, methods=["GET"])
@@ -38,10 +38,10 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/modules/delete", ModulesWebController.delete_module, methods=["GET"])
         
         self.admin_router.add_route("/add_module", ModulesWebController.admin_add_module, methods=["GET"])
-        self.admin_router.add_route("/AdminWebController.notifications", AdminWebController.notifications, methods=["GET"])
-        self.admin_router.add_route("/AdminWebController.logs", AdminWebController.logs, methods=["GET"])
-        self.admin_router.add_route("/ModulesWebController.update", ModulesWebController.update, methods=["GET"])
-        self.admin_router.add_route("/ModulesWebController.update/module", ModulesWebController.update_module, methods=["GET"])
+        self.admin_router.add_route("/notifications", AdminWebController.notifications, methods=["GET"])
+        self.admin_router.add_route("/logs", AdminWebController.logs, methods=["GET"])
+        self.admin_router.add_route("/update", ModulesWebController.update, methods=["GET"])
+        self.admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
   
         # 3. Register Admin API Routes (mounted under /api/base)
         self.api_router.add_route("/login", AuthAPIController.login_api, methods=["GET", "POST"])
