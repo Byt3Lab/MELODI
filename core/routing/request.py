@@ -31,7 +31,6 @@ class Request:
         self.remote_host = ""
         self.remote_user = ""
         self.remote_password = ""
-        self.data_context = {}
         self.module:Module|None = None
         self.app:Application|None = None
         self.router:Router|AdminRouter|None = None

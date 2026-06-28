@@ -1,38 +1,34 @@
 import asyncio
 import threading
-from core.routing import Controller
 from core.routing.request import Request
 from core.routing.response import Response
 from base.services.install_service import InstallService
+from core.routing import Request, Response
 
-
-class StatusController(Controller):
-    async def handler(self, request: Request, response: Response):
+class SystemAPIController:
+    @staticmethod
+    async def status(request: Request, response: Response):
         return response.render_json({"status": "Admin API is working!"})
 
-
-class InstallAPIController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def install_api(request: Request, response: Response):
         data = request.json or {}
-        install_service = InstallService(self)
+        install_service = InstallService(request.module)
         res = await install_service.install(data)
         return response.render_json(data=res.data), res.status_code
 
-
-class NotFoundAPIController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def not_found_api(request: Request, response: Response):
         path = request.params.get("path", request.path)
         return response.render_json({"end_point_not_found": path}), 404
 
-
-class RestartServerController(Controller):
-    async def handler(self, request: Request, response: Response):
-        await self.app.restart()
+    @staticmethod
+    async def restart_server(request: Request, response: Response):
+        await request.app.restart()
         return response.render_json({"status": "Server restarted"})
 
-
-class TestAsyncController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def test_async(request: Request, response: Response):
         threading_name = threading.current_thread().name
         threading_id = threading.get_ident()
         start = __import__("time").perf_counter()

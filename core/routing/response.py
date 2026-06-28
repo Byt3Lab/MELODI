@@ -18,8 +18,9 @@ class Response:
         self.module = module
 
     async def render_template(self, template: str, **context):
+        print(f'In render_template, self.module is {self.module}')
         if self.module:
-            template = f"{self.module.dirname}/{template}"
+            print(f'Using module {self.module.dirname} for {template}'); template = f"{self.module.dirname}/{template}"
         if not template.endswith(".html"):
             template += ".html"
         return await render_template(template, **context)

@@ -1,12 +1,9 @@
 from __future__ import annotations
 import re
-from inspect import isclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 from core.utils import is_async_function
-from core.routing.middleware import Middleware
 
 if TYPE_CHECKING:
-    from core.routing.controller import Controller
     from core.module import Module
 
 class Router:
@@ -27,25 +24,18 @@ class Router:
             "CONNECT": []
         }
         self.children: list[dict] = []  # Stocke {"router": Router, "prefix": str}
-        self.middlewares: list[Middleware] = []
+        self.middlewares: list[Callable] = []
 
-    def add_route(self, path: str, controller: Controller | None = None, methods: list[str] = ["GET"], middlewares: list[Middleware] = [], options: dict | None = None):
+    def add_route(self, path: str, controller: Callable | None = None, methods: list[str] = ["GET"], middlewares: list[Callable] = [], options: dict | None = None):
         """
         Ajoute une route au routeur actuel.
         Peut s'utiliser de deux manières :
-        1. router.add_route("/home", controller=MonController())
+        1. router.add_route("/home", controller=mon_controller_func)
         2. @router.add_route("/home")
         """
 
         def decorator(c):
-            # Instantiate if a class is passed
-            from inspect import isclass as _isclass
-            if _isclass(c):
-                instance = c(self)
-            else:
-                instance = c
-
-            # Nettoyage et normalisation du chemin
+            # Normalisation du chemin
             cleaned_path = "/" + path.strip("/") if path != "/" else "/"
             
             # Convert Werkzeug-style <type:name> or <name> to named regex groups.
@@ -70,7 +60,7 @@ class Router:
             
                 self.routes[method].append({
                     "path": cleaned_path,
-                    "controller": instance,
+                    "controller": c,
                     "methods": [m.upper() for m in methods],
                     "regex": regex,
                     "middlewares": middlewares or [],
@@ -96,12 +86,12 @@ class Router:
     def add_child(self, router: 'Router', url_prefix: str = ""):
         self.add_router(router, url_prefix)
 
-    def add_middleware(self, middleware: Middleware):
-        if not isinstance(middleware, Middleware):
-            raise TypeError(f"Middleware doit être une instance de Middleware")
+    def add_middleware(self, middleware: Callable):
+        if not callable(middleware):
+            raise TypeError(f"Middleware doit être appelable (Callable)")
         self.middlewares.append(middleware)
 
-    def match(self, path: str, method: str) -> tuple[Controller | None, dict, list[Middleware]|None, dict|None]:
+    def match(self, path: str, method: str) -> tuple[Callable | None, dict, list[Callable]|None, dict|None, 'Module'|None]:
         """
         Recherche récursivement la route.
         Retourne un tuple : (Controller, URL_Params, Total_Middlewares, Options)
@@ -119,7 +109,7 @@ class Router:
             match = route["regex"].match(cleaned_path)
             if match:
                 total_middlewares = list(self.middlewares) + route["middlewares"]
-                return route["controller"], match.groupdict(), total_middlewares, route["options"]
+                return route["controller"], match.groupdict(), total_middlewares, route["options"], getattr(self, 'module', None)
             
         # 2. Analyse récursive des routeurs enfants (sous-groupes)
         for child_info in self.children:
@@ -135,15 +125,15 @@ class Router:
                     elif not remaining.startswith("/"):
                         remaining = "/" + remaining
                     
-                    controller, params, child_middlewares, options = child.match(remaining, method)
+                    controller, params, child_middlewares, options, module = child.match(remaining, method)
                     if controller:
                         # Fusion en cascade : Mes middlewares + ceux de l'enfant (et des sous-routes)
-                        return controller, params, self.middlewares + child_middlewares, options
+                        return controller, params, self.middlewares + child_middlewares, options, module
             else:
-                controller, params, child_middlewares, options = child.match(cleaned_path, method)
+                controller, params, child_middlewares, options, module = child.match(cleaned_path, method)
                 if controller:
-                    return controller, params, self.middlewares + child_middlewares, options
+                    return controller, params, self.middlewares + child_middlewares, options, module
 
-        return None, {}, [], None
+        return None, {}, [], None, None
 
 __all__ = ["Router"]

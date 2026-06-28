@@ -1,25 +1,16 @@
 from core.module import ApplicationModule
-from core.routing import Router, AdminRouter, Controller, Request, Response
+from core.routing import Router, AdminRouter, Request, Response
 from core.utils import join_paths, path_exist
 import json
 
 # Web Controllers
 from base.controllers.web import (
-    HomeController, StaticBaseIconsController, StaticModuleImgController, StaticOrgImgController,
-    AdminDashboardController, BaseDashboardController, AdminUsersController, ProfileController,
-    AdminSettingsController, SettingsWidgetsController, AdminModulesController,
-    OnModuleController, OffModuleController, DeleteModuleController, AdminAddModuleController,
-    NotificationsController, LogsController, UpdateController, UpdateModuleController,
-    LoginController, RegisterController, LogoutController, InstallController,
-    SettingsWebSitesController, SettingsWebSiteOnController, SettingsWebSitesClearController,
-    HomeWelcomeController
+    HomeWebController, AuthWebController, AdminWebController,
+    SettingsWebController, ModulesWebController, StaticWebController
 )
 
 from base.controllers.api import (
-    LoginAPIController, StatusController, AdminModulesAPIController,
-    UploadModuleToInstallController, UploadModuleToUpdateController,
-    UploadCoreToUpdateController, OnModuleAPIController, OffModuleAPIController, RemoveModuleAPIController,
-    InstallAPIController, RestartServerController
+    AuthAPIController, ModulesAPIController, SystemAPIController
 )
 
 class Base(ApplicationModule):
@@ -27,43 +18,43 @@ class Base(ApplicationModule):
         self.init_load()
         
         # 1. Register Public (Frontend) Routes
-        self.router.add_route("/", HomeController, methods=["GET"])
+        self.router.add_route("/", HomeWebController.home, methods=["GET"])
         
         # 2. Register Administration Web Routes (mounted under /admin/base)
-        self.admin_router.add_route("/", AdminDashboardController, methods=["GET"])
-        self.admin_router.add_route("/base", BaseDashboardController, methods=["GET"])
-        self.admin_router.add_route("/users", AdminUsersController, methods=["GET"])
-        self.admin_router.add_route("/profile", ProfileController, methods=["GET"])
+        self.admin_router.add_route("/", AdminWebController.admin_dashboard, methods=["GET"])
+        self.admin_router.add_route("/base", AdminWebController.base_dashboard, methods=["GET"])
+        self.admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
+        self.admin_router.add_route("/AdminWebController.profile", AdminWebController.profile, methods=["GET"])
         
-        self.admin_router.add_route("/settings", AdminSettingsController, methods=["GET"])
-        self.admin_router.add_route("/settings/widgets", SettingsWidgetsController, methods=["GET"])
-        self.admin_router.add_route("/settings/web_sites", SettingsWebSitesController, methods=["GET"])
-        self.admin_router.add_route("/settings/web_sites/on", SettingsWebSiteOnController, methods=["GET"])
-        self.admin_router.add_route("/settings/web_sites_clear", SettingsWebSitesClearController, methods=["GET"])
+        self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
+        self.admin_router.add_route("/settings/widgets", SettingsWebController.settings_widgets, methods=["GET"])
+        self.admin_router.add_route("/settings/web_sites", SettingsWebController.settings_web_sites, methods=["GET"])
+        self.admin_router.add_route("/settings/web_sites/on", SettingsWebController.settings_web_site_on, methods=["GET"])
+        self.admin_router.add_route("/settings/web_sites_clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
         
-        self.admin_router.add_route("/modules", AdminModulesController, methods=["GET"])
-        self.admin_router.add_route("/modules/off", OffModuleController, methods=["GET"])
-        self.admin_router.add_route("/modules/on", OnModuleController, methods=["GET"])
-        self.admin_router.add_route("/modules/delete", DeleteModuleController, methods=["GET"])
+        self.admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
+        self.admin_router.add_route("/modules/off", ModulesWebController.off_module, methods=["GET"])
+        self.admin_router.add_route("/modules/on", ModulesWebController.on_module, methods=["GET"])
+        self.admin_router.add_route("/modules/delete", ModulesWebController.delete_module, methods=["GET"])
         
-        self.admin_router.add_route("/add_module", AdminAddModuleController, methods=["GET"])
-        self.admin_router.add_route("/notifications", NotificationsController, methods=["GET"])
-        self.admin_router.add_route("/logs", LogsController, methods=["GET"])
-        self.admin_router.add_route("/update", UpdateController, methods=["GET"])
-        self.admin_router.add_route("/update/module", UpdateModuleController, methods=["GET"])
+        self.admin_router.add_route("/add_module", ModulesWebController.admin_add_module, methods=["GET"])
+        self.admin_router.add_route("/AdminWebController.notifications", AdminWebController.notifications, methods=["GET"])
+        self.admin_router.add_route("/AdminWebController.logs", AdminWebController.logs, methods=["GET"])
+        self.admin_router.add_route("/ModulesWebController.update", ModulesWebController.update, methods=["GET"])
+        self.admin_router.add_route("/ModulesWebController.update/module", ModulesWebController.update_module, methods=["GET"])
   
         # 3. Register Admin API Routes (mounted under /api/base)
-        self.api_router.add_route("/login", LoginAPIController, methods=["GET", "POST"])
-        self.api_router.add_route("/status", StatusController, methods=["GET"])
-        self.api_router.add_route("/modules", AdminModulesAPIController, methods=["GET"])
+        self.api_router.add_route("/login", AuthAPIController.login_api, methods=["GET", "POST"])
+        self.api_router.add_route("/status", SystemAPIController.status, methods=["GET"])
+        self.api_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
         
-        self.api_router.add_route("/install-module", UploadModuleToInstallController, methods=["POST"])
-        self.api_router.add_route("/update-module", UploadModuleToUpdateController, methods=["POST"])
-        self.api_router.add_route("/update-core", UploadCoreToUpdateController, methods=["POST"])
-        self.api_router.add_route("/off-module", OffModuleAPIController, methods=["GET"])
-        self.api_router.add_route("/on-module", OnModuleAPIController, methods=["GET"])
-        self.api_router.add_route("/remove-module", RemoveModuleAPIController, methods=["GET"])
-        self.api_router.add_route("/restart_server", RestartServerController, methods=["GET"])
+        self.api_router.add_route("/install-module", ModulesAPIController.upload_module_to_install, methods=["POST"])
+        self.api_router.add_route("/update-module", ModulesAPIController.upload_module_to_update, methods=["POST"])
+        self.api_router.add_route("/update-core", ModulesAPIController.upload_core_to_update, methods=["POST"])
+        self.api_router.add_route("/off-module", ModulesAPIController.off_module_api, methods=["GET"])
+        self.api_router.add_route("/on-module", ModulesAPIController.on_module_api, methods=["GET"])
+        self.api_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET"])
+        self.api_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
         
         # 4. Register Root-level Admin Web Routes (/admin/login, /admin/logout etc)
         self.register_special_routes()
@@ -74,11 +65,11 @@ class Base(ApplicationModule):
         self.init_load()
 
         # Web route
-        self.router.add_route("/", HomeWelcomeController, methods=["GET"])
-        self.router.add_route("/install", InstallController, methods=["GET"])
+        self.router.add_route("/", HomeWebController.home_welcome, methods=["GET"])
+        self.router.add_route("/install", AuthWebController.install, methods=["GET"])
 
         # API installer route
-        self.api_router.add_route("/install", InstallAPIController, methods=["POST"])
+        self.api_router.add_route("/install", SystemAPIController.install_api, methods=["POST"])
 
         self.register_webSite(infos={"name": "base", "url": "/"})
 
@@ -87,24 +78,24 @@ class Base(ApplicationModule):
         # Mounted at root level so routes are at /admin/login, not /admin/base/login
         special_admin_router = AdminRouter(id="base_special", module=self)
 
-        special_admin_router.add_route("/support", HomeController, methods=["GET"])
-        special_admin_router.add_route("/documentation", HomeController, methods=["GET"])
+        special_admin_router.add_route("/support", HomeWebController.home, methods=["GET"])
+        special_admin_router.add_route("/documentation", HomeWebController.home, methods=["GET"])
         
-        special_admin_router.add_route("/", AdminDashboardController)
-        special_admin_router.add_route("/login", LoginController, methods=["GET", "POST"])
-        special_admin_router.add_route("/register", RegisterController, methods=["GET", "POST"])
-        special_admin_router.add_route("/logout", LogoutController)
-        special_admin_router.add_route("/forget-password", HomeController)
-        special_admin_router.add_route("/reset-password", HomeController)
+        special_admin_router.add_route("/", AdminWebController.admin_dashboard)
+        special_admin_router.add_route("/login", AuthWebController.login, methods=["GET", "POST"])
+        special_admin_router.add_route("/register", AuthWebController.register, methods=["GET", "POST"])
+        special_admin_router.add_route("/logout", AuthWebController.logout)
+        special_admin_router.add_route("/forget-password", HomeWebController.home)
+        special_admin_router.add_route("/reset-password", HomeWebController.home)
         
         self.app.admin_router.add_router(special_admin_router, url_prefix="")
 
         # Dedicated router for root-level web routes not belonging to admin
         special_web_router = Router(id="base_web_special", module=self)
 
-        special_web_router.add_route("/static_base_icons", StaticBaseIconsController, methods=["GET"])
-        special_web_router.add_route("/static_module_img", StaticModuleImgController, methods=["GET"])
-        special_web_router.add_route("/static_org_img", StaticOrgImgController, methods=["GET"])
+        special_web_router.add_route("/static_base_icons", StaticWebController.static_base_icons, methods=["GET"])
+        special_web_router.add_route("/static_module_img", StaticWebController.static_module_img, methods=["GET"])
+        special_web_router.add_route("/static_org_img", StaticWebController.static_org_img, methods=["GET"])
         
         self.app.public_router.add_router(special_web_router, url_prefix="")
 
@@ -220,24 +211,10 @@ class Base(ApplicationModule):
             return {"message": "pong", "received": params}
         
     def add_middlewares(self):
-        from base.middlewares.auth_required import AuthRequiredMiddleware
-
-        async def guest_only_middleware(request, response):
-            user = request.get_session("user_payload")
-            if user:
-                return response.redirect("/")
-            return None
-            
-        async def admin_only_middleware(request, response):
-            user_raw = request.get_session("user_payload")
-            if user_raw:
-                user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
-                if user and user.get("role") == "admin":
-                    return None
-            return response.redirect("/")
+        from base.middlewares import auth_required_middleware, guest_only_middleware, admin_only_middleware
 
         self.register_middlewares({
-            "auth_required": AuthRequiredMiddleware(),
+            "auth_required": auth_required_middleware,
             "guest_only": guest_only_middleware,
             "admin_only": admin_only_middleware,
         })

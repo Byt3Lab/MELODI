@@ -1,20 +1,20 @@
-from core.routing import Controller
 from core.routing.request import Request
 from core.routing.response import Response
 from base.services.module_service import ModuleService
+from core.routing import Request, Response
 
-
-class AdminModulesAPIController(Controller):
-    async def handler(self, request: Request, response: Response):
-        modules = self.app.module_manager.list_modules()
+class ModulesAPIController:
+    @staticmethod
+    async def admin_modules_api(request: Request, response: Response):
+        modules = request.app.module_manager.list_modules()
         return response.render_json({"modules": modules, "modules_len": len(modules)})
 
+    @staticmethod
+    async def upload_module_to_install(request: Request, response: Response):
+        return await ModulesAPIController._install(request, response, options={})
 
-class UploadModuleToInstallController(Controller):
-    async def handler(self, request: Request, response: Response):
-        return await self._install(request, response, options={})
-
-    async def _install(self, request: Request, response: Response, options: dict):
+    @staticmethod
+    async def _install(request: Request, response: Response, options: dict):
         files = request.files
         file_storage = files.get("file")
         form = request.form
@@ -33,23 +33,22 @@ class UploadModuleToInstallController(Controller):
             "module_hash": module_hash,
         }
 
-        module_service = ModuleService(module=self.module)
+        module_service = ModuleService(module=request.module)
         success, message = await module_service.extract_and_install_zip(file_storage, resolved)
 
         if success:
             return response.render_json({"message": message}, status_code=200)
         return response.render_json({"error": message}, status_code=400)
 
-
-class UploadModuleToUpdateController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def upload_module_to_update(request: Request, response: Response):
         form = request.form
         allow_backup = form.get("allow_backup", "false").lower() == "true"
         allow_upgrade = form.get("allow_upgrade", "false").lower() == "true"
         module_name = form.get("module_name")
         module_hash = form.get("module_hash") if form else None
 
-        if not self.app.module_manager.isInstall(module_name):
+        if not request.app.module_manager.isInstall(module_name):
             return response.render_json({"error": f"Module {module_name} is not installed"}), 400
 
         # Reuse install logic with update options
@@ -61,7 +60,7 @@ class UploadModuleToUpdateController(Controller):
         except Exception:
             pass
 
-        module_service = ModuleService(module=self.module)
+        module_service = ModuleService(module=request.module)
         success, message = await module_service.extract_and_install_zip(
             file_storage,
             {"allow_update": True, "allow_upgrade": allow_upgrade, "allow_backup": allow_backup, "module_hash": module_hash},
@@ -70,9 +69,8 @@ class UploadModuleToUpdateController(Controller):
             return response.render_json({"message": message})
         return response.render_json({"error": message}), 400
 
-
-class UploadCoreToUpdateController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def upload_core_to_update(request: Request, response: Response):
         files = request.files   
         file_storage = files.get("file")
         form = request.form
@@ -86,7 +84,7 @@ class UploadCoreToUpdateController(Controller):
         except Exception:
             pass
 
-        module_service = ModuleService(module=self.module)
+        module_service = ModuleService(module=request.module)
         success, message = await module_service.extract_and_update_core_zip(
             file_storage,
             options={"allow_backup": allow_backup, "allow_upgrade": allow_upgrade, "module_hash": module_hash},
@@ -95,26 +93,25 @@ class UploadCoreToUpdateController(Controller):
             return response.render_json({"message": message})
         return response.render_json({"error": message}), 400
 
-
-class OnModuleAPIController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def on_module_api(request: Request, response: Response):
         mod = request.params.get("mod")
-        await self.app.module_manager.on_module(mod)
+        await request.app.module_manager.on_module(mod)
         return response.render_json({"module": mod})
 
-
-class OffModuleAPIController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def off_module_api(request: Request, response: Response):
         mod = request.params.get("mod")
-        await self.app.module_manager.off_module(mod)
+        await request.app.module_manager.off_module(mod)
         return response.render_json({"module": mod})
 
-
-class RemoveModuleAPIController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def remove_module_api(request: Request, response: Response):
         mod = request.params.get("mod")
-        module_service = ModuleService(module=self.module)
+        module_service = ModuleService(module=request.module)
         success, message = await module_service.remove_module(mod)
         if success:
             return response.render_json({"message": message})
         return response.render_json({"error": message}), 400
+
+__all__ = ["ModulesAPIController"]

@@ -1,13 +1,21 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, TypedDict
 from core.routing import Router, AdminRouter
 from core.utils import join_paths, path_exist, Translation, read_file
 from core.utils.log import log
 
 if TYPE_CHECKING:
     from core.application import Application
+
+class IntegrationInfo(TypedDict):
+    is_installed: bool
+    is_active: bool
+    is_loaded: bool
+    is_compatible: bool
+    constraints: str | None
+    integration_is_done: bool
 
 class Module:
     def __init__(self, name:str, type_module:str, router_name:str):
@@ -21,7 +29,7 @@ class Module:
         self.api_router:AdminRouter | None = None
         self.router:Router | None = None
         self.prefix_table = ""
-        self.integration = {}
+        self.integration:dict[str, IntegrationInfo] = {}
         self.data_context = {}
 
     def module_is_installed(self, module_name:str|None=None) -> bool:
@@ -93,12 +101,6 @@ class Module:
     def stop(self):
         print(f"Stopping module {self.name}")
         pass
-
-    def add_router(self, router: Router, url_prefix: str = ''):
-        self.router.add_router(router, url_prefix=url_prefix)
-    
-    def add_api_router(self, router: Router, url_prefix: str = ''):
-        self.api_router.add_router(router, url_prefix=url_prefix)
 
     def init(self, app:Application, dirname:str):
         self.app = app
@@ -350,7 +352,7 @@ class Module:
             return func
         return decorator
 
-    def render_widget_template(self, name: str) -> str:
+    def render_widget_template(self, name: str, options:dict|None=None) -> str:
         # A simple helper since render_widget_template is not defined in ApplicationModule
         # We read the widget template file directly
         try:

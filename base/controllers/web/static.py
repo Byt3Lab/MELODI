@@ -1,12 +1,13 @@
 import re
-from core.routing import Controller
 from core.routing.request import Request
 from core.routing.response import Response
 from core.utils import path_exist, read_file, read_binary_file, join_paths
+from core.routing import Request, Response
 
 
-class StaticBaseIconsController(Controller):
-    async def handler(self, request: Request, response: Response):
+class StaticWebController:
+    @staticmethod
+    async def static_base_icons(request: Request, response: Response):
         name = request.query.get("name")
         fill = request.query.get("fill", "")
         size = request.query.get("size", "")
@@ -14,7 +15,7 @@ class StaticBaseIconsController(Controller):
         if not name:
             return await response.abort(400, "Missing name parameter")
 
-        icon_path = join_paths(self.app.config.PATH_DIR_RACINE, "base", "static", "icons", f"{name}.svg")
+        icon_path = join_paths(request.app.config.PATH_DIR_RACINE, "base", "static", "icons", f"{name}.svg")
 
         if not path_exist(icon_path):
             return await response.abort(404, "Icon not found")
@@ -36,9 +37,8 @@ class StaticBaseIconsController(Controller):
         res.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return res
 
-
-class StaticModuleImgController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def static_module_img(request: Request, response: Response):
         name = request.query.get("name")
         target = request.query.get("target", "icon")
 
@@ -48,7 +48,7 @@ class StaticModuleImgController(Controller):
         if target not in ["icon", "banner"]:
             return await response.abort(400, "Invalid target parameter")
 
-        img_path = join_paths(self.app.config.PATH_DIR_RACINE, "modules", name, "static", f"{target}.png")
+        img_path = join_paths(request.app.config.PATH_DIR_RACINE, "modules", name, "static", f"{target}.png")
 
         if not path_exist(img_path):
             return await response.abort(404, f"{target.capitalize()} not found")
@@ -58,15 +58,14 @@ class StaticModuleImgController(Controller):
         res.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return res
 
-
-class StaticOrgImgController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def static_org_img(request: Request, response: Response):
         name = request.query.get("name")
 
         if not name:
             return await response.abort(400, "Missing name parameter")
 
-        img_path = join_paths(self.app.config.PATH_DIR_RACINE, "static", "orgs", f"{name}.png")
+        img_path = join_paths(request.app.config.PATH_DIR_RACINE, "static", "orgs", f"{name}.png")
 
         if not path_exist(img_path):
             return await response.abort(404, "Image not found")

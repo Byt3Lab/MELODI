@@ -1,17 +1,15 @@
-from .home import HomeController, HomeWelcomeController
-from .auth import LoginController, RegisterController, LogoutController, InstallController
-from .admin import (
-    AdminDashboardController, BaseDashboardController,
-    AdminUsersController, ProfileController,
-    NotificationsController, LogsController,
-)
-from .settings import (
-    AdminSettingsController, SettingsWidgetsController,
-    SettingsWebSitesController, SettingsWebSiteOnController, SettingsWebSitesClearController,
-)
-from .modules import (
-    AdminModulesController, AdminAddModuleController,
-    OnModuleController, OffModuleController, DeleteModuleController,
-    UpdateController, UpdateModuleController,
-)
-from .static import StaticBaseIconsController, StaticModuleImgController, StaticOrgImgController
+from .home import HomeWebController
+from .auth import AuthWebController
+from .admin import AdminWebController
+from .settings import SettingsWebController
+from .modules import ModulesWebController
+from .static import StaticWebController
+
+__all__ = [
+    "HomeWebController",
+    "AuthWebController",
+    "AdminWebController",
+    "SettingsWebController",
+    "ModulesWebController",
+    "StaticWebController",
+]

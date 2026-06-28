@@ -39,12 +39,12 @@ class AdminDispatcher:
         if not self.admin_router:
             return await response.send_response("Admin router not initialized"), 500
 
-        controller, middlewares, options = self.admin_router.match(path, method)
+        controller, middlewares, options, matched_module = self.admin_router.match(path, method)
 
         request.options = options
         request.app = self.app
-        request.module = getattr(controller, 'module', None)
-        response.set_module(getattr(controller, 'module', None) or self.admin_router.module)
+        request.module = getattr(controller, 'module', None) or matched_module or self.admin_router.module
+        response.set_module(getattr(controller, 'module', None) or matched_module or self.admin_router.module)
 
         if not controller:
             if self.type_dispatcher == "web":
@@ -57,28 +57,26 @@ class AdminDispatcher:
         try:
             # 2. Exécution séquentielle de la pile de Middlewares (ex: AuthAdmin, VerifLicence)
             for middleware in middlewares:
-                middleware_res = await middleware.execute(request, response)
-                if isinstance(middleware_res, Response):
+                if not callable(middleware):
+                    raise TypeError(f"Middleware : {type(middleware).__name__} must be an instance of Middleware")
+                
+                middleware_res = await middleware(request, response)
+                if middleware_res is not None:
                     return middleware_res
 
             # 3. Exécution du contrôleur d'administration final
-            # controller_res = await controller.handler(request, response)
-            
-            # if controller_res:
-            #     return controller_res
-                
-            # return await response.send_response("Error"), 500
+            if not callable(controller):
+                raise TypeError(f"Controller : {type(controller).__name__} must be a callable")
+            controller_res = await controller(request, response)
+            if controller_res:
+                return controller_res
+            return await response.send_response("Error"), 500
         except Exception as e:
+            import traceback
+            traceback.print_exc()
             # Isolation des erreurs d'administration pour préserver le reste de l'application
             print(f"Error dispatching {path}: {e}")
             if self.type_dispatcher == "api":
-                return await response.send_json({message:f"[Admin Error] Erreur critique d'administration: {e}"}), 500
+                return await response.send_json({"error":f"[Admin Error] Erreur critique d'administration: {e}"}), 500
             return await response.send_response({"error": f"[Admin Error] Erreur critique d'administration : {str(e)}"}), 500
-
-        controller_res = await controller.handler(request, response)
-        
-        if controller_res:
-            return controller_res
-            
-        return await response.send_response("Error"), 500
 __all__ = ["AdminDispatcher"]

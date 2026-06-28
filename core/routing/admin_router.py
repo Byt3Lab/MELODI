@@ -2,11 +2,9 @@ from __future__ import annotations
 from inspect import isclass
 from typing import TYPE_CHECKING
 from core.utils import is_async_function
-from core.routing.middleware import Middleware
-from core.routing.controller import Controller
 
 if TYPE_CHECKING:
-    from core.module.module import Module
+    from core.module import Module
 
 class AdminRouter:
     def __init__(self, id: str, type_router: str = "web", module: Module | None = None):
@@ -26,21 +24,15 @@ class AdminRouter:
             "CONNECT": {}
         }
         self.children: list[dict] = []     # Sous-routeurs d'administration
-        self.middlewares: list[Middleware] = []
+        self.middlewares: list[callable] = []
 
-    def add_route(self, path: str, controller: Controller | None = None, methods: list[str] = ["GET"], middlewares: list[Middleware] = [], options: dict | None = None):
+    def add_route(self, path: str, controller: callable | None = None, methods: list[str] = ["GET"], middlewares: list[callable] = [], options: dict | None = None):
         """
         Ajoute une route statique d'administration.
         Supporte l'appel direct et le mode décorateur.
         Exemple : @admin_router.add_route("/settings")
         """
-        def decorator(controller: Controller):
-            # 1. Instantiate if a class is passed
-            if isclass(controller):
-                instance = controller(self)
-            else:
-                instance = controller
-
+        def decorator(c: callable):
             # 3. Normalisation stricte du chemin statique (ex: "/products")
             cleaned_path = "/" + path.strip("/") if path != "/" else "/"
             
@@ -50,11 +42,11 @@ class AdminRouter:
                     raise ValueError(f"Méthode HTTP '{method.upper()}' invalide")
                 self.routes[method.upper()][cleaned_path] = {
                     "path": cleaned_path,
-                    "controller": instance,
+                    "controller": c,
                     "middlewares": middlewares or [],
                     "options": options or {}
                 }
-            return controller
+            return c
 
         # Gestion du mode d'appel direct ou décorateur
         if controller is not None:
@@ -70,12 +62,12 @@ class AdminRouter:
             "prefix": url_prefix.strip("/")
         })
 
-    def add_middleware(self, middleware: Middleware):
-        if not isinstance(middleware, Middleware):
-            raise TypeError("Middleware doit être une instance de Middleware")
+    def add_middleware(self, middleware: callable):
+        if not callable(middleware):
+            raise TypeError("Middleware doit être une fonction")
         self.middlewares.append(middleware)
 
-    def match(self, path: str, method: str) -> tuple[Controller | None, list[Middleware]|None, dict|None]:
+    def match(self, path: str, method: str) -> tuple[callable | None, list[callable]|None, dict|None, 'Module'|None]:
         """
         Recherche par correspondance exacte (Statique).
         Retourne : (Controller, Total_Middlewares, Options)
@@ -88,7 +80,7 @@ class AdminRouter:
         if cleaned_path in self.routes[method]:
             route = self.routes[method][cleaned_path]
             total_middlewares = list(self.middlewares) + route["middlewares"]
-            return route["controller"], total_middlewares, route["options"]
+            return route["controller"], total_middlewares, route["options"], self.module
 
         # 2. Recherche dans les sous-routeurs admin (ex: modules d'administration)
         for child_info in self.children:
@@ -101,14 +93,14 @@ class AdminRouter:
                     remaining = cleaned_path[len(prefix_path):]
                     remaining = "/" + remaining.strip("/") if remaining != "/" else "/"
                     
-                    controller, child_middlewares, options = child.match(remaining, method)
+                    controller, child_middlewares, options, module = child.match(remaining, method)
                     if controller:
-                        return controller, self.middlewares + child_middlewares, options
+                        return controller, self.middlewares + child_middlewares, options, module
             else:
-                controller, child_middlewares, options = child.match(cleaned_path, method)
+                controller, child_middlewares, options, module = child.match(cleaned_path, method)
                 if controller:
-                    return controller, self.middlewares + child_middlewares, options
+                    return controller, self.middlewares + child_middlewares, options, module
 
-        return None, [], None
+        return None, [], None, None
 
 __all__ = ["AdminRouter"]

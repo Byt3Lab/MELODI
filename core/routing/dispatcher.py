@@ -36,7 +36,7 @@ class Dispatcher:
         await request.init_set()
 
         # 2. Match route
-        controller, params, route_middlewares, options = self.router.match(path, request.method)
+        controller, params, route_middlewares, options, matched_module = self.router.match(path, request.method)
         if not controller:
             if self.type_dispatcher == "web":
                 return await response.send_response(f"La page publique '{request.method} {path}' n'existe pas."), 404
@@ -47,26 +47,34 @@ class Dispatcher:
         
         request.params = params
         request.options = options
+        
+        request.app = self.app
+        request.module = getattr(controller, 'module', None) or matched_module or self.router.module
 
-        response.set_module(getattr(controller, 'module', None) or self.router.module)
+        response.set_module(getattr(controller, 'module', None) or matched_module or self.router.module)
 
         # 3. Handle global and route-specific middlewares
         # (Router.match now returns fused middlewares)
         for middleware in route_middlewares:
-            res = await middleware.execute(request, response)
+            if not callable(middleware):
+                raise TypeError(f"Middleware : {type(middleware).__name__} must be an instance of Middleware")
+           
+            res = await middleware(request, response)
+            
             if res is not None:
                 return res
 
         # 4. Execute handler
         try:
-            # The controller can be a callable or a Controller's handler method
-            if not hasattr(controller, 'handler'):
-                raise TypeError(f"Controller : {type(controller).__name__} is not a Controller")
-            
-            result = await controller.handler(request, response)
+            if hasattr(controller, 'handler'):
+                result = await controller.handler(request, response)
+            else:
+                result = await controller(request, response)
             return result
         except Exception as e:
+            import traceback
+            traceback.print_exc()
             print(f"Error dispatching {path}: {e}")
             if self.type_dispatcher == "api":
-                return await response.send_json({message:f"Internal Server Error: {e}"}), 500
+                return await response.send_json({"message": f"Internal Server Error: {e}"}), 500
             return await response.send_response(f"Internal Server Error: {e}"), 500

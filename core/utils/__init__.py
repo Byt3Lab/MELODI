@@ -130,7 +130,6 @@ def get_service_name():
 from .timer_manager import TimerManager   
 from .middleware_manager import MiddlewareManager 
 from .translation import Translation 
-from .middleware import Middleware
 from .run_sync import run_sync
 from .calculateSHA256 import calculateSHA256
 from .hook_manager import HookManager

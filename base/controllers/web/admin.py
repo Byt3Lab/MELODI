@@ -1,33 +1,28 @@
-from core.routing import Controller
 from core.routing.request import Request
 from core.routing.response import Response
+from core.routing import Request, Response
 
-
-class AdminDashboardController(Controller):
-    async def handler(self, request: Request, response: Response):
+class AdminWebController:
+    @staticmethod
+    async def admin_dashboard(request: Request, response: Response):
         return await response.render_template("admin_dashboard")
 
-
-class BaseDashboardController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def base_dashboard(request: Request, response: Response):
         return await response.render_template("base_dashboard")
 
-
-class AdminUsersController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def admin_users(request: Request, response: Response):
         return await response.render_template("admin_users")
 
-
-class ProfileController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def profile(request: Request, response: Response):
         return await response.render_template("profile")
 
-
-class NotificationsController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def notifications(request: Request, response: Response):
         return await response.render_template("admin_notifications")
 
-
-class LogsController(Controller):
-    async def handler(self, request: Request, response: Response):
+    @staticmethod
+    async def logs(request: Request, response: Response):
         return await response.render_template("logs")

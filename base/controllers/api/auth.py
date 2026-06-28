@@ -1,21 +1,18 @@
-from core.routing import Controller
 from core.routing.request import Request
 from core.routing.response import Response
 from base.services import UserService
+from core.routing import Request, Response
 
-
-class LoginAPIController(Controller):
-    def __init__(self, router=None):
-        super().__init__(router)
-        self.user_service = UserService(self.module)
-
-    async def handler(self, request: Request, response: Response):
+class AuthAPIController:
+    @staticmethod
+    async def login_api(request: Request, response: Response):
         if request.method == "POST":
+            user_service = UserService(request.module)
             data = request.json or {}
             username = data.get("username")
             password = data.get("password")
 
-            user_has_auth = await self.user_service.authenticate(username=username, password=password)
+            user_has_auth = await user_service.authenticate(username=username, password=password)
 
             if user_has_auth:
                 # TODO: implement JWT encoding in a dedicated service
