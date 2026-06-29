@@ -19,8 +19,15 @@ class Application:
     def init(self):
         self.config = Config()
         self.prefix_table = PrefixTable()
-        self.db = DataBase(self)
-        self.migration = Migration(self)
+
+        try:
+            self.db = DataBase(self)
+            self.migration = Migration(self)
+        except Exception as e:
+            from core.utils import log
+            log("Database connection error:", e)
+            print("Database connection error:", e)
+            return
         
         self.admin_router = AdminRouter(id="admin")
         self.api_router = AdminRouter(id="api", type_router="api")
@@ -70,7 +77,7 @@ class Application:
             self.app_is_installed = False
             await self.build_installer()
             return
-        
+
         self.user_sudo_exist = True
 
         from base.module import module as base_module
@@ -89,7 +96,7 @@ class Application:
 
     async def build_installer(self):
         from base.module import module as base_module
-
+        
         base_module.init(app=self, dirname="base")
         await base_module.load_installer()
         base_module._run()
@@ -103,8 +110,7 @@ class Application:
         return self.server.get_app()
 
     def register_routers(self):
-        if self.app_is_installed:
-            self.public_router.add_router(self.website_manager.get_active_router())
+        self.public_router.add_router(self.website_manager.get_active_router())
 
         public_dispatcher = Dispatcher(self, router=self.public_router)
         admin_dispatcher = AdminDispatcher(self, admin_router=self.admin_router)
@@ -115,24 +121,6 @@ class Application:
         self.server.set_dispatcher(api_dispatcher, "api")
 
     def register_route_not_found(self): 
-        # async def route_not_found(path):
-        #     if not self.app_is_installed:
-        #         return self.router.redirect("/")
-
-        #     path_file_not_found = self.config.path_template_404_not_found
-        #     if path_exist(path_file_not_found):
-        #         return await self.router.render_template_string(read_file(self.config.path_template_404_not_found), path=path, hide_header=True, hide_footer=True), 404
-        #     return await self.router.render_template_string(f"route : {path} not found 404"), 404
-
-        # async def api_route_not_found_path(path):
-        #     return self.api_router.render_json({"error": "route not found", "path": path}), 404
-
-        # async def api_route_not_found_root():
-        #     return self.api_router.render_json({"error": "route not found", "path": "/"}), 404
-
-        # self.router.add_route("/<path:path>")(route_not_found)
-        # self.api_router.add_route("/")(api_route_not_found_root)
-        # self.api_router.add_route("/<path:path>")(api_route_not_found_path)
         pass
 
     async def verify_user_sudo_exist(self):
@@ -147,5 +135,4 @@ class Application:
         except Exception as e:
             print("Database connection error:", e)
             return False
-
         return False
