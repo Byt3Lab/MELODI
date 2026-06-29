@@ -1,0 +1,15 @@
+from datetime import datetime
+from core.orm.model import BaseModel, Mapped, mapped_column, DateTime, String, Boolean
+from ..config import BaseTables
+
+class PermissionModel(BaseModel):
+    __tablename__ = BaseTables.PERMISSIONS
+
+    permission_id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    module_name: Mapped[str] = mapped_column(String(100))
+    resource_name: Mapped[str] = mapped_column(String(100))
+    action_name: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(String(255), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)

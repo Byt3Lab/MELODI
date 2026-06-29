@@ -1,0 +1,68 @@
+{% extends "base/components/layout_admin.html" %}
+
+{% block title %}Modifier le rôle : {{ role.name }}{% endblock %}
+
+{% block admin_content %}
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h5 class="mb-0">Configuration du rôle : <strong>{{ role.name }}</strong> (<code>{{ role.slug }}</code>)</h5>
+      <a href="/admin/base/users/roles" class="btn btn-secondary btn-sm">Retour aux rôles</a>
+    </div>
+
+    <form method="POST">
+      <div class="row mb-4">
+        <div class="col-md-6 mb-3">
+          <label for="name" class="form-label">Nom du rôle</label>
+          <input type="text" class="form-control" id="name" name="name" value="{{ role.name }}" required>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="description" class="form-label">Description</label>
+          <input type="text" class="form-control" id="description" name="description" value="{{ role.description or '' }}">
+        </div>
+      </div>
+
+      <h6 class="mb-3 border-bottom pb-2">Permissions par Module</h6>
+
+      {% for module_name, permissions in grouped_permissions.items() %}
+      <div class="card mb-3 border-light">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+          <h6 class="mb-0 text-capitalize">Module : {{ module_name }}</h6>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="toggleModuleCheckboxes('{{ module_name }}')">Tout cocher/décocher</button>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            {% for p in permissions %}
+            <div class="col-md-6 col-lg-4 mb-3">
+              <div class="form-check">
+                <input class="form-check-input module-check-{{ module_name }}" type="checkbox" name="permissions" value="{{ p.permission_id }}" id="permCheck_{{ p.permission_id }}"
+                  {% if p.permission_id in role_permission_ids %}checked{% endif %}>
+                <label class="form-check-label" for="permCheck_{{ p.permission_id }}">
+                  <code class="text-dark">{{ p.permission_id }}</code><br>
+                  <small class="text-muted">{{ p.description or 'Aucune description' }}</small>
+                </label>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+        <a href="/admin/base/users/roles" class="btn btn-secondary me-2">Annuler</a>
+        <button type="submit" class="btn btn-dark">Enregistrer les modifications</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function toggleModuleCheckboxes(moduleName) {
+  const checkboxes = document.querySelectorAll('.module-check-' + moduleName);
+  if (checkboxes.length === 0) return;
+  const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+  checkboxes.forEach(cb => cb.checked = !allChecked);
+}
+</script>
+{% endblock %}

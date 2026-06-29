@@ -17,6 +17,12 @@ class IntegrationInfo(TypedDict):
     constraints: str | None
     integration_is_done: bool
 
+class Permission:
+    def __init__(self, module:Module, permission_name: str, description:str|None=None):
+        self.module = module
+        self.id = f"{module.dirname}.{permission_name}"
+        self.description = description if description is not None else "Permission" + self.id
+
 class Module:
     def __init__(self, name:str, type_module:str, router_name:str):
         self.name: str = name
@@ -31,6 +37,7 @@ class Module:
         self.prefix_table = ""
         self.integration:dict[str, IntegrationInfo] = {}
         self.data_context = {}
+        self.permissions: list[Permission] = []
 
     def module_is_installed(self, module_name:str|None=None) -> bool:
         return self.app.module_manager.isInstall(module_name)

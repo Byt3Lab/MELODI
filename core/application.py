@@ -85,6 +85,9 @@ class Application:
         base_module.init(app=self, dirname="base")
         
         await base_module.load()
+
+        # Synchroniser les permissions du module de base
+        await self.module_manager.sync_permissions(base_module)
         
         await self.module_manager.load_modules()
 
@@ -92,6 +95,9 @@ class Application:
 
         self.module_manager.run_modules()
         
+        # Initialiser le cache des rôles et permissions
+        await self.init_rbac_cache()
+
         self.register_routers()
 
     async def build_installer(self):
@@ -136,3 +142,86 @@ class Application:
             print("Database connection error:", e)
             return False
         return False
+
+    async def init_rbac_cache(self):
+        """Initialise le cache des rôles et des permissions."""
+        from base.models.role_model import RoleModel, RolePermissionModel, UserRoleModel, RoleInheritanceModel
+        from base.models.permission_model import PermissionModel
+        from core.orm import select
+
+        role_permissions = {}
+        user_permissions = {}
+        role_inheritance = {} # parent -> list of children
+
+        try:
+            async with self.db.get_session() as session:
+                # 1. Charger l'héritage des rôles
+                stmt = select(RoleInheritanceModel)
+                res = await session.execute(stmt)
+                for ri in res.scalars().all():
+                    if ri.parent_role_id not in role_inheritance:
+                        role_inheritance[ri.parent_role_id] = []
+                    role_inheritance[ri.parent_role_id].append(ri.child_role_id)
+
+                # 2. Charger les rôles et leurs permissions directes
+                stmt = select(RoleModel)
+                res = await session.execute(stmt)
+                roles = {r.role_id: r.slug for r in res.scalars().all()}
+
+                stmt = select(RolePermissionModel)
+                res = await session.execute(stmt)
+                role_perms_list = list(res.scalars().all())
+
+                # Mapper les permissions directes par rôle slug
+                direct_role_permissions = {}
+                for rp in role_perms_list:
+                    role_slug = roles.get(rp.role_id)
+                    if role_slug:
+                        if role_slug not in direct_role_permissions:
+                            direct_role_permissions[role_slug] = set()
+                        direct_role_permissions[role_slug].add(rp.permission_id)
+
+                # 3. Résoudre l'héritage (calculer toutes les permissions héritées récursivement)
+                def get_all_permissions_for_role(role_id, visited=None):
+                    if visited is None:
+                        visited = set()
+                    if role_id in visited:
+                        return set()
+                    visited.add(role_id)
+                    
+                    role_slug = roles.get(role_id)
+                    perms = set(direct_role_permissions.get(role_slug, []))
+
+                    children = role_inheritance.get(role_id, [])
+                    for child_id in children:
+                        perms.update(get_all_permissions_for_role(child_id, visited))
+                    return perms
+
+                # Remplir le cache des rôles
+                for r_id, r_slug in roles.items():
+                    role_permissions[r_slug] = list(get_all_permissions_for_role(r_id))
+
+                # Stocker dans le cache global
+                self.cache.set("role_permissions", role_permissions)
+
+                # 4. Charger le cache utilisateur (user_id -> list of permissions)
+                stmt = select(UserRoleModel)
+                res = await session.execute(stmt)
+                user_roles_list = list(res.scalars().all())
+
+                for ur in user_roles_list:
+                    u_id = ur.user_id
+                    r_id = ur.role_id
+                    r_slug = roles.get(r_id)
+                    if r_slug:
+                        if u_id not in user_permissions:
+                            user_permissions[u_id] = set()
+                        user_permissions[u_id].update(role_permissions.get(r_slug, []))
+
+                # Convertir les sets en listes pour le stockage en cache
+                final_user_permissions = {u_id: list(perms) for u_id, perms in user_permissions.items()}
+                self.cache.set("user_permissions", final_user_permissions)
+
+                print("Cache RBAC initialisé avec succès")
+        except Exception as e:
+            print(f"Erreur lors de l'initialisation du cache RBAC: {e}")

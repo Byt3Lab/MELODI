@@ -5,18 +5,91 @@
 {% block admin_content %}
 <div class="card">
   <div class="card-body">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
       <h5 class="mb-0">Utilisateurs</h5>
-      <a href="#" class="btn btn-dark btn-sm">Créer un utilisateur</a>
     </div>
     <div class="table-responsive">
-      <table class="table table-striped">
+      <table class="table table-striped align-middle">
         <thead>
-          <tr><th>ID</th><th>Nom</th><th>Email</th><th>Rôle</th><th>Actions</th></tr>
+          <tr>
+            <th>Nom d'utilisateur</th>
+            <th>Email</th>
+            <th>Rôles</th>
+            <th>Sudo / Super-admin</th>
+            <th>Actions</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>1</td><td>Admin</td><td>admin@example.com</td><td>Administrateur</td><td><a class="btn btn-sm btn-outline-primary">Edit</a></td></tr>
-          <tr><td>2</td><td>Jean Dupont</td><td>j.dupont@example.com</td><td>Commercial</td><td><a class="btn btn-sm btn-outline-primary">Edit</a></td></tr>
+          {% for u in users %}
+          <tr>
+            <td><strong>{{ u.username }}</strong></td>
+            <td>{{ u.email }}</td>
+            <td>
+              {% if u.is_sudo %}
+                <span class="badge bg-danger">Sudo (Toutes les permissions)</span>
+              {% else %}
+                {% set u_roles = user_roles_map.get(u.user_id, []) %}
+                {% if u_roles %}
+                  {% for r in roles %}
+                    {% if r.role_id in u_roles %}
+                      <span class="badge bg-dark">{{ r.name }}</span>
+                    {% endif %}
+                  {% endfor %}
+                {% else %}
+                  <span class="text-muted">Aucun rôle</span>
+                {% endif %}
+              {% endif %}
+            </td>
+            <td>
+              {% if u.is_sudo %}
+                <span class="text-danger">Oui</span>
+              {% else %}
+                <span class="text-muted">Non</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if not u.is_sudo %}
+              <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editRolesModal{{ u.user_id }}">
+                Gérer les rôles
+              </button>
+              {% else %}
+              <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+          </tr>
+
+          <!-- Modal pour modifier les rôles de l'utilisateur -->
+          <div class="modal fade" id="editRolesModal{{ u.user_id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <form action="/admin/base/users/edit_roles?user_id={{ u.user_id }}" method="POST">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Modifier les rôles de {{ u.username }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <p class="text-muted">Sélectionnez les rôles à attribuer à cet utilisateur :</p>
+                    {% set u_roles = user_roles_map.get(u.user_id, []) %}
+                    {% for r in roles %}
+                    <div class="form-check mb-2">
+                      <input class="form-check-input" type="checkbox" name="roles" value="{{ r.role_id }}" id="roleCheck{{ u.user_id }}_{{ r.role_id }}"
+                        {% if r.role_id in u_roles %}checked{% endif %}>
+                      <label class="form-check-label" for="roleCheck{{ u.user_id }}_{{ r.role_id }}">
+                        <strong>{{ r.name }}</strong> ({{ r.slug }})
+                        {% if r.description %}<br><small class="text-muted">{{ r.description }}</small>{% endif %}
+                      </label>
+                    </div>
+                    {% endfor %}
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-dark btn-sm">Enregistrer</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
         </tbody>
       </table>
     </div>

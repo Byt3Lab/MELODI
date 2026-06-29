@@ -1,34 +1,61 @@
 {% extends "base/components/layout_admin.html" %}
 
-{% block content %}
-<div class="container mt-5">
-    <h2>{{ action }} User</h2>
+{% block title %}{{ action }} Utilisateur{% endblock %}
+
+{% block admin_content %}
+<div class="card">
+  <div class="card-body">
+    <h5 class="card-title mb-4">{{ action }} Utilisateur</h5>
+    
     <form method="POST">
-        <div class="mb-3">
-            <label for="username" class="form-label">Username</label>
-            <input type="text" class="form-control" id="username" name="username"
-                value="{{ user.username if user else '' }}" required>
+      <div class="row">
+        <!-- Informations de base -->
+        <div class="col-md-6 mb-3">
+          <label for="username" class="form-label">Nom d'utilisateur</label>
+          <input type="text" class="form-control" id="username" name="username"
+            value="{{ user.username if user else '' }}" required placeholder="ex: jdupont">
         </div>
-        <div class="mb-3">
-            <label for="email" class="form-label">Email</label>
-            <input type="email" class="form-control" id="email" name="email" value="{{ user.email if user else '' }}"
-                required>
+        <div class="col-md-6 mb-3">
+          <label for="email" class="form-label">Email</label>
+          <input type="email" class="form-control" id="email" name="email" 
+            value="{{ user.email if user else '' }}" required placeholder="ex: j.dupont@example.com">
         </div>
-        <div class="mb-3">
-            <label for="password" class="form-label">Password {{ '(Leave blank to keep current)' if action == 'Edit'
-                else '' }}</label>
-            <input type="password" class="form-control" id="password" name="password" {{ 'required' if action=='Create'
-                else '' }}>
+      </div>
+
+      <div class="row">
+        <!-- Mot de passe -->
+        <div class="col-md-12 mb-4">
+          <label for="password" class="form-label">
+            Mot de passe {% if action == 'Edit' %}(Laisser vide pour conserver le mot de passe actuel){% endif %}
+          </label>
+          <input type="password" class="form-control" id="password" name="password" {% if action == 'Create' %}required{% endif %}>
         </div>
-        <div class="mb-3">
-            <label for="role" class="form-label">Role</label>
-            <select class="form-control" id="role" name="role">
-                <option value="user" {{ 'selected' if user and user.role=='user' else '' }}>User</option>
-                <option value="admin" {{ 'selected' if user and user.role=='admin' else '' }}>Admin</option>
-            </select>
+      </div>
+
+      <!-- Assignation des Rôles -->
+      <h6 class="mb-3 border-bottom pb-2">Attribuer des Rôles</h6>
+      <div class="row mb-4">
+        <div class="col-12">
+          {% for r in roles %}
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="roles" value="{{ r.role_id }}" id="roleCheck_{{ r.role_id }}">
+            <label class="form-check-label" for="roleCheck_{{ r.role_id }}">
+              <strong>{{ r.name }}</strong> (<code>{{ r.slug }}</code>)
+              {% if r.description %}- <small class="text-muted">{{ r.description }}</small>{% endif %}
+            </label>
+          </div>
+          {% else %}
+          <p class="text-muted small">Aucun rôle disponible. <a href="/admin/base/users/roles">Créer un rôle d'abord</a>.</p>
+          {% endfor %}
         </div>
-        <button type="submit" class="btn btn-primary">Save</button>
-        <a href="{{ url_for('main.users') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+
+      <!-- Boutons -->
+      <div class="d-flex justify-content-end border-top pt-3">
+        <a href="/admin/base/users" class="btn btn-secondary me-2">Annuler</a>
+        <button type="submit" class="btn btn-dark">Enregistrer</button>
+      </div>
     </form>
+  </div>
 </div>
 {% endblock %}

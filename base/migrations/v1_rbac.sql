@@ -1,0 +1,1 @@
+-- Migration RBAC - Tables gérées en Python via SQLAlchemy ORM

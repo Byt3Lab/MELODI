@@ -270,7 +270,7 @@ class Migration:
         sql_content = self._format_sql_query(sql_content, migrations_dir, version)
 
         if sql_content.strip():
-            await self.app.db.execute(query=sql_content,session=session)
+            await self.app.db.execute(query=sql_content, session=session, query_type="write")
 
     async def remove_tracking_migration_for_module(self):
         pass

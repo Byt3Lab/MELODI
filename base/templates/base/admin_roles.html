@@ -1,0 +1,98 @@
+{% extends "base/components/layout_admin.html" %}
+
+{% block title %}Gestion des rôles et permissions{% endblock %}
+
+{% block admin_content %}
+<div class="row">
+  <!-- Créer un rôle -->
+  <div class="col-md-4 mb-4">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title mb-3">Créer un rôle</h5>
+        <form method="POST">
+          <div class="mb-3">
+            <label for="name" class="form-label">Nom du rôle</label>
+            <input type="text" class="form-control form-control-sm" id="name" name="name" required placeholder="ex: RH, Manager...">
+          </div>
+          <div class="mb-3">
+            <label for="slug" class="form-label">Slug (Identifiant unique)</label>
+            <input type="text" class="form-control form-control-sm" id="slug" name="slug" required placeholder="ex: hr, manager...">
+          </div>
+          <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <textarea class="form-control form-control-sm" id="description" name="description" rows="3" placeholder="Description du rôle..."></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label"><strong>Permissions</strong></label>
+            <div style="max-height: 250px; overflow-y: auto; border: 1px solid #dee2e6; padding: 10px; border-radius: 4px; background: #fff;">
+              {% for module_name, permissions in grouped_permissions.items() %}
+              <div class="mb-2">
+                <small class="text-uppercase fw-bold text-muted" style="font-size: 0.75rem;">Module: {{ module_name }}</small>
+                {% for p in permissions %}
+                <div class="form-check my-1">
+                  <input class="form-check-input" type="checkbox" name="permissions" value="{{ p.permission_id }}" id="permCheck_{{ p.permission_id }}">
+                  <label class="form-check-label" for="permCheck_{{ p.permission_id }}" style="font-size: 0.85rem;">
+                    <code>{{ p.permission_id.split('.')[-1] }}</code><br>
+                    <span class="text-muted" style="font-size: 0.75rem;">{{ p.description }}</span>
+                  </label>
+                </div>
+                {% endfor %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          <button type="submit" class="btn btn-dark btn-sm w-100">Créer</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des rôles -->
+  <div class="col-md-8 mb-4">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title mb-3">Rôles existants</h5>
+        <div class="table-responsive">
+          <table class="table table-striped align-middle">
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Slug</th>
+                <th>Description</th>
+                <th>Type</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in roles %}
+              <tr>
+                <td><strong>{{ r.name }}</strong></td>
+                <td><code class="text-dark">{{ r.slug }}</code></td>
+                <td><small>{{ r.description or '-' }}</small></td>
+                <td>
+                  {% if r.is_system %}
+                  <span class="badge bg-secondary">Système</span>
+                  {% else %}
+                  <span class="badge bg-light text-dark">Personnalisé</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <a href="/admin/base/users/roles/edit?role_id={{ r.role_id }}" class="btn btn-sm btn-outline-primary">
+                    Permissions
+                  </a>
+                  {% if not r.is_system %}
+                  <a href="/admin/base/users/roles/delete?role_id={{ r.role_id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce rôle ?')">
+                    Supprimer
+                  </a>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -196,8 +196,11 @@ class ModuleManager:
                 await module_instance.load()
             else:
                 module_instance.load()
+            
+            # Synchroniser les permissions après le chargement
+            await self.sync_permissions(module_instance)
         except Exception as e:
-            print(f"Erreur pendant module.load() pour {name_module}: {e}")
+            print(f"Erreur pendant module.load() / sync_permissions pour {name_module}: {e}")
 
         # ajouter au registre d'application
         try:
@@ -514,5 +517,70 @@ class ModuleManager:
 
         pattern = r"^[A-Za-z][A-Za-z0-9_]*$"
         return bool(re.match(pattern, name))
+
+    async def sync_permissions(self, module_instance: Module):
+        """Synchronise les permissions du module avec la base de données."""
+        if not hasattr(module_instance, 'permissions') or not module_instance.permissions:
+            return
+
+        from base.models.permission_model import PermissionModel
+        from core.orm import select
+
+        try:
+            async with self.app.db.get_session() as session:
+                # 1. Récupérer toutes les permissions existantes du module en base
+                stmt = select(PermissionModel).filter_by(module_name=module_instance.dirname)
+                result = await session.execute(stmt)
+                db_permissions = {p.permission_id: p for p in result.scalars().all()}
+
+                # 2. Synchroniser les permissions déclarées
+                declared_permission_ids = set()
+                for p in module_instance.permissions:
+                    permission_id = p.id
+                    description = p.description
+                    declared_permission_ids.add(permission_id)
+
+                    # Parser l'ID pour extraire la ressource et l'action
+                    # Format attendu : <module>.<resource>:<action>
+                    # Ex : base.users:read
+                    resource_name = "unknown"
+                    action_name = "unknown"
+                    
+                    parts = permission_id.split(".")
+                    if len(parts) == 2:
+                        subparts = parts[1].split(":")
+                        if len(subparts) == 2:
+                            resource_name = subparts[0]
+                            action_name = subparts[1]
+
+                    if permission_id in db_permissions:
+                        # Mettre à jour si nécessaire
+                        db_p = db_permissions[permission_id]
+                        if db_p.description != description or not db_p.is_active or db_p.resource_name != resource_name or db_p.action_name != action_name:
+                            db_p.description = description
+                            db_p.resource_name = resource_name
+                            db_p.action_name = action_name
+                            db_p.is_active = True
+                    else:
+                        # Créer une nouvelle permission
+                        new_p = PermissionModel(
+                            permission_id=permission_id,
+                            module_name=module_instance.dirname,
+                            resource_name=resource_name,
+                            action_name=action_name,
+                            description=description,
+                            is_active=True
+                        )
+                        session.add(new_p)
+
+                # 3. Désactiver les permissions qui ne sont plus déclarées
+                for p_id, db_p in db_permissions.items():
+                    if p_id not in declared_permission_ids and db_p.is_active:
+                        db_p.is_active = False
+
+                await session.commit()
+                print(f"Permissions synchronisées avec succès pour le module {module_instance.dirname}")
+        except Exception as e:
+            print(f"Erreur lors de la synchronisation des permissions pour {module_instance.dirname}: {e}")
 
         

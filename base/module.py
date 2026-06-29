@@ -1,4 +1,4 @@
-from core.module import ApplicationModule
+from core.module import ApplicationModule, Permission
 from core.routing import Router, AdminRouter, Request, Response
 from core.utils import join_paths, path_exist
 import json
@@ -14,9 +14,27 @@ from base.controllers.api import (
 )
 
 class Base(ApplicationModule):
+    def get_permissions(self):
+        return [
+            Permission(self, "users:read", "Consulter les utilisateurs"),
+            Permission(self, "users:create", "Créer des utilisateurs"),
+            Permission(self, "users:update", "Modifier les utilisateurs"),
+            Permission(self, "users:delete", "Supprimer les utilisateurs"),
+            Permission(self, "roles:read", "Consulter les rôles"),
+            Permission(self, "roles:create", "Créer des rôles"),
+            Permission(self, "roles:update", "Modifier les rôles"),
+            Permission(self, "roles:delete", "Supprimer les rôles"),
+            Permission(self, "settings:read", "Consulter les paramètres"),
+            Permission(self, "settings:write", "Modifier les paramètres"),
+            Permission(self, "modules:read", "Consulter les modules"),
+            Permission(self, "modules:write", "Gérer les modules (activer/désactiver/installer)")
+        ]
+
     async def load(self):
         self.init_load()
-        
+
+        self.permissions = self.get_permissions()
+
         # 1. Register Public (Frontend) Routes
         self.router.add_route("/", HomeWebController.home, methods=["GET"])
         
@@ -24,6 +42,14 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/", AdminWebController.admin_dashboard, methods=["GET"])
         self.admin_router.add_route("/base", AdminWebController.base_dashboard, methods=["GET"])
         self.admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
+        self.admin_router.add_route("/users/add", AdminWebController.admin_add_user, methods=["GET", "POST"])
+        self.admin_router.add_route("/users/sessions", AdminWebController.admin_sessions, methods=["GET"])
+        self.admin_router.add_route("/users/sessions/regenerate-secret", AdminWebController.admin_regenerate_secret, methods=["POST"])
+        self.admin_router.add_route("/users/activity-logs", AdminWebController.admin_activity_logs, methods=["GET"])
+        self.admin_router.add_route("/users/edit_roles", AdminWebController.admin_edit_user_roles, methods=["POST"])
+        self.admin_router.add_route("/users/roles", AdminWebController.admin_roles, methods=["GET", "POST"])
+        self.admin_router.add_route("/users/roles/edit", AdminWebController.admin_edit_role, methods=["GET", "POST"])
+        self.admin_router.add_route("/users/roles/delete", AdminWebController.admin_delete_role, methods=["GET", "POST"])
         self.admin_router.add_route("/profile", AdminWebController.profile, methods=["GET"])
         
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
@@ -59,7 +85,7 @@ class Base(ApplicationModule):
         # 4. Register Root-level Admin Web Routes (/admin/login, /admin/logout etc)
         self.register_special_routes()
         
-        self.register_webSite(infos={"name": "base", "title": "site par defaut", "description": "site par defaut"})
+        self.register_webSite(infos={"name": "base site web", "title": "site par defaut", "description": "site par defaut"})
 
     async def load_installer(self):
         self.init_load()
@@ -71,7 +97,7 @@ class Base(ApplicationModule):
         # API installer route
         self.api_router.add_route("/install", SystemAPIController.install_api, methods=["POST"])
 
-        self.register_webSite(infos={"name": "base", "url": "/"})
+        self.register_webSite(infos={"name": "base site web", "url": "/"})
 
     def register_special_routes(self):
         # Dedicated router with module=self for correct template resolution
