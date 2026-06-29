@@ -24,12 +24,12 @@ class Migration:
         self.app = app
         self.current_session = None
 
-    async def execute_safe_query(self, sql_query: str, params: dict = None) -> Any:
+    async def execute_safe_query(self, sql_query: str, params: dict = None, query_type: str = "read") -> Any:
         """
         Exécute une requête SQL de façon sécurisée (dans la transaction courante si applicable).
         Particulièrement utile pour les scripts de migration Python qui accompagnent le SQL.
         """
-        return await self.app.db.execute(query=sql_query, params=params, session=self.current_session)
+        return await self.app.db.execute(query=sql_query, params=params, session=self.current_session, query_type=query_type)
 
     async def run_migrations(self):
         """Scanne les dossiers de migration pour chaque module et applique les scripts dans l'ordre."""
@@ -65,7 +65,7 @@ class Migration:
                 )
                 if not success:
                     await session.rollback()
-                    self.app.module_manager.off_module(module_name)
+                    await self.app.module_manager.off_module(module_name)
                     print(f"L'exécution des migrations a été interrompue pour le module {module_name}.")
                     break
 
