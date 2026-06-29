@@ -1,0 +1,150 @@
+{% extends "base/components/layout_admin.html" %}
+
+{% block title %}{% if branch %}Modifier l'agence{% else %}Nouvelle agence{% endif %}{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+  <a href="/admin/base/branches" class="text-decoration-none small text-muted">
+    <i class="bi bi-arrow-left-short me-1"></i> Retour à la liste des agences
+  </a>
+  <h4 class="mt-2">{% if branch %}Modifier : {{ branch.name }}{% else %}Créer une nouvelle agence{% endif %}</h4>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body">
+    <form method="POST" action="{% if branch %}/admin/base/branches/edit{% else %}/admin/base/branches/add{% endif %}">
+      {% if branch %}
+        <input type="hidden" name="branch_id" value="{{ branch.branch_id }}">
+      {% endif %}
+
+      <div class="row g-3">
+        <!-- Code & Nom -->
+        <div class="col-md-4">
+          <label class="form-label fw-bold small">Code Unique</label>
+          <input type="text" name="code" class="form-control form-control-sm font-monospace fw-bold" required placeholder="Ex: FR-PARIS" value="{{ branch.code if branch else '' }}">
+        </div>
+
+        <div class="col-md-8">
+          <label class="form-label fw-bold small">Nom complet de l'agence</label>
+          <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: Agence Paris - Centre" value="{{ branch.name if branch else '' }}">
+        </div>
+
+        <!-- Types d'agence -->
+        <div class="col-md-12">
+          <label class="form-label fw-bold small d-block">Types d'agence (Sélection multiple)</label>
+          <div class="d-flex flex-wrap gap-4">
+            {% for t in branch_types %}
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="{{ t.name }}" id="checkType_{{ t.name }}" 
+                {% if branch and (t.name in branch.types_list or t.name == branch.type) %}checked{% elif not branch and t.name == 'branch' %}checked{% endif %}>
+              <label class="form-check-label small" for="checkType_{{ t.name }}">
+                {% if t.icon %}<i class="bi {{ t.icon }} me-1"></i>{% endif %}{{ t.label }}
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="col-md-12">
+          <label class="form-label fw-bold small">Description / Description de l'activité</label>
+          <textarea name="description" class="form-control form-control-sm" rows="3" placeholder="Notes ou description de l'agence...">{{ branch.description if branch else '' }}</textarea>
+        </div>
+
+        <!-- Agence parente & Responsable -->
+        <div class="col-md-6">
+          <label class="form-label fw-bold small">Agence parente (Hiérarchie)</label>
+          <select name="parent_branch_id" class="form-select form-select-sm">
+            <option value="">-- Pas de parent (Niveau racine) --</option>
+            {% for b in branches %}
+              {% if not branch or b.branch_id != branch.branch_id %}
+                <option value="{{ b.branch_id }}" {% if branch and branch.parent_branch_id == b.branch_id %}selected{% endif %}>{{ b.name }} ({{ b.code }})</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-bold small">Responsable de l'agence (Manager)</label>
+          <select name="manager_contact_id" class="form-select form-select-sm">
+            <option value="">-- Aucun responsable affecté --</option>
+            {% for c in contacts %}
+              <option value="{{ c.contact_id }}" {% if branch and branch.manager_contact_id == c.contact_id %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Coordonnées directes -->
+        <div class="col-md-6">
+          <label class="form-label fw-bold small">Adresse email de l'agence</label>
+          <input type="email" name="email" class="form-control form-control-sm" placeholder="agence@entreprise.com" value="{{ branch.email if branch else '' }}">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-bold small">Téléphone</label>
+          <input type="text" name="phone" class="form-control form-control-sm" placeholder="+33..." value="{{ branch.phone if branch else '' }}">
+        </div>
+
+        <!-- Adresse physique -->
+        <div class="col-md-4">
+          <label class="form-label fw-bold small">Rue</label>
+          <input type="text" name="street" class="form-control form-control-sm" placeholder="Rue..." value="{{ branch.street if branch else '' }}">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-bold small">Complément d'adresse</label>
+          <input type="text" name="street2" class="form-control form-control-sm" placeholder="Bâtiment, escalier..." value="{{ branch.street2 if branch else '' }}">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-bold small">Ville</label>
+          <input type="text" name="city" class="form-control form-control-sm" placeholder="Ville..." value="{{ branch.city if branch else '' }}">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-bold small">Région / État</label>
+          <input type="text" name="state" class="form-control form-control-sm" placeholder="Région..." value="{{ branch.state if branch else '' }}">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-bold small">Code postal</label>
+          <input type="text" name="zip_code" class="form-control form-control-sm" placeholder="Code postal..." value="{{ branch.zip_code if branch else '' }}">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-bold small">Pays</label>
+          <input type="text" name="country" class="form-control form-control-sm" placeholder="Pays..." value="{{ branch.country if branch else '' }}">
+        </div>
+
+        <!-- Géolocalisation -->
+        <div class="col-md-6">
+          <label class="form-label fw-bold small">Latitude</label>
+          <input type="number" step="any" name="latitude" class="form-control form-control-sm" placeholder="Ex: 48.8566" value="{{ branch.latitude if branch else '' }}">
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-bold small">Longitude</label>
+          <input type="number" step="any" name="longitude" class="form-control form-control-sm" placeholder="Ex: 2.3522" value="{{ branch.longitude if branch else '' }}">
+        </div>
+
+        <!-- Statut d'activité -->
+        <div class="col-md-12">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="is_active" id="flexSwitchActive" {% if not branch or branch.is_active %}checked{% endif %}>
+            <label class="form-check-label small" for="flexSwitchActive">Agence active et opérationnelle</label>
+          </div>
+        </div>
+      </div>
+
+      <hr class="my-4">
+
+      <div class="d-flex justify-content-end gap-2">
+        <a href="/admin/base/branches" class="btn btn-light btn-sm border">Annuler</a>
+        <button type="submit" class="btn btn-dark btn-sm shadow-sm">
+          {% if branch %}Sauvegarder les modifications{% else %}Créer l'agence{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

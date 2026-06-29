@@ -83,6 +83,7 @@ class Application:
         from base.module import module as base_module
 
         base_module.init(app=self, dirname="base")
+        self.module_manager.add_module(base_module, "base")
         
         await base_module.load()
 
@@ -104,6 +105,7 @@ class Application:
         from base.module import module as base_module
         
         base_module.init(app=self, dirname="base")
+        self.module_manager.add_module(base_module, "base")
         await base_module.load_installer()
         base_module._run()
 
@@ -142,6 +144,20 @@ class Application:
             print("Database connection error:", e)
             return False
         return False
+
+    def get_contact_roles(self):
+        roles = []
+        for module in self.module_manager.modules.values():
+            if hasattr(module, "contact_roles") and module.contact_roles:
+                roles.extend(module.contact_roles)
+        return roles
+
+    def get_branch_types(self):
+        types = []
+        for module in self.module_manager.modules.values():
+            if hasattr(module, "branch_types") and module.branch_types:
+                types.extend(module.branch_types)
+        return types
 
     async def init_rbac_cache(self):
         """Initialise le cache des rôles et des permissions."""
@@ -221,6 +237,29 @@ class Application:
                 # Convertir les sets en listes pour le stockage en cache
                 final_user_permissions = {u_id: list(perms) for u_id, perms in user_permissions.items()}
                 self.cache.set("user_permissions", final_user_permissions)
+
+                # 5. Charger le cache des agences de l'utilisateur (user_id -> list of branch_ids)
+                from base.models.branch_model import UserBranchModel
+                user_branches = {}
+                stmt = select(UserBranchModel)
+                res = await session.execute(stmt)
+                user_branches_list = list(res.scalars().all())
+                for ub in user_branches_list:
+                    if ub.user_id not in user_branches:
+                        user_branches[ub.user_id] = []
+                    user_branches[ub.user_id].append(ub.branch_id)
+                self.cache.set("user_branches", user_branches)
+
+                # 6. Charger le cache des rôles de l'utilisateur (user_id -> list of role slugs)
+                user_roles = {}
+                for ur in user_roles_list:
+                    u_id = ur.user_id
+                    r_slug = roles.get(ur.role_id)
+                    if r_slug:
+                        if u_id not in user_roles:
+                            user_roles[u_id] = []
+                        user_roles[u_id].append(r_slug)
+                self.cache.set("user_roles", user_roles)
 
                 print("Cache RBAC initialisé avec succès")
         except Exception as e:

@@ -4,6 +4,8 @@ from .admin import AdminWebController
 from .settings import SettingsWebController
 from .modules import ModulesWebController
 from .static import StaticWebController
+from .contacts import ContactsWebController
+from .branches import BranchesWebController
 
 __all__ = [
     "HomeWebController",
@@ -12,4 +14,6 @@ __all__ = [
     "SettingsWebController",
     "ModulesWebController",
     "StaticWebController",
+    "ContactsWebController",
+    "BranchesWebController",
 ]

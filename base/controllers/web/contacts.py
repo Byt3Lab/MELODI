@@ -1,0 +1,141 @@
+from core.routing import Request, Response
+from core.routing.decorator import require_permission
+from base.repositories.contact_repository import ContactRepository
+import uuid
+from quart import request as quart_req
+
+class ContactsWebController:
+    @staticmethod
+    @require_permission("base.contacts:read")
+    async def admin_contacts(request: Request, response: Response):
+        repo = ContactRepository(request.module)
+        contacts = await repo.get_all_contacts()
+        
+        # Filtres simples via requête
+        contact_type = request.query.get("type")
+        if contact_type:
+            contacts = [c for c in contacts if c.type == contact_type]
+            
+        role_filter = request.query.get("role")
+        if role_filter:
+            legacy_map = {"customer": "client", "supplier": "fournisseur"}
+            filter_slug = legacy_map.get(role_filter, role_filter)
+            contacts = [c for c in contacts if filter_slug in c.roles_list]
+            
+        search_query = request.query.get("search")
+        if search_query:
+            search_query = search_query.lower()
+            contacts = [c for c in contacts if search_query in c.name.lower() or (c.email and search_query in c.email.lower())]
+
+        all_roles = request.module.app.get_contact_roles()
+        return await response.render_template("admin_contacts", contacts=contacts, active_type=contact_type, active_role=role_filter, search_query=search_query, roles=all_roles)
+
+    @staticmethod
+    @require_permission("base.contacts:write")
+    async def admin_add_contact(request: Request, response: Response):
+        repo = ContactRepository(request.module)
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            
+            # Nom d'affichage ou construit
+            name = form.get("name")
+            c_type = form.get("type", "person")
+            
+            user_raw = request.get_session("user_payload")
+            import json
+            user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
+            
+            all_roles = request.module.app.get_contact_roles()
+            selected_roles = [r.name for r in all_roles if form.get(r.name) == "on"]
+            roles_str = ",".join(selected_roles)
+            
+            is_customer = "client" in selected_roles
+            is_supplier = "fournisseur" in selected_roles
+            is_employee = "employee" in selected_roles
+            is_user = "user" in selected_roles
+
+            data = {
+                "contact_id": str(uuid.uuid4()),
+                "type": c_type,
+                "parent_contact_id": form.get("parent_contact_id") or None,
+                "name": name,
+                "display_name": name,
+                "job_title": form.get("job_title") or None,
+                "email": form.get("email") or None,
+                "phone": form.get("phone") or None,
+                "mobile": form.get("mobile") or None,
+                "website": form.get("website") or None,
+                "is_customer": is_customer,
+                "is_supplier": is_supplier,
+                "is_employee": is_employee,
+                "is_user": is_user,
+                "roles": roles_str,
+                "notes": form.get("notes") or None,
+                "created_by": user.get("user_id") if user else None
+            }
+            
+            await repo.create_contact(data)
+            return response.redirect("/admin/base/contacts")
+
+        # Pour associer un parent (entreprise)
+        all_contacts = await repo.get_all_contacts()
+        companies = [c for c in all_contacts if c.type == "company"]
+        all_roles = request.module.app.get_contact_roles()
+        return await response.render_template("admin_edit_contact", contact=None, companies=companies, roles=all_roles)
+
+    @staticmethod
+    @require_permission("base.contacts:write")
+    async def admin_edit_contact(request: Request, response: Response):
+        repo = ContactRepository(request.module)
+        contact_id = request.query.get("contact_id") or request.form.get("contact_id")
+        contact = await repo.get_contact_by_id(contact_id)
+        
+        if not contact:
+            return await response.abort(404, "Contact non trouvé")
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            name = form.get("name")
+            
+            all_roles = request.module.app.get_contact_roles()
+            selected_roles = [r.name for r in all_roles if form.get(r.name) == "on"]
+            roles_str = ",".join(selected_roles)
+            
+            is_customer = "client" in selected_roles
+            is_supplier = "fournisseur" in selected_roles
+            is_employee = "employee" in selected_roles
+            is_user = "user" in selected_roles
+
+            data = {
+                "type": form.get("type", "person"),
+                "parent_contact_id": form.get("parent_contact_id") or None,
+                "name": name,
+                "display_name": name,
+                "job_title": form.get("job_title") or None,
+                "email": form.get("email") or None,
+                "phone": form.get("phone") or None,
+                "mobile": form.get("mobile") or None,
+                "website": form.get("website") or None,
+                "is_customer": is_customer,
+                "is_supplier": is_supplier,
+                "is_employee": is_employee,
+                "is_user": is_user,
+                "roles": roles_str,
+                "notes": form.get("notes") or None
+            }
+            
+            await repo.update_contact(contact_id, data)
+            return response.redirect("/admin/base/contacts")
+
+        all_contacts = await repo.get_all_contacts()
+        companies = [c for c in all_contacts if c.type == "company" and c.contact_id != contact_id]
+        all_roles = request.module.app.get_contact_roles()
+        return await response.render_template("admin_edit_contact", contact=contact, companies=companies, roles=all_roles)
+
+    @staticmethod
+    @require_permission("base.contacts:write")
+    async def admin_delete_contact(request: Request, response: Response):
+        repo = ContactRepository(request.module)
+        contact_id = request.query.get("contact_id") or request.form.get("contact_id")
+        await repo.delete_contact(contact_id)
+        return response.redirect("/admin/base/contacts")

@@ -1,4 +1,4 @@
-from core.module import ApplicationModule, Permission
+from core.module import ApplicationModule, Permission, ContactRole, BranchType
 from core.routing import Router, AdminRouter, Request, Response
 from core.utils import join_paths, path_exist
 import json
@@ -6,7 +6,8 @@ import json
 # Web Controllers
 from base.controllers.web import (
     HomeWebController, AuthWebController, AdminWebController,
-    SettingsWebController, ModulesWebController, StaticWebController
+    SettingsWebController, ModulesWebController, StaticWebController,
+    ContactsWebController, BranchesWebController
 )
 
 from base.controllers.api import (
@@ -14,7 +15,7 @@ from base.controllers.api import (
 )
 
 class Base(ApplicationModule):
-    def get_permissions(self):
+    def _get_permissions(self):
         return [
             Permission(self, "users:read", "Consulter les utilisateurs"),
             Permission(self, "users:create", "Créer des utilisateurs"),
@@ -27,14 +28,45 @@ class Base(ApplicationModule):
             Permission(self, "settings:read", "Consulter les paramètres"),
             Permission(self, "settings:write", "Modifier les paramètres"),
             Permission(self, "modules:read", "Consulter les modules"),
-            Permission(self, "modules:write", "Gérer les modules (activer/désactiver/installer)")
+            Permission(self, "modules:write", "Gérer les modules (activer/désactiver/installer)"),
+            Permission(self, "contacts:read", "Consulter les contacts"),
+            Permission(self, "contacts:write", "Gérer les contacts"),
+            Permission(self, "branches:read", "Consulter les agences"),
+            Permission(self, "branches:write", "Gérer les agences")
+        ]
+
+    def _get_contact_roles(self):
+        return [
+            ContactRole(self, "client", "Client", icon="bi-person-check", color="success"),
+            ContactRole(self, "fournisseur", "Fournisseur", icon="bi-truck", color="warning"),
+            ContactRole(self, "prospect", "Prospect", icon="bi-funnel", color="info"),
+            ContactRole(self, "partenaire", "Partenaire", icon="bi-briefcase", color="primary"),
+            ContactRole(self, "employee", "Employé interne", icon="bi-person-badge", color="secondary"),
+            ContactRole(self, "user", "Utilisateur du système", icon="bi-shield-lock", color="dark"),
+            ContactRole(self, "sous_traitant", "Sous-traitant", icon="bi-person-gear", color="warning"),
+            ContactRole(self, "revendeur", "Revendeur", icon="bi-shop-window", color="success"),
+            ContactRole(self, "investisseur", "Investisseur", icon="bi-cash-coin", color="primary")
+        ]
+
+    def _get_branch_types(self):
+        return [
+            BranchType(self, "head_office", "Siège social", icon="bi-building-fill"),
+            BranchType(self, "branch", "Succursale / Agence", icon="bi-building"),
+            BranchType(self, "warehouse", "Entrepôt", icon="bi-archive"),
+            BranchType(self, "factory", "Usine / Production", icon="bi-cpu"),
+            BranchType(self, "shop", "Boutique / Point de vente", icon="bi-shop"),
+            BranchType(self, "office", "Bureau administratif", icon="bi-briefcase"),
+            BranchType(self, "showroom", "Showroom", icon="bi-bag-check"),
+            BranchType(self, "storage_center", "Centre de stockage", icon="bi-box-seam")
         ]
 
     async def load(self):
         self.init_load()
 
-        self.permissions = self.get_permissions()
-
+        self.permissions = self._get_permissions()
+        self.contact_roles = self._get_contact_roles()
+        self.branch_types = self._get_branch_types()
+        
         # 1. Register Public (Frontend) Routes
         self.router.add_route("/", HomeWebController.home, methods=["GET"])
         
@@ -51,6 +83,21 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/users/roles/edit", AdminWebController.admin_edit_role, methods=["GET", "POST"])
         self.admin_router.add_route("/users/roles/delete", AdminWebController.admin_delete_role, methods=["GET", "POST"])
         self.admin_router.add_route("/profile", AdminWebController.profile, methods=["GET"])
+
+        # Contacts routes
+        self.admin_router.add_route("/contacts", ContactsWebController.admin_contacts, methods=["GET", "POST"])
+        self.admin_router.add_route("/contacts/add", ContactsWebController.admin_add_contact, methods=["GET", "POST"])
+        self.admin_router.add_route("/contacts/edit", ContactsWebController.admin_edit_contact, methods=["GET", "POST"])
+        self.admin_router.add_route("/contacts/delete", ContactsWebController.admin_delete_contact, methods=["GET", "POST"])
+
+        # Branches routes
+        self.admin_router.add_route("/branches", BranchesWebController.admin_branches, methods=["GET", "POST"])
+        self.admin_router.add_route("/branches/add", BranchesWebController.admin_add_branch, methods=["GET", "POST"])
+        self.admin_router.add_route("/branches/edit", BranchesWebController.admin_edit_branch, methods=["GET", "POST"])
+        self.admin_router.add_route("/branches/delete", BranchesWebController.admin_delete_branch, methods=["GET", "POST"])
+        
+        # User active branch switch
+        self.admin_router.add_route("/users/switch-branch", BranchesWebController.admin_switch_branch, methods=["POST"])
         
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
         self.admin_router.add_route("/settings/widgets", SettingsWebController.settings_widgets, methods=["GET"])
@@ -196,6 +243,8 @@ class Base(ApplicationModule):
                     {"label": "Sessions actives", "icon": "name=devices&fill=white", "url": "/admin/base/users/sessions"},
                     {"label": "Logs d'activité", "icon": "name=history&fill=white", "url": "/admin/base/users/activity-logs"},
                 ]},
+                {"label": "Contacts", "icon": "name=contact_page&fill=white", "url": "/admin/base/contacts"},
+                {"label": "Agences", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches"},
                 {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "children": [
                     {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules"},
                     {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/add_module"},

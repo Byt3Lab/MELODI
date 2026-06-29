@@ -1,0 +1,99 @@
+{% extends "base/components/layout_admin.html" %}
+
+{% block title %}Gestion des Agences{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="mb-1">Agences & Établissements</h4>
+    <p class="text-muted small mb-0">Visualisez et configurez les agences, entrepôts, usines ou magasins de l'entreprise.</p>
+  </div>
+  <a href="/admin/base/branches/add" class="btn btn-dark btn-sm shadow-sm">
+    <i class="bi bi-plus-lg me-1"></i>Nouvelle agence
+  </a>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Code</th>
+            <th>Nom de l'agence</th>
+            <th>Type</th>
+            <th>Email</th>
+            <th>Téléphone</th>
+            <th>Statut</th>
+            <th class="text-end pe-4">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if branches %}
+            {% for b in branches %}
+              <tr>
+                <td class="ps-4 font-monospace fw-bold">{{ b.code }}</td>
+                <td>
+                  <div>
+                    <h6 class="mb-0">{{ b.name }}</h6>
+                    {% if b.description %}
+                      <span class="text-muted small">{{ b.description }}</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td>
+                  <div class="d-flex flex-wrap gap-1">
+                    {% for t in branch_types %}
+                      {% if t.name in b.types_list %}
+                        {% set color = 'secondary' %}
+                        {% if t.name == 'head_office' %}{% set color = 'danger' %}
+                        {% elif t.name == 'warehouse' or t.name == 'storage_center' %}{% set color = 'warning' %}
+                        {% elif t.name == 'factory' %}{% set color = 'info' %}
+                        {% elif t.name == 'shop' %}{% set color = 'success' %}
+                        {% elif t.name == 'office' or t.name == 'showroom' %}{% set color = 'primary' %}
+                        {% endif %}
+                        <span class="badge bg-{{ color }}-subtle text-{{ color }} border border-{{ color }}-subtle">
+                          {% if t.icon %}<i class="bi {{ t.icon }} me-1"></i>{% endif %}{{ t.label }}
+                        </span>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                </td>
+                <td>{{ b.email or '-' }}</td>
+                <td>{{ b.phone or '-' }}</td>
+                <td>
+                  {% if b.is_active %}
+                    <span class="badge bg-success-subtle text-success border border-success">Active</span>
+                  {% else %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger">Inactive</span>
+                  {% endif %}
+                </td>
+                <td class="text-end pe-4">
+                  <div class="d-flex justify-content-end gap-1">
+                    <a href="/admin/base/branches/edit?branch_id={{ b.branch_id }}" class="btn btn-sm btn-outline-secondary" title="Modifier">
+                      <i class="bi bi-pencil"></i>
+                    </a>
+                    <form action="/admin/base/branches/delete" method="POST" class="d-inline" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette agence ? Toutes les affectations associées seront révoquées.');">
+                      <input type="hidden" name="branch_id" value="{{ b.branch_id }}">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="text-center py-5 text-muted">
+                <i class="bi bi-building-fill-x display-6 mb-3 d-block text-muted"></i>
+                Aucune agence configurée pour le moment.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

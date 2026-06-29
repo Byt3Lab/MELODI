@@ -29,12 +29,41 @@ class UserService(Service):
             except Exception as e:
                 print(f"Erreur lors de la récupération des rôles pour {user.username}: {e}")
 
+            # Récupérer les agences associées à l'utilisateur
+            branches = []
+            active_branch = None
+            try:
+                async with self.app.db.get_session() as session:
+                    from base.models.branch_model import UserBranchModel, BranchModel
+                    if user.is_sudo:
+                        stmt = select(BranchModel)
+                        res = await session.execute(stmt)
+                        all_b = list(res.scalars().all())
+                        branches = [{"id": b.branch_id, "name": b.name} for b in all_b]
+                        active_branch = branches[0]["id"] if branches else None
+                    else:
+                        stmt = select(UserBranchModel.branch_id, UserBranchModel.is_default, BranchModel.name).join(
+                            BranchModel, BranchModel.branch_id == UserBranchModel.branch_id
+                        ).where(UserBranchModel.user_id == user.user_id)
+                        res = await session.execute(stmt)
+                        user_branches_list = list(res.all())
+                        branches = [{"id": ub[0], "name": ub[2]} for ub in user_branches_list]
+                        
+                        default_branch = next((ub[0] for ub in user_branches_list if ub[1]), None)
+                        if not default_branch and branches:
+                            default_branch = branches[0]["id"]
+                        active_branch = default_branch
+            except Exception as e:
+                print(f"Erreur lors de la récupération des agences pour {user.username}: {e}")
+
             payload = {
                 "user_id": user.user_id,
                 "username": user.username,
                 "email": user.email,
                 "is_sudo": user.is_sudo,
-                "roles": roles
+                "roles": roles,
+                "branches": branches,
+                "active_branch": active_branch
             }
             # Initialiser le cache RBAC
             await self.app.init_rbac_cache()

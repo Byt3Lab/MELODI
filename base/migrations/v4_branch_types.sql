@@ -1,0 +1,1 @@
+ALTER TABLE ml_base_company_branches ADD COLUMN IF NOT EXISTS types VARCHAR(1000) DEFAULT '';

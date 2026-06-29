@@ -17,19 +17,37 @@ class AdminWebController:
         from base.repositories.user_repository import UserRepository
         from base.repositories.role_repository import RoleRepository
         
+        from base.repositories.branch_repository import BranchRepository
+
         user_repo = UserRepository(request.module)
         role_repo = RoleRepository(request.module)
+        branch_repo = BranchRepository(request.module)
         
         users = await user_repo.get_all_users()
         roles = await role_repo.get_all_roles()
+        branches = await branch_repo.get_all_branches()
         
-        # Associer à chaque utilisateur la liste des IDs de ses rôles
+        # Associer à chaque utilisateur la liste des IDs de ses rôles et agences
         user_roles_map = {}
+        user_branches_map = {}
+        user_default_branch_map = {}
         for u in users:
             u_role_ids = await role_repo.get_user_roles(u.user_id)
             user_roles_map[u.user_id] = u_role_ids
+            
+            u_branches = await branch_repo.get_user_branches(u.user_id)
+            user_branches_map[u.user_id] = [ub.branch_id for ub in u_branches]
+            user_default_branch_map[u.user_id] = next((ub.branch_id for ub in u_branches if ub.is_default), None)
 
-        return await response.render_template("admin_users", users=users, roles=roles, user_roles_map=user_roles_map)
+        return await response.render_template(
+            "admin_users", 
+            users=users, 
+            roles=roles, 
+            branches=branches, 
+            user_roles_map=user_roles_map,
+            user_branches_map=user_branches_map,
+            user_default_branch_map=user_default_branch_map
+        )
 
     @staticmethod
     @require_permission("base.users:create")
@@ -117,14 +135,20 @@ class AdminWebController:
     @require_permission("base.users:update")
     async def admin_edit_user_roles(request: Request, response: Response):
         from base.repositories.role_repository import RoleRepository
+        from base.repositories.branch_repository import BranchRepository
         from quart import request as quart_req
         
         user_id = request.query.get("user_id") or request.form.get("user_id")
         form = await quart_req.form
         role_ids = form.getlist("roles")
+        branch_ids = form.getlist("branches")
+        default_branch_id = form.get("default_branch")
         
         role_repo = RoleRepository(request.module)
         await role_repo.set_user_roles(user_id, role_ids)
+        
+        branch_repo = BranchRepository(request.module)
+        await branch_repo.set_user_branches(user_id, branch_ids, default_branch_id)
         
         # Invalider et régénérer le cache RBAC
         await request.app.init_rbac_cache()

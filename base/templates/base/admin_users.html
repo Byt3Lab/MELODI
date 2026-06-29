@@ -3,54 +3,75 @@
 {% block title %}Gestion des utilisateurs{% endblock %}
 
 {% block admin_content %}
-<div class="card">
+<div class="card shadow-sm border-0">
   <div class="card-body">
     <div class="d-flex justify-content-between align-items-center mb-4">
-      <h5 class="mb-0">Utilisateurs</h5>
+      <h5 class="mb-0">Utilisateurs & Agences</h5>
+      <a href="/admin/base/users/add" class="btn btn-dark btn-sm shadow-sm">
+        <i class="bi bi-person-plus-fill me-1"></i> Ajouter un utilisateur
+      </a>
     </div>
     <div class="table-responsive">
-      <table class="table table-striped align-middle">
-        <thead>
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
           <tr>
-            <th>Nom d'utilisateur</th>
+            <th class="ps-4">Nom d'utilisateur</th>
             <th>Email</th>
             <th>Rôles</th>
-            <th>Sudo / Super-admin</th>
-            <th>Actions</th>
+            <th>Agences affectées</th>
+            <th class="text-end pe-4">Actions</th>
           </tr>
         </thead>
         <tbody>
           {% for u in users %}
           <tr>
-            <td><strong>{{ u.username }}</strong></td>
+            <td class="ps-4">
+              <strong>{{ u.username }}</strong>
+              {% if u.is_sudo %}
+                <span class="badge bg-danger ms-1" style="font-size: 0.7rem;">Sudo</span>
+              {% endif %}
+            </td>
             <td>{{ u.email }}</td>
             <td>
               {% if u.is_sudo %}
-                <span class="badge bg-danger">Sudo (Toutes les permissions)</span>
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Toutes les permissions</span>
               {% else %}
                 {% set u_roles = user_roles_map.get(u.user_id, []) %}
                 {% if u_roles %}
                   {% for r in roles %}
                     {% if r.role_id in u_roles %}
-                      <span class="badge bg-dark">{{ r.name }}</span>
+                      <span class="badge bg-dark-subtle text-dark border border-dark-subtle">{{ r.name }}</span>
                     {% endif %}
                   {% endfor %}
                 {% else %}
-                  <span class="text-muted">Aucun rôle</span>
+                  <span class="text-muted small">Aucun rôle</span>
                 {% endif %}
               {% endif %}
             </td>
             <td>
               {% if u.is_sudo %}
-                <span class="text-danger">Oui</span>
+                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Toutes les agences</span>
               {% else %}
-                <span class="text-muted">Non</span>
+                {% set u_branches = user_branches_map.get(u.user_id, []) %}
+                {% set def_branch = user_default_branch_map.get(u.user_id) %}
+                {% if u_branches %}
+                  {% for b in branches %}
+                    {% if b.branch_id in u_branches %}
+                      <span class="badge {% if b.branch_id == def_branch %}bg-success{% else %}bg-light text-dark border{% endif %}">
+                        {{ b.name }}
+                        {% if b.branch_id == def_branch %}<i class="bi bi-star-fill ms-1" style="font-size: 0.75rem;"></i>{% endif %}
+                      </span>
+                    {% endif %}
+                  {% endfor %}
+                {% else %}
+                  <span class="text-danger small"><i class="bi bi-exclamation-triangle-fill me-1"></i>Aucune agence</span>
+                {% endif %}
               {% endif %}
             </td>
-            <td>
+            <td class="text-end pe-4">
               {% if not u.is_sudo %}
-              <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editRolesModal{{ u.user_id }}">
-                Gérer les rôles
+              <button class="btn btn-sm btn-outline-dark" data-bs-toggle="modal" data-bs-target="#editRolesModal{{ u.user_id }}">
+                Gérer les accès
               </button>
               {% else %}
               <span class="text-muted">-</span>
@@ -58,32 +79,67 @@
             </td>
           </tr>
 
-          <!-- Modal pour modifier les rôles de l'utilisateur -->
+          <!-- Modal pour modifier les accès (Rôles & Agences) de l'utilisateur -->
           <div class="modal fade" id="editRolesModal{{ u.user_id }}" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog">
-              <div class="modal-content">
+            <div class="modal-dialog modal-lg">
+              <div class="modal-content border-0 shadow-lg">
                 <form action="/admin/base/users/edit_roles?user_id={{ u.user_id }}" method="POST">
-                  <div class="modal-header">
-                    <h5 class="modal-title">Modifier les rôles de {{ u.username }}</h5>
+                  <div class="modal-header bg-light">
+                    <h5 class="modal-title">Gérer les accès de <strong>{{ u.username }}</strong></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                   </div>
-                  <div class="modal-body">
-                    <p class="text-muted">Sélectionnez les rôles à attribuer à cet utilisateur :</p>
-                    {% set u_roles = user_roles_map.get(u.user_id, []) %}
-                    {% for r in roles %}
-                    <div class="form-check mb-2">
-                      <input class="form-check-input" type="checkbox" name="roles" value="{{ r.role_id }}" id="roleCheck{{ u.user_id }}_{{ r.role_id }}"
-                        {% if r.role_id in u_roles %}checked{% endif %}>
-                      <label class="form-check-label" for="roleCheck{{ u.user_id }}_{{ r.role_id }}">
-                        <strong>{{ r.name }}</strong> ({{ r.slug }})
-                        {% if r.description %}<br><small class="text-muted">{{ r.description }}</small>{% endif %}
-                      </label>
+                  <div class="modal-body p-4">
+                    <div class="row">
+                      <!-- Section Rôles -->
+                      <div class="col-md-6 border-end">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-shield-lock-fill me-1 text-primary"></i> Rôles de l'utilisateur</h6>
+                        <p class="text-muted small">Sélectionnez les rôles globaux applicables à cet utilisateur :</p>
+                        {% set u_roles = user_roles_map.get(u.user_id, []) %}
+                        {% for r in roles %}
+                        <div class="form-check mb-2">
+                          <input class="form-check-input" type="checkbox" name="roles" value="{{ r.role_id }}" id="roleCheck{{ u.user_id }}_{{ r.role_id }}"
+                            {% if r.role_id in u_roles %}checked{% endif %}>
+                          <label class="form-check-label small" for="roleCheck{{ u.user_id }}_{{ r.role_id }}">
+                            <strong>{{ r.name }}</strong> (<code>{{ r.slug }}</code>)
+                            {% if r.description %}<br><span class="text-muted small">{{ r.description }}</span>{% endif %}
+                          </label>
+                        </div>
+                        {% endfor %}
+                      </div>
+
+                      <!-- Section Agences -->
+                      <div class="col-md-6">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-building-fill me-1 text-success"></i> Agences affectées</h6>
+                        <p class="text-muted small">Sélectionnez les agences auxquelles cet utilisateur a accès :</p>
+                        {% set u_branches = user_branches_map.get(u.user_id, []) %}
+                        {% set def_branch = user_default_branch_map.get(u.user_id) %}
+                        
+                        {% for b in branches %}
+                        <div class="form-check mb-2">
+                          <input class="form-check-input branch-checkbox-{{ u.user_id }}" type="checkbox" name="branches" value="{{ b.branch_id }}" id="branchCheck{{ u.user_id }}_{{ b.branch_id }}"
+                            {% if b.branch_id in u_branches %}checked{% endif %} onchange="updateDefaultBranchDropdown('{{ u.user_id }}')">
+                          <label class="form-check-label small" for="branchCheck{{ u.user_id }}_{{ b.branch_id }}">
+                            <strong>{{ b.name }}</strong> (<code>{{ b.code }}</code>)
+                          </label>
+                        </div>
+                        {% endfor %}
+
+                        <!-- Agence par défaut -->
+                        <div class="mt-4">
+                          <label for="defaultBranch{{ u.user_id }}" class="form-label fw-bold small">Agence principale / par défaut</label>
+                          <select name="default_branch" id="defaultBranch{{ u.user_id }}" class="form-select form-select-sm">
+                            <option value="">-- Sélectionner l'agence principale --</option>
+                            {% for b in branches %}
+                              <option value="{{ b.branch_id }}" id="optDefault{{ u.user_id }}_{{ b.branch_id }}" {% if b.branch_id == def_branch %}selected{% endif %}>{{ b.name }}</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                      </div>
                     </div>
-                    {% endfor %}
                   </div>
-                  <div class="modal-footer">
+                  <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="btn btn-dark btn-sm">Enregistrer</button>
+                    <button type="submit" class="btn btn-dark btn-sm">Enregistrer les accès</button>
                   </div>
                 </form>
               </div>
@@ -95,4 +151,36 @@
     </div>
   </div>
 </div>
+
+<script>
+  function updateDefaultBranchDropdown(userId) {
+    const checkboxes = document.querySelectorAll('.branch-checkbox-' + userId);
+    const select = document.getElementById('defaultBranch' + userId);
+    const currentValue = select.value;
+    
+    // Parcourir toutes les options
+    checkboxes.forEach(cb => {
+      const opt = document.getElementById('optDefault' + userId + '_' + cb.value);
+      if (opt) {
+        if (cb.checked) {
+          opt.disabled = false;
+        } else {
+          opt.disabled = true;
+          if (select.value === cb.value) {
+            select.value = '';
+          }
+        }
+      }
+    });
+  }
+
+  // Initialisation au chargement
+  document.addEventListener('DOMContentLoaded', () => {
+    {% for u in users %}
+      {% if not u.is_sudo %}
+        updateDefaultBranchDropdown('{{ u.user_id }}');
+      {% endif %}
+    {% endfor %}
+  });
+</script>
 {% endblock %}

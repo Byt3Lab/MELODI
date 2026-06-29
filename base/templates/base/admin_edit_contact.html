@@ -1,0 +1,126 @@
+{% extends "base/components/layout_admin.html" %}
+
+{% block title %}{% if contact %}Modifier le contact{% else %}Nouveau contact{% endif %}{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+  <a href="/admin/base/contacts" class="text-decoration-none small text-muted">
+    <i class="bi bi-arrow-left-short me-1"></i> Retour à la liste des contacts
+  </a>
+  <h4 class="mt-2">{% if contact %}Modifier : {{ contact.name }}{% else %}Créer un nouveau contact{% endif %}</h4>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body">
+    <form method="POST" action="{% if contact %}/admin/base/contacts/edit{% else %}/admin/base/contacts/add{% endif %}">
+      {% if contact %}
+        <input type="hidden" name="contact_id" value="{{ contact.contact_id }}">
+      {% endif %}
+
+      <div class="row g-3">
+        <!-- Type & Parent -->
+        <div class="col-md-6">
+          <label class="form-label fw-bold small">Type de contact</label>
+          <select name="type" class="form-select form-select-sm" id="contactTypeSelect">
+            <option value="person" {% if contact and contact.type == 'person' %}selected{% endif %}>Particulier (Individu)</option>
+            <option value="company" {% if contact and contact.type == 'company' %}selected{% endif %}>Société / Organisation</option>
+          </select>
+        </div>
+
+        <div class="col-md-6" id="parentCompanyGroup">
+          <label class="form-label fw-bold small">Rattaché à l'entreprise</label>
+          <select name="parent_contact_id" class="form-select form-select-sm">
+            <option value="">-- Aucune entreprise --</option>
+            {% for comp in companies %}
+              <option value="{{ comp.contact_id }}" {% if contact and contact.parent_contact_id == comp.contact_id %}selected{% endif %}>{{ comp.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Nom & Poste -->
+        <div class="col-md-6">
+          <label class="form-label fw-bold small">Nom complet / Raison sociale</label>
+          <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: Jean Dupont ou SARL Innova" value="{{ contact.name if contact else '' }}">
+        </div>
+
+        <div class="col-md-6" id="jobTitleGroup">
+          <label class="form-label fw-bold small">Poste occupé</label>
+          <input type="text" name="job_title" class="form-control form-control-sm" placeholder="Ex: Directeur Commercial" value="{{ contact.job_title if contact else '' }}">
+        </div>
+
+        <!-- Coordonnées -->
+        <div class="col-md-4">
+          <label class="form-label fw-bold small">Adresse email</label>
+          <input type="email" name="email" class="form-control form-control-sm" placeholder="Ex: contact@email.com" value="{{ contact.email if contact else '' }}">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-bold small">Téléphone fixe</label>
+          <input type="text" name="phone" class="form-control form-control-sm" placeholder="+33..." value="{{ contact.phone if contact else '' }}">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-bold small">Mobile</label>
+          <input type="text" name="mobile" class="form-control form-control-sm" placeholder="+33..." value="{{ contact.mobile if contact else '' }}">
+        </div>
+
+        <div class="col-md-12">
+          <label class="form-label fw-bold small">Site Web</label>
+          <input type="text" name="website" class="form-control form-control-sm" placeholder="https://..." value="{{ contact.website if contact else '' }}">
+        </div>
+
+        <!-- Rôles métiers -->
+        <div class="col-md-12">
+          <label class="form-label fw-bold small d-block">Catégorisation (Rôles métiers)</label>
+          <div class="d-flex flex-wrap gap-4">
+            {% for r in roles %}
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="{{ r.name }}" id="checkRole_{{ r.name }}" 
+                {% if contact and (r.name in contact.roles_list or (r.name == 'client' and contact.is_customer) or (r.name == 'fournisseur' and contact.is_supplier) or (r.name == 'employee' and contact.is_employee) or (r.name == 'user' and contact.is_user)) %}checked{% endif %}>
+              <label class="form-check-label small" for="checkRole_{{ r.name }}">
+                {% if r.icon %}<i class="bi {{ r.icon }} me-1"></i>{% endif %}{{ r.label }}
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="col-md-12">
+          <label class="form-label fw-bold small">Notes internes / Observations</label>
+          <textarea name="notes" class="form-control form-control-sm" rows="4" placeholder="Saisir des notes particulières sur ce contact...">{{ contact.notes if contact else '' }}</textarea>
+        </div>
+      </div>
+
+      <hr class="my-4">
+
+      <div class="d-flex justify-content-end gap-2">
+        <a href="/admin/base/contacts" class="btn btn-light btn-sm border">Annuler</a>
+        <button type="submit" class="btn btn-dark btn-sm shadow-sm">
+          {% if contact %}Sauvegarder les modifications{% else %}Créer le contact{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Cache et affiche dynamiquement les champs selon le type de contact sélectionné
+  const typeSelect = document.getElementById('contactTypeSelect');
+  const parentGroup = document.getElementById('parentCompanyGroup');
+  const jobTitleGroup = document.getElementById('jobTitleGroup');
+
+  function toggleFields() {
+    if (typeSelect.value === 'company') {
+      parentGroup.style.display = 'none';
+      jobTitleGroup.style.display = 'none';
+    } else {
+      parentGroup.style.display = 'block';
+      jobTitleGroup.style.display = 'block';
+    }
+  }
+
+  typeSelect.addEventListener('change', toggleFields);
+  toggleFields(); // Initialisation
+</script>
+{% endblock %}
