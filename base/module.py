@@ -188,8 +188,11 @@ class Base(ApplicationModule):
             - is_authenticated  : bool — True si une session utilisateur est active
             - user_role         : str  — rôle de l'utilisateur (ex. 'admin', 'user') ou None
             - user_permissions  : list — liste des permissions de l'utilisateur ou []
+            - has_permission    : func — fonction utilitaire pour vérifier une permission
         """
         from quart import session
+        from core.utils import check_user_permission
+        
         raw = session.get("user_payload")
         if raw:
             try:
@@ -198,6 +201,14 @@ class Base(ApplicationModule):
                 user = None
         else:
             user = None
+
+        user_perms = []
+        if user and self.app and self.app.cache:
+            user_permissions_cache = self.app.cache.get("user_permissions") or {}
+            user_perms = user_permissions_cache.get(user.get("user_id"), [])
+
+        def has_permission(permission: str) -> bool:
+            return check_user_permission(user, permission, self.app)
 
         def redirect_to_login():
             return " <script> window.location.href = '/admin/login'; </script> "
@@ -208,7 +219,8 @@ class Base(ApplicationModule):
             "user_is_authenticated":  user is not None,
             "user_role":             user.get("role") if user else None,
             "user_is_sudo":             user.get("is_sudo") if user else None,
-            "user_permissions":      user.get("permissions", []) if user else [],
+            "user_permissions":      user_perms,
+            "has_permission":        has_permission,
             "redirect": redirect_to_login
         }
 
