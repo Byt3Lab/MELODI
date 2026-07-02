@@ -9,15 +9,8 @@ class BranchModel(BaseModel):
     code: Mapped[str] = mapped_column(String(50), unique=True)
     name: Mapped[str] = mapped_column(String(255))
     description: Mapped[str] = mapped_column(String(1000), nullable=True)
-    type: Mapped[str] = mapped_column(String(50), default="branch")  # 'head_office', 'branch', 'warehouse', 'factory', 'shop'
-    types: Mapped[str] = mapped_column(String(1000), nullable=True, default="")
+    type: Mapped[str] = mapped_column(String(50))  # 'head_office', 'branch', 'warehouse', 'factory', 'shop'
     parent_branch_id: Mapped[str] = mapped_column(String(100), nullable=True)
-
-    @property
-    def types_list(self) -> list[str]:
-        if not self.types:
-            return [self.type] if self.type else []
-        return [t.strip() for t in self.types.split(",") if t.strip()]
     manager_contact_id: Mapped[str] = mapped_column(String(100), nullable=True)
     email: Mapped[str] = mapped_column(String(255), nullable=True)
     phone: Mapped[str] = mapped_column(String(100), nullable=True)
@@ -41,3 +34,4 @@ class UserBranchModel(BaseModel):
     branch_id: Mapped[str] = mapped_column(String(100), primary_key=True)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=True)
