@@ -27,8 +27,8 @@ class ContactsWebController:
             search_query = search_query.lower()
             contacts = [c for c in contacts if search_query in c.name.lower() or (c.email and search_query in c.email.lower())]
 
-        all_roles = request.module.app.get_contact_roles()
-        return await response.render_template("admin_contacts", contacts=contacts, active_type=contact_type, active_role=role_filter, search_query=search_query, roles=all_roles)
+        all_categories = request.module.app.get_contact_categories()
+        return await response.render_template("admin_contacts", contacts=contacts, active_type=contact_type, active_role=role_filter, search_query=search_query, categories=all_categories)
 
     @staticmethod
     @require_permission("base.contacts:write")
@@ -45,8 +45,8 @@ class ContactsWebController:
             import json
             user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
             
-            all_roles = request.module.app.get_contact_roles()
-            selected_roles = [r.name for r in all_roles if form.get(r.name) == "on"]
+            all_categories = request.module.app.get_contact_categories()
+            selected_roles = [r.slug for r in all_categories if form.get(r.slug) == "on"]
             roles_str = ",".join(selected_roles)
             
             is_customer = "client" in selected_roles
@@ -80,8 +80,8 @@ class ContactsWebController:
         # Pour associer un parent (entreprise)
         all_contacts = await repo.get_all_contacts()
         companies = [c for c in all_contacts if c.type == "company"]
-        all_roles = request.module.app.get_contact_roles()
-        return await response.render_template("admin_edit_contact", contact=None, companies=companies, roles=all_roles)
+        all_categories = request.module.app.get_contact_categories()
+        return await response.render_template("admin_edit_contact", contact=None, companies=companies, categories=all_categories)
 
     @staticmethod
     @require_permission("base.contacts:write")
@@ -97,8 +97,8 @@ class ContactsWebController:
             form = await quart_req.form
             name = form.get("name")
             
-            all_roles = request.module.app.get_contact_roles()
-            selected_roles = [r.name for r in all_roles if form.get(r.name) == "on"]
+            all_categories = request.module.app.get_contact_categories()
+            selected_roles = [r.slug for r in all_categories if form.get(r.slug) == "on"]
             roles_str = ",".join(selected_roles)
             
             is_customer = "client" in selected_roles
@@ -129,13 +129,22 @@ class ContactsWebController:
 
         all_contacts = await repo.get_all_contacts()
         companies = [c for c in all_contacts if c.type == "company" and c.contact_id != contact_id]
-        all_roles = request.module.app.get_contact_roles()
-        return await response.render_template("admin_edit_contact", contact=contact, companies=companies, roles=all_roles)
+        all_categories = request.module.app.get_contact_categories()
+        return await response.render_template("admin_edit_contact", contact=contact, companies=companies, categories=all_categories)
 
     @staticmethod
     @require_permission("base.contacts:write")
     async def admin_delete_contact(request: Request, response: Response):
         repo = ContactRepository(request.module)
         contact_id = request.query.get("contact_id") or request.form.get("contact_id")
+        contact = await repo.get_contact_by_id(contact_id)
+        if not contact:
+            return await response.abort(404, "Contact non trouvé")
+        
+        if contact.user:
+            import urllib.parse
+            msg = "Impossible de supprimer un contact lié à un compte utilisateur."
+            return response.redirect(f"/admin/base/contacts?error={urllib.parse.quote(msg)}")
+            
         await repo.delete_contact(contact_id)
         return response.redirect("/admin/base/contacts")

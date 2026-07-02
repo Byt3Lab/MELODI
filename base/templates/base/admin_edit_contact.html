@@ -69,16 +69,16 @@
           <input type="text" name="website" class="form-control form-control-sm" placeholder="https://..." value="{{ contact.website if contact else '' }}">
         </div>
 
-        <!-- Rôles métiers -->
+        <!-- Catégorisation -->
         <div class="col-md-12">
-          <label class="form-label fw-bold small d-block">Catégorisation (Rôles métiers)</label>
+          <label class="form-label fw-bold small d-block">Catégorisation (Catégories de contact)</label>
           <div class="d-flex flex-wrap gap-4">
-            {% for r in roles %}
+            {% for cat in categories %}
             <div class="form-check">
-              <input class="form-check-input" type="checkbox" name="{{ r.name }}" id="checkRole_{{ r.name }}" 
-                {% if contact and (r.name in contact.roles_list or (r.name == 'client' and contact.is_customer) or (r.name == 'fournisseur' and contact.is_supplier) or (r.name == 'employee' and contact.is_employee) or (r.name == 'user' and contact.is_user)) %}checked{% endif %}>
-              <label class="form-check-label small" for="checkRole_{{ r.name }}">
-                {% if r.icon %}<i class="bi {{ r.icon }} me-1"></i>{% endif %}{{ r.label }}
+              <input class="form-check-input" type="checkbox" name="{{ cat.slug }}" id="checkRole_{{ cat.slug }}" 
+                {% if contact and (cat.slug in contact.roles_list or (cat.slug == 'client' and contact.is_customer) or (cat.slug == 'fournisseur' and contact.is_supplier) or (cat.slug == 'employee' and contact.is_employee) or (cat.slug == 'user' and contact.is_user)) %}checked{% endif %}>
+              <label class="form-check-label small" for="checkRole_{{ cat.slug }}">
+                {% if cat.icon %}<i class="bi {{ cat.icon }} me-1"></i>{% endif %}{{ cat.name }}
               </label>
             </div>
             {% endfor %}

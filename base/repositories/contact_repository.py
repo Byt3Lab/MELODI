@@ -4,14 +4,16 @@ from core.orm import select
 
 class ContactRepository(Repository):
     async def get_all_contacts(self):
+        from sqlalchemy.orm import joinedload
         async with self.get_session() as session:
-            stmt = select(ContactModel).order_by(ContactModel.first_name)
+            stmt = select(ContactModel).options(joinedload(ContactModel.user)).order_by(ContactModel.first_name)
             res = await session.execute(stmt)
             return list(res.scalars().all())
 
     async def get_contact_by_id(self, contact_id: str):
+        from sqlalchemy.orm import joinedload
         async with self.get_session() as session:
-            stmt = select(ContactModel).filter_by(contact_id=contact_id)
+            stmt = select(ContactModel).options(joinedload(ContactModel.user)).filter_by(contact_id=contact_id)
             res = await session.execute(stmt)
             return res.scalars().first()
 
