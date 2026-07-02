@@ -20,3 +20,5 @@ class BaseTables(BaseModuleTables):
     CONTACT_CATEGORY_REL = f"{PREFIX_TABLE}contact_category_rel"
     COMPANY_BRANCHES = f"{PREFIX_TABLE}company_branches"
     USER_BRANCHES = f"{PREFIX_TABLE}user_branches"
+    BRANCH_CATEGORIES = f"{PREFIX_TABLE}branch_categories"
+    BRANCH_CATEGORY_REL = f"{PREFIX_TABLE}branch_category_rel"

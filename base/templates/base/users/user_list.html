@@ -19,7 +19,7 @@
             <tr>
                 <td>{{ user.id }}</td>
                 <td>{{ user.username }}</td>
-                <td>{{ user.email }}</td>
+                <td>{{ user.contact.email if user.contact else '-' }}</td>
                 <td>{{ user.role }}</td>
                 <td>
                     <a href="{{ url_for('main.user_edit', user_id=user.id) }}" class="btn btn-sm btn-warning">Edit</a>

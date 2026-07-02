@@ -16,6 +16,7 @@
         <thead class="table-light">
           <tr>
             <th class="ps-4">Nom d'utilisateur</th>
+            <th>Type</th>
             <th>Email</th>
             <th>Rôles</th>
             <th>Agences affectées</th>
@@ -31,7 +32,14 @@
                 <span class="badge bg-danger ms-1" style="font-size: 0.7rem;">Sudo</span>
               {% endif %}
             </td>
-            <td>{{ u.email }}</td>
+            <td>
+              {% if u.is_person %}
+                <span class="badge bg-info-subtle text-info border border-info-subtle"><i class="bi bi-person-fill"></i> Humain</span>
+              {% else %}
+                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle"><i class="bi bi-cpu"></i> Robot / Système</span>
+              {% endif %}
+            </td>
+            <td>{{ u.contact.email if u.contact else '-' }}</td>
             <td>
               {% if u.is_sudo %}
                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Toutes les permissions</span>
@@ -90,21 +98,30 @@
                   </div>
                   <div class="modal-body p-4">
                     <div class="row">
-                      <!-- Section Rôles -->
-                      <div class="col-md-6 border-end">
+                       <!-- Section Rôles -->
+                       <div class="col-md-6 border-end">
                         <h6 class="fw-bold mb-3"><i class="bi bi-shield-lock-fill me-1 text-primary"></i> Rôles de l'utilisateur</h6>
                         <p class="text-muted small">Sélectionnez les rôles globaux applicables à cet utilisateur :</p>
-                        {% set u_roles = user_roles_map.get(u.user_id, []) %}
-                        {% for r in roles %}
-                        <div class="form-check mb-2">
-                          <input class="form-check-input" type="checkbox" name="roles" value="{{ r.role_id }}" id="roleCheck{{ u.user_id }}_{{ r.role_id }}"
-                            {% if r.role_id in u_roles %}checked{% endif %}>
-                          <label class="form-check-label small" for="roleCheck{{ u.user_id }}_{{ r.role_id }}">
-                            <strong>{{ r.name }}</strong> (<code>{{ r.slug }}</code>)
-                            {% if r.description %}<br><span class="text-muted small">{{ r.description }}</span>{% endif %}
-                          </label>
+                        
+                        <!-- Champ de recherche des rôles -->
+                        <div class="input-group input-group-sm mb-3">
+                          <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                          <input type="text" class="form-control border-start-0" data-user-id="{{ u.user_id }}" placeholder="Rechercher un rôle..." onkeyup="filterModalRoles(this)">
                         </div>
-                        {% endfor %}
+                        
+                        <div style="max-height: 250px; overflow-y: auto; padding-right: 5px;">
+                          {% set u_roles = user_roles_map.get(u.user_id, []) %}
+                          {% for r in roles %}
+                          <div class="form-check mb-2 modal-role-item-{{ u.user_id }}" data-role-name="{{ r.name|lower }}" data-role-slug="{{ r.slug|lower }}">
+                            <input class="form-check-input" type="checkbox" name="roles" value="{{ r.role_id }}" id="roleCheck{{ u.user_id }}_{{ r.role_id }}"
+                              {% if r.role_id in u_roles %}checked{% endif %}>
+                            <label class="form-check-label small" for="roleCheck{{ u.user_id }}_{{ r.role_id }}">
+                              <strong>{{ r.name }}</strong> (<code>{{ r.slug }}</code>)
+                              {% if r.description %}<br><span class="text-muted small">{{ r.description }}</span>{% endif %}
+                            </label>
+                          </div>
+                          {% endfor %}
+                        </div>
                       </div>
 
                       <!-- Section Agences -->
@@ -170,6 +187,21 @@
             select.value = '';
           }
         }
+      }
+    });
+  }
+
+  function filterModalRoles(input) {
+    const userId = input.getAttribute('data-user-id');
+    const query = input.value.toLowerCase().trim();
+    const items = document.querySelectorAll('.modal-role-item-' + userId);
+    items.forEach(item => {
+      const name = item.getAttribute('data-role-name') || '';
+      const slug = item.getAttribute('data-role-slug') || '';
+      if (name.includes(query) || slug.includes(query)) {
+        item.style.display = 'block';
+      } else {
+        item.style.display = 'none';
       }
     });
   }

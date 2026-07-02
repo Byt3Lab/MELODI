@@ -23,7 +23,7 @@ class Permission:
         self.id = f"{module.dirname}.{permission_name}"
         self.description = description if description is not None else "Permission" + self.id
 
-class ContactRole:
+class ContactCategory:
     def __init__(self, module: Module, name: str, label: str, icon: str | None = None, color: str | None = None):
         self.module = module
         self.name = name
@@ -31,7 +31,7 @@ class ContactRole:
         self.icon = icon
         self.color = color or "secondary"
 
-class BranchType:
+class BranchCategory:
     def __init__(self, module: Module, name: str, label: str, icon: str | None = None):
         self.module = module
         self.name = name
@@ -53,8 +53,8 @@ class Module:
         self.integration:dict[str, IntegrationInfo] = {}
         self.data_context = {}
         self.permissions: list[Permission] = []
-        self.contact_roles: list[ContactRole] = []
-        self.branch_types: list[BranchType] = []
+        self.contact_categories: list[ContactCategory] = []
+        self.branch_categories: list[BranchCategory] = []
 
     def module_is_installed(self, module_name:str|None=None) -> bool:
         return self.app.module_manager.isInstall(module_name)

@@ -1,12 +1,15 @@
 from datetime import datetime
-from core.orm.model import BaseModel, Mapped, mapped_column, String, Boolean, DateTime
+from sqlalchemy.orm import relationship
+from core.orm.model import BaseModel, Mapped, mapped_column, String, Boolean, DateTime, ForeignKey
 from ..config import BaseTables
 
 class ContactModel(BaseModel):
     __tablename__ = BaseTables.CONTACTS
 
     contact_id: Mapped[str] = mapped_column(String(100), primary_key=True)
-    type: Mapped[str] = mapped_column(String(50))  # 'person' or 'company'
+    is_person: Mapped[bool] = mapped_column(Boolean)
+    
+    user: Mapped["UserModel"] = relationship("UserModel", back_populates="contact", uselist=False)
     first_name: Mapped[str] = mapped_column(String(255), nullable=True)
     last_name: Mapped[str] = mapped_column(String(255), nullable=True)
     company_name: Mapped[str] = mapped_column(String(255), nullable=True)
@@ -18,6 +21,21 @@ class ContactModel(BaseModel):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
     created_by: Mapped[str] = mapped_column(String(100), nullable=True)
     updated_by: Mapped[str] = mapped_column(String(100), nullable=True)
+
+    @property
+    def name(self) -> str:
+        if self.is_person:
+            parts = [p for p in [self.first_name, self.last_name] if p]
+            return " ".join(parts) or "Individu sans nom"
+        return self.company_name or "Entreprise sans nom"
+
+    @property
+    def type(self) -> str:
+        return "person" if self.is_person else "company"
+
+    @type.setter
+    def type(self, value: str):
+        self.is_person = (value == "person")
 
 class ContactAddressModel(BaseModel):
     __tablename__ = BaseTables.CONTACT_ADDRESSES
@@ -55,5 +73,5 @@ class ContactCategoryModel(BaseModel):
 class ContactCategoryRel(BaseModel):
     __tablename__ = BaseTables.CONTACT_CATEGORY_REL
 
-    contact_id: Mapped[str] = mapped_column(String(100), primary_key=True)
-    category_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    contact_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.CONTACTS}.contact_id"), primary_key=True)
+    category_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.CONTACT_CATEGORIES}.category_id"), primary_key=True)

@@ -87,8 +87,9 @@ class Application:
         
         await base_module.load()
 
-        # Synchroniser les permissions du module de base
+        # Synchroniser les permissions et les catégories du module de base
         await self.module_manager.sync_permissions(base_module)
+        await self.module_manager.sync_categories(base_module)
         
         await self.module_manager.load_modules()
 
@@ -148,16 +149,26 @@ class Application:
     def get_contact_roles(self):
         roles = []
         for module in self.module_manager.modules.values():
-            if hasattr(module, "contact_roles") and module.contact_roles:
+            if hasattr(module, "contact_categories") and module.contact_categories:
+                roles.extend(module.contact_categories)
+            elif hasattr(module, "contact_roles") and module.contact_roles:
                 roles.extend(module.contact_roles)
         return roles
+
+    def get_contact_categories(self):
+        return self.get_contact_roles()
 
     def get_branch_types(self):
         types = []
         for module in self.module_manager.modules.values():
-            if hasattr(module, "branch_types") and module.branch_types:
+            if hasattr(module, "branch_categories") and module.branch_categories:
+                types.extend(module.branch_categories)
+            elif hasattr(module, "branch_types") and module.branch_types:
                 types.extend(module.branch_types)
         return types
+
+    def get_branch_categories(self):
+        return self.get_branch_types()
 
     async def init_rbac_cache(self):
         """Initialise le cache des rôles et des permissions."""

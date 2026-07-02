@@ -59,7 +59,7 @@ class UserService(Service):
             payload = {
                 "user_id": user.user_id,
                 "username": user.username,
-                "email": user.email,
+                "email": user.contact.email if user.contact else None,
                 "is_sudo": user.is_sudo,
                 "roles": roles,
                 "branches": branches,

@@ -199,6 +199,7 @@ class ModuleManager:
             
             # Synchroniser les permissions après le chargement
             await self.sync_permissions(module_instance)
+            await self.sync_categories(module_instance)
         except Exception as e:
             print(f"Erreur pendant module.load() / sync_permissions pour {name_module}: {e}")
 
@@ -582,5 +583,71 @@ class ModuleManager:
                 print(f"Permissions synchronisées avec succès pour le module {module_instance.dirname}")
         except Exception as e:
             print(f"Erreur lors de la synchronisation des permissions pour {module_instance.dirname}: {e}")
+
+    async def sync_categories(self, module_instance: Module):
+        """Synchronise les catégories de contacts et d'agences déclarées par le module avec la base de données."""
+        # 1. Synchroniser les catégories de contacts
+        if hasattr(module_instance, 'contact_categories') and module_instance.contact_categories:
+            from base.models.contact_model import ContactCategoryModel
+            from core.orm import select
+            
+            try:
+                async with self.app.db.get_session() as session:
+                    stmt = select(ContactCategoryModel)
+                    result = await session.execute(stmt)
+                    db_cats = {c.category_id: c for c in result.scalars().all()}
+                    
+                    for c in module_instance.contact_categories:
+                        cat_id = c.name
+                        if cat_id in db_cats:
+                            db_c = db_cats[cat_id]
+                            if db_c.name != c.label or db_c.color != c.color or db_c.slug != c.name:
+                                db_c.name = c.label
+                                db_c.color = c.color
+                                db_c.slug = c.name
+                        else:
+                            new_c = ContactCategoryModel(
+                                category_id=cat_id,
+                                slug=c.name,
+                                name=c.label,
+                                color=c.color
+                            )
+                            session.add(new_c)
+                    await session.commit()
+                    print(f"Catégories de contact synchronisées avec succès pour {module_instance.dirname}")
+            except Exception as e:
+                print(f"Erreur lors de la synchronisation des catégories de contact pour {module_instance.dirname}: {e}")
+
+        # 2. Synchroniser les catégories d'agences
+        if hasattr(module_instance, 'branch_categories') and module_instance.branch_categories:
+            from base.models.branch_model import BranchCategoryModel
+            from core.orm import select
+            
+            try:
+                async with self.app.db.get_session() as session:
+                    stmt = select(BranchCategoryModel)
+                    result = await session.execute(stmt)
+                    db_branches = {b.branch_category_id: b for b in result.scalars().all()}
+                    
+                    for b in module_instance.branch_categories:
+                        b_id = b.name
+                        if b_id in db_branches:
+                            db_b = db_branches[b_id]
+                            if db_b.name != b.label or db_b.slug != b.name or db_b.description != b.icon:
+                                db_b.name = b.label
+                                db_b.slug = b.name
+                                db_b.description = b.icon
+                        else:
+                            new_b = BranchCategoryModel(
+                                branch_category_id=b_id,
+                                slug=b.name,
+                                name=b.label,
+                                description=b.icon
+                            )
+                            session.add(new_b)
+                    await session.commit()
+                    print(f"Catégories d'agence synchronisées avec succès pour {module_instance.dirname}")
+            except Exception as e:
+                print(f"Erreur lors de la synchronisation des catégories d'agences pour {module_instance.dirname}: {e}")
 
         

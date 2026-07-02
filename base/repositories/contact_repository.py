@@ -5,7 +5,7 @@ from core.orm import select
 class ContactRepository(Repository):
     async def get_all_contacts(self):
         async with self.get_session() as session:
-            stmt = select(ContactModel).order_by(ContactModel.name)
+            stmt = select(ContactModel).order_by(ContactModel.first_name)
             res = await session.execute(stmt)
             return list(res.scalars().all())
 
@@ -17,6 +17,9 @@ class ContactRepository(Repository):
 
     async def create_contact(self, data: dict):
         async with self.get_session() as session:
+            if "type" in data:
+                c_type = data.pop("type")
+                data["is_person"] = (c_type == "person")
             c = ContactModel(**data)
             session.add(c)
             await session.commit()
@@ -28,6 +31,9 @@ class ContactRepository(Repository):
             res = await session.execute(stmt)
             c = res.scalars().first()
             if c:
+                if "type" in data:
+                    c_type = data.pop("type")
+                    data["is_person"] = (c_type == "person")
                 for k, v in data.items():
                     setattr(c, k, v)
                 await session.commit()

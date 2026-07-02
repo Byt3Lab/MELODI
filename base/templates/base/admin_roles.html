@@ -59,7 +59,6 @@
                 <th>Nom</th>
                 <th>Slug</th>
                 <th>Description</th>
-                <th>Type</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -70,21 +69,12 @@
                 <td><code class="text-dark">{{ r.slug }}</code></td>
                 <td><small>{{ r.description or '-' }}</small></td>
                 <td>
-                  {% if r.is_system %}
-                  <span class="badge bg-secondary">Système</span>
-                  {% else %}
-                  <span class="badge bg-light text-dark">Personnalisé</span>
-                  {% endif %}
-                </td>
-                <td>
                   <a href="/admin/base/users/roles/edit?role_id={{ r.role_id }}" class="btn btn-sm btn-outline-primary">
                     Permissions
                   </a>
-                  {% if not r.is_system %}
                   <a href="/admin/base/users/roles/delete?role_id={{ r.role_id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce rôle ?')">
                     Supprimer
                   </a>
-                  {% endif %}
                 </td>
               </tr>
               {% endfor %}

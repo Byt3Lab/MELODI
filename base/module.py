@@ -1,4 +1,4 @@
-from core.module import ApplicationModule, Permission, ContactRole, BranchType
+from core.module import ApplicationModule, Permission, ContactCategory, BranchCategory
 from core.routing import Router, AdminRouter, Request, Response
 from core.utils import join_paths, path_exist
 import json
@@ -35,37 +35,37 @@ class Base(ApplicationModule):
             Permission(self, "branches:write", "Gérer les agences")
         ]
 
-    def _get_contact_roles(self):
+    def _get_contact_categories(self):
         return [
-            ContactRole(self, "client", "Client", icon="bi-person-check", color="success"),
-            ContactRole(self, "fournisseur", "Fournisseur", icon="bi-truck", color="warning"),
-            ContactRole(self, "prospect", "Prospect", icon="bi-funnel", color="info"),
-            ContactRole(self, "partenaire", "Partenaire", icon="bi-briefcase", color="primary"),
-            ContactRole(self, "employee", "Employé interne", icon="bi-person-badge", color="secondary"),
-            ContactRole(self, "user", "Utilisateur du système", icon="bi-shield-lock", color="dark"),
-            ContactRole(self, "sous_traitant", "Sous-traitant", icon="bi-person-gear", color="warning"),
-            ContactRole(self, "revendeur", "Revendeur", icon="bi-shop-window", color="success"),
-            ContactRole(self, "investisseur", "Investisseur", icon="bi-cash-coin", color="primary")
+            ContactCategory(self, "client", "Client", icon="bi-person-check", color="success"),
+            ContactCategory(self, "fournisseur", "Fournisseur", icon="bi-truck", color="warning"),
+            ContactCategory(self, "prospect", "Prospect", icon="bi-funnel", color="info"),
+            ContactCategory(self, "partenaire", "Partenaire", icon="bi-briefcase", color="primary"),
+            ContactCategory(self, "employee", "Employé interne", icon="bi-person-badge", color="secondary"),
+            ContactCategory(self, "user", "Utilisateur du système", icon="bi-shield-lock", color="dark"),
+            ContactCategory(self, "sous_traitant", "Sous-traitant", icon="bi-person-gear", color="warning"),
+            ContactCategory(self, "revendeur", "Revendeur", icon="bi-shop-window", color="success"),
+            ContactCategory(self, "investisseur", "Investisseur", icon="bi-cash-coin", color="primary")
         ]
 
-    def _get_branch_types(self):
+    def _get_branch_categories(self):
         return [
-            BranchType(self, "head_office", "Siège social", icon="bi-building-fill"),
-            BranchType(self, "branch", "Succursale / Agence", icon="bi-building"),
-            BranchType(self, "warehouse", "Entrepôt", icon="bi-archive"),
-            BranchType(self, "factory", "Usine / Production", icon="bi-cpu"),
-            BranchType(self, "shop", "Boutique / Point de vente", icon="bi-shop"),
-            BranchType(self, "office", "Bureau administratif", icon="bi-briefcase"),
-            BranchType(self, "showroom", "Showroom", icon="bi-bag-check"),
-            BranchType(self, "storage_center", "Centre de stockage", icon="bi-box-seam")
+            BranchCategory(self, "head_office", "Siège social", icon="bi-building-fill"),
+            BranchCategory(self, "branch", "Succursale / Agence", icon="bi-building"),
+            BranchCategory(self, "warehouse", "Entrepôt", icon="bi-archive"),
+            BranchCategory(self, "factory", "Usine / Production", icon="bi-cpu"),
+            BranchCategory(self, "shop", "Boutique / Point de vente", icon="bi-shop"),
+            BranchCategory(self, "office", "Bureau administratif", icon="bi-briefcase"),
+            BranchCategory(self, "showroom", "Showroom", icon="bi-bag-check"),
+            BranchCategory(self, "storage_center", "Centre de stockage", icon="bi-box-seam")
         ]
 
     async def load(self):
         self.init_load()
 
         self.permissions = self._get_permissions()
-        self.contact_roles = self._get_contact_roles()
-        self.branch_types = self._get_branch_types()
+        self.contact_categories = self._get_contact_categories()
+        self.branch_categories = self._get_branch_categories()
         
         # 1. Register Public (Frontend) Routes
         self.router.add_route("/", HomeWebController.home, methods=["GET"])

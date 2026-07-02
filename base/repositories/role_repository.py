@@ -46,7 +46,7 @@ class RoleRepository(Repository):
             stmt = select(RoleModel).filter_by(role_id=role_id)
             res = await session.execute(stmt)
             role = res.scalars().first()
-            if role and not role.is_system:
+            if role:
                 await session.delete(role)
                 # Supprimer les permissions liées au rôle
                 from sqlalchemy import delete as sqla_delete

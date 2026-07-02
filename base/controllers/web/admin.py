@@ -64,22 +64,27 @@ class AdminWebController:
         if quart_req.method == "POST":
             form = await quart_req.form
             username = form.get("username")
-            email = form.get("email")
             password = form.get("password")
+            is_person = form.get("is_person") == "true"
             role_ids = form.getlist("roles")
             
-            if username and email and password:
+            if username and password:
                 user_id = str(uuid.uuid4())
-                await user_repo.create_user({
+                user_data = {
                     "user_id": user_id,
                     "username": username,
-                    "email": email,
                     "password": hash_password(password),
-                    "first_name": username,
-                    "last_name": "",
+                    "is_person": is_person,
                     "is_active": True,
                     "is_sudo": False
-                })
+                }
+                
+                if is_person:
+                    user_data["email"] = form.get("email")
+                    user_data["first_name"] = form.get("first_name")
+                    user_data["last_name"] = form.get("last_name")
+                
+                await user_repo.create_user(user_data)
                 await role_repo.set_user_roles(user_id, role_ids)
                 await request.app.init_rbac_cache()
                 return response.redirect("/admin/base/users")
@@ -184,7 +189,6 @@ class AdminWebController:
                     "name": name,
                     "slug": slug,
                     "description": description,
-                    "is_system": False,
                     "created_by": user.get("user_id") if user else None
                 })
                 # Associer les permissions sélectionnées lors de la création

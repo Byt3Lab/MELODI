@@ -1,5 +1,5 @@
 from datetime import datetime
-from core.orm.model import BaseModel, Mapped, mapped_column, String, Boolean, DateTime, Float
+from core.orm.model import BaseModel, Mapped, mapped_column, String, Boolean, DateTime, Float, ForeignKey
 from ..config import BaseTables
 
 class BranchModel(BaseModel):
@@ -9,7 +9,6 @@ class BranchModel(BaseModel):
     code: Mapped[str] = mapped_column(String(50), unique=True)
     name: Mapped[str] = mapped_column(String(255))
     description: Mapped[str] = mapped_column(String(1000), nullable=True)
-    type: Mapped[str] = mapped_column(String(50))  # 'head_office', 'branch', 'warehouse', 'factory', 'shop'
     parent_branch_id: Mapped[str] = mapped_column(String(100), nullable=True)
     manager_contact_id: Mapped[str] = mapped_column(String(100), nullable=True)
     email: Mapped[str] = mapped_column(String(255), nullable=True)
@@ -27,11 +26,29 @@ class BranchModel(BaseModel):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
     created_by: Mapped[str] = mapped_column(String(100), nullable=True)
 
+class BranchCategoryModel(BaseModel):
+    __tablename__ = BaseTables.BRANCH_CATEGORIES
+
+    branch_category_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    slug: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(String(1000), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=True)
+
+class BranchCategoryRelModel(BaseModel):
+    __tablename__ = BaseTables.BRANCH_CATEGORY_REL
+    branch_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.COMPANY_BRANCHES}.branch_id"), primary_key=True)
+    branch_category_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.BRANCH_CATEGORIES}.branch_category_id"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=True)
+
 class UserBranchModel(BaseModel):
     __tablename__ = BaseTables.USER_BRANCHES
 
-    user_id: Mapped[str] = mapped_column(String(100), primary_key=True)
-    branch_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.USERS}.user_id"), primary_key=True)
+    branch_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.COMPANY_BRANCHES}.branch_id"), primary_key=True)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     created_by: Mapped[str] = mapped_column(String(100), nullable=True)

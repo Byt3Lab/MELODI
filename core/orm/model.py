@@ -1,5 +1,5 @@
 # core/db.py
-from sqlalchemy import Integer, String, Float, Boolean, DateTime, text
+from sqlalchemy import Integer, String, Float, Boolean, DateTime, text, ForeignKey
 from sqlalchemy.orm import DeclarativeBase, mapped_column, Mapped
 
 # 1. On définit la classe de base standard de l'ERP
@@ -18,5 +18,6 @@ __all__ = [
     "Float",
     "Boolean",
     "DateTime",
-    "text"
+    "text",
+    "ForeignKey"
 ]
