@@ -24,18 +24,18 @@ class Permission:
         self.description = description if description is not None else "Permission" + self.id
 
 class ContactCategory:
-    def __init__(self, module: Module, name: str, label: str, icon: str | None = None, color: str | None = None):
+    def __init__(self, module: Module, slug: str, name: str, icon: str | None = None, color: str | None = None):
         self.module = module
+        self.slug = slug
         self.name = name
-        self.label = label
         self.icon = icon
         self.color = color or "secondary"
 
 class BranchCategory:
-    def __init__(self, module: Module, name: str, label: str, icon: str | None = None):
+    def __init__(self, module: Module, slug: str, name: str, icon: str | None = None):
         self.module = module
+        self.slug = slug
         self.name = name
-        self.label = label
         self.icon = icon
 
 class Module:

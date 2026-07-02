@@ -586,6 +586,8 @@ class ModuleManager:
 
     async def sync_categories(self, module_instance: Module):
         """Synchronise les catégories de contacts et d'agences déclarées par le module avec la base de données."""
+        import uuid
+        
         # 1. Synchroniser les catégories de contacts
         if hasattr(module_instance, 'contact_categories') and module_instance.contact_categories:
             from base.models.contact_model import ContactCategoryModel
@@ -595,21 +597,20 @@ class ModuleManager:
                 async with self.app.db.get_session() as session:
                     stmt = select(ContactCategoryModel)
                     result = await session.execute(stmt)
-                    db_cats = {c.category_id: c for c in result.scalars().all()}
+                    db_cats = {c.slug: c for c in result.scalars().all()}
                     
                     for c in module_instance.contact_categories:
-                        cat_id = c.name
-                        if cat_id in db_cats:
-                            db_c = db_cats[cat_id]
-                            if db_c.name != c.label or db_c.color != c.color or db_c.slug != c.name:
-                                db_c.name = c.label
+                        slug = c.slug
+                        if slug in db_cats:
+                            db_c = db_cats[slug]
+                            if db_c.name != c.name or db_c.color != c.color:
+                                db_c.name = c.name
                                 db_c.color = c.color
-                                db_c.slug = c.name
                         else:
                             new_c = ContactCategoryModel(
-                                category_id=cat_id,
-                                slug=c.name,
-                                name=c.label,
+                                category_id=str(uuid.uuid4()),
+                                slug=slug,
+                                name=c.name,
                                 color=c.color
                             )
                             session.add(new_c)
@@ -627,21 +628,20 @@ class ModuleManager:
                 async with self.app.db.get_session() as session:
                     stmt = select(BranchCategoryModel)
                     result = await session.execute(stmt)
-                    db_branches = {b.branch_category_id: b for b in result.scalars().all()}
+                    db_branches = {b.slug: b for b in result.scalars().all()}
                     
                     for b in module_instance.branch_categories:
-                        b_id = b.name
-                        if b_id in db_branches:
-                            db_b = db_branches[b_id]
-                            if db_b.name != b.label or db_b.slug != b.name or db_b.description != b.icon:
-                                db_b.name = b.label
-                                db_b.slug = b.name
+                        slug = b.slug
+                        if slug in db_branches:
+                            db_b = db_branches[slug]
+                            if db_b.name != b.name or db_b.description != b.icon:
+                                db_b.name = b.name
                                 db_b.description = b.icon
                         else:
                             new_b = BranchCategoryModel(
-                                branch_category_id=b_id,
-                                slug=b.name,
-                                name=b.label,
+                                branch_category_id=str(uuid.uuid4()),
+                                slug=slug,
+                                name=b.name,
                                 description=b.icon
                             )
                             session.add(new_b)
