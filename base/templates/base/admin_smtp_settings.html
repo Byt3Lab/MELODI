@@ -1,0 +1,235 @@
+{% extends "base/components/layout_admin.html" %}
+
+{% block title %}Paramètres SMTP - MELODI{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="mb-1">Comptes SMTP d'envoi d'emails</h4>
+    <p class="text-muted small mb-0">Configurez et limitez jusqu'à 10 serveurs SMTP pour l'expédition des courriels.</p>
+  </div>
+  {% if accounts|length < 10 %}
+    <button class="btn btn-dark btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#smtpModalAdd">
+      <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;" class="me-1"> Ajouter un compte
+    </button>
+  {% else %}
+    <span class="badge bg-warning-subtle text-warning border border-warning-subtle py-2 px-3"><i class="bi bi-info-circle me-1"></i>Limite de 10 serveurs SMTP atteinte</span>
+  {% endif %}
+</div>
+
+{% if error %}
+  <div class="alert alert-danger border-0 shadow-sm mb-4 small d-flex align-items-center gap-2">
+    <span>⚠️</span>
+    <span>{{ error }}</span>
+  </div>
+{% endif %}
+
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Serveur (Nom)</th>
+            <th>Hôte & Port</th>
+            <th>Email Expéditeur</th>
+            <th>Sécurité</th>
+            <th>Quota Mensuel</th>
+            <th>Statut</th>
+            <th class="text-end pe-4">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if accounts %}
+            {% for acc in accounts %}
+              <tr>
+                <td class="ps-4">
+                  <div class="fw-bold">{{ acc.name }}</div>
+                  {% if acc.username %}
+                    <span class="text-muted small font-monospace">{{ acc.username }}</span>
+                  {% else %}
+                    <span class="text-muted small">Connexion anonyme</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge bg-light text-dark border">{{ acc.host }}:{{ acc.port }}</span>
+                </td>
+                <td class="font-monospace small">{{ acc.from_email }}</td>
+                <td>
+                  <span class="badge bg-dark-subtle text-dark border border-dark-subtle uppercase">{{ acc.encryption }}</span>
+                </td>
+                <td>
+                  <div class="small fw-semibold">{{ acc.sent_this_month }} / {{ acc.max_per_month }}</div>
+                  {% set pct = (acc.sent_this_month / acc.max_per_month * 100) | int %}
+                  {% set progress_color = 'success' %}
+                  {% if pct >= 90 %}{% set progress_color = 'danger' %}
+                  {% elif pct >= 75 %}{% set progress_color = 'warning' %}
+                  {% endif %}
+                  <div class="progress mt-1" style="height: 4px; width: 120px;">
+                    <div class="progress-bar bg-{{ progress_color }}" role="progressbar" style="width: {{ pct if pct <= 100 else 100 }}%"></div>
+                  </div>
+                </td>
+                <td>
+                  {% if acc.is_active %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">Actif</span>
+                  {% else %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Désactivé</span>
+                  {% endif %}
+                </td>
+                <td class="text-end pe-4">
+                  <div class="d-flex justify-content-end align-items-center gap-1">
+                    <button class="btn btn-sm btn-light border-0" title="Modifier" data-bs-toggle="modal" data-bs-target="#smtpModalEdit{{ acc.smtp_id }}">
+                      <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 18px; height: 18px;">
+                    </button>
+                    <form action="/admin/base/settings/smtp/delete" method="POST" class="d-inline m-0" onsubmit="return confirm('Confirmer la suppression de ce compte SMTP ?');">
+                      <input type="hidden" name="smtp_id" value="{{ acc.smtp_id }}">
+                      <button type="submit" class="btn btn-sm btn-light border-0" title="Supprimer">
+                        <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 18px; height: 18px;">
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Modal pour modifier le compte SMTP -->
+              <div class="modal fade" id="smtpModalEdit{{ acc.smtp_id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                  <div class="modal-content">
+                    <form action="/admin/base/settings/smtp/save" method="POST">
+                      <input type="hidden" name="smtp_id" value="{{ acc.smtp_id }}">
+                      <div class="modal-header">
+                        <h6 class="modal-title fw-bold">Modifier le compte SMTP : {{ acc.name }}</h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body">
+                        <div class="row g-3">
+                          <div class="col-12">
+                            <label class="form-label fw-bold small">Nom descriptif</label>
+                            <input type="text" name="name" class="form-control form-control-sm" required value="{{ acc.name }}">
+                          </div>
+                          <div class="col-md-8">
+                            <label class="form-label fw-bold small">Hôte (Serveur SMTP)</label>
+                            <input type="text" name="host" class="form-control form-control-sm" required placeholder="smtp.domain.com" value="{{ acc.host }}">
+                          </div>
+                          <div class="col-md-4">
+                            <label class="form-label fw-bold small">Port</label>
+                            <input type="number" name="port" class="form-control form-control-sm" required placeholder="587" value="{{ acc.port }}">
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold small">Email Expéditeur</label>
+                            <input type="email" name="from_email" class="form-control form-control-sm" required placeholder="expediteur@domain.com" value="{{ acc.from_email }}">
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold small">Chiffrement / Sécurité</label>
+                            <select name="encryption" class="form-select form-select-sm">
+                              <option value="none" {% if acc.encryption == 'none' %}selected{% endif %}>Aucun (Non sécurisé)</option>
+                              <option value="ssl" {% if acc.encryption == 'ssl' %}selected{% endif %}>SSL (Port 465)</option>
+                              <option value="tls" {% if acc.encryption == 'tls' %}selected{% endif %}>TLS / STARTTLS (Port 587)</option>
+                            </select>
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold small">Identifiant (Username)</label>
+                            <input type="text" name="username" class="form-control form-control-sm" placeholder="Optionnel" value="{{ acc.username or '' }}">
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold small">Mot de passe</label>
+                            <input type="password" name="password" class="form-control form-control-sm" placeholder="Laisser vide pour ne pas modifier" value="">
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-bold small">Limite d'envois mensuels</label>
+                            <input type="number" name="max_per_month" class="form-control form-control-sm" required value="{{ acc.max_per_month }}">
+                          </div>
+                          <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check form-switch mb-1.5">
+                              <input class="form-check-input" type="checkbox" name="is_active" id="editActiveSwitch{{ acc.smtp_id }}" {% if acc.is_active %}checked{% endif %}>
+                              <label class="form-check-label small" for="editActiveSwitch{{ acc.smtp_id }}">Compte SMTP actif</label>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-dark btn-sm shadow-sm">Sauvegarder</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="text-center py-5 text-muted">
+                Aucun serveur SMTP configuré.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal pour ajouter un compte SMTP -->
+<div class="modal fade" id="smtpModalAdd" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="/admin/base/settings/smtp/save" method="POST">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold">Ajouter un compte SMTP</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-bold small">Nom descriptif</label>
+              <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: Gmail pro, SMTP OVH...">
+            </div>
+            <div class="col-md-8">
+              <label class="form-label fw-bold small">Hôte (Serveur SMTP)</label>
+              <input type="text" name="host" class="form-control form-control-sm" required placeholder="smtp.domain.com">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold small">Port</label>
+              <input type="number" name="port" class="form-control form-control-sm" required placeholder="587" value="587">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold small">Email Expéditeur</label>
+              <input type="email" name="from_email" class="form-control form-control-sm" required placeholder="expediteur@domain.com">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold small">Chiffrement / Sécurité</label>
+              <select name="encryption" class="form-select form-select-sm">
+                <option value="none">Aucun (Non sécurisé)</option>
+                <option value="ssl">SSL (Port 465)</option>
+                <option value="tls" selected>TLS / STARTTLS (Port 587)</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold small">Identifiant (Username)</label>
+              <input type="text" name="username" class="form-control form-control-sm" placeholder="Optionnel">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold small">Mot de passe</label>
+              <input type="password" name="password" class="form-control form-control-sm" placeholder="Optionnel">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold small">Limite d'envois mensuels</label>
+              <input type="number" name="max_per_month" class="form-control form-control-sm" required value="1000">
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+              <div class="form-check form-switch mb-1.5">
+                <input class="form-check-input" type="checkbox" name="is_active" id="addActiveSwitch" checked>
+                <label class="form-check-label small" for="addActiveSwitch">Compte SMTP actif</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-dark btn-sm shadow-sm">Créer le compte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,5 +1,6 @@
 from datetime import datetime
 from core.orm.model import BaseModel, Mapped, mapped_column, String, Boolean, DateTime, Float, ForeignKey
+from sqlalchemy.orm import relationship
 from ..config import BaseTables
 
 class BranchModel(BaseModel):
@@ -25,6 +26,26 @@ class BranchModel(BaseModel):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
     created_by: Mapped[str] = mapped_column(String(100), nullable=True)
+    currency_code: Mapped[str] = mapped_column(String(3), ForeignKey("ml_base_currencies.code"), default='XAF')
+    timezone: Mapped[str] = mapped_column(String(50), default='Africa/Douala')
+
+    currency = relationship(
+        "CurrencyModel",
+        foreign_keys="[BranchModel.currency_code]",
+        primaryjoin="BranchModel.currency_code == CurrencyModel.code",
+        lazy="selectin"
+    )
+
+    categories = relationship(
+        "BranchCategoryModel",
+        secondary=BaseTables.BRANCH_CATEGORY_REL,
+        primaryjoin="BranchModel.branch_id == BranchCategoryRelModel.branch_id",
+        secondaryjoin="BranchCategoryModel.branch_category_id == BranchCategoryRelModel.branch_category_id"
+    )
+
+    @property
+    def types_list(self) -> list[str]:
+        return [cat.slug for cat in self.categories]
 
 class BranchCategoryModel(BaseModel):
     __tablename__ = BaseTables.BRANCH_CATEGORIES
@@ -49,6 +70,8 @@ class UserBranchModel(BaseModel):
 
     user_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.USERS}.user_id"), primary_key=True)
     branch_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.COMPANY_BRANCHES}.branch_id"), primary_key=True)
-    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     created_by: Mapped[str] = mapped_column(String(100), nullable=True)
+
+    branch = relationship("BranchModel")

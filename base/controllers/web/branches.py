@@ -27,17 +27,14 @@ class BranchesWebController:
             user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
             
             branch_types = request.module.app.get_branch_types()
-            selected_types = [t.name for t in branch_types if form.get(t.name) == "on"]
+            selected_types = [t.slug for t in branch_types if form.get(t.slug) == "on"]
             types_str = ",".join(selected_types)
-            legacy_type = selected_types[0] if selected_types else "branch"
 
             data = {
                 "branch_id": str(uuid.uuid4()),
                 "code": form.get("code"),
                 "name": form.get("name"),
                 "description": form.get("description") or None,
-                "type": legacy_type,
-                "types": types_str,
                 "parent_branch_id": form.get("parent_branch_id") or None,
                 "manager_contact_id": form.get("manager_contact_id") or None,
                 "email": form.get("email") or None,
@@ -51,16 +48,27 @@ class BranchesWebController:
                 "latitude": float(form.get("latitude")) if form.get("latitude") else None,
                 "longitude": float(form.get("longitude")) if form.get("longitude") else None,
                 "is_active": form.get("is_active") != "off",
-                "created_by": user.get("user_id") if user else None
+                "created_by": user.get("user_id") if user else None,
+                "currency_code": form.get("currency_code") or "XAF",
+                "timezone": form.get("timezone") or "Africa/Douala"
             }
             
-            await repo.create_branch(data)
+            await repo.create_branch(data, selected_types)
             return response.redirect("/admin/base/branches")
 
         all_branches = await repo.get_all_branches()
         all_contacts = await contact_repo.get_all_contacts()
+        manager_contacts = [c for c in all_contacts if c.user is not None]
         branch_types = request.module.app.get_branch_types()
-        return await response.render_template("admin_edit_branch", branch=None, branches=all_branches, contacts=all_contacts, branch_types=branch_types)
+        
+        async with repo.get_session() as session:
+            from base.models.currency_model import CurrencyModel
+            from core.orm import select
+            c_stmt = select(CurrencyModel).order_by(CurrencyModel.name)
+            c_res = await session.execute(c_stmt)
+            currencies = list(c_res.scalars().all())
+            
+        return await response.render_template("admin_edit_branch", branch=None, branches=all_branches, contacts=manager_contacts, branch_types=branch_types, currencies=currencies)
 
     @staticmethod
     @require_permission("base.branches:write")
@@ -77,16 +85,13 @@ class BranchesWebController:
             form = await quart_req.form
             
             branch_types = request.module.app.get_branch_types()
-            selected_types = [t.name for t in branch_types if form.get(t.name) == "on"]
+            selected_types = [t.slug for t in branch_types if form.get(t.slug) == "on"]
             types_str = ",".join(selected_types)
-            legacy_type = selected_types[0] if selected_types else "branch"
 
             data = {
                 "code": form.get("code"),
                 "name": form.get("name"),
                 "description": form.get("description") or None,
-                "type": legacy_type,
-                "types": types_str,
                 "parent_branch_id": form.get("parent_branch_id") or None,
                 "manager_contact_id": form.get("manager_contact_id") or None,
                 "email": form.get("email") or None,
@@ -99,16 +104,27 @@ class BranchesWebController:
                 "street2": form.get("street2") or None,
                 "latitude": float(form.get("latitude")) if form.get("latitude") else None,
                 "longitude": float(form.get("longitude")) if form.get("longitude") else None,
-                "is_active": form.get("is_active") != "off"
+                "is_active": form.get("is_active") != "off",
+                "currency_code": form.get("currency_code") or "XAF",
+                "timezone": form.get("timezone") or "Africa/Douala"
             }
             
-            await repo.update_branch(branch_id, data)
+            await repo.update_branch(branch_id, data, selected_types)
             return response.redirect("/admin/base/branches")
 
         all_branches = await repo.get_all_branches()
         all_contacts = await contact_repo.get_all_contacts()
+        manager_contacts = [c for c in all_contacts if c.user is not None]
         branch_types = request.module.app.get_branch_types()
-        return await response.render_template("admin_edit_branch", branch=branch, branches=all_branches, contacts=all_contacts, branch_types=branch_types)
+        
+        async with repo.get_session() as session:
+            from base.models.currency_model import CurrencyModel
+            from core.orm import select
+            c_stmt = select(CurrencyModel).order_by(CurrencyModel.name)
+            c_res = await session.execute(c_stmt)
+            currencies = list(c_res.scalars().all())
+            
+        return await response.render_template("admin_edit_branch", branch=branch, branches=all_branches, contacts=manager_contacts, branch_types=branch_types, currencies=currencies)
 
     @staticmethod
     @require_permission("base.branches:write")
@@ -134,3 +150,72 @@ class BranchesWebController:
                 
         referrer = quart_req.headers.get("Referer", "/admin")
         return response.redirect(referrer)
+
+    @staticmethod
+    @require_permission("base.branches:read")
+    async def admin_view_branch(request: Request, response: Response):
+        from base.repositories.role_repository import RoleRepository
+        from base.repositories.contact_repository import ContactRepository
+        
+        repo = BranchRepository(request.module)
+        role_repo = RoleRepository(request.module)
+        contact_repo = ContactRepository(request.module)
+        
+        branch_id = request.query.get("branch_id")
+        branch = await repo.get_branch_by_id(branch_id)
+        if not branch:
+            return await response.abort(404, "Agence non trouvée")
+            
+        # Get users for this branch
+        users = await repo.get_branch_users(branch_id)
+        
+        # Load roles for these users
+        user_roles_map = {}
+        for u in users:
+            u_role_ids = await role_repo.get_user_roles(u.user_id)
+            all_roles = await role_repo.get_all_roles()
+            user_roles_map[u.user_id] = [r for r in all_roles if r.role_id in u_role_ids]
+            
+        branch_types = request.module.app.get_branch_types()
+        
+        # Load manager contact details if present
+        manager = None
+        if branch.manager_contact_id:
+            manager = await contact_repo.get_contact_by_id(branch.manager_contact_id)
+            
+        return await response.render_template(
+            "admin_view_branch",
+            branch=branch,
+            users=users,
+            user_roles_map=user_roles_map,
+            branch_types=branch_types,
+            manager=manager
+        )
+
+    @staticmethod
+    @require_permission("base.branches:write")
+    async def admin_remove_branch_user(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.repositories.branch_repository import BranchRepository
+        from base.repositories.user_repository import UserRepository
+        from base.models.branch_model import UserBranchModel
+        from sqlalchemy import delete as sqla_delete
+        
+        repo = BranchRepository(request.module)
+        user_repo = UserRepository(request.module)
+        
+        form = await quart_req.form
+        branch_id = form.get("branch_id")
+        user_id = form.get("user_id")
+        
+        user_obj = await user_repo.get_user_by_id(user_id)
+        if user_obj and not user_obj.is_sudo:
+            async with repo.get_session() as session:
+                stmt = sqla_delete(UserBranchModel).where(
+                    UserBranchModel.user_id == user_id,
+                    UserBranchModel.branch_id == branch_id
+                )
+                await session.execute(stmt)
+                await session.commit()
+                
+        return response.redirect(f"/admin/base/branches/view?branch_id={branch_id}")

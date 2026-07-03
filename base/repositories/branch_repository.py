@@ -5,41 +5,63 @@ from sqlalchemy import delete as sqla_delete
 
 class BranchRepository(Repository):
     async def get_all_branches(self):
+        from sqlalchemy.orm import joinedload
         async with self.get_session() as session:
-            stmt = select(BranchModel).order_by(BranchModel.name)
+            stmt = select(BranchModel).options(
+                joinedload(BranchModel.categories),
+                joinedload(BranchModel.currency)
+            ).order_by(BranchModel.name)
             res = await session.execute(stmt)
-            return list(res.scalars().all())
+            return list(res.unique().scalars().all())
 
     async def get_branch_by_id(self, branch_id: str):
+        from sqlalchemy.orm import joinedload
         async with self.get_session() as session:
-            stmt = select(BranchModel).filter_by(branch_id=branch_id)
+            stmt = select(BranchModel).options(
+                joinedload(BranchModel.categories),
+                joinedload(BranchModel.currency)
+            ).filter_by(branch_id=branch_id)
             res = await session.execute(stmt)
-            return res.scalars().first()
+            return res.unique().scalars().first()
 
-    async def create_branch(self, data: dict):
+    async def create_branch(self, data: dict, selected_types: list[str] | None = None):
+        from base.models.branch_model import BranchCategoryModel
         async with self.get_session() as session:
             b = BranchModel(**data)
+            if selected_types:
+                c_stmt = select(BranchCategoryModel).filter(BranchCategoryModel.slug.in_(selected_types))
+                c_res = await session.execute(c_stmt)
+                categories = list(c_res.scalars().all())
+                b.categories = categories
             session.add(b)
             await session.commit()
             return b
 
-    async def update_branch(self, branch_id: str, data: dict):
+    async def update_branch(self, branch_id: str, data: dict, selected_types: list[str] | None = None):
+        from base.models.branch_model import BranchCategoryModel
+        from sqlalchemy.orm import joinedload
         async with self.get_session() as session:
-            stmt = select(BranchModel).filter_by(branch_id=branch_id)
+            stmt = select(BranchModel).options(joinedload(BranchModel.categories)).filter_by(branch_id=branch_id)
             res = await session.execute(stmt)
-            b = res.scalars().first()
+            b = res.unique().scalars().first()
             if b:
                 for k, v in data.items():
                     setattr(b, k, v)
+                if selected_types is not None:
+                    c_stmt = select(BranchCategoryModel).filter(BranchCategoryModel.slug.in_(selected_types))
+                    c_res = await session.execute(c_stmt)
+                    categories = list(c_res.scalars().all())
+                    b.categories = categories
                 await session.commit()
                 return b
             return None
 
     async def delete_branch(self, branch_id: str):
+        from sqlalchemy.orm import joinedload
         async with self.get_session() as session:
-            stmt = select(BranchModel).filter_by(branch_id=branch_id)
+            stmt = select(BranchModel).options(joinedload(BranchModel.categories)).filter_by(branch_id=branch_id)
             res = await session.execute(stmt)
-            b = res.scalars().first()
+            b = res.unique().scalars().first()
             if b:
                 await session.delete(b)
                 # Supprimer les affectations associées
@@ -49,10 +71,11 @@ class BranchRepository(Repository):
             return False
 
     async def get_user_branches(self, user_id: str):
+        from sqlalchemy.orm import joinedload
         async with self.get_session() as session:
-            stmt = select(UserBranchModel).filter_by(user_id=user_id)
+            stmt = select(UserBranchModel).options(joinedload(UserBranchModel.branch)).filter_by(user_id=user_id)
             res = await session.execute(stmt)
-            return list(res.scalars().all())
+            return list(res.unique().scalars().all())
 
     async def set_user_branches(self, user_id: str, branch_ids: list[str], default_branch_id: str | None = None):
         async with self.get_session() as session:
@@ -66,3 +89,16 @@ class BranchRepository(Repository):
                 session.add(ub)
             
             await session.commit()
+
+    async def get_branch_users(self, branch_id: str):
+        from base.models import UserModel
+        from base.models.branch_model import UserBranchModel
+        from sqlalchemy.orm import joinedload
+        async with self.get_session() as session:
+            stmt = select(UserModel).options(joinedload(UserModel.contact)).outerjoin(
+                UserBranchModel, UserBranchModel.user_id == UserModel.user_id
+            ).filter(
+                (UserBranchModel.branch_id == branch_id) | (UserModel.is_sudo == True)
+            )
+            res = await session.execute(stmt)
+            return list(res.unique().scalars().all())

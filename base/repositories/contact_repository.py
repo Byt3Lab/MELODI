@@ -6,38 +6,120 @@ class ContactRepository(Repository):
     async def get_all_contacts(self):
         from sqlalchemy.orm import joinedload
         async with self.get_session() as session:
-            stmt = select(ContactModel).options(joinedload(ContactModel.user)).order_by(ContactModel.first_name)
+            stmt = select(ContactModel).options(
+                joinedload(ContactModel.user),
+                joinedload(ContactModel.categories),
+                joinedload(ContactModel.companies)
+            ).order_by(ContactModel.first_name)
             res = await session.execute(stmt)
-            return list(res.scalars().all())
+            return list(res.unique().scalars().all())
 
     async def get_contact_by_id(self, contact_id: str):
         from sqlalchemy.orm import joinedload
         async with self.get_session() as session:
-            stmt = select(ContactModel).options(joinedload(ContactModel.user)).filter_by(contact_id=contact_id)
+            stmt = select(ContactModel).options(
+                joinedload(ContactModel.user),
+                joinedload(ContactModel.categories),
+                joinedload(ContactModel.companies),
+                joinedload(ContactModel.employees)
+            ).filter_by(contact_id=contact_id)
             res = await session.execute(stmt)
-            return res.scalars().first()
+            return res.unique().scalars().first()
 
     async def create_contact(self, data: dict):
         async with self.get_session() as session:
-            if "type" in data:
-                c_type = data.pop("type")
-                data["is_person"] = (c_type == "person")
-            c = ContactModel(**data)
+            c_type = data.pop("type", "person")
+            data["is_person"] = (c_type == "person")
+            
+            # Gérer le nom de contact (le split en prénom/nom ou raison sociale)
+            if "name" in data:
+                full_name = data.pop("name") or ""
+                if data["is_person"]:
+                    parts = full_name.split(" ", 1)
+                    data["first_name"] = parts[0]
+                    data["last_name"] = parts[1] if len(parts) > 1 else ""
+                else:
+                    data["company_name"] = full_name
+            
+            # Extraire les rôles avant le filtrage
+            roles_str = data.pop("roles", "")
+            company_ids = data.pop("company_ids", [])
+            
+            # Ne garder que les colonnes valides pour le modèle
+            valid_keys = ContactModel.__mapper__.columns.keys()
+            filtered_data = {k: v for k, v in data.items() if k in valid_keys}
+            
+            c = ContactModel(**filtered_data)
+            
+            # Associer les catégories
+            if roles_str:
+                slugs = [s.strip() for s in roles_str.split(",") if s.strip()]
+                stmt_cats = select(ContactCategoryModel).where(ContactCategoryModel.slug.in_(slugs))
+                cats_res = await session.execute(stmt_cats)
+                c.categories = list(cats_res.scalars().all())
+                
+            # Associer les entreprises
+            if company_ids:
+                stmt_comps = select(ContactModel).where(ContactModel.contact_id.in_(company_ids))
+                comps_res = await session.execute(stmt_comps)
+                c.companies = list(comps_res.scalars().all())
+                
             session.add(c)
             await session.commit()
             return c
 
     async def update_contact(self, contact_id: str, data: dict):
+        from sqlalchemy.orm import joinedload
         async with self.get_session() as session:
-            stmt = select(ContactModel).filter_by(contact_id=contact_id)
+            stmt = select(ContactModel).options(
+                joinedload(ContactModel.categories),
+                joinedload(ContactModel.companies)
+            ).filter_by(contact_id=contact_id)
             res = await session.execute(stmt)
-            c = res.scalars().first()
+            c = res.unique().scalars().first()
             if c:
-                if "type" in data:
-                    c_type = data.pop("type")
-                    data["is_person"] = (c_type == "person")
-                for k, v in data.items():
+                c_type = data.pop("type", "person")
+                data["is_person"] = (c_type == "person")
+                
+                # Gérer le nom de contact (le split en prénom/nom ou raison sociale)
+                if "name" in data:
+                    full_name = data.pop("name") or ""
+                    if data["is_person"]:
+                        parts = full_name.split(" ", 1)
+                        data["first_name"] = parts[0]
+                        data["last_name"] = parts[1] if len(parts) > 1 else ""
+                        data["company_name"] = None
+                    else:
+                        data["company_name"] = full_name
+                        data["first_name"] = None
+                        data["last_name"] = None
+                
+                roles_str = data.pop("roles", "")
+                company_ids = data.pop("company_ids", [])
+                
+                valid_keys = ContactModel.__mapper__.columns.keys()
+                filtered_data = {k: v for k, v in data.items() if k in valid_keys}
+                
+                for k, v in filtered_data.items():
                     setattr(c, k, v)
+                    
+                # Mettre à jour les catégories
+                if roles_str:
+                    slugs = [s.strip() for s in roles_str.split(",") if s.strip()]
+                    stmt_cats = select(ContactCategoryModel).where(ContactCategoryModel.slug.in_(slugs))
+                    cats_res = await session.execute(stmt_cats)
+                    c.categories = list(cats_res.scalars().all())
+                else:
+                    c.categories = []
+                    
+                # Mettre à jour les entreprises
+                if company_ids:
+                    stmt_comps = select(ContactModel).where(ContactModel.contact_id.in_(company_ids))
+                    comps_res = await session.execute(stmt_comps)
+                    c.companies = list(comps_res.scalars().all())
+                else:
+                    c.companies = []
+                    
                 await session.commit()
                 return c
             return None

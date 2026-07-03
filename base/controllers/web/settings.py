@@ -1,6 +1,7 @@
 from core.routing.request import Request
 from core.routing.response import Response
 from core.routing import Request, Response
+from core.routing.decorator import require_permission
 
 
 class SettingsWebController:
@@ -36,3 +37,78 @@ class SettingsWebController:
     async def settings_web_sites_clear(request: Request, response: Response):
         request.app.website_manager.clear()
         return response.redirect("/admin/base/settings/web_sites")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_smtp_settings(request: Request, response: Response):
+        from base.repositories.smtp_repository import SmtpRepository
+        repo = SmtpRepository(request.module)
+        accounts = await repo.get_all_accounts()
+        error = request.query.get("error")
+        return await response.render_template("admin_smtp_settings", accounts=accounts, error=error)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_smtp_save(request: Request, response: Response):
+        import uuid
+        from base.repositories.smtp_repository import SmtpRepository
+        from quart import request as quart_req
+        
+        repo = SmtpRepository(request.module)
+        form = await quart_req.form
+        
+        smtp_id = form.get("smtp_id")
+        data = {
+            "name": form.get("name"),
+            "host": form.get("host"),
+            "port": int(form.get("port")),
+            "username": form.get("username") or None,
+            "password": form.get("password") or None,
+            "encryption": form.get("encryption"),
+            "from_email": form.get("from_email"),
+            "is_active": form.get("is_active") == "on",
+            "max_per_month": int(form.get("max_per_month", 1000))
+        }
+        
+        try:
+            if smtp_id:
+                await repo.update_account(smtp_id, data)
+            else:
+                data["smtp_id"] = str(uuid.uuid4())
+                await repo.create_account(data)
+        except ValueError as e:
+            import urllib.parse
+            return response.redirect(f"/admin/base/settings/smtp?error={urllib.parse.quote(str(e))}")
+            
+        return response.redirect("/admin/base/settings/smtp")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_smtp_delete(request: Request, response: Response):
+        from base.repositories.smtp_repository import SmtpRepository
+        from quart import request as quart_req
+        
+        repo = SmtpRepository(request.module)
+        form = await quart_req.form
+        smtp_id = form.get("smtp_id")
+        if smtp_id:
+            await repo.delete_account(smtp_id)
+            
+        return response.redirect("/admin/base/settings/smtp")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_org(request: Request, response: Response):
+        from quart import request as quart_req
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            data = {
+                "name": form.get("name"),
+                "address": form.get("address"),
+                "email": form.get("email")
+            }
+            request.app.config.save_infos_org(data)
+            return response.redirect("/admin/base/settings")
+            
+        infos = request.app.config.infos_org or {}
+        return await response.render_template("admin_settings_org", infos=infos)

@@ -6,7 +6,8 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
     <h4 class="mb-1">Agences & Établissements</h4>
-    <p class="text-muted small mb-0">Visualisez et configurez les agences, entrepôts, usines ou magasins de l'entreprise.</p>
+    <p class="text-muted small mb-0">Visualisez et configurez les agences, entrepôts, usines ou magasins de
+      l'entreprise.</p>
   </div>
   <a href="/admin/base/branches/add" class="btn btn-dark btn-sm shadow-sm">
     <i class="bi bi-plus-lg me-1"></i>Nouvelle agence
@@ -30,66 +31,67 @@
         </thead>
         <tbody>
           {% if branches %}
-            {% for b in branches %}
-              <tr>
-                <td class="ps-4 font-monospace fw-bold">{{ b.code }}</td>
-                <td>
-                  <div>
-                    <h6 class="mb-0">{{ b.name }}</h6>
-                    {% if b.description %}
-                      <span class="text-muted small">{{ b.description }}</span>
-                    {% endif %}
-                  </div>
-                </td>
-                <td>
-                  <div class="d-flex flex-wrap gap-1">
-                    {% for t in branch_types %}
-                      {% if t.name in b.types_list %}
-                        {% set color = 'secondary' %}
-                        {% if t.name == 'head_office' %}{% set color = 'danger' %}
-                        {% elif t.name == 'warehouse' or t.name == 'storage_center' %}{% set color = 'warning' %}
-                        {% elif t.name == 'factory' %}{% set color = 'info' %}
-                        {% elif t.name == 'shop' %}{% set color = 'success' %}
-                        {% elif t.name == 'office' or t.name == 'showroom' %}{% set color = 'primary' %}
-                        {% endif %}
-                        <span class="badge bg-{{ color }}-subtle text-{{ color }} border border-{{ color }}-subtle">
-                          {% if t.icon %}<i class="bi {{ t.icon }} me-1"></i>{% endif %}{{ t.label }}
-                        </span>
-                      {% endif %}
-                    {% endfor %}
-                  </div>
-                </td>
-                <td>{{ b.email or '-' }}</td>
-                <td>{{ b.phone or '-' }}</td>
-                <td>
-                  {% if b.is_active %}
-                    <span class="badge bg-success-subtle text-success border border-success">Active</span>
-                  {% else %}
-                    <span class="badge bg-danger-subtle text-danger border border-danger">Inactive</span>
-                  {% endif %}
-                </td>
-                <td class="text-end pe-4">
-                  <div class="d-flex justify-content-end align-items-center gap-1">
-                    <a href="/admin/base/branches/edit?branch_id={{ b.branch_id }}" class="btn btn-sm btn-light border-0" title="Modifier">
-                      <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 18px; height: 18px;">
-                    </a>
-                    <form action="/admin/base/branches/delete" method="POST" class="d-inline m-0" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette agence ? Toutes les affectations associées seront révoquées.');">
-                      <input type="hidden" name="branch_id" value="{{ b.branch_id }}">
-                      <button type="submit" class="btn btn-sm btn-light border-0">
-                        <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 18px; height: 18px;">
-                      </button>
-                    </form>
-                  </div>
-                </td>
-              </tr>
-            {% endfor %}
+          {% for b in branches %}
+          <tr>
+            <td class="ps-4 font-monospace fw-bold">{{ b.code }}</td>
+            <td>
+              <div>
+                <h6 class="mb-0">{{ b.name }}</h6>
+                {% if b.description %}
+                <span class="text-muted small">{{ b.description }}</span>
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              <div class="d-flex flex-wrap gap-1">
+                {% for t in branch_types %}
+                {% if t.slug in b.types_list %}
+                <span
+                  class="badge bg-secondary-subtle text-dark border border-secondary-subtle d-inline-flex align-items-center gap-1">
+                  {{ t.name }}
+                </span>
+                {% endif %}
+                {% endfor %}
+              </div>
+            </td>
+            <td>{{ b.email or '-' }}</td>
+            <td>{{ b.phone or '-' }}</td>
+            <td>
+              {% if b.is_active %}
+              <span class="badge bg-success-subtle text-success border border-success">Active</span>
+              {% else %}
+              <span class="badge bg-danger-subtle text-danger border border-danger">Inactive</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-4">
+              <div class="d-flex justify-content-end align-items-center gap-1">
+                <a href="/admin/base/branches/view?branch_id={{ b.branch_id }}" class="btn btn-sm btn-light border-0"
+                  title="Détails">
+                  <img src="/static_base_icons?name=visibility" alt="Détails" style="width: 18px; height: 18px;">
+                </a>
+                <a href="/admin/base/branches/edit?branch_id={{ b.branch_id }}" class="btn btn-sm btn-light border-0"
+                  title="Modifier">
+                  <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 18px; height: 18px;">
+                </a>
+                <form action="/admin/base/branches/delete" method="POST" class="d-inline m-0"
+                  onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette agence ? Toutes les affectations associées seront révoquées.');">
+                  <input type="hidden" name="branch_id" value="{{ b.branch_id }}">
+                  <button type="submit" class="btn btn-sm btn-light border-0">
+                    <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer"
+                      style="width: 18px; height: 18px;">
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
           {% else %}
-            <tr>
-              <td colspan="7" class="text-center py-5 text-muted">
-                <i class="bi bi-building-fill-x display-6 mb-3 d-block text-muted"></i>
-                Aucune agence configurée pour le moment.
-              </td>
-            </tr>
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">
+              <i class="bi bi-building-fill-x display-6 mb-3 d-block text-muted"></i>
+              Aucune agence configurée pour le moment.
+            </td>
+          </tr>
           {% endif %}
         </tbody>
       </table>

@@ -88,6 +88,29 @@
         </div>
       </div>
 
+      <!-- Préférences langue / fuseau horaire -->
+      <h6 class="mb-3 border-top pt-3 mt-3 pb-2">Préférences de localisation</h6>
+      <div class="row mb-4">
+        <div class="col-md-6 mb-3">
+          <label for="language_code" class="form-label">Langue de l'interface</label>
+          <select class="form-select" id="language_code" name="language_code">
+            <option value="fr" {% if not user or user.language_code == 'fr' %}selected{% endif %}>🇫🇷 Français (fr)</option>
+            <option value="en" {% if user and user.language_code == 'en' %}selected{% endif %}>🇬🇧 English (en)</option>
+          </select>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="user_timezone" class="form-label">Fuseau horaire personnel <span class="text-muted small">(optionnel, surcharge celui de l'agence)</span></label>
+          <select class="form-select" id="user_timezone" name="timezone">
+            <option value="" {% if not user or not user.timezone %}selected{% endif %}>-- Utiliser le fuseau de l'agence --</option>
+            <option value="Africa/Douala" {% if user and user.timezone == 'Africa/Douala' %}selected{% endif %}>Africa/Douala (UTC+1)</option>
+            <option value="Africa/Lagos" {% if user and user.timezone == 'Africa/Lagos' %}selected{% endif %}>Africa/Lagos (UTC+1)</option>
+            <option value="Europe/Paris" {% if user and user.timezone == 'Europe/Paris' %}selected{% endif %}>Europe/Paris (UTC+1/+2)</option>
+            <option value="Asia/Dubai" {% if user and user.timezone == 'Asia/Dubai' %}selected{% endif %}>Asia/Dubai (UTC+4)</option>
+            <option value="America/New_York" {% if user and user.timezone == 'America/New_York' %}selected{% endif %}>America/New_York (UTC-5/-4)</option>
+          </select>
+        </div>
+      </div>
+
       <!-- Boutons -->
       <div class="d-flex justify-content-end border-top pt-3">
         <a href="/admin/base/users" class="btn btn-secondary me-2">Annuler</a>

@@ -8,6 +8,7 @@ from core.config import Config
 from core.file_management import Storage
 from core.cache import Cache
 from core.websocket import WebSocketManager
+from core.email import EmailManager
 from core.db.migration import Migration
 from core.prefix_table import PrefixTable
 
@@ -40,6 +41,7 @@ class Application:
         self.module_manager = ModuleManager(app=self)
         self.middleware_manager = MiddlewareManager()
         self.websocket_manager = WebSocketManager(app=self)
+        self.email_manager = EmailManager(self)
         self.registry = Registry(app=self)
         self.storage = Storage(app=self)
         self.app_is_installed = self.config.is_installed()

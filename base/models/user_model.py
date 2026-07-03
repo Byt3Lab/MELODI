@@ -21,6 +21,8 @@ class UserModel(BaseModel):
     last_login_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
     created_by: Mapped[str] = mapped_column(String(100), nullable=True)
     updated_by: Mapped[str] = mapped_column(String(100), nullable=True)
+    language_code: Mapped[str] = mapped_column(String(10), default='fr')
+    timezone: Mapped[str] = mapped_column(String(50), nullable=True)
     
     def __repr__(self):
         return f"<UserModel(id={self.user_id}, username={self.username}, is_sudo={self.is_sudo})>"

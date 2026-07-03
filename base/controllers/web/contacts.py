@@ -11,6 +11,9 @@ class ContactsWebController:
         repo = ContactRepository(request.module)
         contacts = await repo.get_all_contacts()
         
+        # Get all companies for the filter dropdown
+        companies_list = [c for c in contacts if c.type == "company"]
+        
         # Filtres simples via requête
         contact_type = request.query.get("type")
         if contact_type:
@@ -27,8 +30,21 @@ class ContactsWebController:
             search_query = search_query.lower()
             contacts = [c for c in contacts if search_query in c.name.lower() or (c.email and search_query in c.email.lower())]
 
+        company_filter = request.query.get("company")
+        if company_filter:
+            contacts = [c for c in contacts if company_filter in [comp.contact_id for comp in c.companies]]
+
         all_categories = request.module.app.get_contact_categories()
-        return await response.render_template("admin_contacts", contacts=contacts, active_type=contact_type, active_role=role_filter, search_query=search_query, categories=all_categories)
+        return await response.render_template(
+            "admin_contacts", 
+            contacts=contacts, 
+            active_type=contact_type, 
+            active_role=role_filter, 
+            search_query=search_query, 
+            categories=all_categories,
+            companies=companies_list,
+            active_company=company_filter
+        )
 
     @staticmethod
     @require_permission("base.contacts:write")
@@ -57,7 +73,7 @@ class ContactsWebController:
             data = {
                 "contact_id": str(uuid.uuid4()),
                 "type": c_type,
-                "parent_contact_id": form.get("parent_contact_id") or None,
+                "company_ids": form.getlist("company_ids"),
                 "name": name,
                 "display_name": name,
                 "job_title": form.get("job_title") or None,
@@ -108,7 +124,7 @@ class ContactsWebController:
 
             data = {
                 "type": form.get("type", "person"),
-                "parent_contact_id": form.get("parent_contact_id") or None,
+                "company_ids": form.getlist("company_ids"),
                 "name": name,
                 "display_name": name,
                 "job_title": form.get("job_title") or None,
@@ -148,3 +164,14 @@ class ContactsWebController:
             
         await repo.delete_contact(contact_id)
         return response.redirect("/admin/base/contacts")
+
+    @staticmethod
+    @require_permission("base.contacts:read")
+    async def admin_view_contact(request: Request, response: Response):
+        repo = ContactRepository(request.module)
+        contact_id = request.query.get("contact_id")
+        contact = await repo.get_contact_by_id(contact_id)
+        if not contact:
+            return await response.abort(404, "Contact non trouvé")
+        
+        return await response.render_template("admin_view_contact", contact=contact)

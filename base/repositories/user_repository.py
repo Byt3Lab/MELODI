@@ -11,13 +11,14 @@ class UserRepository(Repository):
                 result = await session.execute(stmt)
                 return result.scalar()
             
-            stmt = select(UserModel).options(joinedload(UserModel.contact))
+            from base.models.contact_model import ContactModel
+            stmt = select(UserModel).options(joinedload(UserModel.contact).joinedload(ContactModel.companies))
             if filter:
                 pass  # Implement filtering logic here
             
             stmt = stmt.limit(limit).offset(offset)
             result = await session.execute(stmt)
-            return result.scalars().all()
+            return list(result.unique().scalars().all())
 
     async def create_user(self, user_data: dict):
         async with self.get_session() as session:
@@ -60,22 +61,25 @@ class UserRepository(Repository):
     
     async def get_user_by_username(self, username: str):
         async with self.get_session() as session:
-            stmt = select(UserModel).filter_by(username=username).options(joinedload(UserModel.contact))
+            from base.models.contact_model import ContactModel
+            stmt = select(UserModel).filter_by(username=username).options(joinedload(UserModel.contact).joinedload(ContactModel.companies))
             result = await session.execute(stmt)
-            return result.scalars().first()
+            return result.unique().scalars().first()
         
     async def get_user_by_email(self, email: str):
         from base.models.contact_model import ContactModel
         async with self.get_session() as session:
-            stmt = select(UserModel).join(UserModel.contact).filter(ContactModel.email == email).options(joinedload(UserModel.contact))
+            from base.models.contact_model import ContactModel
+            stmt = select(UserModel).join(UserModel.contact).filter(ContactModel.email == email).options(joinedload(UserModel.contact).joinedload(ContactModel.companies))
             result = await session.execute(stmt)
-            return result.scalars().first()
+            return result.unique().scalars().first()
     
     async def get_user_by_id(self, user_id: str):
         async with self.get_session() as session:
-            stmt = select(UserModel).filter_by(user_id=user_id).options(joinedload(UserModel.contact))
+            from base.models.contact_model import ContactModel
+            stmt = select(UserModel).filter_by(user_id=user_id).options(joinedload(UserModel.contact).joinedload(ContactModel.companies))
             result = await session.execute(stmt)
-            return result.scalars().first()
+            return result.unique().scalars().first()
 
     async def get_user_by_username_or_email(self, username: str):
         from base.models.contact_model import ContactModel
@@ -85,9 +89,9 @@ class UserRepository(Repository):
                     UserModel.username == username,
                     ContactModel.email == username
                 )
-            ).options(joinedload(UserModel.contact))
+            ).options(joinedload(UserModel.contact).joinedload(ContactModel.companies))
             result = await session.execute(stmt)
-            return result.scalars().first()
+            return result.unique().scalars().first()
             
     async def delete_user(self, user_id: str):
         async with self.get_session() as session:
@@ -134,10 +138,10 @@ class UserRepository(Repository):
                 (ContactModel.email.ilike(f"%{query}%")) |
                 (ContactModel.first_name.ilike(f"%{query}%")) |
                 (ContactModel.last_name.ilike(f"%{query}%"))
-            ).options(joinedload(UserModel.contact)).limit(limit).offset(offset)
+            ).options(joinedload(UserModel.contact).joinedload(ContactModel.companies)).limit(limit).offset(offset)
             
             result = await session.execute(stmt)
-            return result.scalars().all()
+            return list(result.unique().scalars().all())
         
     async def user_sudo_exists(self):
         async with self.get_session() as session:

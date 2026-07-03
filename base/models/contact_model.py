@@ -22,6 +22,26 @@ class ContactModel(BaseModel):
     created_by: Mapped[str] = mapped_column(String(100), nullable=True)
     updated_by: Mapped[str] = mapped_column(String(100), nullable=True)
 
+    companies = relationship(
+        "ContactModel",
+        secondary=BaseTables.CONTACT_COMPANY_REL,
+        primaryjoin="ContactModel.contact_id == ContactCompanyRelModel.person_contact_id",
+        secondaryjoin="ContactModel.contact_id == ContactCompanyRelModel.company_contact_id",
+        back_populates="employees"
+    )
+    employees = relationship(
+        "ContactModel",
+        secondary=BaseTables.CONTACT_COMPANY_REL,
+        primaryjoin="ContactModel.contact_id == ContactCompanyRelModel.company_contact_id",
+        secondaryjoin="ContactModel.contact_id == ContactCompanyRelModel.person_contact_id",
+        back_populates="companies"
+    )
+    categories = relationship("ContactCategoryModel", secondary=BaseTables.CONTACT_CATEGORY_REL)
+
+    @property
+    def roles_list(self) -> list[str]:
+        return [cat.slug for cat in self.categories]
+
     @property
     def name(self) -> str:
         if self.is_person:
@@ -75,3 +95,11 @@ class ContactCategoryRel(BaseModel):
 
     contact_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.CONTACTS}.contact_id"), primary_key=True)
     category_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.CONTACT_CATEGORIES}.category_id"), primary_key=True)
+
+class ContactCompanyRelModel(BaseModel):
+    __tablename__ = BaseTables.CONTACT_COMPANY_REL
+
+    person_contact_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.CONTACTS}.contact_id", ondelete="CASCADE"), primary_key=True)
+    company_contact_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.CONTACTS}.contact_id", ondelete="CASCADE"), primary_key=True)
+    job_title: Mapped[str] = mapped_column(String(100), nullable=True)
+    is_primary_contact: Mapped[bool] = mapped_column(Boolean, default=False, index=True)

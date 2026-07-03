@@ -61,6 +61,43 @@ class Base(ApplicationModule):
         ]
 
     async def load(self):
+        # Ensure new DB tables are created
+        from base.models.smtp_model import SmtpAccountModel
+        from base.models.currency_model import CurrencyModel, ExchangeRateModel
+        from core.orm import select, func
+        await self.app.db.create_all([SmtpAccountModel, CurrencyModel, ExchangeRateModel])
+
+        # Run schema migrations/alter table for existing tables
+        async with self.app.db.get_session() as session:
+            try:
+                # Add columns to branches
+                await session.execute("ALTER TABLE m_base_company_branches ADD COLUMN IF NOT EXISTS currency_code VARCHAR(3) DEFAULT 'XAF';")
+                await session.execute("ALTER TABLE m_base_company_branches ADD COLUMN IF NOT EXISTS timezone VARCHAR(50) DEFAULT 'Africa/Douala';")
+                # Add foreign key constraint to currency_code if not already added
+                try:
+                    await session.execute("ALTER TABLE m_base_company_branches ADD CONSTRAINT fk_branch_currency FOREIGN KEY (currency_code) REFERENCES ml_base_currencies(code);")
+                except Exception:
+                    pass # Ignore if constraint already exists
+                
+                # Add columns to users
+                await session.execute("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';")
+                await session.execute("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);")
+                await session.commit()
+
+                # Populate default currencies if table is empty
+                stmt = select(func.count()).select_from(CurrencyModel)
+                count_res = await session.execute(stmt)
+                if count_res.scalar() == 0:
+                    session.add_all([
+                        CurrencyModel(code='XAF', name='Franc CFA CEMAC', symbol='FCFA'),
+                        CurrencyModel(code='EUR', name='Euro', symbol='€'),
+                        CurrencyModel(code='USD', name='US Dollar', symbol='$'),
+                        CurrencyModel(code='NGN', name='Nigerian Naira', symbol='₦')
+                    ])
+                    await session.commit()
+            except Exception as e:
+                print("Error executing migrations and population in base module load:", e)
+
         self.init_load()
 
         self.permissions = self._get_permissions()
@@ -82,6 +119,7 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/users/roles", AdminWebController.admin_roles, methods=["GET", "POST"])
         self.admin_router.add_route("/users/roles/edit", AdminWebController.admin_edit_role, methods=["GET", "POST"])
         self.admin_router.add_route("/users/roles/delete", AdminWebController.admin_delete_role, methods=["GET", "POST"])
+        self.admin_router.add_route("/users/view", AdminWebController.admin_view_user, methods=["GET"])
         self.admin_router.add_route("/profile", AdminWebController.profile, methods=["GET"])
 
         # Contacts routes
@@ -89,17 +127,24 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/contacts/add", ContactsWebController.admin_add_contact, methods=["GET", "POST"])
         self.admin_router.add_route("/contacts/edit", ContactsWebController.admin_edit_contact, methods=["GET", "POST"])
         self.admin_router.add_route("/contacts/delete", ContactsWebController.admin_delete_contact, methods=["GET", "POST"])
+        self.admin_router.add_route("/contacts/view", ContactsWebController.admin_view_contact, methods=["GET"])
 
         # Branches routes
         self.admin_router.add_route("/branches", BranchesWebController.admin_branches, methods=["GET", "POST"])
         self.admin_router.add_route("/branches/add", BranchesWebController.admin_add_branch, methods=["GET", "POST"])
         self.admin_router.add_route("/branches/edit", BranchesWebController.admin_edit_branch, methods=["GET", "POST"])
         self.admin_router.add_route("/branches/delete", BranchesWebController.admin_delete_branch, methods=["GET", "POST"])
+        self.admin_router.add_route("/branches/view", BranchesWebController.admin_view_branch, methods=["GET"])
+        self.admin_router.add_route("/branches/remove-user", BranchesWebController.admin_remove_branch_user, methods=["POST"])
         
         # User active branch switch
         self.admin_router.add_route("/users/switch-branch", BranchesWebController.admin_switch_branch, methods=["POST"])
         
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
+        self.admin_router.add_route("/settings/org", SettingsWebController.admin_settings_org, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/smtp", SettingsWebController.admin_smtp_settings, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/smtp/save", SettingsWebController.admin_smtp_save, methods=["POST"])
+        self.admin_router.add_route("/settings/smtp/delete", SettingsWebController.admin_smtp_delete, methods=["POST"])
         self.admin_router.add_route("/settings/widgets", SettingsWebController.settings_widgets, methods=["GET"])
         self.admin_router.add_route("/settings/web_sites", SettingsWebController.settings_web_sites, methods=["GET"])
         self.admin_router.add_route("/settings/web_sites/on", SettingsWebController.settings_web_site_on, methods=["GET"])

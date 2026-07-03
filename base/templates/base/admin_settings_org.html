@@ -1,0 +1,38 @@
+{% extends "base/components/layout_admin.html" %}
+
+{% block title %}Informations sur l'organisation - MELODI{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+  <a href="/admin/base/settings" class="text-decoration-none small text-muted">
+    &larr; Retour aux paramètres
+  </a>
+  <h4 class="mt-2 mb-1">Informations sur l'organisation</h4>
+  <p class="text-muted small">Configurez les coordonnées par défaut de l'entreprise.</p>
+</div>
+
+<div class="card shadow-sm border-0" style="max-width: 600px;">
+  <div class="card-body p-4">
+    <form action="/admin/base/settings/org" method="POST">
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label fw-bold small">Nom de l'organisation / Entreprise</label>
+          <input type="text" name="name" class="form-control form-control-sm" required value="{{ infos.name or '' }}" placeholder="Ex: Ma Société SAS">
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-bold small">Adresse email de contact</label>
+          <input type="email" name="email" class="form-control form-control-sm" required value="{{ infos.email or '' }}" placeholder="Ex: contact@masociete.com">
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-bold small">Adresse postale physique</label>
+          <textarea name="address" class="form-control form-control-sm" rows="3" placeholder="Ex: 123 Rue de la Technologie, 75001 Paris">{{ infos.address or '' }}</textarea>
+        </div>
+        <div class="col-12 mt-4 pt-2 border-top d-flex justify-content-end gap-2">
+          <a href="/admin/base/settings" class="btn btn-light btn-sm border">Annuler</a>
+          <button type="submit" class="btn btn-dark btn-sm shadow-sm">Enregistrer</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

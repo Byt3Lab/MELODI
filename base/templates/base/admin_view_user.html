@@ -1,0 +1,133 @@
+{% extends "base/components/layout_admin.html" %}
+
+{% block title %}Détails de l'utilisateur - {{ target_user.username }}{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4 d-flex justify-content-between align-items-center">
+  <div>
+    <a href="/admin/base/users" class="text-decoration-none small text-muted">
+      &larr; Retour à la liste
+    </a>
+    <h4 class="mt-2 mb-0">Utilisateur : {{ target_user.username }}</h4>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Fiche Utilisateur -->
+  <div class="col-md-5">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-transparent border-0 pt-4 px-4">
+        <h5 class="mb-0 fw-bold">Compte Utilisateur</h5>
+      </div>
+      <div class="card-body px-4 pb-4">
+        <div class="text-center py-3">
+          <div class="mx-auto mb-3 bg-light text-dark rounded-circle d-flex align-items-center justify-content-center" style="width: 75px; height: 75px; font-size: 2rem; font-weight: bold; border: 2px solid #dee2e6;">
+            {{ target_user.username[0] | upper }}
+          </div>
+          <h5 class="mb-1">{{ target_user.username }}</h5>
+          <div class="d-flex justify-content-center gap-2 mt-2">
+            {% if target_user.is_sudo %}
+              <span class="badge bg-danger px-3 py-1.5 shadow-sm">Super-Admin (Sudo)</span>
+            {% endif %}
+            {% if target_user.is_active %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1.5">Actif</span>
+            {% else %}
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-1.5">Désactivé</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <hr class="text-muted">
+
+        <div class="mt-3">
+          <label class="text-muted small fw-bold">Dernière connexion</label>
+          <p class="fw-semibold mb-3">{{ target_user.last_login_at.strftime('%d/%m/%Y à %H:%M') if target_user.last_login_at else 'Jamais connecté' }}</p>
+
+          <label class="text-muted small fw-bold">Créé le</label>
+          <p class="fw-semibold mb-3">{{ target_user.created_at.strftime('%d/%m/%Y à %H:%M') if target_user.created_at else '-' }}</p>
+
+          <label class="text-muted small fw-bold">Mis à jour le</label>
+          <p class="fw-semibold mb-0">{{ target_user.updated_at.strftime('%d/%m/%Y à %H:%M') if target_user.updated_at else '-' }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profil Contact & Accès -->
+  <div class="col-md-7">
+    <!-- Contact rattaché -->
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-header bg-transparent border-0 pt-4 px-4">
+        <h5 class="mb-0 fw-bold">Fiche Contact Associée</h5>
+      </div>
+      <div class="card-body px-4 pb-4">
+        {% if target_user.contact %}
+          <div class="d-flex align-items-start bg-light p-3 rounded mb-3">
+            <div class="avatar bg-white text-dark rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; font-weight: bold; border: 1px solid #dee2e6;">
+              {{ target_user.contact.name[0] | upper }}
+            </div>
+            <div class="flex-grow-1">
+              <h6 class="mb-1 fw-bold">{{ target_user.contact.name }}</h6>
+              {% if target_user.contact.job_title %}
+                <span class="text-muted small d-block mb-2">{{ target_user.contact.job_title }}</span>
+              {% endif %}
+              <div class="text-muted small"><img src="/static_base_icons?name=email" style="width: 14px; height: 14px;" class="me-1">{{ target_user.contact.email or '-' }}</div>
+              <div class="text-muted small"><img src="/static_base_icons?name=phone" style="width: 14px; height: 14px;" class="me-1">{{ target_user.contact.phone or '-' }}</div>
+            </div>
+            <div>
+              <a href="/admin/base/contacts/view?contact_id={{ target_user.contact.contact_id }}" class="btn btn-dark btn-sm shadow-sm d-inline-flex align-items-center gap-1">
+                <img src="/static_base_icons?name=visibility&fill=white" style="width: 16px; height: 16px;"> Voir fiche
+              </a>
+            </div>
+          </div>
+        {% else %}
+          <div class="text-center py-3 bg-light rounded">
+            <span class="text-muted small">Aucun contact lié à cet utilisateur.</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Rôles & Agences -->
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-transparent border-0 pt-4 px-4">
+        <h5 class="mb-0 fw-bold">Rôles & Agences affectées</h5>
+      </div>
+      <div class="card-body px-4 pb-4">
+        <div class="mb-4">
+          <label class="text-muted small fw-bold mb-2 d-block">Rôles de sécurité (RBAC)</label>
+          <div class="d-flex flex-wrap gap-1.5">
+            {% if target_user.is_sudo %}
+              <span class="badge bg-danger text-white px-2.5 py-1.5">Super-Administrateur (Tous les rôles)</span>
+            {% elif user_roles %}
+              {% for role in user_roles %}
+                <span class="badge bg-dark-subtle text-dark border border-dark-subtle px-2.5 py-1.5">{{ role.name }}</span>
+              {% endfor %}
+            {% else %}
+              <span class="text-muted small">Aucun rôle affecté.</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div>
+          <label class="text-muted small fw-bold mb-2 d-block">Agences d'affectation</label>
+          <div class="d-flex flex-wrap gap-1.5">
+            {% if user_branches %}
+              {% for ub in user_branches %}
+                <span class="badge {% if ub.is_default %}bg-success{% else %}bg-light text-dark border{% endif %} px-2.5 py-1.5">
+                  <a href="/admin/base/branches/view?branch_id={{ ub.branch_id }}" class="text-decoration-none {% if ub.is_default %}text-white{% else %}text-dark{% endif %}">
+                    {{ ub.branch.name if ub.branch else ub.branch_id }}
+                    {% if ub.is_default %}<span class="ms-1" style="color: #ffc107;">★</span>{% endif %}
+                  </a>
+                </span>
+              {% endfor %}
+            {% else %}
+              <span class="text-danger small">⚠️ Aucune agence d'affectation</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

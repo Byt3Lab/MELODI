@@ -28,13 +28,18 @@
         </div>
 
         <div class="col-md-6" id="parentCompanyGroup">
-          <label class="form-label fw-bold small">Rattaché à l'entreprise</label>
-          <select name="parent_contact_id" class="form-select form-select-sm">
-            <option value="">-- Aucune entreprise --</option>
+          <label class="form-label fw-bold small">Rattaché aux entreprises</label>
+          <div class="border rounded p-2 bg-light" style="max-height: 100px; overflow-y: auto;">
             {% for comp in companies %}
-              <option value="{{ comp.contact_id }}" {% if contact and contact.parent_contact_id == comp.contact_id %}selected{% endif %}>{{ comp.name }}</option>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="company_ids" value="{{ comp.contact_id }}" id="comp_{{ comp.contact_id }}"
+                  {% if contact and comp.contact_id in contact.companies | map(attribute='contact_id') | list %}checked{% endif %}>
+                <label class="form-check-label small" for="comp_{{ comp.contact_id }}">
+                  {{ comp.name }}
+                </label>
+              </div>
             {% endfor %}
-          </select>
+          </div>
         </div>
 
         <!-- Nom & Poste -->

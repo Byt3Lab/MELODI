@@ -35,10 +35,10 @@
           <div class="d-flex flex-wrap gap-4">
             {% for t in branch_types %}
             <div class="form-check">
-              <input class="form-check-input" type="checkbox" name="{{ t.name }}" id="checkType_{{ t.name }}" 
-                {% if branch and (t.name in branch.types_list or t.name == branch.type) %}checked{% elif not branch and t.name == 'branch' %}checked{% endif %}>
-              <label class="form-check-label small" for="checkType_{{ t.name }}">
-                {% if t.icon %}<i class="bi {{ t.icon }} me-1"></i>{% endif %}{{ t.label }}
+              <input class="form-check-input" type="checkbox" name="{{ t.slug }}" id="checkType_{{ t.slug }}" 
+                {% if branch and (t.slug in branch.types_list or t.slug == branch.type) %}checked{% elif not branch and t.slug == 'branch' %}checked{% endif %}>
+              <label class="form-check-label small" for="checkType_{{ t.slug }}">
+                {% if t.icon %}<img src="/static_base_icons?name={{ t.icon.replace('bi-', '') }}" style="width: 16px; height: 16px;" class="me-1">{% endif %}{{ t.name }}
               </label>
             </div>
             {% endfor %}
@@ -83,6 +83,27 @@
         <div class="col-md-6">
           <label class="form-label fw-bold small">Téléphone</label>
           <input type="text" name="phone" class="form-control form-control-sm" placeholder="+33..." value="{{ branch.phone if branch else '' }}">
+        </div>
+
+        <!-- Devise et Timezone -->
+        <div class="col-md-6">
+          <label class="form-label fw-bold small">Devise locale par défaut</label>
+          <select name="currency_code" class="form-select form-select-sm" required>
+            {% for cur in currencies %}
+              <option value="{{ cur.code }}" {% if branch and branch.currency_code == cur.code %}selected{% elif not branch and cur.code == 'XAF' %}selected{% endif %}>{{ cur.name }} ({{ cur.symbol }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-bold small">Fuseau horaire (Timezone)</label>
+          <select name="timezone" class="form-select form-select-sm" required>
+            <option value="Africa/Douala" {% if branch and branch.timezone == 'Africa/Douala' %}selected{% elif not branch %}selected{% endif %}>Africa/Douala (UTC+1)</option>
+            <option value="Africa/Lagos" {% if branch and branch.timezone == 'Africa/Lagos' %}selected{% endif %}>Africa/Lagos (UTC+1)</option>
+            <option value="Europe/Paris" {% if branch and branch.timezone == 'Europe/Paris' %}selected{% endif %}>Europe/Paris (UTC+1/UTC+2)</option>
+            <option value="Asia/Dubai" {% if branch and branch.timezone == 'Asia/Dubai' %}selected{% endif %}>Asia/Dubai (UTC+4)</option>
+            <option value="America/New_York" {% if branch and branch.timezone == 'America/New_York' %}selected{% endif %}>America/New_York (UTC-5/UTC-4)</option>
+          </select>
         </div>
 
         <!-- Adresse physique -->

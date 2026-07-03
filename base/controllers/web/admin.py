@@ -27,26 +27,73 @@ class AdminWebController:
         roles = await role_repo.get_all_roles()
         branches = await branch_repo.get_all_branches()
         
+        search_query = request.query.get("search") or ""
+        role_filter = request.query.get("role") or ""
+        branch_filter = request.query.get("branch") or ""
+        type_filter = request.query.get("type") or ""
+        status_filter = request.query.get("status") or ""
+        
         # Associer à chaque utilisateur la liste des IDs de ses rôles et agences
         user_roles_map = {}
         user_branches_map = {}
         user_default_branch_map = {}
+        
+        filtered_users = []
         for u in users:
+            # 1. Filtre par recherche
+            if search_query:
+                q = search_query.lower()
+                username_match = q in (u.username or "").lower()
+                email_match = u.contact and q in (u.contact.email or "").lower()
+                name_match = u.contact and (
+                    q in (u.contact.first_name or "").lower() or 
+                    q in (u.contact.last_name or "").lower() or 
+                    q in (u.contact.company_name or "").lower()
+                )
+                if not (username_match or email_match or name_match):
+                    continue
+                    
+            # 2. Filtre par rôle
             u_role_ids = await role_repo.get_user_roles(u.user_id)
-            user_roles_map[u.user_id] = u_role_ids
-            
+            if role_filter and role_filter not in u_role_ids:
+                continue
+                
+            # 3. Filtre par agence
             u_branches = await branch_repo.get_user_branches(u.user_id)
-            user_branches_map[u.user_id] = [ub.branch_id for ub in u_branches]
+            u_branch_ids = [ub.branch_id for ub in u_branches]
+            if branch_filter and branch_filter not in u_branch_ids:
+                continue
+                
+            # 4. Filtre par type (Humain / Robot)
+            if type_filter:
+                is_human = type_filter == "person"
+                if u.is_person != is_human:
+                    continue
+                    
+            # 5. Filtre par statut (Actif / Inactif)
+            if status_filter:
+                is_active_val = status_filter == "active"
+                if u.is_active != is_active_val:
+                    continue
+                
+            filtered_users.append(u)
+            user_roles_map[u.user_id] = u_role_ids
+            user_branches_map[u.user_id] = u_branch_ids
             user_default_branch_map[u.user_id] = next((ub.branch_id for ub in u_branches if ub.is_default), None)
 
         return await response.render_template(
             "admin_users", 
-            users=users, 
+            users=filtered_users, 
             roles=roles, 
-            branches=branches, 
+            branches=branches,
             user_roles_map=user_roles_map,
             user_branches_map=user_branches_map,
-            user_default_branch_map=user_default_branch_map
+            user_default_branch_map=user_default_branch_map,
+            search_query=search_query,
+            active_role=role_filter,
+            active_branch=branch_filter,
+            active_type=type_filter,
+            active_status=status_filter
         )
 
     @staticmethod
@@ -55,13 +102,12 @@ class AdminWebController:
         from base.repositories.user_repository import UserRepository
         from base.repositories.role_repository import RoleRepository
         from core.utils.password import hash_password
-        from quart import request as quart_req
         import uuid
         
         user_repo = UserRepository(request.module)
         role_repo = RoleRepository(request.module)
         
-        if quart_req.method == "POST":
+        if request.method == "POST":
             form = await quart_req.form
             username = form.get("username")
             password = form.get("password")
@@ -76,7 +122,9 @@ class AdminWebController:
                     "password": hash_password(password),
                     "is_person": is_person,
                     "is_active": True,
-                    "is_sudo": False
+                    "is_sudo": False,
+                    "language_code": form.get("language_code") or "fr",
+                    "timezone": form.get("timezone") or None
                 }
                 
                 if is_person:
@@ -264,8 +312,102 @@ class AdminWebController:
         return response.redirect("/admin/base/users/roles")
 
     @staticmethod
+    @require_permission("base.users:read")
+    async def admin_view_user(request: Request, response: Response):
+        from base.repositories.user_repository import UserRepository
+        from base.repositories.role_repository import RoleRepository
+        from base.repositories.branch_repository import BranchRepository
+        
+        user_repo = UserRepository(request.module)
+        role_repo = RoleRepository(request.module)
+        branch_repo = BranchRepository(request.module)
+        
+        user_id = request.query.get("user_id")
+        user = await user_repo.get_user_by_id(user_id)
+        if not user:
+            return await response.abort(404, "Utilisateur non trouvé")
+            
+        u_role_ids = await role_repo.get_user_roles(user_id)
+        all_roles = await role_repo.get_all_roles()
+        user_roles = [r for r in all_roles if r.role_id in u_role_ids]
+        
+        u_branches = await branch_repo.get_user_branches(user_id)
+        
+        return await response.render_template(
+            "admin_view_user",
+            target_user=user,
+            user_roles=user_roles,
+            user_branches=u_branches
+        )
+
+    @staticmethod
     async def profile(request: Request, response: Response):
-        return await response.render_template("profile")
+        import json
+        from base.repositories.user_repository import UserRepository
+        from base.repositories.role_repository import RoleRepository
+        from base.repositories.branch_repository import BranchRepository
+
+        user_raw = request.get_session("user_payload")
+        if not user_raw:
+            return response.redirect("/admin/login")
+        session_user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
+        user_id = session_user.get("user_id")
+
+        user_repo = UserRepository(request.module)
+        role_repo = RoleRepository(request.module)
+        branch_repo = BranchRepository(request.module)
+
+        if request.method == "POST":
+            form = await request.form
+            action = form.get("action")
+
+            if action == "preferences":
+                from base.models.user_model import UserModel
+                from core.orm import select
+                async with user_repo.get_session() as session:
+                    stmt = select(UserModel).filter_by(user_id=user_id)
+                    res = await session.execute(stmt)
+                    u = res.scalars().first()
+                    if u:
+                        u.language_code = form.get("language_code") or "fr"
+                        u.timezone = form.get("timezone") or None
+                        await session.commit()
+
+            elif action == "password":
+                from core.utils.password import hash_password, verify_password
+                from base.models.user_model import UserModel
+                from core.orm import select
+                current_pwd = form.get("current_password")
+                new_pwd = form.get("new_password")
+                confirm_pwd = form.get("confirm_password")
+                if new_pwd and new_pwd == confirm_pwd:
+                    async with user_repo.get_session() as session:
+                        stmt = select(UserModel).filter_by(user_id=user_id)
+                        res = await session.execute(stmt)
+                        u = res.scalars().first()
+                        if u and verify_password(current_pwd, u.password):
+                            u.password = hash_password(new_pwd)
+                            await session.commit()
+
+            return response.redirect("/admin/profile")
+
+        user = await user_repo.get_user_by_id(user_id)
+        if not user:
+            return response.redirect("/admin/login")
+
+        u_role_ids = await role_repo.get_user_roles(user_id)
+        all_roles = await role_repo.get_all_roles()
+        user_roles = [r for r in all_roles if r.role_id in u_role_ids]
+
+        u_branches = await branch_repo.get_user_branches(user_id)
+
+        return await response.render_template(
+            "profile",
+            profile_user=user,
+            user_roles=user_roles,
+            user_branches=u_branches,
+            is_sudo=session_user.get("is_sudo", False)
+        )
 
     @staticmethod
     async def notifications(request: Request, response: Response):
