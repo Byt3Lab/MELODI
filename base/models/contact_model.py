@@ -17,6 +17,7 @@ class ContactModel(BaseModel):
     phone: Mapped[str] = mapped_column(String(100), nullable=True)
     is_email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_phone_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    date_of_birth: Mapped[Optional[date]] = mapped_column(Date, nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
     created_by: Mapped[str] = mapped_column(String(100), nullable=True)
