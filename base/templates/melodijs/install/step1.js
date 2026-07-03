@@ -13,7 +13,12 @@ export default {
             db_host: "localhost",
             db_port: "5432",
             db_name: "",
-            loading_btn: false
+            loading_btn: false,
+            // Distribution fields
+            type_distribution: "cloud",
+            central_server_url: "",
+            central_server_username: "",
+            central_server_password: ""
         }
     },
     hooks: {
@@ -28,6 +33,12 @@ export default {
             this.db_host = config.host || "localhost";
             this.db_port = config.port || "5432";
             this.db_name = config.name;
+
+            const app_cfg = this.$store.state.app_config || {};
+            this.type_distribution = app_cfg.type_distribution || "cloud";
+            this.central_server_url = app_cfg.central_server_url || "";
+            this.central_server_username = app_cfg.central_server_username || "";
+            this.central_server_password = app_cfg.central_server_password || "";
         }
     },
     watch: {
@@ -50,7 +61,14 @@ export default {
                 return;
             }
 
-            // Save to store
+            if (this.type_distribution === 'local') {
+                if (!this.central_server_url || !this.central_server_username || !this.central_server_password) {
+                    alert("Pour une distribution locale, veuillez renseigner toutes les informations du serveur central.");
+                    return;
+                }
+            }
+
+            // Save DB config to store
             this.$store.dispatch('updateDBConfig', {
                 provider: this.db_provider,
                 host: this.db_host,
@@ -60,8 +78,21 @@ export default {
                 name: this.db_name
             });
 
+            // Update app_config in store
+            const app_cfg = Object.assign({}, this.$store.state.app_config, {
+                type_distribution: this.type_distribution,
+                central_server_url: this.central_server_url,
+                central_server_username: this.central_server_username,
+                central_server_password: this.central_server_password
+            });
+            this.$store.dispatch('updateAppConfig', app_cfg);
+
             // Navigate to next step
-            this.$router.push('/step2');
+            if (this.type_distribution === 'local') {
+                this.$router.push('/step3');
+            } else {
+                this.$router.push('/step2');
+            }
         }
     }
 }

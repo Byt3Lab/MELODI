@@ -15,25 +15,28 @@
                     <li><strong>Base de données:</strong> {{ db_config.name }}</li>
                 </ul>
 
-                <h5 class="mb-3 mt-4">Compte Administrateur</h5>
+                <div v-if="app_config.type_distribution !== 'local'">
+                    <h5 class="mb-3 mt-4">Compte Administrateur</h5>
+                    <ul class="list-unstyled text-secondary">
+                        <li><strong>Utilisateur:</strong> {{ admin_user.username }}</li>
+                        <li><strong>Email:</strong> {{ admin_user.email }}</li>
+                        <li><strong>Nom:</strong> {{ admin_user.first_name }}</li>
+                        <li><strong>Prénom:</strong> {{ admin_user.last_name }}</li>
+                    </ul>
+                </div>
+
+                <h5 class="mb-3 mt-4">Type de Distribution</h5>
                 <ul class="list-unstyled text-secondary">
-                    <li><strong>Utilisateur:</strong> {{ admin_user.username }}</li>
-                    <li><strong>Email:</strong> {{ admin_user.email }}</li>
-                    <li><strong>Nom:</strong> {{ admin_user.first_name }}</li>
-                    <li><strong>Prénom:</strong> {{ admin_user.last_name }}</li>
+                    <li><strong>Distribution:</strong> {{ app_config.type_distribution === 'cloud' ? 'Centrale (Cloud / SaaS)' : 'Locale (Agence / Hors-ligne)' }}</li>
+                    <li v-if="app_config.type_distribution === 'local'"><strong>Serveur central:</strong> {{ app_config.central_server_url }}</li>
+                    <li v-if="app_config.type_distribution === 'local'"><strong>Utilisateur sync:</strong> {{ app_config.central_server_username }}</li>
                 </ul>
             </div>
 
-            <div class="summary-card mb-4 p-4 rounded bg-light border">
+            <!-- Application Parameters (Cloud mode only) -->
+            <div v-if="app_config.type_distribution !== 'local'" class="summary-card mb-4 p-4 rounded bg-light border">
                 <h5 class="mb-3">Paramètres de l'application</h5>
                 <div class="form-grid">
-                    <div class="form-group">
-                        <label class="form-label">Distribution</label>
-                        <select class="form-control" v-model="distribution">
-                            <option value="cloud">Cloud</option>
-                            <option value="local">Local</option>
-                        </select>
-                    </div>
 
                     <div class="form-group">
                         <label class="form-label">Pays de l'entreprise</label>
@@ -78,12 +81,49 @@
                 </div>
             </div>
 
+            <!-- Central Server Branch Association (Local mode only) -->
+            <div v-if="app_config.type_distribution === 'local'" class="summary-card mb-4 p-4 rounded bg-light border border-primary">
+                <h5 class="mb-3 text-primary">Association de l'Agence Locale</h5>
+                <p class="text-secondary small">
+                    Cette distribution locale doit être rattachée à une agence configurée sur le serveur central pour récupérer les paramètres géographiques et de devise.
+                </p>
+
+                <!-- Initial Connection Action -->
+                <div v-if="!connectedToCentral" class="text-center py-4">
+                    <button type="button" class="btn btn-primary" @click="connectToCentralServer" :disabled="loading_agencies">
+                        <span v-if="loading_agencies" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        <span v-if="loading_agencies">Connexion en cours...</span>
+                        <span v-else>Se connecter au serveur central</span>
+                    </button>
+                </div>
+
+                <!-- Agency selection once connected -->
+                <div v-else class="form-grid">
+                    <div class="form-group full-width">
+                        <label class="form-label">Sélectionnez l'agence rattachée</label>
+                        <select class="form-control" v-model="selected_branch_id">
+                            <option value="">-- Choisir une agence --</option>
+                            <option v-for="branch in central_branches" :key="branch.id" :value="branch.id">
+                                {{ branch.name }} ({{ branch.city }})
+                            </option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">Préfixe des tables locales</label>
+                        <input type="text" class="form-control" v-model="prefix_table" placeholder="ml_">
+                    </div>
+                    <div class="text-secondary small full-width">
+                        <strong>Note :</strong> Une fois validée, le serveur local collectera automatiquement les configurations géographiques (pays, devise, fuseau horaire) rattachées à cette agence.
+                    </div>
+                </div>
+            </div>
+
             <div v-if="error" class="alert alert-danger mb-4">
                 {{ error }}
             </div>
 
             <div class="actions">
-                <button type="button" class="btn btn-secondary" @click="$router.push('/step2')" :disabled="loading">
+                <button type="button" class="btn btn-secondary" @click="goBack" :disabled="loading">
                     Retour
                 </button>
                 <button type="button" class="btn btn-primary" @click="finish" :disabled="loading">

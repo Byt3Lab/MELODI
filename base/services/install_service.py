@@ -55,7 +55,11 @@ class InstallService(Service):
                 "lang": data.get("lang"),
                 "currency": data.get("currency"),
                 "time_zone": data.get("time_zone"),
-                "prefix_table": data.get("prefix_table")
+                "prefix_table": data.get("prefix_table"),
+                "central_server_url": data.get("central_server_url"),
+                "central_server_username": data.get("central_server_username"),
+                "central_server_password": data.get("central_server_password"),
+                "selected_branch_id": data.get("selected_branch_id")
             }
 
         self.type_distribution = app_config.get('type_distribution') if app_config else None
@@ -64,6 +68,10 @@ class InstallService(Service):
         self.currency = app_config.get('currency') if app_config else None
         self.time_zone = app_config.get('time_zone') if app_config else None
         self.prefix_table = app_config.get('prefix_table') if app_config else None
+        self.central_server_url = app_config.get('central_server_url') if app_config else None
+        self.central_server_username = app_config.get('central_server_username') if app_config else None
+        self.central_server_password = app_config.get('central_server_password') if app_config else None
+        self.selected_branch_id = app_config.get('selected_branch_id') if app_config else None
 
         # Save app configuration files early so models pick up prefix during import
         try:
@@ -91,22 +99,23 @@ class InstallService(Service):
         except Exception as e:
             return self.response(data={"message":"Erreur lors de la sauvegarde de la configuration de la base de données: " + str(e)}, status_code=500)
         
-        try:
-            user_exist = self.app.verify_user_sudo_exist()
-            # verify_user_sudo_exist might be async now? I need to check core/application.py
-            if hasattr(user_exist, '__await__'):
-                user_exist = await user_exist
+        if self.type_distribution != 'local':
+            try:
+                user_exist = self.app.verify_user_sudo_exist()
+                # verify_user_sudo_exist might be async now? I need to check core/application.py
+                if hasattr(user_exist, '__await__'):
+                    user_exist = await user_exist
 
-            if user_exist:
-                self._lock_installation()
-                return self.response(data={"message":"Un utilisateur administrateur existe déjà. Installation annulée."}, status_code=400)  
-        except Exception as e:
-            return self.response(data={"message":"Erreur lors de la vérification de l'utilisateur administrateur: " + str(e)}, status_code=500)
-        
-        try:
-            await self._create_admin_user()
-        except Exception as e:
-            return self.response(data={"message":"Erreur lors de la création de l'utilisateur administrateur: " + str(e)}, status_code=500)
+                if user_exist:
+                    self._lock_installation()
+                    return self.response(data={"message":"Un utilisateur administrateur existe déjà. Installation annulée."}, status_code=400)  
+            except Exception as e:
+                return self.response(data={"message":"Erreur lors de la vérification de l'utilisateur administrateur: " + str(e)}, status_code=500)
+            
+            try:
+                await self._create_admin_user()
+            except Exception as e:
+                return self.response(data={"message":"Erreur lors de la création de l'utilisateur administrateur: " + str(e)}, status_code=500)
         
         try:
             self._lock_installation()
@@ -122,36 +131,45 @@ class InstallService(Service):
 
         db_config = data.get('db_config', {})
         admin_user = data.get('admin_user', {})
+        app_config = data.get('app_config', {})
 
         for field in required_db_fields:
             if field not in db_config or not db_config[field]:
                 print("missing field:", field)
                 return False
 
-        for field in required_admin_fields:
-            if field not in admin_user or not admin_user[field]:
-                print("missing field:", field)
-                return False
-
         if db_config.get("provider", "") != 'postgresql':
             return False
-        
-        if len(admin_user.get("password", "")) < 4:
-            return False
-        
-        if "@" not in admin_user.get("email", ""):
-            return False
-        
-        if len(admin_user.get("username", "")) < 4:
-            return False
+
+        # Validate admin settings if not local distribution
+        if app_config.get('type_distribution') != 'local':
+            for field in required_admin_fields:
+                if field not in admin_user or not admin_user[field]:
+                    print("missing admin field:", field)
+                    return False
+            
+            if len(admin_user.get("password", "")) < 4:
+                return False
+            
+            if "@" not in admin_user.get("email", ""):
+                return False
+            
+            if len(admin_user.get("username", "")) < 4:
+                return False
         
         # Validate application settings if provided
-        app_config = data.get('app_config', {})
         if app_config:
-            for field in required_app_fields:
-                if field not in app_config or not app_config[field]:
-                    print("missing app field:", field)
-                    return False
+            if app_config.get('type_distribution') == 'local':
+                required_local_fields = ['type_distribution', 'prefix_table', 'selected_branch_id']
+                for field in required_local_fields:
+                    if field not in app_config or not app_config[field]:
+                        print("missing local app field:", field)
+                        return False
+            else:
+                for field in required_app_fields:
+                    if field not in app_config or not app_config[field]:
+                        print("missing app field:", field)
+                        return False
 
             if app_config.get('type_distribution') not in ['cloud', 'local']:
                 return False
@@ -221,6 +239,16 @@ class InstallService(Service):
         cur = (self.currency or self.app.config.CURRENCY or 'XAF').strip()
         write_file(join_paths(cfg_path, 'currency.txt'), cur)
         self.app.config.CURRENCY = cur
+
+        # Central Server (if local mode)
+        if td == 'local':
+            cs_data = {
+                "central_server_url": (self.central_server_url or '').strip(),
+                "central_server_username": (self.central_server_username or '').strip(),
+                "central_server_password": (self.central_server_password or '').strip(),
+                "selected_branch_id": (self.selected_branch_id or '').strip()
+            }
+            write_file(join_paths(cfg_path, 'central_server.json'), json.dumps(cs_data, indent=4))
 
         # Initialize/update infos_org.json with country, currency, and timezone
         infos_org_path = join_paths(cfg_path, 'infos_org.json')

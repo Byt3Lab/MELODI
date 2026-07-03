@@ -19,7 +19,12 @@ export default {
             countries: [],
             languages: [],
             allTimezones: {},
-            allCurrencies: {}
+            allCurrencies: {},
+            // Local mode specific fields (preparing the ground)
+            connectedToCentral: false,
+            loading_agencies: false,
+            selected_branch_id: '',
+            central_branches: []
         }
     },
     computed: {
@@ -28,6 +33,9 @@ export default {
         },
         admin_user() {
             return this.$store.state.admin_user;
+        },
+        app_config() {
+            return this.$store.state.app_config || {};
         },
         selectedCountryTimezones() {
             if (!this.country || !this.allTimezones) return ['UTC'];
@@ -76,6 +84,28 @@ export default {
         }
     },
     methods: {
+        connectToCentralServer() {
+            this.loading_agencies = true;
+            this.error = null;
+            
+            // Mock network latency to central server
+            setTimeout(() => {
+                this.central_branches = [
+                    { id: "branch_douala", name: "Agence Littoral - Douala", city: "Douala" },
+                    { id: "branch_yaounde", name: "Agence Centre - Yaoundé", city: "Yaoundé" },
+                    { id: "branch_bafoussam", name: "Agence Ouest - Bafoussam", city: "Bafoussam" }
+                ];
+                this.connectedToCentral = true;
+                this.loading_agencies = false;
+            }, 1200);
+        },
+        goBack() {
+            if (this.distribution === 'local') {
+                this.$router.push('/');
+            } else {
+                this.$router.push('/step2');
+            }
+        },
         onCountryChange() {
             const countryObj = this.countries.find(c => c.country_code === this.country)
             if (countryObj) {
@@ -105,6 +135,13 @@ export default {
             this.error = null;
 
             try {
+                // For local mode, we validate selected_branch_id
+                if (this.distribution === 'local' && !this.selected_branch_id) {
+                    this.error = "Veuillez vous connecter au serveur central et associer une agence.";
+                    this.loading = false;
+                    return;
+                }
+
                 // Update store with app settings
                 this.$store.dispatch('updateAppConfig', {
                     type_distribution: this.distribution,
@@ -112,7 +149,8 @@ export default {
                     lang: this.lang,
                     currency: this.currency,
                     time_zone: this.time_zone,
-                    prefix_table: this.prefix_table
+                    prefix_table: this.prefix_table,
+                    selected_branch_id: this.selected_branch_id
                 })
 
                 // Combine data

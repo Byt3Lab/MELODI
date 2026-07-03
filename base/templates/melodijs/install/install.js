@@ -42,12 +42,15 @@ const store = new MelodiStore({
                 last_name: stateSave?.admin_user?.last_name || ''
             },
             installation_status: stateSave?.installation_status || '',
-            app_config: stateSave?.app_config || {
+             app_config: stateSave?.app_config || {
                 type_distribution: stateSave?.app_config?.type_distribution || 'cloud',
                 lang: stateSave?.app_config?.lang || 'fr',
                 currency: stateSave?.app_config?.currency || 'XAF',
                 time_zone: stateSave?.app_config?.time_zone || 'UTC',
-                prefix_table: stateSave?.app_config?.prefix_table || 'ml_'
+                prefix_table: stateSave?.app_config?.prefix_table || 'ml_',
+                central_server_url: stateSave?.app_config?.central_server_url || '',
+                central_server_username: stateSave?.app_config?.central_server_username || '',
+                central_server_password: stateSave?.app_config?.central_server_password || ''
             }
         }
     },
