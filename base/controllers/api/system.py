@@ -18,6 +18,17 @@ class SystemAPIController:
         return response.render_json(data=res.data), res.status_code
 
     @staticmethod
+    async def install_init_data_api(request: Request, response: Response):
+        from core.utils import load_countries, load_languages, load_timezones, load_currencies
+        data = {
+            "countries": load_countries(),
+            "languages": load_languages(),
+            "timezones": load_timezones(),
+            "currencies": load_currencies()
+        }
+        return response.render_json(data)
+
+    @staticmethod
     async def not_found_api(request: Request, response: Response):
         path = request.params.get("path", request.path)
         return response.render_json({"end_point_not_found": path}), 404

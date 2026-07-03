@@ -1,0 +1,314 @@
+{
+  "XAF": {
+    "code": "XAF",
+    "name": "Franc CFA CEMAC",
+    "symbol": "FCFA",
+    "decimal_places": 0
+  },
+  "XOF": {
+    "code": "XOF",
+    "name": "Franc CFA UEMOA",
+    "symbol": "FCFA",
+    "decimal_places": 0
+  },
+  "NGN": {
+    "code": "NGN",
+    "name": "Naira nigérian",
+    "symbol": "₦",
+    "decimal_places": 2
+  },
+  "USD": {
+    "code": "USD",
+    "name": "Dollar américain",
+    "symbol": "$",
+    "decimal_places": 2
+  },
+  "EUR": {
+    "code": "EUR",
+    "name": "Euro",
+    "symbol": "€",
+    "decimal_places": 2
+  },
+  "CNY": {
+    "code": "CNY",
+    "name": "Yuan renminbi chinois",
+    "symbol": "¥",
+    "decimal_places": 2
+  },
+  "GBP": {
+    "code": "GBP",
+    "name": "Livre sterling",
+    "symbol": "£",
+    "decimal_places": 2
+  },
+  "CAD": {
+    "code": "CAD",
+    "name": "Dollar canadien",
+    "symbol": "$",
+    "decimal_places": 2
+  },
+  "MXN": {
+    "code": "MXN",
+    "name": "Peso mexicain",
+    "symbol": "$",
+    "decimal_places": 2
+  },
+  "AED": {
+    "code": "AED",
+    "name": "Dirham des Émirats arabes unis",
+    "symbol": "د.إ",
+    "decimal_places": 2
+  },
+  "INR": {
+    "code": "INR",
+    "name": "Roupie indienne",
+    "symbol": "₹",
+    "decimal_places": 2
+  },
+  "JPY": {
+    "code": "JPY",
+    "name": "Yen japonais",
+    "symbol": "¥",
+    "decimal_places": 0
+  },
+  "SGD": {
+    "code": "SGD",
+    "name": "Dollar de Singapour",
+    "symbol": "S$",
+    "decimal_places": 2
+  },
+  "AOA": {
+    "code": "AOA",
+    "name": "Kwanza angolais",
+    "symbol": "Kz",
+    "decimal_places": 2
+  },
+  "CDF": {
+    "code": "CDF",
+    "name": "Franc congolais",
+    "symbol": "FC",
+    "decimal_places": 2
+  },
+  "CVE": {
+    "code": "CVE",
+    "name": "Escudo du Cap-Vert",
+    "symbol": "Esc",
+    "decimal_places": 2
+  },
+  "ERN": {
+    "code": "ERN",
+    "name": "Nakfa érythréen",
+    "symbol": "Nfk",
+    "decimal_places": 2
+  },
+  "ETB": {
+    "code": "ETB",
+    "name": "Birr éthiopien",
+    "symbol": "Br",
+    "decimal_places": 2
+  },
+  "GMD": {
+    "code": "GMD",
+    "name": "Dalasi gambien",
+    "symbol": "D",
+    "decimal_places": 2
+  },
+  "GHS": {
+    "code": "GHS",
+    "name": "Cedi ghanéen",
+    "symbol": "₵",
+    "decimal_places": 2
+  },
+  "GNF": {
+    "code": "GNF",
+    "name": "Franc guinéen",
+    "symbol": "FG",
+    "decimal_places": 0
+  },
+  "KES": {
+    "code": "KES",
+    "name": "Shilling kenyan",
+    "symbol": "KSh",
+    "decimal_places": 2
+  },
+  "LRD": {
+    "code": "LRD",
+    "name": "Dollar libérien",
+    "symbol": "$",
+    "decimal_places": 2
+  },
+  "LYD": {
+    "code": "LYD",
+    "name": "Dinar libyen",
+    "symbol": "LD",
+    "decimal_places": 3
+  },
+  "MGA": {
+    "code": "MGA",
+    "name": "Ariary malgache",
+    "symbol": "Ar",
+    "decimal_places": 2
+  },
+  "MWK": {
+    "code": "MWK",
+    "name": "Kwacha malawien",
+    "symbol": "MK",
+    "decimal_places": 2
+  },
+  "MRU": {
+    "code": "MRU",
+    "name": "Ouguiya mauritanien",
+    "symbol": "UM",
+    "decimal_places": 2
+  },
+  "MUR": {
+    "code": "MUR",
+    "name": "Roupie mauricienne",
+    "symbol": "₨",
+    "decimal_places": 2
+  },
+  "MAD": {
+    "code": "MAD",
+    "name": "Dirham marocain",
+    "symbol": "DH",
+    "decimal_places": 2
+  },
+  "MZN": {
+    "code": "MZN",
+    "name": "Metical mozambicain",
+    "symbol": "MT",
+    "decimal_places": 2
+  },
+  "NAD": {
+    "code": "NAD",
+    "name": "Dollar namibien",
+    "symbol": "$",
+    "decimal_places": 2
+  },
+  "RWF": {
+    "code": "RWF",
+    "name": "Franc rwandais",
+    "symbol": "FRw",
+    "decimal_places": 0
+  },
+  "BIF": {
+    "code": "BIF",
+    "name": "Franc burundais",
+    "symbol": "FBu",
+    "decimal_places": 0
+  },
+  "SCR": {
+    "code": "SCR",
+    "name": "Roupie des Seychelles",
+    "symbol": "₨",
+    "decimal_places": 2
+  },
+  "SLL": {
+    "code": "SLL",
+    "name": "Leone de Sierra Leone",
+    "symbol": "Le",
+    "decimal_places": 2
+  },
+  "SOS": {
+    "code": "SOS",
+    "name": "Shilling somalien",
+    "symbol": "Sh.So.",
+    "decimal_places": 2
+  },
+  "ZAR": {
+    "code": "ZAR",
+    "name": "Rand sud-afain",
+    "symbol": "R",
+    "decimal_places": 2
+  },
+  "SSP": {
+    "code": "SSP",
+    "name": "Livre sud-soudanaise",
+    "symbol": "SS£",
+    "decimal_places": 2
+  },
+  "SDG": {
+    "code": "SDG",
+    "name": "Livre soudanaise",
+    "symbol": "LS",
+    "decimal_places": 2
+  },
+  "SZL": {
+    "code": "SZL",
+    "name": "Lilangeni de l'Eswatini",
+    "symbol": "L",
+    "decimal_places": 2
+  },
+  "TZS": {
+    "code": "TZS",
+    "name": "Shilling tanzanien",
+    "symbol": "TSh",
+    "decimal_places": 2
+  },
+  "TND": {
+    "code": "TND",
+    "name": "Dinar tunisien",
+    "symbol": "DT",
+    "decimal_places": 3
+  },
+  "UGX": {
+    "code": "UGX",
+    "name": "Shilling ougandais",
+    "symbol": "USh",
+    "decimal_places": 0
+  },
+  "ZMW": {
+    "code": "ZMW",
+    "name": "Kwacha zambien",
+    "symbol": "ZK",
+    "decimal_places": 2
+  },
+  "ZWL": {
+    "code": "ZWL",
+    "name": "Dollar zimbabwéen",
+    "symbol": "Z$",
+    "decimal_places": 2
+  },
+  "DZD": {
+    "code": "DZD",
+    "name": "Dinar algérien",
+    "symbol": "DA",
+    "decimal_places": 2
+  },
+  "EGP": {
+    "code": "EGP",
+    "name": "Livre égyptienne",
+    "symbol": "EGP",
+    "decimal_places": 2
+  },
+  "CHF": {
+    "code": "CHF",
+    "name": "Franc suisse",
+    "symbol": "CHF",
+    "decimal_places": 2
+  },
+  "DJF": {
+    "code": "DJF",
+    "name": "Franc djiboutien",
+    "symbol": "Fdj",
+    "decimal_places": 0
+  },
+  "KMF": {
+    "code": "KMF",
+    "name": "Franc comorien",
+    "symbol": "CF",
+    "decimal_places": 0
+  },
+  "BWP": {
+    "code": "BWP",
+    "name": "Pula botswanais",
+    "symbol": "P",
+    "decimal_places": 2
+  },
+  "LSL": {
+    "code": "LSL",
+    "name": "Loti lesothan",
+    "symbol": "L",
+    "decimal_places": 2
+  }
+}

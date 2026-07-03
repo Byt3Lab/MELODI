@@ -1,0 +1,673 @@
+[
+  {
+    "country_code": "CM",
+    "name": "Cameroun",
+    "flag": "🇨🇲",
+    "languages": [
+      {"code": "fr", "name": "Français"},
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["XAF"]
+  },
+  {
+    "country_code": "CF",
+    "name": "République centrafricaine",
+    "flag": "🇨🇫",
+    "languages": [
+      {"code": "fr", "name": "Français"},
+      {"code": "sg", "name": "Sango"}
+    ],
+    "currencies": ["XAF"]
+  },
+  {
+    "country_code": "TD",
+    "name": "Tchad",
+    "flag": "🇹🇩",
+    "languages": [
+      {"code": "fr", "name": "Français"},
+      {"code": "ar", "name": "Arabe"}
+    ],
+    "currencies": ["XAF"]
+  },
+  {
+    "country_code": "CG",
+    "name": "République du Congo",
+    "flag": "🇨🇬",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["XAF"]
+  },
+  {
+    "country_code": "CD",
+    "name": "République démocratique du Congo",
+    "flag": "🇨🇩",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["CDF"]
+  },
+  {
+    "country_code": "GA",
+    "name": "Gabon",
+    "flag": "🇬🇦",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["XAF"]
+  },
+  {
+    "country_code": "GQ",
+    "name": "Guinée équatoriale",
+    "flag": "🇬🇶",
+    "languages": [
+      {"code": "es", "name": "Espagnol"},
+      {"code": "fr", "name": "Français"},
+      {"code": "pt", "name": "Portugais"}
+    ],
+    "currencies": ["XAF"]
+  },
+  {
+    "country_code": "ST",
+    "name": "Sao Tomé-et-Principe",
+    "flag": "🇸🇹",
+    "languages": [
+      {"code": "pt", "name": "Portugais"}
+    ],
+    "currencies": ["STD"]
+  },
+  {
+    "country_code": "AO",
+    "name": "Angola",
+    "flag": "🇦🇴",
+    "languages": [
+      {"code": "pt", "name": "Portugais"}
+    ],
+    "currencies": ["AOA"]
+  },
+  {
+    "country_code": "NG",
+    "name": "Nigeria",
+    "flag": "🇳🇬",
+    "languages": [
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["NGN"]
+  },
+  {
+    "country_code": "CI",
+    "name": "Côte d'Ivoire",
+    "flag": "🇨🇮",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["XOF"]
+  },
+  {
+    "country_code": "SN",
+    "name": "Sénégal",
+    "flag": "🇸🇳",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["XOF"]
+  },
+  {
+    "country_code": "GH",
+    "name": "Ghana",
+    "flag": "🇬🇭",
+    "languages": [
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["GHS"]
+  },
+  {
+    "country_code": "ML",
+    "name": "Mali",
+    "flag": "🇲🇱",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["XOF"]
+  },
+  {
+    "country_code": "BF",
+    "name": "Burkina Faso",
+    "flag": "🇧🇫",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["XOF"]
+  },
+  {
+    "country_code": "NE",
+    "name": "Niger",
+    "flag": "🇳🇪",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["XOF"]
+  },
+  {
+    "country_code": "BJ",
+    "name": "Bénin",
+    "flag": "🇧🇯",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["XOF"]
+  },
+  {
+    "country_code": "TG",
+    "name": "Togo",
+    "flag": "🇹🇬",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["XOF"]
+  },
+  {
+    "country_code": "GN",
+    "name": "Guinée",
+    "flag": "🇬🇳",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["GNF"]
+  },
+  {
+    "country_code": "SL",
+    "name": "Sierra Leone",
+    "flag": "🇸🇱",
+    "languages": [
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["SLL"]
+  },
+  {
+    "country_code": "LR",
+    "name": "Liberia",
+    "flag": "🇱🇷",
+    "languages": [
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["LRD"]
+  },
+  {
+    "country_code": "GM",
+    "name": "Gambie",
+    "flag": "🇬🇲",
+    "languages": [
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["GMD"]
+  },
+  {
+    "country_code": "GW",
+    "name": "Guinée-Bissau",
+    "flag": "🇬🇼",
+    "languages": [
+      {"code": "pt", "name": "Portugais"}
+    ],
+    "currencies": ["XOF"]
+  },
+  {
+    "country_code": "CV",
+    "name": "Cap-Vert",
+    "flag": "🇨🇻",
+    "languages": [
+      {"code": "pt", "name": "Portugais"}
+    ],
+    "currencies": ["CVE"]
+  },
+  {
+    "country_code": "MR",
+    "name": "Mauritanie",
+    "flag": "🇲🇷",
+    "languages": [
+      {"code": "ar", "name": "Arabe"}
+    ],
+    "currencies": ["MRU"]
+  },
+  {
+    "country_code": "KE",
+    "name": "Kenya",
+    "flag": "🇰🇪",
+    "languages": [
+      {"code": "en", "name": "Anglais"},
+      {"code": "sw", "name": "Swahili"}
+    ],
+    "currencies": ["KES"]
+  },
+  {
+    "country_code": "TZ",
+    "name": "Tanzanie",
+    "flag": "🇹🇿",
+    "languages": [
+      {"code": "sw", "name": "Swahili"},
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["TZS"]
+  },
+  {
+    "country_code": "UG",
+    "name": "Ouganda",
+    "flag": "🇺🇬",
+    "languages": [
+      {"code": "en", "name": "Anglais"},
+      {"code": "sw", "name": "Swahili"}
+    ],
+    "currencies": ["UGX"]
+  },
+  {
+    "country_code": "RW",
+    "name": "Rwanda",
+    "flag": "🇷🇼",
+    "languages": [
+      {"code": "rw", "name": "Kinyarwanda"},
+      {"code": "fr", "name": "Français"},
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["RWF"]
+  },
+  {
+    "country_code": "BI",
+    "name": "Burundi",
+    "flag": "🇧🇮",
+    "languages": [
+      {"code": "rn", "name": "Kirundi"},
+      {"code": "fr", "name": "Français"},
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["BIF"]
+  },
+  {
+    "country_code": "ET",
+    "name": "Éthiopie",
+    "flag": "🇪🇹",
+    "languages": [
+      {"code": "am", "name": "Amharique"}
+    ],
+    "currencies": ["ETB"]
+  },
+  {
+    "country_code": "SO",
+    "name": "Somalie",
+    "flag": "🇸🇴",
+    "languages": [
+      {"code": "so", "name": "Somali"},
+      {"code": "ar", "name": "Arabe"}
+    ],
+    "currencies": ["SOS"]
+  },
+  {
+    "country_code": "DJ",
+    "name": "Djibouti",
+    "flag": "🇩🇯",
+    "languages": [
+      {"code": "fr", "name": "Français"},
+      {"code": "ar", "name": "Arabe"}
+    ],
+    "currencies": ["DJF"]
+  },
+  {
+    "country_code": "ER",
+    "name": "Érythrée",
+    "flag": "🇪🇷",
+    "languages": [
+      {"code": "ti", "name": "Tigrigna"},
+      {"code": "ar", "name": "Arabe"},
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["ERN"]
+  },
+  {
+    "country_code": "SD",
+    "name": "Soudan",
+    "flag": "🇸🇩",
+    "languages": [
+      {"code": "ar", "name": "Arabe"},
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["SDG"]
+  },
+  {
+    "country_code": "SS",
+    "name": "Soudan du Sud",
+    "flag": "🇸🇸",
+    "languages": [
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["SSP"]
+  },
+  {
+    "country_code": "MG",
+    "name": "Madagascar",
+    "flag": "🇲🇬",
+    "languages": [
+      {"code": "mg", "name": "Malgache"},
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["MGA"]
+  },
+  {
+    "country_code": "MU",
+    "name": "Maurice",
+    "flag": "🇲🇺",
+    "languages": [
+      {"code": "en", "name": "Anglais"},
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["MUR"]
+  },
+  {
+    "country_code": "SC",
+    "name": "Seychelles",
+    "flag": "🇸🇨",
+    "languages": [
+      {"code": "fr", "name": "Français"},
+      {"code": "en", "name": "Anglais"},
+      {"code": "crs", "name": "Créole seychellois"}
+    ],
+    "currencies": ["SCR"]
+  },
+  {
+    "country_code": "KM",
+    "name": "Comores",
+    "flag": "🇰🇲",
+    "languages": [
+      {"code": "ar", "name": "Arabe"},
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["KMF"]
+  },
+  {
+    "country_code": "DZ",
+    "name": "Algérie",
+    "flag": "🇩🇿",
+    "languages": [
+      {"code": "ar", "name": "Arabe"}
+    ],
+    "currencies": ["DZD"]
+  },
+  {
+    "country_code": "MA",
+    "name": "Maroc",
+    "flag": "🇲🇦",
+    "languages": [
+      {"code": "ar", "name": "Arabe"},
+      {"code": "ber", "name": "Berbère"}
+    ],
+    "currencies": ["MAD"]
+  },
+  {
+    "country_code": "TN",
+    "name": "Tunisie",
+    "flag": "🇹🇳",
+    "languages": [
+      {"code": "ar", "name": "Arabe"}
+    ],
+    "currencies": ["TND"]
+  },
+  {
+    "country_code": "LY",
+    "name": "Libye",
+    "flag": "🇱🇾",
+    "languages": [
+      {"code": "ar", "name": "Arabe"}
+    ],
+    "currencies": ["LYD"]
+  },
+  {
+    "country_code": "EG",
+    "name": "Égypte",
+    "flag": "🇪🇬",
+    "languages": [
+      {"code": "ar", "name": "Arabe"}
+    ],
+    "currencies": ["EGP"]
+  },
+  {
+    "country_code": "ZA",
+    "name": "Afrique du Sud",
+    "flag": "🇿🇦",
+    "languages": [
+      {"code": "en", "name": "Anglais"},
+      {"code": "af", "name": "Afrikaans"},
+      {"code": "zu", "name": "Zoulou"},
+      {"code": "xh", "name": "Xhosa"}
+    ],
+    "currencies": ["ZAR"]
+  },
+  {
+    "country_code": "NA",
+    "name": "Namibie",
+    "flag": "🇳🇦",
+    "languages": [
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["NAD", "ZAR"]
+  },
+  {
+    "country_code": "BW",
+    "name": "Botswana",
+    "flag": "🇧🇼",
+    "languages": [
+      {"code": "en", "name": "Anglais"},
+      {"code": "tn", "name": "Setswana"}
+    ],
+    "currencies": ["BWP"]
+  },
+  {
+    "country_code": "LS",
+    "name": "Lesotho",
+    "flag": "🇱🇸",
+    "languages": [
+      {"code": "st", "name": "Sesotho"},
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["LSL", "ZAR"]
+  },
+  {
+    "country_code": "SZ",
+    "name": "Eswatini",
+    "flag": "🇸🇿",
+    "languages": [
+      {"code": "ss", "name": "SiSwati"},
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["SZL", "ZAR"]
+  },
+  {
+    "country_code": "MZ",
+    "name": "Mozambique",
+    "flag": "🇲🇿",
+    "languages": [
+      {"code": "pt", "name": "Portugais"}
+    ],
+    "currencies": ["MZN"]
+  },
+  {
+    "country_code": "ZW",
+    "name": "Zimbabwe",
+    "flag": "🇿🇼",
+    "languages": [
+      {"code": "en", "name": "Anglais"},
+      {"code": "sn", "name": "Shona"},
+      {"code": "nd", "name": "Ndebele"}
+    ],
+    "currencies": ["ZWL"]
+  },
+  {
+    "country_code": "ZM",
+    "name": "Zambie",
+    "flag": "🇿🇲",
+    "languages": [
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["ZMW"]
+  },
+  {
+    "country_code": "MW",
+    "name": "Malawi",
+    "flag": "🇲🇼",
+    "languages": [
+      {"code": "en", "name": "Anglais"},
+      {"code": "ny", "name": "Chichewa"}
+    ],
+    "currencies": ["MWK"]
+  },
+  {
+    "country_code": "FR",
+    "name": "France",
+    "flag": "🇫🇷",
+    "languages": [
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["EUR"]
+  },
+  {
+    "country_code": "DE",
+    "name": "Allemagne",
+    "flag": "🇩🇪",
+    "languages": [
+      {"code": "de", "name": "Allemand"}
+    ],
+    "currencies": ["EUR"]
+  },
+  {
+    "country_code": "GB",
+    "name": "Royaume-Uni",
+    "flag": "🇬🇧",
+    "languages": [
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["GBP"]
+  },
+  {
+    "country_code": "IT",
+    "name": "Italie",
+    "flag": "🇮🇹",
+    "languages": [
+      {"code": "it", "name": "Italien"}
+    ],
+    "currencies": ["EUR"]
+  },
+  {
+    "country_code": "ES",
+    "name": "Espagne",
+    "flag": "🇪🇸",
+    "languages": [
+      {"code": "es", "name": "Espagnol"}
+    ],
+    "currencies": ["EUR"]
+  },
+  {
+    "country_code": "NL",
+    "name": "Pays-Bas",
+    "flag": "🇳🇱",
+    "languages": [
+      {"code": "nl", "name": "Néerlandais"}
+    ],
+    "currencies": ["EUR"]
+  },
+  {
+    "country_code": "CH",
+    "name": "Suisse",
+    "flag": "🇨🇭",
+    "languages": [
+      {"code": "de", "name": "Allemand"},
+      {"code": "fr", "name": "Français"},
+      {"code": "it", "name": "Italien"}
+    ],
+    "currencies": ["CHF"]
+  },
+  {
+    "country_code": "BE",
+    "name": "Belgique",
+    "flag": "🇧🇪",
+    "languages": [
+      {"code": "nl", "name": "Néerlandais"},
+      {"code": "fr", "name": "Français"},
+      {"code": "de", "name": "Allemand"}
+    ],
+    "currencies": ["EUR"]
+  },
+  {
+    "country_code": "US",
+    "name": "États-Unis",
+    "flag": "🇺🇸",
+    "languages": [
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["USD"]
+  },
+  {
+    "country_code": "CA",
+    "name": "Canada",
+    "flag": "🇨🇦",
+    "languages": [
+      {"code": "en", "name": "Anglais"},
+      {"code": "fr", "name": "Français"}
+    ],
+    "currencies": ["CAD"]
+  },
+  {
+    "country_code": "MX",
+    "name": "Mexique",
+    "flag": "🇲🇽",
+    "languages": [
+      {"code": "es", "name": "Espagnol"}
+    ],
+    "currencies": ["MXN"]
+  },
+  {
+    "country_code": "CN",
+    "name": "Chine",
+    "flag": "🇨🇳",
+    "languages": [
+      {"code": "zh", "name": "Chinois"}
+    ],
+    "currencies": ["CNY"]
+  },
+  {
+    "country_code": "AE",
+    "name": "Émirats Arabes Unis",
+    "flag": "🇦🇪",
+    "languages": [
+      {"code": "ar", "name": "Arabe"}
+    ],
+    "currencies": ["AED"]
+  },
+  {
+    "country_code": "IN",
+    "name": "Inde",
+    "flag": "🇮🇳",
+    "languages": [
+      {"code": "hi", "name": "Hindi"},
+      {"code": "en", "name": "Anglais"}
+    ],
+    "currencies": ["INR"]
+  },
+  {
+    "country_code": "JP",
+    "name": "Japon",
+    "flag": "🇯🇵",
+    "languages": [
+      {"code": "ja", "name": "Japonais"}
+    ],
+    "currencies": ["JPY"]
+  },
+  {
+    "country_code": "SG",
+    "name": "Singapour",
+    "flag": "🇸🇬",
+    "languages": [
+      {"code": "en", "name": "Anglais"},
+      {"code": "zh", "name": "Chinois"},
+      {"code": "ms", "name": "Malais"},
+      {"code": "ta", "name": "Tamoul"}
+    ],
+    "currencies": ["SGD"]
+  }
+]

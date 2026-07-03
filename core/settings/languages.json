@@ -1,0 +1,194 @@
+[
+  {
+    "code": "fr",
+    "name": "Français",
+    "local_name": "Français",
+    "flag": "🇫🇷"
+  },
+  {
+    "code": "en",
+    "name": "Anglais",
+    "local_name": "English",
+    "flag": "🇬🇧"
+  },
+  {
+    "code": "es",
+    "name": "Espagnol",
+    "local_name": "Español",
+    "flag": "🇪🇸"
+  },
+  {
+    "code": "pt",
+    "name": "Portugais",
+    "local_name": "Português",
+    "flag": "🇵🇹"
+  },
+  {
+    "code": "ar",
+    "name": "Arabe",
+    "local_name": "العربية",
+    "flag": "🇸🇦"
+  },
+  {
+    "code": "zh",
+    "name": "Chinois",
+    "local_name": "中文",
+    "flag": "🇨🇳"
+  },
+  {
+    "code": "hi",
+    "name": "Hindi",
+    "local_name": "हिन्दी",
+    "flag": "🇮🇳"
+  },
+  {
+    "code": "ja",
+    "name": "Japonais",
+    "local_name": "日本語",
+    "flag": "🇯🇵"
+  },
+  {
+    "code": "sw",
+    "name": "Swahili",
+    "local_name": "Kiswahili",
+    "flag": "🇰🇪"
+  },
+  {
+    "code": "de",
+    "name": "Allemand",
+    "local_name": "Deutsch",
+    "flag": "🇩🇪"
+  },
+  {
+    "code": "nl",
+    "name": "Néerlandais",
+    "local_name": "Nederlands",
+    "flag": "🇳🇱"
+  },
+  {
+    "code": "it",
+    "name": "Italien",
+    "local_name": "Italiano",
+    "flag": "🇮🇹"
+  },
+  {
+    "code": "sg",
+    "name": "Sango",
+    "local_name": "Sängö",
+    "flag": "🇨🇫"
+  },
+  {
+    "code": "rw",
+    "name": "Kinyarwanda",
+    "local_name": "Ikinyarwanda",
+    "flag": "🇷🇼"
+  },
+  {
+    "code": "rn",
+    "name": "Kirundi",
+    "local_name": "Ikirundi",
+    "flag": "🇧🇮"
+  },
+  {
+    "code": "am",
+    "name": "Amharique",
+    "local_name": "አማርኛ",
+    "flag": "🇪🇹"
+  },
+  {
+    "code": "so",
+    "name": "Somali",
+    "local_name": "Soomaaliga",
+    "flag": "🇸🇴"
+  },
+  {
+    "code": "ti",
+    "name": "Tigrigna",
+    "local_name": "ትግርኛ",
+    "flag": "🇪🇷"
+  },
+  {
+    "code": "mg",
+    "name": "Malgache",
+    "local_name": "Fiteny malagasy",
+    "flag": "🇲🇬"
+  },
+  {
+    "code": "crs",
+    "name": "Créole seychellois",
+    "local_name": "Seselwa Creole",
+    "flag": "🇸🇨"
+  },
+  {
+    "code": "ber",
+    "name": "Berbère",
+    "local_name": "Tamazight",
+    "flag": "🇲🇦"
+  },
+  {
+    "code": "af",
+    "name": "Afrikaans",
+    "local_name": "Afrikaans",
+    "flag": "🇿🇦"
+  },
+  {
+    "code": "zu",
+    "name": "Zoulou",
+    "local_name": "isiZulu",
+    "flag": "🇿🇦"
+  },
+  {
+    "code": "xh",
+    "name": "Xhosa",
+    "local_name": "isiXhosa",
+    "flag": "🇿🇦"
+  },
+  {
+    "code": "tn",
+    "name": "Setswana",
+    "local_name": "Setswana",
+    "flag": "🇧🇼"
+  },
+  {
+    "code": "st",
+    "name": "Sesotho",
+    "local_name": "Sesotho",
+    "flag": "🇱🇸"
+  },
+  {
+    "code": "ss",
+    "name": "SiSwati",
+    "local_name": "SiSwati",
+    "flag": "🇸🇿"
+  },
+  {
+    "code": "sn",
+    "name": "Shona",
+    "local_name": "chiShona",
+    "flag": "🇿🇼"
+  },
+  {
+    "code": "nd",
+    "name": "Ndebele",
+    "local_name": "isiNdebele",
+    "flag": "🇿🇼"
+  },
+  {
+    "code": "ny",
+    "name": "Chichewa",
+    "local_name": "Chi-Chewa",
+    "flag": "🇲🇼"
+  },
+  {
+    "code": "ms",
+    "name": "Malais",
+    "local_name": "Bahasa Melayu",
+    "flag": "🇲🇾"
+  },
+  {
+    "code": "ta",
+    "name": "Tamoul",
+    "local_name": "தமிழ்",
+    "flag": "🇮🇳"
+  }
+]

@@ -188,6 +188,7 @@ class Base(ApplicationModule):
 
         # API installer route
         self.api_router.add_route("/install", SystemAPIController.install_api, methods=["POST"])
+        self.api_router.add_route("/install/init-data", SystemAPIController.install_init_data_api, methods=["GET"])
 
         self.register_webSite(infos={"name": "base site web", "url": "/"})
 

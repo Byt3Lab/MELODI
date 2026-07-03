@@ -51,6 +51,7 @@ class InstallService(Service):
             # Try top-level keys for backward compatibility
             app_config = {
                 "type_distribution": data.get("type_distribution"),
+                "country": data.get("country"),
                 "lang": data.get("lang"),
                 "currency": data.get("currency"),
                 "time_zone": data.get("time_zone"),
@@ -58,6 +59,7 @@ class InstallService(Service):
             }
 
         self.type_distribution = app_config.get('type_distribution') if app_config else None
+        self.country = app_config.get('country') if app_config else None
         self.lang = app_config.get('lang') if app_config else None
         self.currency = app_config.get('currency') if app_config else None
         self.time_zone = app_config.get('time_zone') if app_config else None
@@ -116,7 +118,7 @@ class InstallService(Service):
     def validate_form_data(self, data:dict)->bool:
         required_db_fields = ['provider', 'user', 'password', 'host', 'port', 'name']
         required_admin_fields = ['username', 'email', 'password', 'first_name', 'last_name']
-        required_app_fields = ['type_distribution', 'lang', 'currency', 'time_zone', 'prefix_table']
+        required_app_fields = ['type_distribution', 'country', 'lang', 'currency', 'time_zone', 'prefix_table']
 
         db_config = data.get('db_config', {})
         admin_user = data.get('admin_user', {})
@@ -182,6 +184,7 @@ class InstallService(Service):
     def _save_app_config(self):
         # Save type_distribution, lang, time_zone, prefix_table and currency to config files
         from core.utils import join_paths, write_file
+        import json
 
         cfg_path = self.app.config.PATH_DIR_CONFIG
 
@@ -191,6 +194,11 @@ class InstallService(Service):
             td = 'cloud'
         write_file(join_paths(cfg_path, 'type_distribution.txt'), td)
         self.app.config.TYPE_DISTRIBUTION = td
+
+        # Country
+        country = (self.country or 'CM').strip().upper()
+        write_file(join_paths(cfg_path, 'country.txt'), country)
+        self.app.config.COUNTRY = country
 
         # Lang
         lang = (self.lang or self.app.config.LANG or 'fr').strip()
@@ -213,6 +221,22 @@ class InstallService(Service):
         cur = (self.currency or self.app.config.CURRENCY or 'XAF').strip()
         write_file(join_paths(cfg_path, 'currency.txt'), cur)
         self.app.config.CURRENCY = cur
+
+        # Initialize/update infos_org.json with country, currency, and timezone
+        infos_org_path = join_paths(cfg_path, 'infos_org.json')
+        org_data = {}
+        if path_exist(infos_org_path):
+            try:
+                org_data = json.loads(read_file(infos_org_path))
+            except Exception:
+                org_data = {}
+        org_data["country"] = country
+        org_data["currency"] = cur
+        org_data["timezone"] = tz
+        if "name" not in org_data:
+            org_data["name"] = "Ma Société"
+        write_file(infos_org_path, json.dumps(org_data, indent=4))
+        self.app.config.infos_org = org_data
 
     async def _init_database(self):
         await self.app.db.close_engine()
