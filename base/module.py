@@ -60,28 +60,41 @@ class Base(ApplicationModule):
             BranchCategory(self, "storage_center", "Centre de stockage", icon="bi-box-seam")
         ]
 
-    async def load(self):
+    async def run_dev_migrations(self):
+        """
+        Exécute la création des tables et les migrations de schéma de développement (ALTER TABLE).
+        En production, la migration se fait via notre système de migration mis en place.
+        """
         # Ensure new DB tables are created
         from base.models.smtp_model import SmtpAccountModel
         from base.models.currency_model import CurrencyModel, ExchangeRateModel
+        from base.models import TaxZoneModel, TaxModel, TaxRuleModel
         from core.orm import select, func
-        await self.app.db.create_all([SmtpAccountModel, CurrencyModel, ExchangeRateModel])
+        await self.app.db.create_all([SmtpAccountModel, CurrencyModel, ExchangeRateModel, TaxZoneModel, TaxModel, TaxRuleModel])
 
         # Run schema migrations/alter table for existing tables
+        from sqlalchemy import text
         async with self.app.db.get_session() as session:
             try:
                 # Add columns to branches
-                await session.execute("ALTER TABLE m_base_company_branches ADD COLUMN IF NOT EXISTS currency_code VARCHAR(3) DEFAULT 'XAF';")
-                await session.execute("ALTER TABLE m_base_company_branches ADD COLUMN IF NOT EXISTS timezone VARCHAR(50) DEFAULT 'Africa/Douala';")
+                await session.execute(text("ALTER TABLE m_base_company_branches ADD COLUMN IF NOT EXISTS currency_code VARCHAR(3) DEFAULT 'XAF';"))
+                await session.execute(text("ALTER TABLE m_base_company_branches ADD COLUMN IF NOT EXISTS timezone VARCHAR(50) DEFAULT 'Africa/Douala';"))
+                await session.execute(text("ALTER TABLE m_base_company_branches ADD COLUMN IF NOT EXISTS tax_zone_id VARCHAR(100);"))
                 # Add foreign key constraint to currency_code if not already added
                 try:
-                    await session.execute("ALTER TABLE m_base_company_branches ADD CONSTRAINT fk_branch_currency FOREIGN KEY (currency_code) REFERENCES ml_base_currencies(code);")
+                    await session.execute(text("ALTER TABLE m_base_company_branches ADD CONSTRAINT fk_branch_currency FOREIGN KEY (currency_code) REFERENCES ml_base_currencies(code);"))
+                except Exception:
+                    pass # Ignore if constraint already exists
+
+                # Add foreign key constraint to tax_zone_id if not already added
+                try:
+                    await session.execute(text("ALTER TABLE m_base_company_branches ADD CONSTRAINT fk_branch_tax_zone FOREIGN KEY (tax_zone_id) REFERENCES m_base_tax_zones(tax_zone_id);"))
                 except Exception:
                     pass # Ignore if constraint already exists
                 
                 # Add columns to users
-                await session.execute("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';")
-                await session.execute("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);")
+                await session.execute(text("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';"))
+                await session.execute(text("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);"))
                 await session.commit()
 
                 # Populate default currencies if table is empty
@@ -97,6 +110,12 @@ class Base(ApplicationModule):
                     await session.commit()
             except Exception as e:
                 print("Error executing migrations and population in base module load:", e)
+
+    async def load(self):
+        # En mode développement, on lance les migrations locales de développement.
+        # En production, la migration se fait via notre système de migration mis en place.
+        if self.app.server.app.debug:
+            await self.run_dev_migrations()
 
         self.init_load()
 

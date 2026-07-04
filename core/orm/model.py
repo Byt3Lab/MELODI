@@ -1,6 +1,6 @@
 # core/db.py
-from sqlalchemy import Integer, String, Float, Boolean, DateTime, text, ForeignKey
-from sqlalchemy.orm import DeclarativeBase, mapped_column, Mapped
+from sqlalchemy import Integer, String, Float, Boolean, DateTime, text, ForeignKey, Date, Numeric
+from sqlalchemy.orm import DeclarativeBase, mapped_column, Mapped, relationship
 
 # 1. On définit la classe de base standard de l'ERP
 
@@ -18,6 +18,9 @@ __all__ = [
     "Float",
     "Boolean",
     "DateTime",
+    "Date",
     "text",
-    "ForeignKey"
+    "ForeignKey",
+    "relationship",
+    "Numeric"
 ]

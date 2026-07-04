@@ -3,3 +3,5 @@ from .user_model import UserModel
 from .role_model import RoleModel, RolePermissionModel, UserRoleModel, RoleInheritanceModel
 from .permission_model import PermissionModel
 from .smtp_model import SmtpAccountModel
+from .tax_model import TaxModel, TaxRuleModel, TaxZoneModel
+from .branch_model import BranchModel, UserBranchModel, BranchCategoryModel, BranchCategoryRelModel

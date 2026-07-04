@@ -26,3 +26,6 @@ class BaseTables(BaseModuleTables):
     SMTP_ACCOUNTS = f"{PREFIX_TABLE}smtp_accounts"
     CURRENCIES = f"{PREFIX_TABLE}currencies"
     EXCHANGE_RATES = f"{PREFIX_TABLE}exchange_rates"
+    TAX_ZONES = f"{PREFIX_TABLE}tax_zones"
+    TAXES = f"{PREFIX_TABLE}taxes"
+    TAX_RULES = f"{PREFIX_TABLE}tax_rules"
