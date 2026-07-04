@@ -82,19 +82,25 @@ class Base(ApplicationModule):
                 await session.execute(text("ALTER TABLE m_base_company_branches ADD COLUMN IF NOT EXISTS tax_zone_id VARCHAR(100);"))
                 # Add foreign key constraint to currency_code if not already added
                 try:
-                    await session.execute(text("ALTER TABLE m_base_company_branches ADD CONSTRAINT fk_branch_currency FOREIGN KEY (currency_code) REFERENCES ml_base_currencies(code);"))
+                    async with session.begin_nested():
+                        await session.execute(text("ALTER TABLE m_base_company_branches ADD CONSTRAINT fk_branch_currency FOREIGN KEY (currency_code) REFERENCES ml_base_currencies(code);"))
                 except Exception:
                     pass # Ignore if constraint already exists
 
                 # Add foreign key constraint to tax_zone_id if not already added
                 try:
-                    await session.execute(text("ALTER TABLE m_base_company_branches ADD CONSTRAINT fk_branch_tax_zone FOREIGN KEY (tax_zone_id) REFERENCES m_base_tax_zones(tax_zone_id);"))
+                    async with session.begin_nested():
+                        await session.execute(text("ALTER TABLE m_base_company_branches ADD CONSTRAINT fk_branch_tax_zone FOREIGN KEY (tax_zone_id) REFERENCES m_base_tax_zones(tax_zone_id);"))
                 except Exception:
                     pass # Ignore if constraint already exists
                 
                 # Add columns to users
                 await session.execute(text("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';"))
                 await session.execute(text("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);"))
+                
+                # Add columns to contacts
+                await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS date_of_birth DATE;"))
+                
                 await session.commit()
 
                 # Populate default currencies if table is empty
