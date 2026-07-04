@@ -6,6 +6,7 @@ from .modules import ModulesWebController
 from .static import StaticWebController
 from .contacts import ContactsWebController
 from .branches import BranchesWebController
+from .taxes import TaxesWebController
 
 __all__ = [
     "HomeWebController",
@@ -16,4 +17,5 @@ __all__ = [
     "StaticWebController",
     "ContactsWebController",
     "BranchesWebController",
+    "TaxesWebController"
 ]

@@ -21,7 +21,9 @@ class ContactRepository(Repository):
                 joinedload(ContactModel.user),
                 joinedload(ContactModel.categories),
                 joinedload(ContactModel.companies),
-                joinedload(ContactModel.employees)
+                joinedload(ContactModel.employees),
+                joinedload(ContactModel.addresses),
+                joinedload(ContactModel.channels)
             ).filter_by(contact_id=contact_id)
             res = await session.execute(stmt)
             return res.unique().scalars().first()
@@ -41,9 +43,11 @@ class ContactRepository(Repository):
                 else:
                     data["company_name"] = full_name
             
-            # Extraire les rôles avant le filtrage
+            # Extraire les rôles, adresses et canaux avant le filtrage
             roles_str = data.pop("roles", "")
             company_ids = data.pop("company_ids", [])
+            addresses_list = data.pop("addresses", [])
+            channels_list = data.pop("channels", [])
             
             # Ne garder que les colonnes valides pour le modèle
             valid_keys = ContactModel.__mapper__.columns.keys()
@@ -65,6 +69,17 @@ class ContactRepository(Repository):
                 c.companies = list(comps_res.scalars().all())
                 
             session.add(c)
+
+            # Associer les adresses
+            for addr_data in addresses_list:
+                addr_data["contact_id"] = c.contact_id
+                session.add(ContactAddressModel(**addr_data))
+
+            # Associer les canaux de communication
+            for chan_data in channels_list:
+                chan_data["contact_id"] = c.contact_id
+                session.add(ContactChannelModel(**chan_data))
+                
             await session.commit()
             return c
 
@@ -96,6 +111,8 @@ class ContactRepository(Repository):
                 
                 roles_str = data.pop("roles", "")
                 company_ids = data.pop("company_ids", [])
+                addresses_list = data.pop("addresses", [])
+                channels_list = data.pop("channels", [])
                 
                 valid_keys = ContactModel.__mapper__.columns.keys()
                 filtered_data = {k: v for k, v in data.items() if k in valid_keys}
@@ -119,6 +136,19 @@ class ContactRepository(Repository):
                     c.companies = list(comps_res.scalars().all())
                 else:
                     c.companies = []
+
+                # Mettre à jour les adresses
+                from sqlalchemy import delete as sqla_delete
+                await session.execute(sqla_delete(ContactAddressModel).where(ContactAddressModel.contact_id == contact_id))
+                for addr_data in addresses_list:
+                    addr_data["contact_id"] = contact_id
+                    session.add(ContactAddressModel(**addr_data))
+
+                # Mettre à jour les canaux de communication
+                await session.execute(sqla_delete(ContactChannelModel).where(ContactChannelModel.contact_id == contact_id))
+                for chan_data in channels_list:
+                    chan_data["contact_id"] = contact_id
+                    session.add(ContactChannelModel(**chan_data))
                     
                 await session.commit()
                 return c

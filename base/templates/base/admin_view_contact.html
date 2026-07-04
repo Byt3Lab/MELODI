@@ -140,6 +140,78 @@
           <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ contact.notes }}</p>
         </div>
         {% endif %}
+    </div>
+
+    <!-- Adresses & Canaux (Max 3 chacun) -->
+    <div class="row g-4 mb-4">
+      <!-- Addresses -->
+      <div class="col-md-6">
+        <div class="card shadow-sm border-0 h-100">
+          <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold d-flex align-items-center gap-2">
+              <img src="/static_base_icons?name=home" style="width: 20px; height: 20px;">
+              Adresses ({{ contact.addresses | length }}/3)
+            </h5>
+          </div>
+          <div class="card-body px-4 pb-4">
+            {% if contact.addresses %}
+              <div class="d-flex flex-column gap-3">
+                {% for addr in contact.addresses[:3] %}
+                  <div class="p-3 rounded border {% if addr.is_default %}border-primary bg-primary-subtle bg-opacity-10{% else %}bg-light{% endif %} position-relative">
+                    {% if addr.is_default %}
+                      <span class="badge bg-primary position-absolute top-0 end-0 m-2 small">Par défaut</span>
+                    {% endif %}
+                    <span class="badge bg-secondary text-capitalize mb-2">{{ addr.type }}</span>
+                    <p class="mb-1 text-dark fw-semibold small">{{ addr.street }}{% if addr.street2 %}, {{ addr.street2 }}{% endif %}</p>
+                    <p class="mb-0 text-muted small">
+                      {% if addr.zip_code %}{{ addr.zip_code }} {% endif %}
+                      {{ addr.city or '' }}{% if addr.state %}, {{ addr.state }}{% endif %}{% if addr.country %}, {{ addr.country }}{% endif %}
+                    </p>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="text-center py-4 text-muted">
+                <img src="/static_base_icons?name=place" class="mb-2 opacity-50" style="width: 32px; height: 32px;">
+                <p class="mb-0 small">Aucune adresse enregistrée</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Communication Channels -->
+      <div class="col-md-6">
+        <div class="card shadow-sm border-0 h-100">
+          <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold d-flex align-items-center gap-2">
+              <img src="/static_base_icons?name=contact_page" style="width: 20px; height: 20px;">
+              Canaux additionnels ({{ contact.channels | length }}/3)
+            </h5>
+          </div>
+          <div class="card-body px-4 pb-4">
+            {% if contact.channels %}
+              <div class="d-flex flex-column gap-3">
+                {% for chan in contact.channels[:3] %}
+                  <div class="p-3 rounded border {% if chan.is_primary %}border-success bg-success-subtle bg-opacity-10{% else %}bg-light{% endif %} position-relative d-flex align-items-center justify-content-between">
+                    <div>
+                      <span class="badge {% if chan.is_primary %}bg-success{% else %}bg-secondary{% endif %} text-capitalize mb-1.5">{{ chan.type }}</span>
+                      <p class="mb-0 text-dark fw-semibold small">{{ chan.value }}</p>
+                    </div>
+                    {% if chan.is_primary %}
+                      <span class="badge bg-success small">Principal</span>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="text-center py-4 text-muted">
+                <img src="/static_base_icons?name=smartphone" class="mb-2 opacity-50" style="width: 32px; height: 32px;">
+                <p class="mb-0 small">Aucun canal additionnel enregistré</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
       </div>
     </div>
 

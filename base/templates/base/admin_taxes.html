@@ -1,0 +1,605 @@
+{% extends "base/components/layout_admin.html" %}
+
+{% block title %}Taxes & Zones fiscales - MELODI{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="mb-1">Taxes & Zones fiscales</h4>
+    <p class="text-muted small mb-0">Configurez les pays de facturation, les taux de taxe et appliquez des règles de conformité fiscale.</p>
+  </div>
+  <div>
+    {% if active_tab == 'zones' %}
+      <button class="btn btn-dark btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#zoneModalAdd">
+        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;" class="me-1"> Ajouter une zone
+      </button>
+    {% elif active_tab == 'taxes' %}
+      <button class="btn btn-dark btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#taxModalAdd">
+        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;" class="me-1"> Ajouter une taxe
+      </button>
+    {% elif active_tab == 'rules' %}
+      <button class="btn btn-dark btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#ruleModalAdd">
+        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;" class="me-1"> Ajouter une règle
+      </button>
+    {% endif %}
+  </div>
+</div>
+
+{% if error %}
+  <div class="alert alert-danger border-0 shadow-sm mb-4 small d-flex align-items-center gap-2">
+    <span>⚠️</span>
+    <span>{{ error }}</span>
+  </div>
+{% endif %}
+
+{% if success %}
+  <div class="alert alert-success border-0 shadow-sm mb-4 small d-flex align-items-center gap-2">
+    <span>✅</span>
+    <span>{{ success }}</span>
+  </div>
+{% endif %}
+
+<!-- Tabs Navigation -->
+<style>
+  .tax-nav-link {
+    color: #6c757d !important;
+    background: transparent !important;
+    transition: color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+    border-bottom: 3px solid transparent !important;
+  }
+  .tax-nav-link:hover {
+    color: #212529 !important;
+    background: transparent !important;
+    border-bottom-color: #ced4da !important;
+  }
+  .tax-nav-link.active {
+    color: #212529 !important;
+    background: transparent !important;
+    border-bottom-color: #212529 !important;
+    font-weight: 600 !important;
+  }
+</style>
+<div class="border-bottom mb-4">
+  <ul class="nav border-0 gap-4" style="margin-bottom: -1px;">
+    <li class="nav-item">
+      <a class="nav-link tax-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2 {% if active_tab == 'zones' %}active{% endif %}" href="?tab=zones" style="font-size: 0.95rem;">
+        <img src="/static_base_icons?name=public&fill={% if active_tab == 'zones' %}#212529{% else %}#6c757d{% endif %}" style="width: 18px; height: 18px;">
+        Zones fiscales
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link tax-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2 {% if active_tab == 'taxes' %}active{% endif %}" href="?tab=taxes" style="font-size: 0.95rem;">
+        <img src="/static_base_icons?name=percent&fill={% if active_tab == 'taxes' %}#212529{% else %}#6c757d{% endif %}" style="width: 18px; height: 18px;">
+        Taxes
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link tax-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2 {% if active_tab == 'rules' %}active{% endif %}" href="?tab=rules" style="font-size: 0.95rem;">
+        <img src="/static_base_icons?name=gavel&fill={% if active_tab == 'rules' %}#212529{% else %}#6c757d{% endif %}" style="width: 18px; height: 18px;">
+        Règles fiscales
+      </a>
+    </li>
+  </ul>
+</div>
+
+<!-- Tab Content -->
+{% if active_tab == 'zones' %}
+  <!-- ZONES FISCALES -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">Zone (Nom & Code)</th>
+              <th>Pays</th>
+              <th>Invariance facture</th>
+              <th>Arrondi espèces</th>
+              <th>Statut</th>
+              <th class="text-end pe-4">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if zones %}
+              {% for z in zones %}
+                <tr>
+                  <td class="ps-4">
+                    <div class="fw-bold">{{ z.name }}</div>
+                    <span class="badge bg-light text-dark border font-monospace small">{{ z.code }}</span>
+                  </td>
+                  <td>
+                    {% set matched_country = None %}
+                    {% for c in countries %}
+                      {% if c.country_code == z.country_code %}
+                        {% set matched_country = c %}
+                      {% endif %}
+                    {% endfor %}
+                    {% if matched_country %}
+                      <span>{{ matched_country.flag }} {{ matched_country.name }} ({{ z.country_code }})</span>
+                    {% else %}
+                      <span class="font-monospace small">{{ z.country_code }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if z.invoice_immutable_on_validation %}
+                      <span class="badge bg-dark-subtle text-dark border">Oui</span>
+                    {% else %}
+                      <span class="badge bg-light text-muted border">Non</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if z.cash_rounding %}
+                      <span class="badge bg-info-subtle text-info border border-info-subtle">Activé</span>
+                    {% else %}
+                      <span class="badge bg-light text-muted border">Désactivé</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if z.is_active %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">Actif</span>
+                    {% else %}
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Désactivé</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end pe-4">
+                    <div class="d-flex justify-content-end align-items-center gap-1">
+                      <button class="btn btn-sm btn-light border" title="Modifier" data-bs-toggle="modal" data-bs-target="#zoneModalEdit{{ z.tax_zone_id }}">
+                        <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 16px; height: 16px;">
+                      </button>
+                      <form action="/admin/base/settings/taxes/zone/delete" method="POST" class="d-inline m-0" onsubmit="return confirm('Confirmer la suppression de cette zone fiscale ?');">
+                        <input type="hidden" name="tax_zone_id" value="{{ z.tax_zone_id }}">
+                        <button type="submit" class="btn btn-sm btn-light border text-danger" title="Supprimer">
+                          <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 16px; height: 16px;">
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Modal Modifier Zone -->
+                <div class="modal fade" id="zoneModalEdit{{ z.tax_zone_id }}" tabindex="-1" aria-hidden="true">
+                  <div class="modal-dialog">
+                    <div class="modal-content">
+                      <form action="/admin/base/settings/taxes/zone/save" method="POST">
+                        <input type="hidden" name="tax_zone_id" value="{{ z.tax_zone_id }}">
+                        <div class="modal-header">
+                          <h6 class="modal-title fw-bold">Modifier la zone fiscale : {{ z.name }}</h6>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body text-start">
+                          <div class="row g-3">
+                            <div class="col-md-8">
+                              <label class="form-label fw-bold small">Nom descriptif</label>
+                              <input type="text" name="name" class="form-control form-control-sm" required value="{{ z.name }}">
+                            </div>
+                            <div class="col-md-4">
+                              <label class="form-label fw-bold small">Code</label>
+                              <input type="text" name="code" class="form-control form-control-sm" required value="{{ z.code }}">
+                            </div>
+                            <div class="col-12">
+                              <label class="form-label fw-bold small">Pays de rattachement</label>
+                              <select name="country_code" class="form-select form-select-sm" required>
+                                {% for country in countries %}
+                                  <option value="{{ country.country_code }}" {% if z.country_code == country.country_code %}selected{% endif %}>
+                                    {{ country.flag }} {{ country.name }}
+                                  </option>
+                                {% endfor %}
+                              </select>
+                            </div>
+                            <div class="col-12">
+                              <label class="form-label fw-bold small">Description / Notes de conformité</label>
+                              <textarea name="description" class="form-control form-control-sm" rows="2">{{ z.description or '' }}</textarea>
+                            </div>
+                            <div class="col-12">
+                              <label class="form-label fw-bold small">Mentions légales sur facturation</label>
+                              <textarea name="legal_mentions" class="form-control form-control-sm" rows="2">{{ z.legal_mentions or '' }}</textarea>
+                            </div>
+                            <div class="col-md-6">
+                              <div class="form-check form-switch mt-2">
+                                <input class="form-check-input" type="checkbox" name="invoice_immutable_on_validation" id="editImmutableSwitch{{ z.tax_zone_id }}" {% if z.invoice_immutable_on_validation %}checked{% endif %}>
+                                <label class="form-check-label small" for="editImmutableSwitch{{ z.tax_zone_id }}">Facture immuable après validation</label>
+                              </div>
+                            </div>
+                            <div class="col-md-6">
+                              <div class="form-check form-switch mt-2">
+                                <input class="form-check-input" type="checkbox" name="cash_rounding" id="editRoundingSwitch{{ z.tax_zone_id }}" {% if z.cash_rounding %}checked{% endif %}>
+                                <label class="form-check-label small" for="editRoundingSwitch{{ z.tax_zone_id }}">Arrondi espèces activé</label>
+                              </div>
+                            </div>
+                            <div class="col-12">
+                              <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="is_active" id="editActiveSwitch{{ z.tax_zone_id }}" {% if z.is_active %}checked{% endif %}>
+                                <label class="form-check-label small" for="editActiveSwitch{{ z.tax_zone_id }}">Zone active</label>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
+                          <button type="submit" class="btn btn-dark btn-sm shadow-sm">Enregistrer</button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="6" class="text-center py-5 text-muted">
+                  Aucune zone fiscale configurée.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ajouter Zone -->
+  <div class="modal fade" id="zoneModalAdd" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form action="/admin/base/settings/taxes/zone/save" method="POST">
+          <div class="modal-header">
+            <h6 class="modal-title fw-bold">Ajouter une zone fiscale</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label fw-bold small">Nom descriptif</label>
+                <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: Zone France, Afrique Centrale...">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-bold small">Code</label>
+                <input type="text" name="code" class="form-control form-control-sm" required placeholder="Ex: FR, CEMAC...">
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-bold small">Pays de rattachement</label>
+                <select name="country_code" class="form-select form-select-sm" required>
+                  <option value="">-- Choisir le pays --</option>
+                  {% for country in countries %}
+                    <option value="{{ country.country_code }}">{{ country.flag }} {{ country.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-bold small">Description</label>
+                <textarea name="description" class="form-control form-control-sm" rows="2" placeholder="Notes de conformité fiscale..."></textarea>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-bold small">Mentions légales sur facturation</label>
+                <textarea name="legal_mentions" class="form-control form-control-sm" rows="2" placeholder="Ex: TVA acquittée sur encaissements..."></textarea>
+              </div>
+              <div class="col-md-6">
+                <div class="form-check form-switch mt-2">
+                  <input class="form-check-input" type="checkbox" name="invoice_immutable_on_validation" id="addImmutableSwitch" checked>
+                  <label class="form-check-label small" for="addImmutableSwitch">Facture immuable</label>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-check form-switch mt-2">
+                  <input class="form-check-input" type="checkbox" name="cash_rounding" id="addRoundingSwitch">
+                  <label class="form-check-label small" for="addRoundingSwitch">Arrondi espèces</label>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" name="is_active" id="addActiveSwitch" checked>
+                  <label class="form-check-label small" for="addActiveSwitch">Zone active</label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
+            <button type="submit" class="btn btn-dark btn-sm shadow-sm">Créer la zone</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+{% elif active_tab == 'taxes' %}
+  <!-- TAXES -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">Taxe (Nom & Code)</th>
+              <th>Taux</th>
+              <th>Compte Comptable</th>
+              <th>Statut</th>
+              <th class="text-end pe-4">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if taxes %}
+              {% for t in taxes %}
+                <tr>
+                  <td class="ps-4">
+                    <div class="fw-bold">{{ t.name }}</div>
+                    <span class="badge bg-light text-dark border font-monospace small">{{ t.code }}</span>
+                  </td>
+                  <td class="fw-semibold text-primary">{{ t.rate }} %</td>
+                  <td class="font-monospace small">{{ t.account_id or '-' }}</td>
+                  <td>
+                    {% if t.is_active %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">Actif</span>
+                    {% else %}
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Désactivé</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end pe-4">
+                    <div class="d-flex justify-content-end align-items-center gap-1">
+                      <button class="btn btn-sm btn-light border" title="Modifier" data-bs-toggle="modal" data-bs-target="#taxModalEdit{{ t.tax_id }}">
+                        <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 16px; height: 16px;">
+                      </button>
+                      <form action="/admin/base/settings/taxes/tax/delete" method="POST" class="d-inline m-0" onsubmit="return confirm('Confirmer la suppression de cette taxe ?');">
+                        <input type="hidden" name="tax_id" value="{{ t.tax_id }}">
+                        <button type="submit" class="btn btn-sm btn-light border text-danger" title="Supprimer">
+                          <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 16px; height: 16px;">
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Modal Modifier Taxe -->
+                <div class="modal fade" id="taxModalEdit{{ t.tax_id }}" tabindex="-1" aria-hidden="true">
+                  <div class="modal-dialog">
+                    <div class="modal-content">
+                      <form action="/admin/base/settings/taxes/tax/save" method="POST">
+                        <input type="hidden" name="tax_id" value="{{ t.tax_id }}">
+                        <div class="modal-header">
+                          <h6 class="modal-title fw-bold">Modifier la taxe : {{ t.name }}</h6>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body text-start">
+                          <div class="row g-3">
+                            <div class="col-md-8">
+                              <label class="form-label fw-bold small">Nom</label>
+                              <input type="text" name="name" class="form-control form-control-sm" required value="{{ t.name }}">
+                            </div>
+                            <div class="col-md-4">
+                              <label class="form-label fw-bold small">Code</label>
+                              <input type="text" name="code" class="form-control form-control-sm" required value="{{ t.code }}">
+                            </div>
+                            <div class="col-md-6">
+                              <label class="form-label fw-bold small">Taux (%)</label>
+                              <input type="number" step="0.01" name="rate" class="form-control form-control-sm" required value="{{ t.rate }}">
+                            </div>
+                            <div class="col-md-6">
+                              <label class="form-label fw-bold small">Compte comptable lié</label>
+                              <input type="text" name="account_id" class="form-control form-control-sm" placeholder="Ex: 445710" value="{{ t.account_id or '' }}">
+                            </div>
+                            <div class="col-12">
+                              <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="is_active" id="editTaxActiveSwitch{{ t.tax_id }}" {% if t.is_active %}checked{% endif %}>
+                                <label class="form-check-label small" for="editTaxActiveSwitch{{ t.tax_id }}">Taxe active</label>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
+                          <button type="submit" class="btn btn-dark btn-sm shadow-sm">Enregistrer</button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="5" class="text-center py-5 text-muted">
+                  Aucune taxe configurée.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ajouter Taxe -->
+  <div class="modal fade" id="taxModalAdd" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form action="/admin/base/settings/taxes/tax/save" method="POST">
+          <div class="modal-header">
+            <h6 class="modal-title fw-bold">Ajouter une taxe</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label fw-bold small">Nom descriptif</label>
+                <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: TVA 20%, IGV 18%...">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-bold small">Code unique</label>
+                <input type="text" name="code" class="form-control form-control-sm" required placeholder="Ex: TVA20, IGV18...">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold small">Taux (%)</label>
+                <input type="number" step="0.01" name="rate" class="form-control form-control-sm" required placeholder="20.0">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold small">Compte comptable</label>
+                <input type="text" name="account_id" class="form-control form-control-sm" placeholder="Ex: 445710">
+              </div>
+              <div class="col-12">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" name="is_active" id="addTaxActiveSwitch" checked>
+                  <label class="form-check-label small" for="addTaxActiveSwitch">Taxe active</label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
+            <button type="submit" class="btn btn-dark btn-sm shadow-sm">Créer la taxe</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+{% elif active_tab == 'rules' %}
+  <!-- REGLES FISCALES -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">Zone fiscale</th>
+              <th>Catégorie de produit</th>
+              <th>Taxe appliquée</th>
+              <th class="text-end pe-4">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if rules %}
+              {% for r in rules %}
+                <tr>
+                  <td class="ps-4 fw-bold">
+                    {{ r.tax_zone.name if r.tax_zone else '-' }}
+                  </td>
+                  <td>
+                    <span class="badge bg-light text-dark border font-monospace small">{{ r.product_tax_category }}</span>
+                  </td>
+                  <td>
+                    <span class="badge bg-dark-subtle text-dark border">{{ r.tax.name if r.tax else '-' }} ({{ r.tax.rate if r.tax else '-' }} %)</span>
+                  </td>
+                  <td class="text-end pe-4">
+                    <div class="d-flex justify-content-end align-items-center gap-1">
+                      <button class="btn btn-sm btn-light border" title="Modifier" data-bs-toggle="modal" data-bs-target="#ruleModalEdit{{ r.tax_rule_id }}">
+                        <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 16px; height: 16px;">
+                      </button>
+                      <form action="/admin/base/settings/taxes/rule/delete" method="POST" class="d-inline m-0" onsubmit="return confirm('Confirmer la suppression de cette règle ?');">
+                        <input type="hidden" name="tax_rule_id" value="{{ r.tax_rule_id }}">
+                        <button type="submit" class="btn btn-sm btn-light border text-danger" title="Supprimer">
+                          <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 16px; height: 16px;">
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Modal Modifier Règle -->
+                <div class="modal fade" id="ruleModalEdit{{ r.tax_rule_id }}" tabindex="-1" aria-hidden="true">
+                  <div class="modal-dialog">
+                    <div class="modal-content">
+                      <form action="/admin/base/settings/taxes/rule/save" method="POST">
+                        <input type="hidden" name="tax_rule_id" value="{{ r.tax_rule_id }}">
+                        <div class="modal-header">
+                          <h6 class="modal-title fw-bold">Modifier la règle fiscale</h6>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body text-start">
+                          <div class="row g-3">
+                            <div class="col-12">
+                              <label class="form-label fw-bold small">Zone fiscale</label>
+                              <select name="tax_zone_id" class="form-select form-select-sm" required>
+                                {% for zone in zones %}
+                                  <option value="{{ zone.tax_zone_id }}" {% if r.tax_zone_id == zone.tax_zone_id %}selected{% endif %}>{{ zone.name }}</option>
+                                {% endfor %}
+                              </select>
+                            </div>
+                            <div class="col-12">
+                              <label class="form-label fw-bold small">Catégorie fiscale du produit</label>
+                              <select name="product_tax_category" class="form-select form-select-sm" required>
+                                <option value="STANDARD" {% if r.product_tax_category == 'STANDARD' %}selected{% endif %}>STANDARD</option>
+                                <option value="REDUCED" {% if r.product_tax_category == 'REDUCED' %}selected{% endif %}>REDUCED (Réduite)</option>
+                                <option value="SUPER_REDUCED" {% if r.product_tax_category == 'SUPER_REDUCED' %}selected{% endif %}>SUPER REDUCED</option>
+                                <option value="EXEMPT" {% if r.product_tax_category == 'EXEMPT' %}selected{% endif %}>EXEMPT (Exonéré)</option>
+                              </select>
+                            </div>
+                            <div class="col-12">
+                              <label class="form-label fw-bold small">Taxe à appliquer</label>
+                              <select name="tax_id" class="form-select form-select-sm" required>
+                                {% for tax in taxes %}
+                                  <option value="{{ tax.tax_id }}" {% if r.tax_id == tax.tax_id %}selected{% endif %}>{{ tax.name }} ({{ tax.rate }} %)</option>
+                                {% endfor %}
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
+                          <button type="submit" class="btn btn-dark btn-sm shadow-sm">Enregistrer</button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="4" class="text-center py-5 text-muted">
+                  Aucune règle fiscale configurée.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ajouter Règle -->
+  <div class="modal fade" id="ruleModalAdd" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form action="/admin/base/settings/taxes/rule/save" method="POST">
+          <div class="modal-header">
+            <h6 class="modal-title fw-bold">Ajouter une règle fiscale</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label fw-bold small">Zone fiscale</label>
+                <select name="tax_zone_id" class="form-select form-select-sm" required>
+                  <option value="">-- Choisir la zone --</option>
+                  {% for zone in zones %}
+                    <option value="{{ zone.tax_zone_id }}">{{ zone.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-bold small">Catégorie fiscale du produit</label>
+                <select name="product_tax_category" class="form-select form-select-sm" required>
+                  <option value="STANDARD" selected>STANDARD</option>
+                  <option value="REDUCED">REDUCED (Réduite)</option>
+                  <option value="SUPER_REDUCED">SUPER REDUCED</option>
+                  <option value="EXEMPT">EXEMPT (Exonéré)</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-bold small">Taxe à appliquer</label>
+                <select name="tax_id" class="form-select form-select-sm" required>
+                  <option value="">-- Choisir la taxe --</option>
+                  {% for tax in taxes %}
+                    <option value="{{ tax.tax_id }}">{{ tax.name }} ({{ tax.rate }} %)</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
+            <button type="submit" class="btn btn-dark btn-sm shadow-sm">Créer la règle</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

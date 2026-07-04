@@ -90,6 +90,116 @@
           </div>
         </div>
 
+      </div>
+
+      <!-- Section Adresses -->
+      <hr class="my-4">
+      <h5 class="mb-3 fw-bold d-flex align-items-center gap-2">
+        <img src="/static_base_icons?name=home" style="width: 20px; height: 20px;">
+        Adresses du contact (Max 3)
+      </h5>
+      <div class="row g-3">
+        {% for i in range(3) %}
+          {% set addr = contact.addresses[i] if contact and contact.addresses and contact.addresses | length > i else None %}
+          <div class="col-md-4">
+            <div class="border rounded p-3 bg-light h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-secondary">Adresse {{ i + 1 }}</span>
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" name="address_default_{{ i }}" id="address_default_{{ i }}" {% if addr and addr.is_default %}checked{% endif %}>
+                  <label class="form-check-label small fw-bold" for="address_default_{{ i }}">Par défaut</label>
+                </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small mb-1">Type d'adresse</label>
+                <select name="address_type_{{ i }}" class="form-select form-select-sm">
+                  <option value="">-- Non définie --</option>
+                  <option value="office" {% if addr and addr.type == 'office' %}selected{% endif %}>Bureau (Office)</option>
+                  <option value="invoice" {% if addr and addr.type == 'invoice' %}selected{% endif %}>Facturation (Invoice)</option>
+                  <option value="delivery" {% if addr and addr.type == 'delivery' %}selected{% endif %}>Livraison (Delivery)</option>
+                  <option value="other" {% if addr and addr.type == 'other' %}selected{% endif %}>Autre</option>
+                </select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small mb-1">Rue / Ligne 1</label>
+                <input type="text" name="address_street_{{ i }}" class="form-control form-control-sm" placeholder="Rue..." value="{{ addr.street if addr else '' }}">
+              </div>
+              <div class="mb-2">
+                <label class="form-label small mb-1">Rue (ligne 2)</label>
+                <input type="text" name="address_street2_{{ i }}" class="form-control form-control-sm" placeholder="Appt, bureau..." value="{{ addr.street2 if addr else '' }}">
+              </div>
+              <div class="row g-2">
+                <div class="col-6 mb-2">
+                  <label class="form-label small mb-1">Ville</label>
+                  <input type="text" name="address_city_{{ i }}" class="form-control form-control-sm" placeholder="Ville" value="{{ addr.city if addr else '' }}">
+                </div>
+                <div class="col-6 mb-2">
+                  <label class="form-label small mb-1">Code postal</label>
+                  <input type="text" name="address_zip_{{ i }}" class="form-control form-control-sm" placeholder="Code postal" value="{{ addr.zip_code if addr else '' }}">
+                </div>
+              </div>
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small mb-1">État / Région</label>
+                  <input type="text" name="address_state_{{ i }}" class="form-control form-control-sm" placeholder="Région" value="{{ addr.state if addr else '' }}">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small mb-1">Pays</label>
+                  <select name="address_country_{{ i }}" class="form-select form-select-sm">
+                    <option value="">-- Choisir --</option>
+                    {% for country in countries %}
+                      <option value="{{ country.name }}" {% if addr and (addr.country == country.name or addr.country == country.country_code) %}selected{% endif %}>
+                        {{ country.flag }} {{ country.name }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Section Canaux de Communication -->
+      <hr class="my-4">
+      <h5 class="mb-3 fw-bold d-flex align-items-center gap-2">
+        <img src="/static_base_icons?name=contact_page" style="width: 20px; height: 20px;">
+        Canaux de communication additionnels (Max 3)
+      </h5>
+      <div class="row g-3 mb-4">
+        {% for i in range(3) %}
+          {% set chan = contact.channels[i] if contact and contact.channels and contact.channels | length > i else None %}
+          <div class="col-md-4">
+            <div class="border rounded p-3 bg-light h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-secondary">Canal {{ i + 1 }}</span>
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" name="channel_primary_{{ i }}" id="channel_primary_{{ i }}" {% if chan and chan.is_primary %}checked{% endif %}>
+                  <label class="form-check-label small fw-bold" for="channel_primary_{{ i }}">Principal</label>
+                </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small mb-1">Type de canal</label>
+                <select name="channel_type_{{ i }}" class="form-select form-select-sm">
+                  <option value="">-- Non défini --</option>
+                  <option value="email" {% if chan and chan.type == 'email' %}selected{% endif %}>Email secondaire</option>
+                  <option value="phone" {% if chan and chan.type == 'phone' %}selected{% endif %}>Téléphone secondaire</option>
+                  <option value="whatsapp" {% if chan and chan.type == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
+                  <option value="skype" {% if chan and chan.type == 'skype' %}selected{% endif %}>Skype</option>
+                  <option value="linkedin" {% if chan and chan.type == 'linkedin' %}selected{% endif %}>LinkedIn</option>
+                  <option value="other" {% if chan and chan.type == 'other' %}selected{% endif %}>Autre</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label small mb-1">Valeur / Identifiant</label>
+                <input type="text" name="channel_value_{{ i }}" class="form-control form-control-sm" placeholder="Ex: +336... ou linkedin.com/in/..." value="{{ chan.value if chan else '' }}">
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="row g-3">
         <!-- Notes -->
         <div class="col-md-12">
           <label class="form-label fw-bold small">Notes internes / Observations</label>

@@ -70,6 +70,36 @@ class ContactsWebController:
             is_employee = "employee" in selected_roles
             is_user = "user" in selected_roles
 
+            # Parse addresses (Max 3)
+            addresses = []
+            for i in range(3):
+                addr_type = form.get(f"address_type_{i}")
+                if addr_type:
+                    addresses.append({
+                        "address_id": str(uuid.uuid4()),
+                        "type": addr_type,
+                        "street": form.get(f"address_street_{i}") or None,
+                        "street2": form.get(f"address_street2_{i}") or None,
+                        "city": form.get(f"address_city_{i}") or None,
+                        "zip_code": form.get(f"address_zip_{i}") or None,
+                        "state": form.get(f"address_state_{i}") or None,
+                        "country": form.get(f"address_country_{i}") or None,
+                        "is_default": form.get(f"address_default_{i}") == "on"
+                    })
+
+            # Parse channels (Max 3)
+            channels = []
+            for i in range(3):
+                chan_type = form.get(f"channel_type_{i}")
+                chan_value = form.get(f"channel_value_{i}")
+                if chan_type and chan_value:
+                    channels.append({
+                        "channel_id": str(uuid.uuid4()),
+                        "type": chan_type,
+                        "value": chan_value,
+                        "is_primary": form.get(f"channel_primary_{i}") == "on"
+                    })
+
             data = {
                 "contact_id": str(uuid.uuid4()),
                 "type": c_type,
@@ -87,17 +117,20 @@ class ContactsWebController:
                 "is_user": is_user,
                 "roles": roles_str,
                 "notes": form.get("notes") or None,
-                "created_by": user.get("user_id") if user else None
+                "created_by": user.get("user_id") if user else None,
+                "addresses": addresses,
+                "channels": channels
             }
             
             await repo.create_contact(data)
             return response.redirect("/admin/base/contacts")
 
         # Pour associer un parent (entreprise)
+        from core.utils import load_countries
         all_contacts = await repo.get_all_contacts()
         companies = [c for c in all_contacts if c.type == "company"]
         all_categories = request.module.app.get_contact_categories()
-        return await response.render_template("admin_edit_contact", contact=None, companies=companies, categories=all_categories)
+        return await response.render_template("admin_edit_contact", contact=None, companies=companies, categories=all_categories, countries=load_countries())
 
     @staticmethod
     @require_permission("base.contacts:write")
@@ -122,6 +155,36 @@ class ContactsWebController:
             is_employee = "employee" in selected_roles
             is_user = "user" in selected_roles
 
+            # Parse addresses (Max 3)
+            addresses = []
+            for i in range(3):
+                addr_type = form.get(f"address_type_{i}")
+                if addr_type:
+                    addresses.append({
+                        "address_id": str(uuid.uuid4()),
+                        "type": addr_type,
+                        "street": form.get(f"address_street_{i}") or None,
+                        "street2": form.get(f"address_street2_{i}") or None,
+                        "city": form.get(f"address_city_{i}") or None,
+                        "zip_code": form.get(f"address_zip_{i}") or None,
+                        "state": form.get(f"address_state_{i}") or None,
+                        "country": form.get(f"address_country_{i}") or None,
+                        "is_default": form.get(f"address_default_{i}") == "on"
+                    })
+
+            # Parse channels (Max 3)
+            channels = []
+            for i in range(3):
+                chan_type = form.get(f"channel_type_{i}")
+                chan_value = form.get(f"channel_value_{i}")
+                if chan_type and chan_value:
+                    channels.append({
+                        "channel_id": str(uuid.uuid4()),
+                        "type": chan_type,
+                        "value": chan_value,
+                        "is_primary": form.get(f"channel_primary_{i}") == "on"
+                    })
+
             data = {
                 "type": form.get("type", "person"),
                 "company_ids": form.getlist("company_ids"),
@@ -137,16 +200,19 @@ class ContactsWebController:
                 "is_employee": is_employee,
                 "is_user": is_user,
                 "roles": roles_str,
-                "notes": form.get("notes") or None
+                "notes": form.get("notes") or None,
+                "addresses": addresses,
+                "channels": channels
             }
             
             await repo.update_contact(contact_id, data)
             return response.redirect("/admin/base/contacts")
 
+        from core.utils import load_countries
         all_contacts = await repo.get_all_contacts()
         companies = [c for c in all_contacts if c.type == "company" and c.contact_id != contact_id]
         all_categories = request.module.app.get_contact_categories()
-        return await response.render_template("admin_edit_contact", contact=contact, companies=companies, categories=all_categories)
+        return await response.render_template("admin_edit_contact", contact=contact, companies=companies, categories=all_categories, countries=load_countries())
 
     @staticmethod
     @require_permission("base.contacts:write")

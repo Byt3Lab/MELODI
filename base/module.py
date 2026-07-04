@@ -7,7 +7,7 @@ import json
 from base.controllers.web import (
     HomeWebController, AuthWebController, AdminWebController,
     SettingsWebController, ModulesWebController, StaticWebController,
-    ContactsWebController, BranchesWebController
+    ContactsWebController, BranchesWebController, TaxesWebController
 )
 
 from base.controllers.api import (
@@ -100,6 +100,7 @@ class Base(ApplicationModule):
                 
                 # Add columns to contacts
                 await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS date_of_birth DATE;"))
+                await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS url_profil_icon VARCHAR(255);"))
                 
                 await session.commit()
 
@@ -174,6 +175,15 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/settings/web_sites", SettingsWebController.settings_web_sites, methods=["GET"])
         self.admin_router.add_route("/settings/web_sites/on", SettingsWebController.settings_web_site_on, methods=["GET"])
         self.admin_router.add_route("/settings/web_sites_clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
+
+        # Taxes & Fiscal Zones routes
+        self.admin_router.add_route("/settings/taxes", TaxesWebController.admin_taxes, methods=["GET"])
+        self.admin_router.add_route("/settings/taxes/zone/save", TaxesWebController.admin_save_tax_zone, methods=["POST"])
+        self.admin_router.add_route("/settings/taxes/zone/delete", TaxesWebController.admin_delete_tax_zone, methods=["POST"])
+        self.admin_router.add_route("/settings/taxes/tax/save", TaxesWebController.admin_save_tax, methods=["POST"])
+        self.admin_router.add_route("/settings/taxes/tax/delete", TaxesWebController.admin_delete_tax, methods=["POST"])
+        self.admin_router.add_route("/settings/taxes/rule/save", TaxesWebController.admin_save_tax_rule, methods=["POST"])
+        self.admin_router.add_route("/settings/taxes/rule/delete", TaxesWebController.admin_delete_tax_rule, methods=["POST"])
         
         self.admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
         self.admin_router.add_route("/modules/off", ModulesWebController.off_module, methods=["GET"])

@@ -50,7 +50,8 @@ class BranchesWebController:
                 "is_active": form.get("is_active") != "off",
                 "created_by": user.get("user_id") if user else None,
                 "currency_code": form.get("currency_code") or "XAF",
-                "timezone": form.get("timezone") or "Africa/Douala"
+                "timezone": form.get("timezone") or "Africa/Douala",
+                "tax_zone_id": form.get("tax_zone_id") or None
             }
             
             await repo.create_branch(data, selected_types)
@@ -62,13 +63,28 @@ class BranchesWebController:
         branch_types = request.module.app.get_branch_types()
         
         async with repo.get_session() as session:
-            from base.models.currency_model import CurrencyModel
+            from base.models import TaxZoneModel
             from core.orm import select
-            c_stmt = select(CurrencyModel).order_by(CurrencyModel.name)
-            c_res = await session.execute(c_stmt)
-            currencies = list(c_res.scalars().all())
+            tz_stmt = select(TaxZoneModel).order_by(TaxZoneModel.name)
+            tz_res = await session.execute(tz_stmt)
+            tax_zones = list(tz_res.scalars().all())
             
-        return await response.render_template("admin_edit_branch", branch=None, branches=all_branches, contacts=manager_contacts, branch_types=branch_types, currencies=currencies)
+        from core.utils import load_countries, load_currencies, load_timezones
+        tzs_dict = load_timezones()
+        all_timezones = sorted(list({tz for tzs in tzs_dict.values() for tz in tzs}))
+        all_currencies = sorted(list(load_currencies().values()), key=lambda c: c.get("name", ""))
+
+        return await response.render_template(
+            "admin_edit_branch", 
+            branch=None, 
+            branches=all_branches, 
+            contacts=manager_contacts, 
+            branch_types=branch_types, 
+            currencies=all_currencies, 
+            timezones=all_timezones,
+            countries=load_countries(), 
+            tax_zones=tax_zones
+        )
 
     @staticmethod
     @require_permission("base.branches:write")
@@ -106,7 +122,8 @@ class BranchesWebController:
                 "longitude": float(form.get("longitude")) if form.get("longitude") else None,
                 "is_active": form.get("is_active") != "off",
                 "currency_code": form.get("currency_code") or "XAF",
-                "timezone": form.get("timezone") or "Africa/Douala"
+                "timezone": form.get("timezone") or "Africa/Douala",
+                "tax_zone_id": form.get("tax_zone_id") or None
             }
             
             await repo.update_branch(branch_id, data, selected_types)
@@ -118,13 +135,28 @@ class BranchesWebController:
         branch_types = request.module.app.get_branch_types()
         
         async with repo.get_session() as session:
-            from base.models.currency_model import CurrencyModel
+            from base.models import TaxZoneModel
             from core.orm import select
-            c_stmt = select(CurrencyModel).order_by(CurrencyModel.name)
-            c_res = await session.execute(c_stmt)
-            currencies = list(c_res.scalars().all())
+            tz_stmt = select(TaxZoneModel).order_by(TaxZoneModel.name)
+            tz_res = await session.execute(tz_stmt)
+            tax_zones = list(tz_res.scalars().all())
             
-        return await response.render_template("admin_edit_branch", branch=branch, branches=all_branches, contacts=manager_contacts, branch_types=branch_types, currencies=currencies)
+        from core.utils import load_countries, load_currencies, load_timezones
+        tzs_dict = load_timezones()
+        all_timezones = sorted(list({tz for tzs in tzs_dict.values() for tz in tzs}))
+        all_currencies = sorted(list(load_currencies().values()), key=lambda c: c.get("name", ""))
+
+        return await response.render_template(
+            "admin_edit_branch", 
+            branch=branch, 
+            branches=all_branches, 
+            contacts=manager_contacts, 
+            branch_types=branch_types, 
+            currencies=all_currencies, 
+            timezones=all_timezones,
+            countries=load_countries(), 
+            tax_zones=tax_zones
+        )
 
     @staticmethod
     @require_permission("base.branches:write")

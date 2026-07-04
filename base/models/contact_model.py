@@ -7,10 +7,10 @@ class ContactModel(BaseModel):
 
     contact_id: Mapped[str] = mapped_column(String(100), primary_key=True)
     is_person: Mapped[bool] = mapped_column(Boolean)
-    
     user: Mapped["UserModel"] = relationship("UserModel", back_populates="contact", uselist=False)
     first_name: Mapped[str] = mapped_column(String(255), nullable=True)
     last_name: Mapped[str] = mapped_column(String(255), nullable=True)
+    url_profil_icon: Mapped[str] = mapped_column(String(255), nullable=True)
     company_name: Mapped[str] = mapped_column(String(255), nullable=True)
     email: Mapped[str] = mapped_column(String(255), nullable=True)
     phone: Mapped[str] = mapped_column(String(100), nullable=True)
@@ -37,6 +37,8 @@ class ContactModel(BaseModel):
         back_populates="companies"
     )
     categories = relationship("ContactCategoryModel", secondary=BaseTables.CONTACT_CATEGORY_REL)
+    addresses = relationship("ContactAddressModel", primaryjoin="ContactModel.contact_id == ContactAddressModel.contact_id", cascade="all, delete-orphan")
+    channels = relationship("ContactChannelModel", primaryjoin="ContactModel.contact_id == ContactChannelModel.contact_id", cascade="all, delete-orphan")
 
     @property
     def roles_list(self) -> list[str]:
@@ -61,7 +63,7 @@ class ContactAddressModel(BaseModel):
     __tablename__ = BaseTables.CONTACT_ADDRESSES
 
     address_id: Mapped[str] = mapped_column(String(100), primary_key=True)
-    contact_id: Mapped[str] = mapped_column(String(100))
+    contact_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.CONTACTS}.contact_id", ondelete="CASCADE"))
     type: Mapped[str] = mapped_column(String(50), default="office")  # 'invoice', 'delivery', etc.
     country: Mapped[str] = mapped_column(String(100), nullable=True)
     state: Mapped[str] = mapped_column(String(100), nullable=True)
@@ -77,7 +79,7 @@ class ContactChannelModel(BaseModel):
     __tablename__ = BaseTables.CONTACT_CHANNELS
 
     channel_id: Mapped[str] = mapped_column(String(100), primary_key=True)
-    contact_id: Mapped[str] = mapped_column(String(100))
+    contact_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.CONTACTS}.contact_id", ondelete="CASCADE"))
     type: Mapped[str] = mapped_column(String(50))  # 'email', 'phone', 'whatsapp', etc.
     value: Mapped[str] = mapped_column(String(255))
     is_primary: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -103,6 +105,3 @@ class ContactCompanyRelModel(BaseModel):
     company_contact_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.CONTACTS}.contact_id", ondelete="CASCADE"), primary_key=True)
     job_title: Mapped[str] = mapped_column(String(100), nullable=True)
     is_primary_contact: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
-
-
-
