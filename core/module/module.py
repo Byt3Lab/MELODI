@@ -101,7 +101,11 @@ class Module:
         if module_name is None:
             module_name = self.dirname
         
-        version_module = (self.get_module_infos(module_name)).get("version", None)
+        infos = self.get_module_infos(module_name)
+        if infos is None:
+            return False
+            
+        version_module = infos.get("version", None)
         if version_module is None:
             return False
 
