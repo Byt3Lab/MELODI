@@ -20,7 +20,16 @@ export default {
             languages: [],
             allTimezones: {},
             allCurrencies: {},
-            // Local mode specific fields (preparing the ground)
+            // Cloud mode: headquarters branch info
+            hq_name: '',
+            hq_code: '',
+            hq_email: '',
+            hq_phone: '',
+            hq_country: '',
+            hq_city: '',
+            hq_street: '',
+            hq_zip_code: '',
+            // Local mode specific fields
             connectedToCentral: false,
             loading_agencies: false,
             selected_branch_id: '',
@@ -58,6 +67,16 @@ export default {
             this.currency = app_cfg.currency || 'XAF'
             this.time_zone = app_cfg.time_zone || 'UTC'
             this.prefix_table = app_cfg.prefix_table || 'ml_'
+
+            // Pre-fill HQ fields from previously saved config or company_name
+            this.hq_name = app_cfg.hq_name || app_cfg.company_name || ''
+            this.hq_code = app_cfg.hq_code || ''
+            this.hq_email = app_cfg.hq_email || ''
+            this.hq_phone = app_cfg.hq_phone || ''
+            this.hq_city = app_cfg.hq_city || ''
+            this.hq_street = app_cfg.hq_street || ''
+            this.hq_zip_code = app_cfg.hq_zip_code || ''
+            this.hq_country = app_cfg.hq_country || app_cfg.country || ''
 
             this.loading = true;
             fetch(getUrlAPI("install/init-data"))
@@ -142,18 +161,43 @@ export default {
                     return;
                 }
 
-                // Update store with app settings
-                this.$store.dispatch('updateAppConfig', {
+                // Validate required HQ fields for cloud mode BEFORE updating store
+                if (this.distribution !== 'local') {
+                    if (!this.hq_name || !this.hq_name.trim()) {
+                        this.error = "Le nom social (siège) est obligatoire.";
+                        this.loading = false;
+                        return;
+                    }
+                    if (!this.hq_code || !this.hq_code.trim()) {
+                        this.error = "Le code de l'agence siège est obligatoire.";
+                        this.loading = false;
+                        return;
+                    }
+                }
+
+                // Build the HQ config object
+                const hqConfig = {
                     type_distribution: this.distribution,
                     country: this.country,
                     lang: this.lang,
                     currency: this.currency,
                     time_zone: this.time_zone,
                     prefix_table: this.prefix_table,
-                    selected_branch_id: this.selected_branch_id
-                })
+                    selected_branch_id: this.selected_branch_id,
+                    hq_name: this.hq_name,
+                    hq_code: this.hq_code.trim().toUpperCase(),
+                    hq_email: this.hq_email,
+                    hq_phone: this.hq_phone,
+                    hq_country: this.hq_country || this.country,
+                    hq_city: this.hq_city,
+                    hq_street: this.hq_street,
+                    hq_zip_code: this.hq_zip_code
+                };
 
-                // Combine data
+                // Update store (merge with existing to keep company_name from step1)
+                this.$store.dispatch('updateAppConfig', hqConfig)
+
+                // Combine data — build payload from merged store state
                 const payload = {
                     "db_config": this.db_config,
                     "admin_user": this.admin_user,
@@ -172,6 +216,8 @@ export default {
 
                 if (res.status === 200) {
                     this.$store.dispatch('setInstallationStatus', 'success');
+                    // Clear install session state so a future reinstall starts clean
+                    sessionStorage.removeItem('melodi_install_state');
                     this.$router.push('/finish');
                 } else {
                     this.error = data.message || "Une erreur est survenue lors de l'installation.";

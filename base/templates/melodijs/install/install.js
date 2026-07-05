@@ -64,7 +64,8 @@ const store = new MelodiStore({
             saveState(this.state)
         },
         updateAppConfig(cfg) {
-            this.state.app_config = cfg
+            // Merge instead of replace so fields added in earlier steps survive
+            this.state.app_config = Object.assign({}, this.state.app_config, cfg)
             saveState(this.state)
         },
         setInstallationStatus(status) {
