@@ -48,8 +48,8 @@ class AdminDispatcher:
 
         if not controller:
             if self.type_dispatcher == "web":
-                return await response.send_response(f"La page d'administration '{method} {path}' n'existe pas."), 404
-            elif self.type_dispatcher == "api":
+                return await self.app.render_404_page(request, response)
+            elif self.type_dispatcher in ("api", "api_admin"):
                 return response.send_json({"error": f"Le endpoint api '{method} {path}' n'existe pas."}), 404
             else:
                 raise ValueError(f"Type d'administration invalide : {self.type_dispatcher}")
@@ -76,7 +76,7 @@ class AdminDispatcher:
             traceback.print_exc()
             # Isolation des erreurs d'administration pour préserver le reste de l'application
             print(f"Error dispatching {path}: {e}")
-            if self.type_dispatcher == "api":
+            if self.type_dispatcher in ("api", "api_admin"):
                 return await response.send_json({"error":f"[Admin Error] Erreur critique d'administration: {e}"}), 500
             return await response.send_response({"error": f"[Admin Error] Erreur critique d'administration : {str(e)}"}), 500
 __all__ = ["AdminDispatcher"]

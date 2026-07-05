@@ -93,7 +93,8 @@ class AdminWebController:
             active_role=role_filter,
             active_branch=branch_filter,
             active_type=type_filter,
-            active_status=status_filter
+            active_status=status_filter,
+            error=request.query.get("error")
         )
 
     @staticmethod
@@ -108,13 +109,32 @@ class AdminWebController:
         role_repo = RoleRepository(request.module)
         
         if request.method == "POST":
-            form = await quart_req.form
+            form = request.form
             username = form.get("username")
             password = form.get("password")
             is_person = form.get("is_person") == "true"
             role_ids = form.getlist("roles")
+            is_sudo = form.get("is_sudo") == "true"
             
             if username and password:
+                if is_sudo and not is_person:
+                    err_msg = "Un super-administrateur doit être un utilisateur humain."
+                    roles = await role_repo.get_all_roles()
+                    return await response.render_template("users/user_form", action="Create", roles=roles, user=None, error=err_msg)
+
+                if is_sudo:
+                    async with user_repo.get_session() as session:
+                        from base.models.user_model import UserModel
+                        from core.orm import select
+                        from sqlalchemy import func
+                        stmt = select(func.count(UserModel.user_id)).filter_by(is_sudo=True)
+                        res = await session.execute(stmt)
+                        count = res.scalar() or 0
+                    if count >= 5:
+                        err_msg = "La limite de 5 super-administrateurs a été atteinte."
+                        roles = await role_repo.get_all_roles()
+                        return await response.render_template("users/user_form", action="Create", roles=roles, user=None, error=err_msg)
+
                 user_id = str(uuid.uuid4())
                 user_data = {
                     "user_id": user_id,
@@ -122,7 +142,7 @@ class AdminWebController:
                     "password": hash_password(password),
                     "is_person": is_person,
                     "is_active": True,
-                    "is_sudo": False,
+                    "is_sudo": is_sudo,
                     "language_code": form.get("language_code") or "fr",
                     "timezone": form.get("timezone") or None
                 }
@@ -189,10 +209,9 @@ class AdminWebController:
     async def admin_edit_user_roles(request: Request, response: Response):
         from base.repositories.role_repository import RoleRepository
         from base.repositories.branch_repository import BranchRepository
-        from quart import request as quart_req
         
         user_id = request.query.get("user_id") or request.form.get("user_id")
-        form = await quart_req.form
+        form = request.form
         role_ids = form.getlist("roles")
         branch_ids = form.getlist("branches")
         default_branch_id = form.get("default_branch")
@@ -213,11 +232,10 @@ class AdminWebController:
     async def admin_roles(request: Request, response: Response):
         from base.repositories.role_repository import RoleRepository
         import uuid
-        from quart import request as quart_req
 
         role_repo = RoleRepository(request.module)
         
-        if quart_req.method == "POST":
+        if request.method == "POST":
             # Sécurité supplémentaire pour l'écriture
             user_raw = request.get_session("user_payload")
             import json
@@ -225,7 +243,7 @@ class AdminWebController:
             if not user.get("is_sudo") and "base.roles:create" not in (request.app.cache.get("user_permissions") or {}).get(user.get("user_id"), []):
                 return await response.abort(403, "Accès refusé.")
 
-            form = await quart_req.form
+            form = request.form
             name = form.get("name")
             slug = form.get("slug")
             description = form.get("description")
@@ -262,7 +280,6 @@ class AdminWebController:
     @require_permission("base.roles:update")
     async def admin_edit_role(request: Request, response: Response):
         from base.repositories.role_repository import RoleRepository
-        from quart import request as quart_req
         
         role_id = request.query.get("role_id") or request.form.get("role_id")
         role_repo = RoleRepository(request.module)
@@ -271,8 +288,8 @@ class AdminWebController:
         if not role:
             return await response.abort(404, "Rôle non trouvé")
             
-        if quart_req.method == "POST":
-            form = await quart_req.form
+        if request.method == "POST":
+            form = request.form
             name = form.get("name")
             description = form.get("description")
             permission_ids = form.getlist("permissions")
@@ -358,7 +375,7 @@ class AdminWebController:
         branch_repo = BranchRepository(request.module)
 
         if request.method == "POST":
-            form = await request.form
+            form = request.form
             action = form.get("action")
 
             if action == "preferences":
@@ -416,3 +433,50 @@ class AdminWebController:
     @staticmethod
     async def logs(request: Request, response: Response):
         return await response.render_template("logs")
+
+    @staticmethod
+    @require_permission("base.users:delete")
+    async def admin_delete_user(request: Request, response: Response):
+        from base.repositories.user_repository import UserRepository
+        
+        user_repo = UserRepository(request.module)
+        form = request.form
+        user_id = form.get("user_id")
+        
+        if user_id:
+            user = await user_repo.get_user_by_id(user_id)
+            if user:
+                # Security rule: cannot delete a sudo user
+                if user.is_sudo:
+                    return await response.abort(403, "Impossible de supprimer un utilisateur administrateur système.")
+                # Security rule: must be deactivated first
+                if user.is_active:
+                    import urllib.parse
+                    err_msg = "L'utilisateur doit d'abord être désactivé avant de pouvoir être supprimé."
+                    return response.redirect(f"/admin/base/users?error={urllib.parse.quote(err_msg)}")
+                
+                await user_repo.delete_user(user_id)
+                await request.app.init_rbac_cache()
+                
+        return response.redirect("/admin/base/users")
+
+    @staticmethod
+    @require_permission("base.users:update")
+    async def admin_toggle_user_status(request: Request, response: Response):
+        from base.repositories.user_repository import UserRepository
+        
+        user_repo = UserRepository(request.module)
+        form = request.form
+        user_id = form.get("user_id")
+        
+        if user_id:
+            user = await user_repo.get_user_by_id(user_id)
+            if user:
+                if user.is_sudo:
+                    return await response.abort(403, "Impossible de modifier le statut de l'administrateur système.")
+                
+                new_status = not user.is_active
+                await user_repo.update_user(user_id, {"is_active": new_status})
+                await request.app.init_rbac_cache()
+                
+        return response.redirect("/admin/base/users")

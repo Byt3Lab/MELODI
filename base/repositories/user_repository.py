@@ -26,6 +26,10 @@ class UserRepository(Repository):
             is_person = user_data.get("is_person", True)
             user_data["is_person"] = is_person
 
+            # Un super-administrateur ne peut être un utilisateur différent de humain
+            if user_data.get("is_sudo") and not is_person:
+                raise ValueError("Un super-administrateur doit être un utilisateur humain.")
+
             email = user_data.pop("email", None)
             first_name = user_data.pop("first_name", None)
             last_name = user_data.pop("last_name", None)
@@ -100,6 +104,12 @@ class UserRepository(Repository):
             user = result.scalars().first()
             
             if user:
+                # Supprimer d'abord les dépendances (rôles et agences liés)
+                from base.config import BaseTables
+                from sqlalchemy import text
+                await session.execute(text(f"DELETE FROM {BaseTables.USER_BRANCHES} WHERE user_id = :user_id"), {"user_id": user_id})
+                await session.execute(text(f"DELETE FROM {BaseTables.USER_ROLES} WHERE user_id = :user_id"), {"user_id": user_id})
+                
                 await session.delete(user)
                 await session.commit()
                 return True
@@ -112,6 +122,11 @@ class UserRepository(Repository):
             user = result.scalars().first()
             
             if user:
+                is_sudo = update_data.get("is_sudo", user.is_sudo)
+                is_person = update_data.get("is_person", user.is_person)
+                if is_sudo and not is_person:
+                    raise ValueError("Un super-administrateur doit être un utilisateur humain.")
+
                 for key, value in update_data.items():
                     setattr(user, key, value)
                 await session.commit()

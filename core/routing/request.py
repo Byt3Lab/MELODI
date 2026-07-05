@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 
 class Request:
     def __init__(self):
+        self.type_request = "web"  # "web" or "api"
         self.params = {}
         self.options = {}
         self.query = {}
@@ -16,6 +17,7 @@ class Request:
         self.headers = {}
         self.method = ""
         self.path = ""
+        self.original_path = ""
         self.url = ""
         self.host = ""
         self.port = ""
@@ -35,6 +37,7 @@ class Request:
         self.app:Application|None = None
         self.router:Router|AdminRouter|None = None
         self.session = None
+        self.data_context = {}
         
     async def init_set(self):
         from quart import request, session

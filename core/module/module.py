@@ -47,14 +47,12 @@ class Module:
         self.translation = None
         self.router_name = router_name
         self.admin_router:AdminRouter | None = None
-        self.api_router:AdminRouter | None = None
+        self.api_admin_router:AdminRouter | None = None
+        self.api_router:Router | None = None
         self.router:Router | None = None
         self.prefix_table = ""
         self.integration:dict[str, IntegrationInfo] = {}
         self.data_context = {}
-        self.permissions: list[Permission] = []
-        self.contact_categories: list[ContactCategory] = []
-        self.branch_categories: list[BranchCategory] = []
 
     def module_is_installed(self, module_name:str|None=None) -> bool:
         return self.app.module_manager.isInstall(module_name)
@@ -144,6 +142,7 @@ class Module:
         self.router = Router(id=router_name, module=self)
         self.admin_router = AdminRouter(id=f'{self.router_name}_admin', module=self)
         self.api_router = AdminRouter(id=f'{self.router_name}_api', module=self)
+        self.api_admin_router = AdminRouter(id=f'{self.router_name}_api_admin', type_router="api", module=self)
 
     def _run(self): 
         if self.app is None:
@@ -151,6 +150,7 @@ class Module:
         prefix_url = self.dirname
         
         self.app.api_router.add_router(self.api_router, url_prefix=prefix_url)
+        self.app.api_admin_router.add_router(self.api_admin_router, url_prefix=prefix_url)
         self.app.admin_router.add_router(self.admin_router, url_prefix=prefix_url)
 
         if self.dirname == "base":
@@ -183,6 +183,9 @@ class Module:
     
     def register_webSite(self, infos:dict|None=None):
         self.app.website_manager.register_site(module_name=self.dirname, router=self.router, infos=infos)
+
+    def register_404_page(self, handler):
+        self.app.register_404_page(self.dirname, handler)
 
     def register_middlewares(self, middlewares:dict[str, Callable]):
         self.app.middleware_manager.register_middlewares(module_name=self.dirname, middlewares=middlewares)

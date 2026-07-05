@@ -1,29 +1,24 @@
 <!DOCTYPE html>
-
-{% if (theme=="light") %}
-<html lang="{{ lang }}">
-{% else %}
-<html lang="en">
-{% endif %}
-
+<html lang="{% block lang %}fr{% endblock %}">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="MELODI ERP - Business Management Software">
-  <meta name="keywords" content="ERP, Business Management, Software, MELODI">
-  <meta name="author" content="BYT3LAB">
-  <meta name="robots" content="index, follow">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="theme-color" content="#002a4e">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="MELODI ERP">
-  <meta name="format-detection" content="telephone=no">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="msapplication-TileColor" content="#002a4e">
-  <meta name="msapplication-TileImage" content="/static/base/icon.png">
-  <meta name="msapplication-config" content="/static/browserconfig.xml">
+  <meta name="description" content="{% block description %}MELODI ERP - Business Management Software{% endblock %}">
+  <meta name="keywords" content="{% block keywords %}ERP, Business Management, Software, MELODI{% endblock %}">
+  <meta name="author" content="{% block author %}BYT3LAB{% endblock %}">
+  <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
+  <meta http-equiv="X-UA-Compatible" content="{% block httpEquivXUACompatible %}IE=edge{% endblock %}">
+  <meta name="theme-color" content="{% block themeColor %}#002a4e{% endblock %}">
+  <meta name="apple-mobile-web-app-capable" content="{% block appleMobileWebAppCapable %}yes{% endblock %}">
+  <meta name="apple-mobile-web-app-status-bar-style"
+    content="{% block appleMobileWebAppStatusBarStyle %}black-translucent{% endblock %}">
+  <meta name="apple-mobile-web-app-title" content="{% block appleMobileWebAppTitle %}MELODI ERP{% endblock %}">
+  <meta name="format-detection" content="{% block formatDetection %}telephone=no{% endblock %}">
+  <meta name="mobile-web-app-capable" content="{% block mobileWebAppCapable %}yes{% endblock %}">
+  <meta name="msapplication-TileColor" content="{% block msapplicationTileColor %}#002a4e{% endblock %}">
+  <meta name="msapplication-TileImage" content="{% block msapplicationTileImage %}/static/base/icon.png{% endblock %}">
+  <meta name="msapplication-config" content="{% block msapplicationConfig %}/static/browserconfig.xml{% endblock %}">
 
   <title>{% block title %}MELODI ERP{% endblock %}</title>
 

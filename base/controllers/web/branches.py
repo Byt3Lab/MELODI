@@ -64,15 +64,19 @@ class BranchesWebController:
         
         async with repo.get_session() as session:
             from base.models import TaxZoneModel
+            from base.models.currency_model import CurrencyModel
             from core.orm import select
             tz_stmt = select(TaxZoneModel).order_by(TaxZoneModel.name)
             tz_res = await session.execute(tz_stmt)
             tax_zones = list(tz_res.scalars().all())
             
-        from core.utils import load_countries, load_currencies, load_timezones
+            cur_stmt = select(CurrencyModel).order_by(CurrencyModel.name)
+            cur_res = await session.execute(cur_stmt)
+            all_currencies = list(cur_res.scalars().all())
+            
+        from core.utils import load_countries, load_timezones
         tzs_dict = load_timezones()
         all_timezones = sorted(list({tz for tzs in tzs_dict.values() for tz in tzs}))
-        all_currencies = sorted(list(load_currencies().values()), key=lambda c: c.get("name", ""))
 
         return await response.render_template(
             "admin_edit_branch", 
@@ -136,15 +140,19 @@ class BranchesWebController:
         
         async with repo.get_session() as session:
             from base.models import TaxZoneModel
+            from base.models.currency_model import CurrencyModel
             from core.orm import select
             tz_stmt = select(TaxZoneModel).order_by(TaxZoneModel.name)
             tz_res = await session.execute(tz_stmt)
             tax_zones = list(tz_res.scalars().all())
             
-        from core.utils import load_countries, load_currencies, load_timezones
+            cur_stmt = select(CurrencyModel).order_by(CurrencyModel.name)
+            cur_res = await session.execute(cur_stmt)
+            all_currencies = list(cur_res.scalars().all())
+            
+        from core.utils import load_countries, load_timezones
         tzs_dict = load_timezones()
         all_timezones = sorted(list({tz for tzs in tzs_dict.values() for tz in tzs}))
-        all_currencies = sorted(list(load_currencies().values()), key=lambda c: c.get("name", ""))
 
         return await response.render_template(
             "admin_edit_branch", 

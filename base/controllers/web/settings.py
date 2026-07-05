@@ -112,3 +112,88 @@ class SettingsWebController:
             
         infos = request.app.config.infos_org or {}
         return await response.render_template("admin_settings_org", infos=infos)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_currencies(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.models.currency_model import CurrencyModel
+        from core.orm import select
+        
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            code = (form.get("code") or "").strip().upper()
+            name = (form.get("name") or "").strip()
+            symbol = (form.get("symbol") or "").strip()
+            
+            if len(code) == 3 and name and symbol:
+                async with request.module.app.db.get_session() as session:
+                    stmt = select(CurrencyModel).filter_by(code=code)
+                    res = await session.execute(stmt)
+                    existing = res.scalar()
+                    if existing:
+                        existing.name = name
+                        existing.symbol = symbol
+                    else:
+                        new_cur = CurrencyModel(code=code, name=name, symbol=symbol)
+                        session.add(new_cur)
+                    await session.commit()
+            return response.redirect("/admin/base/settings/currencies")
+
+        # GET request
+        async with request.module.app.db.get_session() as session:
+            stmt = select(CurrencyModel).order_by(CurrencyModel.name)
+            res = await session.execute(stmt)
+            currencies = list(res.scalars().all())
+            
+            from base.models.branch_model import BranchModel
+            branch_stmt = select(BranchModel)
+            branch_res = await session.execute(branch_stmt)
+            all_branches = list(branch_res.scalars().all())
+            
+            currency_branches = {}
+            for cur in currencies:
+                currency_branches[cur.code] = [b for b in all_branches if b.currency_code == cur.code]
+            
+        from core.utils.geo import load_currencies
+        all_standard_currencies = sorted(list(load_currencies().values()), key=lambda c: c.get("name", ""))
+        error = request.query.get("error")
+        
+        return await response.render_template(
+            "admin_settings_currencies",
+            currencies=currencies,
+            all_standard_currencies=all_standard_currencies,
+            currency_branches=currency_branches,
+            error=error
+        )
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_delete_currency(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.models.currency_model import CurrencyModel
+        from base.models.branch_model import BranchModel
+        from core.orm import select
+        from sqlalchemy import delete as sqla_delete, func
+        
+        form = await quart_req.form
+        code = (form.get("code") or "").strip().upper()
+        
+        if code:
+            # Check if any branch uses this currency
+            async with request.module.app.db.get_session() as session:
+                branch_stmt = select(func.count(BranchModel.branch_id)).filter_by(currency_code=code)
+                branch_res = await session.execute(branch_stmt)
+                count = branch_res.scalar() or 0
+                
+                if count > 0:
+                    import urllib.parse
+                    err_msg = "Impossible de supprimer la devise car elle est utilisée par une ou plusieurs agences."
+                    return response.redirect(f"/admin/base/settings/currencies?error={urllib.parse.quote(err_msg)}")
+                
+                # Delete the currency
+                stmt = sqla_delete(CurrencyModel).where(CurrencyModel.code == code)
+                await session.execute(stmt)
+                await session.commit()
+                
+        return response.redirect("/admin/base/settings/currencies")

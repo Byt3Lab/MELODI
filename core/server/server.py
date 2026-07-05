@@ -11,37 +11,35 @@ class Server(QuartAdapter):
         super().__init__()
         self.admin_dispatcher:AdminDispatcher = None
         self.public_dispatcher:Dispatcher = None
-        self.api_dispatcher:AdminDispatcher = None
+        self.api_dispatcher:Dispatcher = None
+        self.api_admin_dispatcher:AdminDispatcher = None
         methods = ['GET', 'POST', 'PUT', 'DELETE']
         
-        @self.app.route('/admin', defaults={'path': ''}, methods=methods)
-        @self.app.route('/admin/<path:path>', methods=methods)
-        async def admin_dispacher(path):
-            if self.admin_dispatcher is None:
-                return "Dispatcher not initialized", 500
-            
-            request = Request()
-            response = Response()
-            return await self.admin_dispatcher.dispatch(path, request, response)
-
-        @self.app.route('/api', defaults={'path': ''}, methods=methods)
-        @self.app.route('/api/<path:path>', methods=methods)
-        async def api_dispacher(path):
-            if self.api_dispatcher is None:
-                return "Dispatcher not initialized", 500
-            
-            request = Request()
-            response = Response()
-            return await self.api_dispatcher.dispatch(path, request, response)
-
         @self.app.route('/', defaults={'path': ''}, methods=methods)
         @self.app.route('/<path:path>', methods=methods)
-        async def public_dispatcher(path):
-            if self.public_dispatcher is None:
-                return "Dispatcher not initialized", 500
-            
+        async def dispatcher(path):
             request = Request()
             response = Response()
+            original_path = path
+            request.original_path = original_path
+            
+            if (path.startswith("api/") or path == "api") and self.api_dispatcher is not None:
+                request.type_request = "api"
+                api_path = path[4:] if path.startswith("api/") else ""
+                if (api_path.startswith("admin/") or api_path == "admin") and self.api_admin_dispatcher is not None:
+                    admin_path = api_path[5:] if api_path.startswith("admin/") else ""
+                    return await self.api_admin_dispatcher.dispatch(admin_path, request, response)
+                return await self.api_dispatcher.dispatch(api_path, request, response)
+            
+            request.type_request = "web"
+
+            if (path.startswith("admin/") or path == "admin") and self.admin_dispatcher is not None:
+                admin_path = path[5:] if path.startswith("admin/") else ""
+                return await self.admin_dispatcher.dispatch(admin_path, request, response)
+                
+            if self.public_dispatcher is None:
+                return response.redirect("/admin")
+       
             return await self.public_dispatcher.dispatch(path, request, response)
     
     def set_dispatcher(self, dispatcher: Dispatcher | AdminDispatcher, target:str):
@@ -54,6 +52,8 @@ class Server(QuartAdapter):
                 self.admin_dispatcher = dispatcher
             case "api":
                 self.api_dispatcher = dispatcher
+            case "api_admin":
+                self.api_admin_dispatcher = dispatcher
 
     def context_processor(self, f=None):
         """Register a context processor. Can be used as a decorator or called

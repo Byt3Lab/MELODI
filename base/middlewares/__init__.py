@@ -9,16 +9,40 @@ async def auth_required_middleware(request: Request, response: Response):
     request.data_context["user_payload"] = payload
     return None
 
-async def guest_only_middleware(request, response):
-    user = request.get_session("user_payload")
-    if user:
-        return response.redirect("/")
-    return None
-    
-async def admin_only_middleware(request, response):
-    user_raw = request.get_session("user_payload")
-    if user_raw:
-        user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
-        if user and user.get("role") == "admin":
+async def jwt_auth_middleware(request: Request, response: Response):
+    # return response.render_json({"error": "Authentification requise via token JWT"}, status_code=401)
+
+    auth_header = request.headers.get("Authorization")
+    if not auth_header or not auth_header.startswith("Bearer "):
+        user = request.get_session("user_payload")
+        if user:
+            request.data_context["user_payload"] = user
             return None
-    return response.redirect("/")
+        return response.render_json({"error": "Authentification requise via token JWT"}, status_code=401)
+        
+    token = auth_header.split(" ")[1]
+    from core.utils.jwt import JwtUtils
+    payload = JwtUtils.decode(token)
+    if not payload:
+        return response.render_json({"error": "Token JWT invalide ou expiré"}, status_code=401)
+        
+    from base.repositories.user_repository import UserRepository
+    user_repo = UserRepository(request.module)
+    user = await user_repo.get_user_by_id(payload.get("user_id"))
+    if not user or not user.is_active:
+        return response.render_json({"error": "Utilisateur introuvable ou inactif"}, status_code=401)
+        
+    user_payload = {
+        "user_id": user.user_id,
+        "username": user.username,
+        "is_sudo": user.is_sudo,
+        "role": "admin" if user.is_sudo else None
+    }
+    
+    # Load user permissions for RBAC
+    permissions_map = request.app.cache.get("user_permissions") or {}
+    user_permissions = permissions_map.get(user.user_id, [])
+    user_payload["permissions"] = user_permissions
+    request.data_context["user_payload"] = user_payload
+    
+    return None

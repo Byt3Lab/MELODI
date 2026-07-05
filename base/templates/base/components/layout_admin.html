@@ -12,6 +12,15 @@ Blocks exposés aux templates enfants :
 admin_styles → CSS spécifique à une page admin
 admin_content → contenu principal de la page
 ═══════════════════════════════════════════════════════════════════════════ #}
+{% block description %}Page d'administration MELODI{% endblock %}
+{% block keywords %} {% endblock %}
+{% block author %}{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block httpEquivXUACompatible %}IE=edge{% endblock %}
+{% block themeColor %}#000000{% endblock %}
+{% block appleMobileWebAppCapable %}yes{% endblock %}
+{% block appTitle %}MELODI{% endblock %}
+{% block lang %}fr{% endblock %}
 
 {% block head %}
 {{ super() }}

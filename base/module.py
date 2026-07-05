@@ -103,18 +103,6 @@ class Base(ApplicationModule):
                 await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS url_profil_icon VARCHAR(255);"))
                 
                 await session.commit()
-
-                # Populate default currencies if table is empty
-                stmt = select(func.count()).select_from(CurrencyModel)
-                count_res = await session.execute(stmt)
-                if count_res.scalar() == 0:
-                    session.add_all([
-                        CurrencyModel(code='XAF', name='Franc CFA CEMAC', symbol='FCFA'),
-                        CurrencyModel(code='EUR', name='Euro', symbol='€'),
-                        CurrencyModel(code='USD', name='US Dollar', symbol='$'),
-                        CurrencyModel(code='NGN', name='Nigerian Naira', symbol='₦')
-                    ])
-                    await session.commit()
             except Exception as e:
                 print("Error executing migrations and population in base module load:", e)
 
@@ -129,6 +117,8 @@ class Base(ApplicationModule):
         self.permissions = self._get_permissions()
         self.contact_categories = self._get_contact_categories()
         self.branch_categories = self._get_branch_categories()
+        
+        self.add_action("extend_configuration", self.extend_configuration)
         
         # 1. Register Public (Frontend) Routes
         self.router.add_route("/", HomeWebController.home, methods=["GET"])
@@ -146,6 +136,8 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/users/roles/edit", AdminWebController.admin_edit_role, methods=["GET", "POST"])
         self.admin_router.add_route("/users/roles/delete", AdminWebController.admin_delete_role, methods=["GET", "POST"])
         self.admin_router.add_route("/users/view", AdminWebController.admin_view_user, methods=["GET"])
+        self.admin_router.add_route("/users/delete", AdminWebController.admin_delete_user, methods=["POST"])
+        self.admin_router.add_route("/users/toggle-active", AdminWebController.admin_toggle_user_status, methods=["POST"])
         self.admin_router.add_route("/profile", AdminWebController.profile, methods=["GET"])
 
         # Contacts routes
@@ -175,6 +167,8 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/settings/web_sites", SettingsWebController.settings_web_sites, methods=["GET"])
         self.admin_router.add_route("/settings/web_sites/on", SettingsWebController.settings_web_site_on, methods=["GET"])
         self.admin_router.add_route("/settings/web_sites_clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
+        self.admin_router.add_route("/settings/currencies", SettingsWebController.admin_settings_currencies, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/currencies/delete", SettingsWebController.admin_delete_currency, methods=["POST"])
 
         # Taxes & Fiscal Zones routes
         self.admin_router.add_route("/settings/taxes", TaxesWebController.admin_taxes, methods=["GET"])
@@ -197,22 +191,212 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
   
         # 3. Register Admin API Routes (mounted under /api/base)
+
         self.api_router.add_route("/login", AuthAPIController.login_api, methods=["GET", "POST"])
         self.api_router.add_route("/status", SystemAPIController.status, methods=["GET"])
-        self.api_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
         
-        self.api_router.add_route("/install-module", ModulesAPIController.upload_module_to_install, methods=["POST"])
-        self.api_router.add_route("/update-module", ModulesAPIController.upload_module_to_update, methods=["POST"])
-        self.api_router.add_route("/update-core", ModulesAPIController.upload_core_to_update, methods=["POST"])
-        self.api_router.add_route("/off-module", ModulesAPIController.off_module_api, methods=["GET"])
-        self.api_router.add_route("/on-module", ModulesAPIController.on_module_api, methods=["GET"])
-        self.api_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET"])
-        self.api_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
+        self.api_admin_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
+        self.api_admin_router.add_route("/install-module", ModulesAPIController.upload_module_to_install, methods=["POST"])
+        self.api_admin_router.add_route("/update-module", ModulesAPIController.upload_module_to_update, methods=["POST"])
+        self.api_admin_router.add_route("/update-core", ModulesAPIController.upload_core_to_update, methods=["POST"])
+        self.api_admin_router.add_route("/off-module", ModulesAPIController.off_module_api, methods=["GET"])
+        self.api_admin_router.add_route("/on-module", ModulesAPIController.on_module_api, methods=["GET"])
+        self.api_admin_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET"])
+        self.api_admin_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
         
         # 4. Register Root-level Admin Web Routes (/admin/login, /admin/logout etc)
         self.register_special_routes()
         
         self.register_webSite(infos={"name": "base site web", "title": "site par defaut", "description": "site par defaut"})
+
+    async def extend_configuration(self, payload: dict):
+        updated_contact_categories = False
+        updated_branch_categories = False
+        updated_permissions = False
+        
+        contact_categories_data = payload.get("contact_categories", [])
+        if contact_categories_data:
+            for cat_data in contact_categories_data:
+                slug = cat_data.get("slug")
+                name = cat_data.get("name")
+                icon = cat_data.get("icon")
+                color = cat_data.get("color")
+                if slug and name:
+                    if not any(c.slug == slug for c in self.contact_categories):
+                        self.contact_categories.append(ContactCategory(self, slug, name, icon=icon, color=color))
+                        updated_contact_categories = True
+
+        branch_categories_data = payload.get("branch_categories", [])
+        if branch_categories_data:
+            for br_data in branch_categories_data:
+                slug = br_data.get("slug")
+                name = br_data.get("name")
+                icon = br_data.get("icon")
+                if slug and name:
+                    if not any(b.slug == slug for b in self.branch_categories):
+                        self.branch_categories.append(BranchCategory(self, slug, name, icon=icon))
+                        updated_branch_categories = True
+
+        permissions_data = payload.get("permissions", [])
+        if permissions_data:
+            for perm_data in permissions_data:
+                permission_name = perm_data.get("permission_name")
+                module_name = perm_data.get("module_name")
+                description = perm_data.get("description")
+                
+                module_instance = self.app.module_manager.get_module(module_name) if module_name else self
+                if not module_instance:
+                    # Fallback to a mock module object with a dirname attribute if not loaded yet
+                    from collections import namedtuple
+                    MockModule = namedtuple('MockModule', ['dirname'])
+                    module_instance = MockModule(dirname=module_name)
+                
+                if permission_name:
+                    perm = Permission(module_instance, permission_name, description)
+                    if not any(p.id == perm.id for p in self.permissions):
+                        self.permissions.append(perm)
+                        updated_permissions = True
+
+        if updated_contact_categories:
+            await self.sync_contact_categories()
+        if updated_branch_categories:
+            await self.sync_branch_categories()
+        if updated_permissions:
+            await self.sync_permissions()
+
+    async def sync_permissions(self):
+        """Synchronise les permissions de la base de données."""
+        if not self.permissions:
+            return
+
+        from base.models.permission_model import PermissionModel
+        from core.orm import select
+
+        try:
+            async with self.app.db.get_session() as session:
+                # 1. Récupérer toutes les permissions existantes en base (centralisé pour base)
+                stmt = select(PermissionModel)
+                result = await session.execute(stmt)
+                db_permissions = {p.permission_id: p for p in result.scalars().all()}
+
+                # 2. Synchroniser les permissions déclarées
+                declared_permission_ids = set()
+                for p in self.permissions:
+                    permission_id = p.id
+                    description = p.description
+                    declared_permission_ids.add(permission_id)
+
+                    # Parser l'ID pour extraire la ressource et l'action
+                    # Format attendu : <module>.<resource>:<action>
+                    # Ex : base.users:read
+                    resource_name = "unknown"
+                    action_name = "unknown"
+                    
+                    parts = permission_id.split(".")
+                    actual_module_name = self.dirname
+                    if len(parts) >= 2:
+                        actual_module_name = parts[0]
+                        subparts = parts[1].split(":")
+                        if len(subparts) == 2:
+                            resource_name = subparts[0]
+                            action_name = subparts[1]
+
+                    if permission_id in db_permissions:
+                        # Mettre à jour si nécessaire
+                        db_p = db_permissions[permission_id]
+                        if db_p.description != description or not db_p.is_active or db_p.resource_name != resource_name or db_p.action_name != action_name or db_p.module_name != actual_module_name:
+                            db_p.description = description
+                            db_p.resource_name = resource_name
+                            db_p.action_name = action_name
+                            db_p.module_name = actual_module_name
+                            db_p.is_active = True
+                    else:
+                        # Créer une nouvelle permission
+                        new_p = PermissionModel(
+                            permission_id=permission_id,
+                            module_name=actual_module_name,
+                            resource_name=resource_name,
+                            action_name=action_name,
+                            description=description,
+                            is_active=True
+                        )
+                        session.add(new_p)
+
+                # 3. Désactiver les permissions qui ne sont plus déclarées
+                for p_id, db_p in db_permissions.items():
+                    if p_id not in declared_permission_ids and db_p.is_active:
+                        db_p.is_active = False
+
+                await session.commit()
+                print(f"Permissions synchronisées avec succès pour le module {self.dirname}")
+        except Exception as e:
+            print(f"Erreur lors de la synchronisation des permissions pour {self.dirname}: {e}")
+
+    async def sync_contact_categories(self):
+        """Synchronise les catégories de contacts déclarées avec la base de données."""
+        import uuid
+        if self.contact_categories:
+            from base.models.contact_model import ContactCategoryModel
+            from core.orm import select
+            
+            try:
+                async with self.app.db.get_session() as session:
+                    stmt = select(ContactCategoryModel)
+                    result = await session.execute(stmt)
+                    db_cats = {c.slug: c for c in result.scalars().all()}
+                    
+                    for c in self.contact_categories:
+                        slug = c.slug
+                        if slug in db_cats:
+                            db_c = db_cats[slug]
+                            if db_c.name != c.name or db_c.color != c.color:
+                                db_c.name = c.name
+                                db_c.color = c.color
+                        else:
+                            new_c = ContactCategoryModel(
+                                category_id=str(uuid.uuid4()),
+                                slug=slug,
+                                name=c.name,
+                                color=c.color
+                            )
+                            session.add(new_c)
+                    await session.commit()
+                    print(f"Catégories de contact synchronisées avec succès pour {self.dirname}")
+            except Exception as e:
+                print(f"Erreur lors de la synchronisation des catégories de contact pour {self.dirname}: {e}")
+
+    async def sync_branch_categories(self):
+        """Synchronise les catégories d'agences déclarées avec la base de données."""
+        import uuid
+        if self.branch_categories:
+            from base.models.branch_model import BranchCategoryModel
+            from core.orm import select
+            
+            try:
+                async with self.app.db.get_session() as session:
+                    stmt = select(BranchCategoryModel)
+                    result = await session.execute(stmt)
+                    db_branches = {b.slug: b for b in result.scalars().all()}
+                    
+                    for b in self.branch_categories:
+                        slug = b.slug
+                        if slug in db_branches:
+                            db_b = db_branches[slug]
+                            if db_b.name != b.name or db_b.description != b.icon:
+                                db_b.name = b.name
+                                db_b.description = b.icon
+                        else:
+                            new_b = BranchCategoryModel(
+                                branch_category_id=str(uuid.uuid4()),
+                                slug=slug,
+                                name=b.name,
+                                description=b.icon
+                            )
+                            session.add(new_b)
+                    await session.commit()
+                    print(f"Catégories d'agence synchronisées avec succès pour {self.dirname}")
+            except Exception as e:
+                print(f"Erreur lors de la synchronisation des catégories d'agences pour {self.dirname}: {e}")
 
     async def load_installer(self):
         self.init_load()
@@ -252,6 +436,10 @@ class Base(ApplicationModule):
         special_web_router.add_route("/static_org_img", StaticWebController.static_org_img, methods=["GET"])
         
         self.app.public_router.add_router(special_web_router, url_prefix="")
+
+        # Dedicated routes under root-level /api
+        self.app.api_admin_router.add_route("/me", AuthAPIController.me_api, methods=["GET"])
+        self.app.api_router.add_route("/login", AuthAPIController.jwt_login_api, methods=["POST","GET"])
 
     def init_load(self):
         self.init_translation("fr")
@@ -308,6 +496,23 @@ class Base(ApplicationModule):
     def add_404_not_found(self):
         PATH_DIR_BASE_MODULE = self.app.config.PATH_DIR_BASE_MODULE
         self.app.config.path_template_404_not_found = join_paths(PATH_DIR_BASE_MODULE, 'templates', 'base', '404.html')
+        
+        async def render_base_404(request, response):
+            response.status = 404
+            old_module = response.module
+            response.module = self
+            try:
+                original_path = request.original_path
+                display_path = original_path if original_path.startswith("/") else "/" + original_path
+                if original_path.startswith("admin/"):
+                    content = await response.render_template("404_admin", path=display_path)
+                else:
+                    content = await response.render_template("404", path=display_path)
+                return await response.send_response(content)
+            finally:
+                response.module = old_module
+
+        self.register_404_page(render_base_404)
         
     def add_widgets(self):
         self.register_dashboard_widget(
@@ -379,12 +584,11 @@ class Base(ApplicationModule):
             return {"message": "pong", "received": params}
         
     def add_middlewares(self):
-        from base.middlewares import auth_required_middleware, guest_only_middleware, admin_only_middleware
+        from base.middlewares import auth_required_middleware, jwt_auth_middleware
 
         self.register_middlewares({
             "auth_required": auth_required_middleware,
-            "guest_only": guest_only_middleware,
-            "admin_only": admin_only_middleware,
+            "jwt_auth_required": jwt_auth_middleware,
         })
         
 module = Base(

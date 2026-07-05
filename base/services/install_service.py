@@ -91,6 +91,27 @@ class InstallService(Service):
         
         try:
             await self._create_all_base_tables()
+            # Insérer la devise sélectionnée en base de données
+            if self.currency:
+                from core.utils.geo import get_currency
+                from base.models.currency_model import CurrencyModel
+                from sqlalchemy import select
+                
+                currency_info = get_currency(self.currency)
+                currency_name = currency_info.get("name", self.currency) if currency_info else self.currency
+                currency_symbol = currency_info.get("symbol", self.currency) if currency_info else self.currency
+                
+                async with self.app.db.get_session() as session:
+                    stmt = select(CurrencyModel).filter_by(code=self.currency)
+                    res = await session.execute(stmt)
+                    if not res.scalar():
+                        new_currency = CurrencyModel(
+                            code=self.currency,
+                            name=currency_name,
+                            symbol=currency_symbol
+                        )
+                        session.add(new_currency)
+                        await session.commit()
         except Exception as e:
             return self.response(data={"message":"Erreur lors de la création des tables de base: " + str(e)}, status_code=500)  
 

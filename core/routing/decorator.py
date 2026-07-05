@@ -2,6 +2,7 @@ from functools import wraps
 import json
 from core.routing import Request, Response
 
+
 def require_permission(permission: str):
     """
     Décorateur pour sécuriser les routes en vérifiant les permissions de l'utilisateur.
@@ -11,9 +12,13 @@ def require_permission(permission: str):
         @wraps(func)
         async def wrapper(request:Request, response:Response, *args, **kwargs):
             # 1. Vérifier si l'utilisateur est connecté et récupérer son payload
-            user_raw = request.get_session("user_payload")
+            user_raw = request.get_session("user_payload") or request.data_context.get("user_payload", None)
+       
             if not user_raw:
-                return response.redirect("/admin/login")
+                if request.type_request == "api":
+                    return response.send_json({"error": "Utilisateur non authentifié."}), 401
+                else:
+                    return response.redirect("/admin/login")
 
             user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
 

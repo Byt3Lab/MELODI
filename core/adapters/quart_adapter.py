@@ -19,6 +19,8 @@ class QuartAdapter(WebServerInterface):
         self.app.url_map._rules.clear()
 
     def send_from_directory(self, name: str, path_directory: str, prefix_path: str):
+        import uuid
+        name = name + uuid.uuid4().__str__()
         async def handler(filename):
             return await send_from_directory(path_directory, filename)
         
@@ -47,10 +49,14 @@ class QuartAdapter(WebServerInterface):
         return decorator
     
     def add_template_directory(self, module_name:str, template_folder:str=None):
-        dummy_bp = Blueprint(f"{module_name}_templates_loader", __name__, template_folder=template_folder)
+        import uuid
+        bp_name = f"{module_name}_templates_loader" + uuid.uuid4().__str__()
+        dummy_bp = Blueprint(bp_name, __name__, template_folder=template_folder)
         self.app.register_blueprint(dummy_bp)
 
     def add_router(self, router: Blueprint, url_prefix: str = ""):
+        if router.name in self.app.blueprints:
+            return
         self.app.register_blueprint(router, url_prefix=url_prefix)
 
     def add_error_handler(self, error_code, handler):

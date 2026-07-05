@@ -3,6 +3,14 @@
 {% block title %}Gestion des utilisateurs{% endblock %}
 
 {% block admin_content %}
+
+{% if error %}
+<div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+  <img src="/static_base_icons?name=warning&fill=red" style="width: 16px; height: 16px;" class="me-2"> {{ error }}
+  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
 <div class="card shadow-sm border-0">
   <div class="card-body">
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -146,9 +154,38 @@
                   <img src="/static_base_icons?name=visibility" alt="Détails" style="width: 18px; height: 18px;">
                 </a>
                 {% if not u.is_sudo %}
-                  <button class="btn btn-sm btn-outline-dark" data-bs-toggle="modal" data-bs-target="#editRolesModal{{ u.user_id }}">
+                  <button class="btn btn-sm btn-outline-dark me-1" data-bs-toggle="modal" data-bs-target="#editRolesModal{{ u.user_id }}">
                     Gérer les accès
                   </button>
+                  
+                  <!-- Bouton Activer/Désactiver -->
+                  <form action="/admin/base/users/toggle-active" method="POST" style="display:inline;" {% if u.is_active %}onsubmit="return confirm('Êtes-vous sûr de vouloir désactiver cet utilisateur ?');"{% endif %}>
+                    <input type="hidden" name="user_id" value="{{ u.user_id }}">
+                    {% if u.is_active %}
+                      <button type="submit" class="btn btn-sm btn-link p-0 border-0 me-2" title="Désactiver l'utilisateur">
+                        <img src="/static_base_icons?name=block&fill=orange" alt="Désactiver" style="width: 18px; height: 18px;">
+                      </button>
+                    {% else %}
+                      <button type="submit" class="btn btn-sm btn-link p-0 border-0 me-2" title="Activer l'utilisateur">
+                        <img src="/static_base_icons?name=check&fill=green" alt="Activer" style="width: 18px; height: 18px;">
+                      </button>
+                    {% endif %}
+                  </form>
+                  
+                  {% if u.is_active %}
+                    <!-- Bouton Supprimer désactivé car actif -->
+                    <button type="button" class="btn btn-sm btn-link p-0 border-0" disabled title="Désactivez l'utilisateur d'abord pour pouvoir le supprimer.">
+                      <img src="/static_base_icons?name=delete" alt="Supprimer" style="width: 18px; height: 18px; opacity: 0.3;">
+                    </button>
+                  {% else %}
+                    <!-- Bouton Supprimer actif -->
+                    <form action="/admin/base/users/delete" method="POST" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer définitivement l\'utilisateur {{ u.username }} ?');" style="display:inline;">
+                      <input type="hidden" name="user_id" value="{{ u.user_id }}">
+                      <button type="submit" class="btn btn-sm btn-link p-0 border-0" title="Supprimer l'utilisateur">
+                        <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 18px; height: 18px;">
+                      </button>
+                    </form>
+                  {% endif %}
                 {% else %}
                   <span class="text-muted">-</span>
                 {% endif %}

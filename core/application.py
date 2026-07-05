@@ -31,6 +31,7 @@ class Application:
             return
         
         self.admin_router = AdminRouter(id="admin")
+        self.api_admin_router = AdminRouter(id="api_admin", type_router="api")
         self.api_router = AdminRouter(id="api", type_router="api")
         self.public_router = Router(id="public")
 
@@ -48,6 +49,7 @@ class Application:
         self.user_sudo_exist = False
         self.cache = Cache()
         self.data_context = {}
+        self.list_404_pages = {}
         self.server.set_secret_key(self.config.secret_key)
         
         @self.server.context_processor
@@ -90,8 +92,9 @@ class Application:
         await base_module.load()
 
         # Synchroniser les permissions et les catégories du module de base
-        await self.module_manager.sync_permissions(base_module)
-        await self.module_manager.sync_categories(base_module)
+        await base_module.sync_permissions()
+        await base_module.sync_contact_categories()
+        await base_module.sync_branch_categories()
         
         await self.module_manager.load_modules()
 
@@ -123,16 +126,46 @@ class Application:
     def register_routers(self):
         self.public_router.add_router(self.website_manager.get_active_router())
 
+        from base.middlewares import jwt_auth_middleware, auth_required_middleware
+        self.api_admin_router.add_middleware(jwt_auth_middleware)
+        # self.admin_router.add_middleware(auth_required_middleware)
+
         public_dispatcher = Dispatcher(self, router=self.public_router)
         admin_dispatcher = AdminDispatcher(self, admin_router=self.admin_router)
         api_dispatcher = AdminDispatcher(self, admin_router=self.api_router, type_dispatcher="api")
+        api_admin_dispatcher = AdminDispatcher(self, admin_router=self.api_admin_router, type_dispatcher="api_admin")
         
         self.server.set_dispatcher(public_dispatcher, "public")
         self.server.set_dispatcher(admin_dispatcher, "admin")
         self.server.set_dispatcher(api_dispatcher, "api")
+        self.server.set_dispatcher(api_admin_dispatcher, "api_admin")
 
     def register_route_not_found(self): 
         pass
+
+    def register_404_page(self, module_name: str, handler):
+        self.list_404_pages[module_name] = handler
+
+    async def render_404_page(self, request, response):
+        active_site = self.website_manager.site_active
+        handler = self.list_404_pages.get(active_site)
+        if not handler:
+            handler = self.list_404_pages.get("base")
+        
+        if callable(handler):
+            return await handler(request, response)
+        elif isinstance(handler, str):
+            response.status = 404
+            old_module = response.module
+            response.module = None
+            try:
+                content = await response.render_template(handler)
+            finally:
+                response.module = old_module
+            return await response.send_response(content)
+            
+        response.status = 404
+        return await response.send_response("Page Not Found")
 
     async def verify_user_sudo_exist(self):
         from base.config import BaseTables

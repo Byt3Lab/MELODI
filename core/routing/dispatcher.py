@@ -39,7 +39,7 @@ class Dispatcher:
         controller, params, route_middlewares, options, matched_module = self.router.match(path, request.method)
         if not controller:
             if self.type_dispatcher == "web":
-                return await response.send_response(f"La page publique '{request.method} {path}' n'existe pas."), 404
+                return await self.app.render_404_page(request, response)
             elif self.type_dispatcher == "api":
                 return response.send_json({"error": f"Le endpoint api '{request.method} {path}' n'existe pas."}), 404
             else:

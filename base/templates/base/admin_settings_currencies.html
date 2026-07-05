@@ -1,0 +1,175 @@
+{% extends "base/components/layout_admin.html" %}
+
+{% block title %}Gestion des devises - MELODI{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+  <a href="/admin/base/settings" class="text-decoration-none small text-muted">
+    &larr; Retour aux paramètres
+  </a>
+  <h4 class="mt-2 mb-1">Gestion des devises</h4>
+  <p class="text-muted small">Définissez et gérez les devises utilisées par les agences de votre organisation.</p>
+</div>
+
+{% if error %}
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+  <img src="/static_base_icons?name=warning&fill=red" style="width: 16px; height: 16px;" class="me-2"> {{ error }}
+  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Liste des devises actives/supportées -->
+  <div class="col-md-7">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-body p-4">
+        <h6 class="fw-bold mb-3">Devises actives dans l'organisation</h6>
+        
+        {% if currencies %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle table-sm small">
+            <thead class="table-light text-muted">
+              <tr>
+                <th scope="col" style="width: 80px;">Code</th>
+                <th scope="col">Nom de la devise</th>
+                <th scope="col" style="width: 80px; text-align: center;">Symbole</th>
+                <th scope="col" style="width: 100px; text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cur in currencies %}
+              <tr>
+                <td class="font-monospace fw-bold">{{ cur.code }}</td>
+                <td>{{ cur.name }}</td>
+                <td class="text-center"><span class="badge bg-secondary-subtle text-secondary border px-2.5 py-1.5">{{ cur.symbol }}</span></td>
+                <td class="text-end">
+                  {% set branch_list = currency_branches.get(cur.code, []) %}
+                  {% set in_use = branch_list | length > 0 %}
+                  
+                  <!-- Bouton Afficher -->
+                  <button type="button" class="btn btn-link p-0 border-0 me-2" data-bs-toggle="modal" data-bs-target="#modal_{{ cur.code }}" title="Afficher les agences utilisant cette devise">
+                    <img src="/static_base_icons?name=visibility" alt="Détails" style="width: 18px; height: 18px;">
+                  </button>
+
+                  <!-- Bouton Supprimer -->
+                  {% if in_use %}
+                    <button type="button" class="btn btn-link p-0 border-0 me-2" disabled title="Cette devise est utilisée par au moins une agence et ne peut pas être supprimée.">
+                      <img src="/static_base_icons?name=delete" alt="Supprimer" style="width: 18px; height: 18px; opacity: 0.3;">
+                    </button>
+                  {% else %}
+                    <form action="/admin/base/settings/currencies/delete" method="POST" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer la devise {{ cur.code }} ?');" style="display:inline;">
+                      <input type="hidden" name="code" value="{{ cur.code }}">
+                      <button type="submit" class="btn btn-link p-0 border-0" title="Supprimer la devise">
+                        <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 18px; height: 18px;">
+                      </button>
+                    </form>
+                  {% endif %}
+
+                  <!-- Modal Afficher -->
+                  <div class="modal fade text-start" id="modal_{{ cur.code }}" tabindex="-1" aria-labelledby="modalLabel_{{ cur.code }}" aria-hidden="true">
+                    <div class="modal-dialog">
+                      <div class="modal-content">
+                        <div class="modal-header">
+                          <h5 class="modal-title" id="modalLabel_{{ cur.code }}">Agences utilisant {{ cur.name }} ({{ cur.code }})</h5>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                          {% if in_use %}
+                            <p>Cette devise est actuellement configurée comme devise locale pour les agences suivantes :</p>
+                            <ul class="list-group">
+                              {% for b in branch_list %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                  <span>{{ b.name }}</span>
+                                  <span class="badge bg-secondary font-monospace">{{ b.code }}</span>
+                                </li>
+                              {% endfor %}
+                            </ul>
+                          {% else %}
+                            <p class="text-muted text-center my-3">
+                              <img src="/static_base_icons?name=info" style="width: 32px; height: 32px;" class="d-block mx-auto mb-2 opacity-50">
+                              Aucune agence n'utilise actuellement cette devise. Elle peut être supprimée en toute sécurité.
+                            </p>
+                          {% endif %}
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fermer</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+          <img src="/static_base_icons?name=payments" style="width: 48px; height: 48px;" class="d-block mx-auto mb-3 opacity-50">
+          Aucune devise n'est encore configurée dans la base de données.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulaire d'ajout / modification -->
+  <div class="col-md-5">
+    <div class="card shadow-sm border-0">
+      <div class="card-body p-4">
+        <h6 class="fw-bold mb-3">Ajouter ou modifier une devise</h6>
+        
+        <!-- Standard Currencies Dropdown helper -->
+        <div class="mb-3">
+          <label class="form-label fw-bold small text-muted">Importer une devise standard</label>
+          <select id="standard_currencies_select" class="form-select form-select-sm">
+            <option value="">-- Choisir une devise à importer --</option>
+            {% for item in all_standard_currencies %}
+              <option value="{{ item.code }}" data-name="{{ item.name }}" data-symbol="{{ item.symbol }}">
+                {{ item.name }} ({{ item.code }} - {{ item.symbol }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        
+        <hr class="my-3 text-muted">
+
+        <form action="/admin/base/settings/currencies" method="POST">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-bold small">Code de la devise (ISO 3 lettres)</label>
+              <input type="text" name="code" id="cur_code" class="form-control form-control-sm font-monospace fw-bold" required maxlength="3" placeholder="Ex: EUR" style="text-transform: uppercase;">
+            </div>
+            
+            <div class="col-12">
+              <label class="form-label fw-bold small">Nom complet</label>
+              <input type="text" name="name" id="cur_name" class="form-control form-control-sm" required placeholder="Ex: Euro">
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-bold small">Symbole</label>
+              <input type="text" name="symbol" id="cur_symbol" class="form-control form-control-sm" required placeholder="Ex: €">
+            </div>
+
+            <div class="col-12 mt-4 pt-2 border-top d-flex justify-content-end gap-2">
+              <button type="reset" class="btn btn-light btn-sm border">Réinitialiser</button>
+              <button type="submit" class="btn btn-dark btn-sm shadow-sm">Enregistrer</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('standard_currencies_select').addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    if (selectedOption.value) {
+      document.getElementById('cur_code').value = selectedOption.value;
+      document.getElementById('cur_name').value = selectedOption.getAttribute('data-name');
+      document.getElementById('cur_symbol').value = selectedOption.getAttribute('data-symbol');
+    }
+  });
+</script>
+{% endblock %}
