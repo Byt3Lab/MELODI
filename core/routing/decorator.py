@@ -45,7 +45,10 @@ def require_permission(permission: str):
 
             if not has_permission:
                 # Renvoyer une réponse d'erreur 403 Forbidden
-                return await response.abort(403, "Accès refusé : vous n'avez pas la permission requise.")
+                if request.type_request == "web":
+                    return await response.send_response(" <h1>Accès refusé : vous n'avez pas la permission requise.</h1> "), 403
+                else:
+                    return response.send_json({"error": "Accès refusé : vous n'avez pas la permission requise."}), 403
 
             return await func(request, response, *args, **kwargs)
         return wrapper

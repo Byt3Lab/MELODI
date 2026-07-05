@@ -77,6 +77,16 @@ class UserRepository(Repository):
             stmt = select(UserModel).join(UserModel.contact).filter(ContactModel.email == email).options(joinedload(UserModel.contact).joinedload(ContactModel.companies))
             result = await session.execute(stmt)
             return result.unique().scalars().first()
+
+    async def get_users_by_email(self, email: str, verified_only: bool = False):
+        from base.models.contact_model import ContactModel
+        async with self.get_session() as session:
+            stmt = select(UserModel).join(UserModel.contact).filter(ContactModel.email == email)
+            if verified_only:
+                stmt = stmt.filter(ContactModel.is_email_verified == True)
+            stmt = stmt.options(joinedload(UserModel.contact))
+            result = await session.execute(stmt)
+            return list(result.unique().scalars().all())
     
     async def get_user_by_id(self, user_id: str):
         async with self.get_session() as session:

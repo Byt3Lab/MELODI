@@ -24,8 +24,15 @@
 
       <h6 class="mb-3 border-bottom pb-2">Permissions par Module</h6>
 
+      <div class="mb-4">
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control" id="permissionFilter" placeholder="Filtrer les permissions par nom ou description..." onkeyup="filterPermissions()">
+        </div>
+      </div>
+
       {% for module_name, permissions in grouped_permissions.items() %}
-      <div class="card mb-3 border-light">
+      <div class="card mb-3 border-light module-card">
         <div class="card-header bg-light d-flex justify-content-between align-items-center">
           <h6 class="mb-0 text-capitalize">Module : {{ module_name }}</h6>
           <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="toggleModuleCheckboxes('{{ module_name }}')">Tout cocher/décocher</button>
@@ -33,7 +40,7 @@
         <div class="card-body">
           <div class="row">
             {% for p in permissions %}
-            <div class="col-md-6 col-lg-4 mb-3">
+            <div class="col-md-6 col-lg-4 mb-3 permission-col" data-text="{{ p.permission_id | lower }} {{ p.description | lower }}">
               <div class="form-check">
                 <input class="form-check-input module-check-{{ module_name }}" type="checkbox" name="permissions" value="{{ p.permission_id }}" id="permCheck_{{ p.permission_id }}"
                   {% if p.permission_id in role_permission_ids %}checked{% endif %}>
@@ -63,6 +70,31 @@ function toggleModuleCheckboxes(moduleName) {
   if (checkboxes.length === 0) return;
   const allChecked = Array.from(checkboxes).every(cb => cb.checked);
   checkboxes.forEach(cb => cb.checked = !allChecked);
+}
+
+function filterPermissions() {
+  const query = document.getElementById('permissionFilter').value.toLowerCase().trim();
+  const items = document.querySelectorAll('.permission-col');
+  
+  items.forEach(item => {
+    const text = item.getAttribute('data-text') || '';
+    if (text.includes(query)) {
+      item.classList.remove('d-none');
+    } else {
+      item.classList.add('d-none');
+    }
+  });
+
+  // Cache les cards de modules si aucune permission à l'intérieur n'est visible
+  const cards = document.querySelectorAll('.module-card');
+  cards.forEach(card => {
+    const visible = card.querySelectorAll('.permission-col:not(.d-none)');
+    if (visible.length > 0) {
+      card.classList.remove('d-none');
+    } else {
+      card.classList.add('d-none');
+    }
+  });
 }
 </script>
 {% endblock %}

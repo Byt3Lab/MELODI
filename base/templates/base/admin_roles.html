@@ -24,12 +24,16 @@
           </div>
           <div class="mb-3">
             <label class="form-label"><strong>Permissions</strong></label>
-            <div style="max-height: 250px; overflow-y: auto; border: 1px solid #dee2e6; padding: 10px; border-radius: 4px; background: #fff;">
+            <div class="input-group input-group-sm mb-2">
+              <span class="input-group-text bg-light"><i class="bi bi-filter"></i></span>
+              <input type="text" class="form-control form-control-sm" id="permissionFilter" placeholder="Filtrer les permissions..." onkeyup="filterPermissions()">
+            </div>
+            <div id="permissionsContainer" style="max-height: 250px; overflow-y: auto; border: 1px solid #dee2e6; padding: 10px; border-radius: 4px; background: #fff;">
               {% for module_name, permissions in grouped_permissions.items() %}
-              <div class="mb-2">
-                <small class="text-uppercase fw-bold text-muted" style="font-size: 0.75rem;">Module: {{ module_name }}</small>
+              <div class="mb-2 module-section">
+                <small class="text-uppercase fw-bold text-muted d-block" style="font-size: 0.75rem;">Module: {{ module_name }}</small>
                 {% for p in permissions %}
-                <div class="form-check my-1">
+                <div class="form-check my-1 permission-item" data-text="{{ p.permission_id.split('.')[-1] | lower }} {{ p.description | lower }}">
                   <input class="form-check-input" type="checkbox" name="permissions" value="{{ p.permission_id }}" id="permCheck_{{ p.permission_id }}">
                   <label class="form-check-label" for="permCheck_{{ p.permission_id }}" style="font-size: 0.85rem;">
                     <code>{{ p.permission_id.split('.')[-1] }}</code><br>
@@ -85,4 +89,31 @@
     </div>
   </div>
 </div>
+
+<script>
+  function filterPermissions() {
+    const query = document.getElementById('permissionFilter').value.toLowerCase().trim();
+    const items = document.querySelectorAll('.permission-item');
+    
+    items.forEach(item => {
+      const text = item.getAttribute('data-text') || '';
+      if (text.includes(query)) {
+        item.classList.remove('d-none');
+      } else {
+        item.classList.add('d-none');
+      }
+    });
+
+    // Cache module section if no permissions inside are visible
+    const sections = document.querySelectorAll('.module-section');
+    sections.forEach(sec => {
+      const visible = sec.querySelectorAll('.permission-item:not(.d-none)');
+      if (visible.length > 0) {
+        sec.classList.remove('d-none');
+      } else {
+        sec.classList.add('d-none');
+      }
+    });
+  }
+</script>
 {% endblock %}

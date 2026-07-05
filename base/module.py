@@ -101,6 +101,8 @@ class Base(ApplicationModule):
                 # Add columns to contacts
                 await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS date_of_birth DATE;"))
                 await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS url_profil_icon VARCHAR(255);"))
+                await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS notes VARCHAR(1000);"))
+                await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS website VARCHAR(255);"))
                 
                 await session.commit()
             except Exception as e:
@@ -423,8 +425,8 @@ class Base(ApplicationModule):
         special_admin_router.add_route("/login", AuthWebController.login, methods=["GET", "POST"])
         special_admin_router.add_route("/register", AuthWebController.register, methods=["GET", "POST"])
         special_admin_router.add_route("/logout", AuthWebController.logout)
-        special_admin_router.add_route("/forget-password", HomeWebController.home)
-        special_admin_router.add_route("/reset-password", HomeWebController.home)
+        special_admin_router.add_route("/forget-password", AuthWebController.forget_password, methods=["GET"])
+        special_admin_router.add_route("/reset-password", AuthWebController.reset_password, methods=["GET", "POST"])
         
         self.app.admin_router.add_router(special_admin_router, url_prefix="")
 

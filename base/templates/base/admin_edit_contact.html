@@ -3,221 +3,329 @@
 {% block title %}{% if contact %}Modifier le contact{% else %}Nouveau contact{% endif %}{% endblock %}
 
 {% block admin_content %}
-<div class="mb-4">
-  <a href="/admin/base/contacts" class="text-decoration-none small text-muted">
-    <i class="bi bi-arrow-left-short me-1"></i> Retour à la liste des contacts
-  </a>
-  <h4 class="mt-2">{% if contact %}Modifier : {{ contact.name }}{% else %}Créer un nouveau contact{% endif %}</h4>
+<div class="mb-4 d-flex align-items-center justify-content-between">
+  <div>
+    <a href="/admin/base/contacts" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1">
+      <i class="bi bi-arrow-left-short"></i> Retour à la liste des contacts
+    </a>
+    <h4 class="mt-2 mb-0">
+      {% if contact %}
+        <span class="text-muted fw-light">Modifier :</span> {{ contact.name }}
+      {% else %}
+        Créer un nouveau contact
+      {% endif %}
+    </h4>
+  </div>
 </div>
 
 <div class="card shadow-sm border-0">
-  <div class="card-body">
+  <!-- Onglets de Navigation en haut de la carte -->
+  <div class="card-header bg-white border-0 pt-3 pb-0 px-4">
+    <ul class="nav nav-tabs card-header-tabs border-bottom-0 gap-1" id="contactTab" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active border-0 px-4 py-2.5 fw-semibold d-flex align-items-center gap-2" id="general-tab" data-bs-toggle="tab" data-bs-target="#general-pane" type="button" role="tab" aria-controls="general-pane" aria-selected="true">
+          <i class="bi bi-person-badge text-primary"></i> Informations Générales
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link border-0 px-4 py-2.5 fw-semibold d-flex align-items-center gap-2" id="addresses-tab" data-bs-toggle="tab" data-bs-target="#addresses-pane" type="button" role="tab" aria-controls="addresses-pane" aria-selected="false">
+          <i class="bi bi-geo-alt-fill text-success"></i> Adresses
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link border-0 px-4 py-2.5 fw-semibold d-flex align-items-center gap-2" id="communication-tab" data-bs-toggle="tab" data-bs-target="#communication-pane" type="button" role="tab" aria-controls="communication-pane" aria-selected="false">
+          <i class="bi bi-chat-dots-fill text-info"></i> Canaux & Notes
+        </button>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card-body p-4">
     <form method="POST" action="{% if contact %}/admin/base/contacts/edit{% else %}/admin/base/contacts/add{% endif %}">
       {% if contact %}
         <input type="hidden" name="contact_id" value="{{ contact.contact_id }}">
       {% endif %}
 
-      <div class="row g-3">
-        <!-- Type & Parent -->
-        <div class="col-md-6">
-          <label class="form-label fw-bold small">Type de contact</label>
-          <select name="type" class="form-select form-select-sm" id="contactTypeSelect">
-            <option value="person" {% if contact and contact.type == 'person' %}selected{% endif %}>Particulier (Individu)</option>
-            <option value="company" {% if contact and contact.type == 'company' %}selected{% endif %}>Société / Organisation</option>
-          </select>
-        </div>
-
-        <div class="col-md-6" id="parentCompanyGroup">
-          <label class="form-label fw-bold small">Rattaché aux entreprises</label>
-          <div class="border rounded p-2 bg-light" style="max-height: 100px; overflow-y: auto;">
-            {% for comp in companies %}
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="company_ids" value="{{ comp.contact_id }}" id="comp_{{ comp.contact_id }}"
-                  {% if contact and comp.contact_id in contact.companies | map(attribute='contact_id') | list %}checked{% endif %}>
-                <label class="form-check-label small" for="comp_{{ comp.contact_id }}">
-                  {{ comp.name }}
-                </label>
-              </div>
-            {% endfor %}
-          </div>
-        </div>
-
-        <!-- Nom & Poste -->
-        <div class="col-md-6">
-          <label class="form-label fw-bold small">Nom complet / Raison sociale</label>
-          <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: Jean Dupont ou SARL Innova" value="{{ contact.name if contact else '' }}">
-        </div>
-
-        <div class="col-md-6" id="jobTitleGroup">
-          <label class="form-label fw-bold small">Poste occupé</label>
-          <input type="text" name="job_title" class="form-control form-control-sm" placeholder="Ex: Directeur Commercial" value="{{ contact.job_title if contact else '' }}">
-        </div>
-
-        <!-- Coordonnées -->
-        <div class="col-md-4">
-          <label class="form-label fw-bold small">Adresse email</label>
-          <input type="email" name="email" class="form-control form-control-sm" placeholder="Ex: contact@email.com" value="{{ contact.email if contact else '' }}">
-        </div>
-
-        <div class="col-md-4">
-          <label class="form-label fw-bold small">Téléphone fixe</label>
-          <input type="text" name="phone" class="form-control form-control-sm" placeholder="+33..." value="{{ contact.phone if contact else '' }}">
-        </div>
-
-        <div class="col-md-4">
-          <label class="form-label fw-bold small">Mobile</label>
-          <input type="text" name="mobile" class="form-control form-control-sm" placeholder="+33..." value="{{ contact.mobile if contact else '' }}">
-        </div>
-
-        <div class="col-md-12">
-          <label class="form-label fw-bold small">Site Web</label>
-          <input type="text" name="website" class="form-control form-control-sm" placeholder="https://..." value="{{ contact.website if contact else '' }}">
-        </div>
-
-        <!-- Catégorisation -->
-        <div class="col-md-12">
-          <label class="form-label fw-bold small d-block">Catégorisation (Catégories de contact)</label>
-          <div class="d-flex flex-wrap gap-4">
-            {% for cat in categories %}
-            <div class="form-check">
-              <input class="form-check-input" type="checkbox" name="{{ cat.slug }}" id="checkRole_{{ cat.slug }}" 
-                {% if contact and (cat.slug in contact.roles_list or (cat.slug == 'client' and contact.is_customer) or (cat.slug == 'fournisseur' and contact.is_supplier) or (cat.slug == 'employee' and contact.is_employee) or (cat.slug == 'user' and contact.is_user)) %}checked{% endif %}>
-              <label class="form-check-label small" for="checkRole_{{ cat.slug }}">
-                {% if cat.icon %}<i class="bi {{ cat.icon }} me-1"></i>{% endif %}{{ cat.name }}
-              </label>
+      <div class="tab-content" id="contactTabContent">
+        <!-- 1. ONGLET: INFORMATIONS GÉNÉRALES -->
+        <div class="tab-pane fade show active" id="general-pane" role="tabpanel" aria-labelledby="general-tab" tabindex="0">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Type de contact</label>
+              <select name="type" class="form-select" id="contactTypeSelect">
+                <option value="person" {% if contact and contact.type == 'person' %}selected{% endif %}>Particulier (Individu)</option>
+                <option value="company" {% if contact and contact.type == 'company' %}selected{% endif %}>Société / Organisation</option>
+              </select>
             </div>
-            {% endfor %}
-          </div>
-        </div>
 
-      </div>
+            <div class="col-md-6" id="parentCompanyGroup">
+              <label class="form-label fw-semibold small">Rattaché aux entreprises</label>
+              <div class="border rounded p-2 bg-light" style="max-height: 120px; overflow-y: auto;">
+                {% for comp in companies %}
+                  <div class="form-check mb-1">
+                    <input class="form-check-input" type="checkbox" name="company_ids" value="{{ comp.contact_id }}" id="comp_{{ comp.contact_id }}"
+                      {% if contact and comp.contact_id in contact.companies | map(attribute='contact_id') | list %}checked{% endif %}>
+                    <label class="form-check-label small" for="comp_{{ comp.contact_id }}">
+                      {{ comp.name }}
+                    </label>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
 
-      <!-- Section Adresses -->
-      <hr class="my-4">
-      <h5 class="mb-3 fw-bold d-flex align-items-center gap-2">
-        <img src="/static_base_icons?name=home" style="width: 20px; height: 20px;">
-        Adresses du contact (Max 3)
-      </h5>
-      <div class="row g-3">
-        {% for i in range(3) %}
-          {% set addr = contact.addresses[i] if contact and contact.addresses and contact.addresses | length > i else None %}
-          <div class="col-md-4">
-            <div class="border rounded p-3 bg-light h-100">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="badge bg-secondary">Adresse {{ i + 1 }}</span>
-                <div class="form-check form-switch mb-0">
-                  <input class="form-check-input" type="checkbox" name="address_default_{{ i }}" id="address_default_{{ i }}" {% if addr and addr.is_default %}checked{% endif %}>
-                  <label class="form-check-label small fw-bold" for="address_default_{{ i }}">Par défaut</label>
-                </div>
-              </div>
-              <div class="mb-2">
-                <label class="form-label small mb-1">Type d'adresse</label>
-                <select name="address_type_{{ i }}" class="form-select form-select-sm">
-                  <option value="">-- Non définie --</option>
-                  <option value="office" {% if addr and addr.type == 'office' %}selected{% endif %}>Bureau (Office)</option>
-                  <option value="invoice" {% if addr and addr.type == 'invoice' %}selected{% endif %}>Facturation (Invoice)</option>
-                  <option value="delivery" {% if addr and addr.type == 'delivery' %}selected{% endif %}>Livraison (Delivery)</option>
-                  <option value="other" {% if addr and addr.type == 'other' %}selected{% endif %}>Autre</option>
-                </select>
-              </div>
-              <div class="mb-2">
-                <label class="form-label small mb-1">Rue / Ligne 1</label>
-                <input type="text" name="address_street_{{ i }}" class="form-control form-control-sm" placeholder="Rue..." value="{{ addr.street if addr else '' }}">
-              </div>
-              <div class="mb-2">
-                <label class="form-label small mb-1">Rue (ligne 2)</label>
-                <input type="text" name="address_street2_{{ i }}" class="form-control form-control-sm" placeholder="Appt, bureau..." value="{{ addr.street2 if addr else '' }}">
-              </div>
-              <div class="row g-2">
-                <div class="col-6 mb-2">
-                  <label class="form-label small mb-1">Ville</label>
-                  <input type="text" name="address_city_{{ i }}" class="form-control form-control-sm" placeholder="Ville" value="{{ addr.city if addr else '' }}">
-                </div>
-                <div class="col-6 mb-2">
-                  <label class="form-label small mb-1">Code postal</label>
-                  <input type="text" name="address_zip_{{ i }}" class="form-control form-control-sm" placeholder="Code postal" value="{{ addr.zip_code if addr else '' }}">
-                </div>
-              </div>
-              <div class="row g-2">
-                <div class="col-6">
-                  <label class="form-label small mb-1">État / Région</label>
-                  <input type="text" name="address_state_{{ i }}" class="form-control form-control-sm" placeholder="Région" value="{{ addr.state if addr else '' }}">
-                </div>
-                <div class="col-6">
-                  <label class="form-label small mb-1">Pays</label>
-                  <select name="address_country_{{ i }}" class="form-select form-select-sm">
-                    <option value="">-- Choisir --</option>
-                    {% for country in countries %}
-                      <option value="{{ country.name }}" {% if addr and (addr.country == country.name or addr.country == country.country_code) %}selected{% endif %}>
-                        {{ country.flag }} {{ country.name }}
-                      </option>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Nom complet / Raison sociale</label>
+              <input type="text" name="name" class="form-control" required placeholder="Ex: Jean Dupont ou SARL Innova" value="{{ contact.name if contact else '' }}">
+            </div>
+
+            <div class="col-md-6" id="jobTitleGroup">
+              <label class="form-label fw-semibold small">Poste occupé</label>
+              <input type="text" name="job_title" class="form-control" placeholder="Ex: Directeur Commercial" value="{{ contact.job_title if contact else '' }}">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">Adresse email</label>
+              <input type="email" name="email" class="form-control" placeholder="Ex: contact@email.com" value="{{ contact.email if contact else '' }}">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">Téléphone fixe</label>
+              <input type="text" name="phone" class="form-control" placeholder="+33..." value="{{ contact.phone if contact else '' }}">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">Site Web</label>
+              <input type="text" name="website" class="form-control" placeholder="https://..." value="{{ contact.website if contact else '' }}">
+            </div>
+
+            <div class="col-12 mt-4">
+              <div class="card bg-light border-0">
+                <div class="card-body p-3">
+                  <label class="form-label fw-bold small mb-2 d-block text-secondary">Catégories de contact</label>
+                  <div class="d-flex flex-wrap gap-4">
+                    {% for cat in categories %}
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="{{ cat.slug }}" id="checkRole_{{ cat.slug }}" 
+                        {% if contact and (cat.slug in contact.roles_list or (cat.slug == 'client' and contact.is_customer) or (cat.slug == 'fournisseur' and contact.is_supplier) or (cat.slug == 'employee' and contact.is_employee) or (cat.slug == 'user' and contact.is_user)) %}checked{% endif %}>
+                      <label class="form-check-label small d-flex align-items-center gap-1" for="checkRole_{{ cat.slug }}">
+                        {% if cat.icon %}<i class="bi {{ cat.icon }} text-muted"></i>{% endif %}
+                        {{ cat.name }}
+                      </label>
+                    </div>
                     {% endfor %}
-                  </select>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        {% endfor %}
-      </div>
+        </div>
 
-      <!-- Section Canaux de Communication -->
-      <hr class="my-4">
-      <h5 class="mb-3 fw-bold d-flex align-items-center gap-2">
-        <img src="/static_base_icons?name=contact_page" style="width: 20px; height: 20px;">
-        Canaux de communication additionnels (Max 3)
-      </h5>
-      <div class="row g-3 mb-4">
-        {% for i in range(3) %}
-          {% set chan = contact.channels[i] if contact and contact.channels and contact.channels | length > i else None %}
-          <div class="col-md-4">
-            <div class="border rounded p-3 bg-light h-100">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="badge bg-secondary">Canal {{ i + 1 }}</span>
-                <div class="form-check form-switch mb-0">
-                  <input class="form-check-input" type="checkbox" name="channel_primary_{{ i }}" id="channel_primary_{{ i }}" {% if chan and chan.is_primary %}checked{% endif %}>
-                  <label class="form-check-label small fw-bold" for="channel_primary_{{ i }}">Principal</label>
+        <!-- 2. ONGLET: ADRESSES -->
+        <div class="tab-pane fade" id="addresses-pane" role="tabpanel" aria-labelledby="addresses-tab" tabindex="0">
+          <div class="mb-3">
+            <span class="text-muted small">Configurez jusqu'à 3 adresses pour ce contact. Choisissez-en une par défaut.</span>
+          </div>
+          
+          <div class="accordion" id="accordionAddresses">
+            {% for i in range(3) %}
+              {% set addr = contact.addresses[i] if contact and contact.addresses and contact.addresses | length > i else None %}
+              <div class="accordion-item border border-light-subtle shadow-sm rounded mb-2">
+                <h2 class="accordion-header" id="headingAddr{{ i }}">
+                  <button class="accordion-button {% if i > 0 %}collapsed{% endif %} py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAddr{{ i }}" aria-expanded="{% if i == 0 %}true{% else %}false{% endif %}" aria-controls="collapseAddr{{ i }}">
+                    <div class="d-flex justify-content-between align-items-center w-100 pe-3">
+                      <span class="fw-semibold">
+                        <i class="bi bi-geo-alt text-muted me-2"></i>
+                        Adresse {{ i + 1 }} 
+                        <span id="label_addr_type_{{ i }}" class="badge bg-secondary ms-2 text-capitalize small">{% if addr and addr.type %}{{ addr.type }}{% else %}Non définie{% endif %}</span>
+                      </span>
+                      {% if addr and addr.is_default %}
+                        <span id="badge_addr_default_{{ i }}" class="badge bg-success small"><i class="bi bi-check-circle me-1"></i>Par défaut</span>
+                      {% endif %}
+                    </div>
+                  </button>
+                </h2>
+                <div id="collapseAddr{{ i }}" class="accordion-collapse collapse {% if i == 0 %}show{% endif %}" aria-labelledby="headingAddr{{ i }}" data-bs-parent="#accordionAddresses">
+                  <div class="accordion-body bg-light-subtle row g-3">
+                    <div class="col-md-6">
+                      <label class="form-label small mb-1 fw-semibold">Type d'adresse</label>
+                      <select name="address_type_{{ i }}" class="form-select form-select-sm" onchange="updateAddressBadge({{ i }}, this.value)">
+                        <option value="">-- Non définie --</option>
+                        <option value="office" {% if addr and addr.type == 'office' %}selected{% endif %}>Bureau (Office)</option>
+                        <option value="invoice" {% if addr and addr.type == 'invoice' %}selected{% endif %}>Facturation (Invoice)</option>
+                        <option value="delivery" {% if addr and addr.type == 'delivery' %}selected{% endif %}>Livraison (Delivery)</option>
+                        <option value="other" {% if addr and addr.type == 'other' %}selected{% endif %}>Autre</option>
+                      </select>
+                    </div>
+
+                    <div class="col-md-6 d-flex align-items-end">
+                      <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" name="address_default_{{ i }}" id="address_default_{{ i }}" {% if addr and addr.is_default %}checked{% endif %}>
+                        <label class="form-check-label small fw-bold" for="address_default_{{ i }}">Définir comme adresse par défaut</label>
+                      </div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <label class="form-label small mb-1 fw-semibold">Pays</label>
+                      <select name="address_country_{{ i }}" class="form-select form-select-sm">
+                        <option value="">-- Choisir le pays --</option>
+                        {% for country in countries %}
+                          <option value="{{ country.name }}" {% if addr and (addr.country == country.name or addr.country == country.country_code) %}selected{% endif %}>
+                            {{ country.flag }} {{ country.name }}
+                          </option>
+                        {% endfor %}
+                      </select>
+                    </div>
+
+                    <div class="col-md-6">
+                      <label class="form-label small mb-1 fw-semibold">État / Région</label>
+                      <input type="text" name="address_state_{{ i }}" class="form-control form-control-sm" placeholder="Région" value="{{ addr.state if addr else '' }}">
+                    </div>
+
+                    <div class="col-md-6">
+                      <label class="form-label small mb-1 fw-semibold">Ville</label>
+                      <input type="text" name="address_city_{{ i }}" class="form-control form-control-sm" placeholder="Ville" value="{{ addr.city if addr else '' }}">
+                    </div>
+
+                    <div class="col-md-6">
+                      <label class="form-label small mb-1 fw-semibold">Rue / Ligne 1</label>
+                      <input type="text" name="address_street_{{ i }}" class="form-control form-control-sm" placeholder="Rue..." value="{{ addr.street if addr else '' }}">
+                    </div>
+                    
+                    <div class="col-md-6">
+                      <label class="form-label small mb-1 fw-semibold">Rue (ligne 2)</label>
+                      <input type="text" name="address_street2_{{ i }}" class="form-control form-control-sm" placeholder="Appt, bureau..." value="{{ addr.street2 if addr else '' }}">
+                    </div>
+
+                    <div class="col-md-6">
+                      <label class="form-label small mb-1 fw-semibold">Code postal</label>
+                      <input type="text" name="address_zip_{{ i }}" class="form-control form-control-sm" placeholder="Code postal" value="{{ addr.zip_code if addr else '' }}">
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div class="mb-2">
-                <label class="form-label small mb-1">Type de canal</label>
-                <select name="channel_type_{{ i }}" class="form-select form-select-sm">
-                  <option value="">-- Non défini --</option>
-                  <option value="email" {% if chan and chan.type == 'email' %}selected{% endif %}>Email secondaire</option>
-                  <option value="phone" {% if chan and chan.type == 'phone' %}selected{% endif %}>Téléphone secondaire</option>
-                  <option value="whatsapp" {% if chan and chan.type == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
-                  <option value="skype" {% if chan and chan.type == 'skype' %}selected{% endif %}>Skype</option>
-                  <option value="linkedin" {% if chan and chan.type == 'linkedin' %}selected{% endif %}>LinkedIn</option>
-                  <option value="other" {% if chan and chan.type == 'other' %}selected{% endif %}>Autre</option>
-                </select>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- 3. ONGLET: CANAUX DE COMMUNICATION & NOTES -->
+        <div class="tab-pane fade" id="communication-pane" role="tabpanel" aria-labelledby="communication-tab" tabindex="0">
+          <div class="row g-4">
+            <div class="col-lg-6">
+              <div class="mb-3">
+                <h6 class="fw-bold text-secondary mb-1">Canaux additionnels</h6>
+                <span class="text-muted small">Ajoutez d'autres canaux (Skype, WhatsApp, email alternatif).</span>
               </div>
-              <div>
-                <label class="form-label small mb-1">Valeur / Identifiant</label>
-                <input type="text" name="channel_value_{{ i }}" class="form-control form-control-sm" placeholder="Ex: +336... ou linkedin.com/in/..." value="{{ chan.value if chan else '' }}">
+              
+              <div class="accordion" id="accordionChannels">
+                {% for i in range(3) %}
+                  {% set chan = contact.channels[i] if contact and contact.channels and contact.channels | length > i else None %}
+                  <div class="accordion-item border border-light-subtle shadow-sm rounded mb-2">
+                    <h2 class="accordion-header" id="headingChan{{ i }}">
+                      <button class="accordion-button {% if i > 0 %}collapsed{% endif %} py-2.5" type="button" data-bs-toggle="collapse" data-bs-target="#collapseChan{{ i }}" aria-expanded="{% if i == 0 %}true{% else %}false{% endif %}" aria-controls="collapseChan{{ i }}">
+                        <div class="d-flex justify-content-between align-items-center w-100 pe-3">
+                          <span class="small fw-semibold">
+                            <i class="bi bi-chat-left-dots text-muted me-2"></i>
+                            Canal {{ i + 1 }}
+                            <span id="label_chan_type_{{ i }}" class="badge bg-secondary ms-2 text-capitalize small">{% if chan and chan.type %}{{ chan.type }}{% else %}Non défini{% endif %}</span>
+                          </span>
+                          {% if chan and chan.is_primary %}
+                            <span class="badge bg-primary small"><i class="bi bi-star-fill me-1"></i>Principal</span>
+                          {% endif %}
+                        </div>
+                      </button>
+                    </h2>
+                    <div id="collapseChan{{ i }}" class="accordion-collapse collapse {% if i == 0 %}show{% endif %}" aria-labelledby="headingChan{{ i }}" data-bs-parent="#accordionChannels">
+                      <div class="accordion-body bg-light-subtle row g-3">
+                        <div class="col-md-6">
+                          <label class="form-label small mb-1 fw-semibold">Type de canal</label>
+                          <select name="channel_type_{{ i }}" class="form-select form-select-sm" onchange="updateChannelBadge({{ i }}, this.value)">
+                            <option value="">-- Non défini --</option>
+                            <option value="email" {% if chan and chan.type == 'email' %}selected{% endif %}>Email secondaire</option>
+                            <option value="phone" {% if chan and chan.type == 'phone' %}selected{% endif %}>Téléphone secondaire</option>
+                            <option value="whatsapp" {% if chan and chan.type == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
+                            <option value="skype" {% if chan and chan.type == 'skype' %}selected{% endif %}>Skype</option>
+                            <option value="linkedin" {% if chan and chan.type == 'linkedin' %}selected{% endif %}>LinkedIn</option>
+                            <option value="other" {% if chan and chan.type == 'other' %}selected{% endif %}>Autre</option>
+                          </select>
+                        </div>
+
+                        <div class="col-md-6 d-flex align-items-end">
+                          <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="channel_primary_{{ i }}" id="channel_primary_{{ i }}" {% if chan and chan.is_primary %}checked{% endif %}>
+                            <label class="form-check-label small fw-bold" for="channel_primary_{{ i }}">Définir comme principal</label>
+                          </div>
+                        </div>
+
+                        <div class="col-12">
+                          <label class="form-label small mb-1 fw-semibold">Valeur / Identifiant</label>
+                          <input type="text" name="channel_value_{{ i }}" class="form-control form-control-sm" placeholder="Ex: +336... ou linkedin.com/in/..." value="{{ chan.value if chan else '' }}">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-lg-6 d-flex flex-column">
+              <div class="mb-3">
+                <h6 class="fw-bold text-secondary mb-1">Notes internes</h6>
+                <span class="text-muted small">Notes particulières ou informations internes à conserver.</span>
+              </div>
+              <div class="flex-grow-1 d-flex">
+                <textarea name="notes" class="form-control flex-grow-1" style="min-height: 180px;" placeholder="Saisir des notes particulières sur ce contact...">{{ contact.notes if contact else '' }}</textarea>
               </div>
             </div>
           </div>
-        {% endfor %}
-      </div>
-
-      <div class="row g-3">
-        <!-- Notes -->
-        <div class="col-md-12">
-          <label class="form-label fw-bold small">Notes internes / Observations</label>
-          <textarea name="notes" class="form-control form-control-sm" rows="4" placeholder="Saisir des notes particulières sur ce contact...">{{ contact.notes if contact else '' }}</textarea>
         </div>
       </div>
 
-      <hr class="my-4">
-
-      <div class="d-flex justify-content-end gap-2">
-        <a href="/admin/base/contacts" class="btn btn-light btn-sm border">Annuler</a>
-        <button type="submit" class="btn btn-dark btn-sm shadow-sm">
+      <div class="border-top mt-4 pt-3 d-flex justify-content-end gap-2">
+        <a href="/admin/base/contacts" class="btn btn-light border">Annuler</a>
+        <button type="submit" class="btn btn-dark shadow-sm px-4">
           {% if contact %}Sauvegarder les modifications{% else %}Créer le contact{% endif %}
         </button>
       </div>
     </form>
   </div>
 </div>
+
+<style>
+  /* Custom modern styling for the tabs */
+  .nav-tabs .nav-link {
+    color: #6c757d;
+    background-color: transparent !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    transition: all 0.2s ease-in-out;
+  }
+  .nav-tabs .nav-link:hover {
+    color: #000000 !important;
+    background-color: transparent !important;
+    border-bottom-color: #dee2e6 !important;
+  }
+  .nav-tabs .nav-link.active {
+    color: #000000 !important;
+    background-color: transparent !important;
+    border-bottom: 2px solid #000000 !important;
+  }
+  .accordion-button {
+    color: #000000 !important;
+    background-color: transparent !important;
+  }
+  .accordion-button:not(.collapsed) {
+    background-color: transparent !important;
+    color: #000000 !important;
+    box-shadow: none;
+  }
+  .accordion-button:focus {
+    box-shadow: none;
+    border-color: rgba(0,0,0,.125);
+  }
+  h4, h5, h6, .accordion-header {
+    color: #000000 !important;
+  }
+</style>
 
 <script>
   // Cache et affiche dynamiquement les champs selon le type de contact sélectionné
@@ -237,5 +345,20 @@
 
   typeSelect.addEventListener('change', toggleFields);
   toggleFields(); // Initialisation
+
+  // Mise à jour dynamique des badges pour les adresses et canaux
+  function updateAddressBadge(index, val) {
+    const badge = document.getElementById('label_addr_type_' + index);
+    if (badge) {
+      badge.textContent = val ? val : 'Non définie';
+    }
+  }
+
+  function updateChannelBadge(index, val) {
+    const badge = document.getElementById('label_chan_type_' + index);
+    if (badge) {
+      badge.textContent = val ? val : 'Non défini';
+    }
+  }
 </script>
 {% endblock %}

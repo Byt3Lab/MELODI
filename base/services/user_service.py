@@ -14,6 +14,10 @@ class UserService(Service):
         user = await rep.get_user_by_username_or_email(username=username)
         
         if user and await user.verify_password(password=password) :
+            # Mettre à jour la date de dernière connexion
+            from datetime import datetime
+            await rep.update_user(user.user_id, {"last_login_at": datetime.now()})
+            
             # Récupérer les rôles de l'utilisateur
             from base.models.role_model import RoleModel, UserRoleModel
             from core.orm import select
