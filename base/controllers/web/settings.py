@@ -164,6 +164,7 @@ class SettingsWebController:
             currencies=currencies,
             all_standard_currencies=all_standard_currencies,
             currency_branches=currency_branches,
+            default_currency=request.app.config.CURRENCY,
             error=error
         )
 
@@ -197,3 +198,101 @@ class SettingsWebController:
                 await session.commit()
                 
         return response.redirect("/admin/base/settings/currencies")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_set_default_currency(request: Request, response: Response):
+        from quart import request as quart_req
+        form = await quart_req.form
+        code = (form.get("code") or "").strip().upper()
+        if code:
+            from core.utils import write_file, join_paths
+            # Update the configuration file
+            path = join_paths(request.app.config.PATH_DIR_CONFIG, "currency.txt")
+            write_file(path_file=path, content=code)
+            request.app.config.CURRENCY = code
+        return response.redirect("/admin/base/settings/currencies")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_exchange_rates(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.models.currency_model import CurrencyModel, ExchangeRateModel
+        from core.orm import select
+        
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            from_currency = (form.get("from_currency") or "").strip().upper()
+            to_currency = (form.get("to_currency") or "").strip().upper()
+            save_inverse = form.get("save_inverse") == "1"
+            
+            try:
+                rate_val = float(form.get("rate") or 0.0)
+            except ValueError:
+                rate_val = 0.0
+                
+            if from_currency and to_currency and from_currency != to_currency and rate_val > 0:
+                async with request.module.app.db.get_session() as session:
+                    # check if exchange rate exists
+                    stmt = select(ExchangeRateModel).filter_by(from_currency=from_currency, to_currency=to_currency)
+                    res = await session.execute(stmt)
+                    existing = res.scalar()
+                    if existing:
+                        existing.rate = rate_val
+                    else:
+                        new_rate = ExchangeRateModel(from_currency=from_currency, to_currency=to_currency, rate=rate_val)
+                        session.add(new_rate)
+                        
+                    # Save inverse rate if requested
+                    if save_inverse:
+                        inverse_rate = round(1.0 / rate_val, 6)
+                        stmt_inv = select(ExchangeRateModel).filter_by(from_currency=to_currency, to_currency=from_currency)
+                        res_inv = await session.execute(stmt_inv)
+                        existing_inv = res_inv.scalar()
+                        if existing_inv:
+                            existing_inv.rate = inverse_rate
+                        else:
+                            new_rate_inv = ExchangeRateModel(from_currency=to_currency, to_currency=from_currency, rate=inverse_rate)
+                            session.add(new_rate_inv)
+                            
+                    await session.commit()
+            return response.redirect("/admin/base/settings/currencies/rates")
+
+        # GET request
+        async with request.module.app.db.get_session() as session:
+            stmt = select(ExchangeRateModel).order_by(ExchangeRateModel.from_currency, ExchangeRateModel.to_currency)
+            res = await session.execute(stmt)
+            rates = list(res.scalars().all())
+            
+            # Also get currencies to populate the dropdown selects
+            cur_stmt = select(CurrencyModel).order_by(CurrencyModel.name)
+            cur_res = await session.execute(cur_stmt)
+            currencies = list(cur_res.scalars().all())
+            
+        return await response.render_template(
+            "admin_settings_exchange_rates",
+            rates=rates,
+            currencies=currencies
+        )
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_delete_exchange_rate(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.models.currency_model import ExchangeRateModel
+        from sqlalchemy import delete as sqla_delete
+        
+        form = await quart_req.form
+        from_cur = (form.get("from_currency") or "").strip().upper()
+        to_cur = (form.get("to_currency") or "").strip().upper()
+        
+        if from_cur and to_cur:
+            async with request.module.app.db.get_session() as session:
+                stmt = sqla_delete(ExchangeRateModel).where(
+                    ExchangeRateModel.from_currency == from_cur,
+                    ExchangeRateModel.to_currency == to_cur
+                )
+                await session.execute(stmt)
+                await session.commit()
+                
+        return response.redirect("/admin/base/settings/currencies/rates")

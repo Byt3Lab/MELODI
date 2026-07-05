@@ -6,12 +6,66 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
     <h4 class="mb-1">Agences & Établissements</h4>
-    <p class="text-muted small mb-0">Visualisez et configurez les agences, entrepôts, usines ou magasins de
-      l'entreprise.</p>
+    <p class="text-muted small mb-0">Visualisez et configurez les agences, entrepôts, usines ou magasins de l'entreprise.</p>
   </div>
   <a href="/admin/base/branches/add" class="btn btn-dark btn-sm shadow-sm">
     <i class="bi bi-plus-lg me-1"></i>Nouvelle agence
   </a>
+</div>
+
+<!-- Filtres avancés -->
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-body p-3 bg-light-subtle">
+    <form method="GET" class="row g-2">
+      <!-- Recherche -->
+      <div class="col-md-3">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <input type="text" name="search" class="form-control form-control-sm" placeholder="Rechercher par nom, description, code..." value="{{ active_search or '' }}">
+        </div>
+      </div>
+      <!-- Type/Catégorie -->
+      <div class="col-md-2">
+        <select name="type" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">Tous les types</option>
+          {% for t in branch_types %}
+            <option value="{{ t.slug }}" {% if active_type == t.slug %}selected{% endif %}>{{ t.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <!-- Statut -->
+      <div class="col-md-2">
+        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">Tous les statuts</option>
+          <option value="active" {% if active_status == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if active_status == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <!-- Pays -->
+      <div class="col-md-2">
+        <select name="country" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">Tous les pays</option>
+          {% for country in countries_list %}
+            <option value="{{ country }}" {% if active_country == country %}selected{% endif %}>{{ country }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <!-- Devise -->
+      <div class="col-md-2">
+        <select name="currency" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">Toutes les devises</option>
+          {% for currency in currencies_list %}
+            <option value="{{ currency }}" {% if active_currency == currency %}selected{% endif %}>{{ currency }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <!-- Boutons -->
+      <div class="col-md-1 d-flex gap-1">
+        <button type="submit" class="btn btn-dark btn-sm w-100" title="Filtrer">Filtrer</button>
+        <a href="/admin/base/branches" class="btn btn-outline-secondary btn-sm" title="Réinitialiser"><img src="/static_base_icons?name=clear" alt="Reset" style="width: 18px; height: 18px;"></a>
+      </div>
+    </form>
+  </div>
 </div>
 
 <div class="card shadow-sm border-0">
@@ -23,6 +77,7 @@
             <th class="ps-4">Code</th>
             <th>Nom de l'agence</th>
             <th>Type</th>
+            <th>Devise</th>
             <th>Email</th>
             <th>Téléphone</th>
             <th>Statut</th>
@@ -46,13 +101,17 @@
               <div class="d-flex flex-wrap gap-1">
                 {% for t in branch_types %}
                 {% if t.slug in b.types_list %}
-                <span
-                  class="badge bg-secondary-subtle text-dark border border-secondary-subtle d-inline-flex align-items-center gap-1">
+                <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle d-inline-flex align-items-center gap-1">
                   {{ t.name }}
                 </span>
                 {% endif %}
                 {% endfor %}
               </div>
+            </td>
+            <td>
+              <span class="badge bg-secondary-subtle text-dark border px-2 py-1 font-monospace" style="font-size: 0.75rem;">
+                {{ b.currency_code }}
+              </span>
             </td>
             <td>{{ b.email or '-' }}</td>
             <td>{{ b.phone or '-' }}</td>
@@ -65,31 +124,47 @@
             </td>
             <td class="text-end pe-4">
               <div class="d-flex justify-content-end align-items-center gap-1">
-                <a href="/admin/base/branches/view?branch_id={{ b.branch_id }}" class="btn btn-sm btn-light border-0"
-                  title="Détails">
+                <a href="/admin/base/branches/view?branch_id={{ b.branch_id }}" class="btn btn-sm btn-light border-0" title="Détails">
                   <img src="/static_base_icons?name=visibility" alt="Détails" style="width: 18px; height: 18px;">
                 </a>
-                <a href="/admin/base/branches/edit?branch_id={{ b.branch_id }}" class="btn btn-sm btn-light border-0"
-                  title="Modifier">
+                <a href="/admin/base/branches/edit?branch_id={{ b.branch_id }}" class="btn btn-sm btn-light border-0" title="Modifier">
                   <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 18px; height: 18px;">
                 </a>
+
+                <!-- Toggle activation -->
+                <form action="/admin/base/branches/toggle" method="POST" class="d-inline m-0">
+                  <input type="hidden" name="branch_id" value="{{ b.branch_id }}">
+                  <button type="submit" class="btn btn-sm btn-light border-0" title="{% if b.is_active %}Désactiver l'agence{% else %}Activer l'agence{% endif %}">
+                    {% if b.is_active %}
+                      <img src="/static_base_icons?name=toggle_on&fill=green" alt="Désactiver" style="width: 20px; height: 20px; vertical-align: middle;">
+                    {% else %}
+                      <img src="/static_base_icons?name=toggle_off&fill=gray" alt="Activer" style="width: 20px; height: 20px; vertical-align: middle;">
+                    {% endif %}
+                  </button>
+                </form>
+                
+                {% if b.is_active %}
+                <button type="button" class="btn btn-sm btn-light border-0" disabled title="Désactivez d'abord l'agence pour pouvoir la supprimer.">
+                  <img src="/static_base_icons?name=delete" alt="Supprimer" style="width: 18px; height: 18px; opacity: 0.3;">
+                </button>
+                {% else %}
                 <form action="/admin/base/branches/delete" method="POST" class="d-inline m-0"
                   onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette agence ? Toutes les affectations associées seront révoquées.');">
                   <input type="hidden" name="branch_id" value="{{ b.branch_id }}">
-                  <button type="submit" class="btn btn-sm btn-light border-0">
-                    <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer"
-                      style="width: 18px; height: 18px;">
+                  <button type="submit" class="btn btn-sm btn-light border-0" title="Supprimer">
+                    <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 18px; height: 18px;">
                   </button>
                 </form>
+                {% endif %}
               </div>
             </td>
           </tr>
           {% endfor %}
           {% else %}
           <tr>
-            <td colspan="7" class="text-center py-5 text-muted">
+            <td colspan="8" class="text-center py-5 text-muted">
               <i class="bi bi-building-fill-x display-6 mb-3 d-block text-muted"></i>
-              Aucune agence configurée pour le moment.
+              Aucune agence trouvée.
             </td>
           </tr>
           {% endif %}

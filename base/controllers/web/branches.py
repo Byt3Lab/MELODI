@@ -11,9 +11,41 @@ class BranchesWebController:
     @require_permission("base.branches:read")
     async def admin_branches(request: Request, response: Response):
         repo = BranchRepository(request.module)
-        branches = await repo.get_all_branches()
+        
+        search = request.query.get("search")
+        b_type = request.query.get("type")
+        status = request.query.get("status")
+        country = request.query.get("country")
+        currency = request.query.get("currency")
+        
+        filters = {}
+        if search: filters["search"] = search
+        if b_type: filters["type"] = b_type
+        if status: filters["status"] = status
+        if country: filters["country"] = country
+        if currency: filters["currency"] = currency
+        
+        branches = await repo.get_all_branches(filters=filters)
+        
+        # Load all branches to build dynamic lists of countries and currencies in use
+        all_branches = await repo.get_all_branches()
+        countries_list = sorted(list({b.country for b in all_branches if b.country}))
+        currencies_list = sorted(list({b.currency_code for b in all_branches if b.currency_code}))
+        
         branch_types = request.module.app.get_branch_types()
-        return await response.render_template("admin_branches", branches=branches, branch_types=branch_types)
+        
+        return await response.render_template(
+            "admin_branches", 
+            branches=branches, 
+            branch_types=branch_types,
+            countries_list=countries_list,
+            currencies_list=currencies_list,
+            active_search=search,
+            active_type=b_type,
+            active_status=status,
+            active_country=country,
+            active_currency=currency
+        )
 
     @staticmethod
     @require_permission("base.branches:write")
@@ -171,7 +203,9 @@ class BranchesWebController:
     async def admin_delete_branch(request: Request, response: Response):
         repo = BranchRepository(request.module)
         branch_id = request.query.get("branch_id") or request.form.get("branch_id")
-        await repo.delete_branch(branch_id)
+        branch = await repo.get_branch_by_id(branch_id)
+        if branch and not branch.is_active:
+            await repo.delete_branch(branch_id)
         return response.redirect("/admin/base/branches")
 
     @staticmethod
@@ -259,3 +293,15 @@ class BranchesWebController:
                 await session.commit()
                 
         return response.redirect(f"/admin/base/branches/view?branch_id={branch_id}")
+
+    @staticmethod
+    @require_permission("base.branches:write")
+    async def admin_toggle_branch(request: Request, response: Response):
+        repo = BranchRepository(request.module)
+        form = await quart_req.form
+        branch_id = form.get("branch_id")
+        branch = await repo.get_branch_by_id(branch_id)
+        if branch:
+            data = {"is_active": not branch.is_active}
+            await repo.update_branch(branch_id, data)
+        return response.redirect("/admin/base/branches")

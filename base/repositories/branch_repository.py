@@ -4,13 +4,34 @@ from core.orm import select
 from sqlalchemy import delete as sqla_delete
 
 class BranchRepository(Repository):
-    async def get_all_branches(self):
+    async def get_all_branches(self, filters: dict | None = None):
         from sqlalchemy.orm import joinedload
+        from base.models.branch_model import BranchCategoryModel
         async with self.get_session() as session:
             stmt = select(BranchModel).options(
                 joinedload(BranchModel.categories),
                 joinedload(BranchModel.currency)
-            ).order_by(BranchModel.name)
+            )
+            
+            if filters:
+                if filters.get("search"):
+                    search_val = f"%{filters['search'].lower()}%"
+                    stmt = stmt.where(
+                        (BranchModel.name.ilike(search_val)) |
+                        (BranchModel.description.ilike(search_val)) |
+                        (BranchModel.code.ilike(search_val))
+                    )
+                if filters.get("type"):
+                    stmt = stmt.join(BranchModel.categories).where(BranchCategoryModel.slug == filters["type"])
+                if filters.get("status"):
+                    is_active = (filters["status"] == "active")
+                    stmt = stmt.where(BranchModel.is_active == is_active)
+                if filters.get("country"):
+                    stmt = stmt.where(BranchModel.country.ilike(filters["country"]))
+                if filters.get("currency"):
+                    stmt = stmt.where(BranchModel.currency_code == filters["currency"])
+                    
+            stmt = stmt.order_by(BranchModel.name)
             res = await session.execute(stmt)
             return list(res.unique().scalars().all())
 

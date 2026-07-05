@@ -154,6 +154,7 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/branches/add", BranchesWebController.admin_add_branch, methods=["GET", "POST"])
         self.admin_router.add_route("/branches/edit", BranchesWebController.admin_edit_branch, methods=["GET", "POST"])
         self.admin_router.add_route("/branches/delete", BranchesWebController.admin_delete_branch, methods=["GET", "POST"])
+        self.admin_router.add_route("/branches/toggle", BranchesWebController.admin_toggle_branch, methods=["POST"])
         self.admin_router.add_route("/branches/view", BranchesWebController.admin_view_branch, methods=["GET"])
         self.admin_router.add_route("/branches/remove-user", BranchesWebController.admin_remove_branch_user, methods=["POST"])
         
@@ -171,6 +172,9 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/settings/web_sites_clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
         self.admin_router.add_route("/settings/currencies", SettingsWebController.admin_settings_currencies, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/currencies/delete", SettingsWebController.admin_delete_currency, methods=["POST"])
+        self.admin_router.add_route("/settings/currencies/set-default", SettingsWebController.admin_set_default_currency, methods=["POST"])
+        self.admin_router.add_route("/settings/currencies/rates", SettingsWebController.admin_settings_exchange_rates, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/currencies/rates/delete", SettingsWebController.admin_delete_exchange_rate, methods=["POST"])
 
         # Taxes & Fiscal Zones routes
         self.admin_router.add_route("/settings/taxes", TaxesWebController.admin_taxes, methods=["GET"])
