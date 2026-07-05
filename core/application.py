@@ -55,6 +55,31 @@ class Application:
         @self.server.context_processor
         async def inject_registry():
             return dict(registry=self.registry)
+            
+        @self.server.context_processor
+        async def inject_org_settings():
+            logo_path = "/static/base/melodi.png"
+            org_name = "MELODI"
+            try:
+                base_module = self.module_manager.modules.get("base")
+                if base_module:
+                    from base.repositories.setting_repository import SettingRepository
+                    from base.repositories.branch_repository import BranchRepository
+                    repo = SettingRepository(base_module)
+                    branch_repo = BranchRepository(base_module)
+                    
+                    settings = await repo.get_all_settings()
+                    if settings.get("org_logo_path"):
+                        logo_path = settings.get("org_logo_path")
+                    
+                    org_branch_id = settings.get("org_branch_id")
+                    if org_branch_id:
+                        branch = await branch_repo.get_branch_by_id(org_branch_id)
+                        if branch:
+                            org_name = branch.name
+            except Exception:
+                pass
+            return dict(org_name=org_name, org_logo_path=logo_path)
         
         self.server.before_serving(self.build)
         self.server.before_serving(self.websocket_manager.start)

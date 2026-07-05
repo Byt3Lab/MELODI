@@ -91,7 +91,12 @@
             <td class="ps-4 font-monospace fw-bold">{{ b.code }}</td>
             <td>
               <div>
-                <h6 class="mb-0">{{ b.name }}</h6>
+                <h6 class="mb-0">
+                  {{ b.name }}
+                  {% if b.branch_id == org_branch_id %}
+                    <span class="badge bg-primary-subtle text-primary border ms-1" style="font-size: 0.65rem;">Siège</span>
+                  {% endif %}
+                </h6>
                 {% if b.description %}
                 <span class="text-muted small">{{ b.description }}</span>
                 {% endif %}
@@ -131,31 +136,41 @@
                   <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 18px; height: 18px;">
                 </a>
 
-                <!-- Toggle activation -->
-                <form action="/admin/base/branches/toggle" method="POST" class="d-inline m-0">
-                  <input type="hidden" name="branch_id" value="{{ b.branch_id }}">
-                  <button type="submit" class="btn btn-sm btn-light border-0" title="{% if b.is_active %}Désactiver l'agence{% else %}Activer l'agence{% endif %}">
-                    {% if b.is_active %}
-                      <img src="/static_base_icons?name=toggle_on&fill=green" alt="Désactiver" style="width: 20px; height: 20px; vertical-align: middle;">
-                    {% else %}
-                      <img src="/static_base_icons?name=toggle_off&fill=gray" alt="Activer" style="width: 20px; height: 20px; vertical-align: middle;">
-                    {% endif %}
-                  </button>
-                </form>
-                
-                {% if b.is_active %}
-                <button type="button" class="btn btn-sm btn-light border-0" disabled title="Désactivez d'abord l'agence pour pouvoir la supprimer.">
-                  <img src="/static_base_icons?name=delete" alt="Supprimer" style="width: 18px; height: 18px; opacity: 0.3;">
-                </button>
-                {% else %}
-                <form action="/admin/base/branches/delete" method="POST" class="d-inline m-0"
-                  onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette agence ? Toutes les affectations associées seront révoquées.');">
-                  <input type="hidden" name="branch_id" value="{{ b.branch_id }}">
-                  <button type="submit" class="btn btn-sm btn-light border-0" title="Supprimer">
-                    <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 18px; height: 18px;">
-                  </button>
-                </form>
-                {% endif %}
+                 <!-- Toggle activation -->
+                 {% if b.branch_id == org_branch_id %}
+                 <button type="button" class="btn btn-sm btn-light border-0" disabled title="Le siège de l'organisation doit rester actif.">
+                   <img src="/static_base_icons?name=toggle_on&fill=green" alt="Désactiver" style="width: 20px; height: 20px; vertical-align: middle; opacity: 0.5;">
+                 </button>
+                 {% else %}
+                 <form action="/admin/base/branches/toggle" method="POST" class="d-inline m-0">
+                   <input type="hidden" name="branch_id" value="{{ b.branch_id }}">
+                   <button type="submit" class="btn btn-sm btn-light border-0" title="{% if b.is_active %}Désactiver l'agence{% else %}Activer l'agence{% endif %}">
+                     {% if b.is_active %}
+                       <img src="/static_base_icons?name=toggle_on&fill=green" alt="Désactiver" style="width: 20px; height: 20px; vertical-align: middle;">
+                     {% else %}
+                       <img src="/static_base_icons?name=toggle_off&fill=gray" alt="Activer" style="width: 20px; height: 20px; vertical-align: middle;">
+                     {% endif %}
+                   </button>
+                 </form>
+                 {% endif %}
+                 
+                 {% if b.branch_id == org_branch_id %}
+                 <button type="button" class="btn btn-sm btn-light border-0" disabled title="Impossible de supprimer l'agence du siège de l'organisation.">
+                   <img src="/static_base_icons?name=delete" alt="Supprimer" style="width: 18px; height: 18px; opacity: 0.3;">
+                 </button>
+                 {% elif b.is_active %}
+                 <button type="button" class="btn btn-sm btn-light border-0" disabled title="Désactivez d'abord l'agence pour pouvoir la supprimer.">
+                   <img src="/static_base_icons?name=delete" alt="Supprimer" style="width: 18px; height: 18px; opacity: 0.3;">
+                 </button>
+                 {% else %}
+                 <form action="/admin/base/branches/delete" method="POST" class="d-inline m-0"
+                   onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette agence ? Toutes les affectations associées seront révoquées.');">
+                   <input type="hidden" name="branch_id" value="{{ b.branch_id }}">
+                   <button type="submit" class="btn btn-sm btn-light border-0" title="Supprimer">
+                     <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 18px; height: 18px;">
+                   </button>
+                 </form>
+                 {% endif %}
               </div>
             </td>
           </tr>

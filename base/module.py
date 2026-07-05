@@ -41,23 +41,15 @@ class Base(ApplicationModule):
             ContactCategory(self, "fournisseur", "Fournisseur", icon="bi-truck", color="warning"),
             ContactCategory(self, "prospect", "Prospect", icon="bi-funnel", color="info"),
             ContactCategory(self, "partenaire", "Partenaire", icon="bi-briefcase", color="primary"),
-            ContactCategory(self, "employee", "Employé interne", icon="bi-person-badge", color="secondary"),
             ContactCategory(self, "user", "Utilisateur du système", icon="bi-shield-lock", color="dark"),
             ContactCategory(self, "sous_traitant", "Sous-traitant", icon="bi-person-gear", color="warning"),
-            ContactCategory(self, "revendeur", "Revendeur", icon="bi-shop-window", color="success"),
             ContactCategory(self, "investisseur", "Investisseur", icon="bi-cash-coin", color="primary")
         ]
 
     def _get_branch_categories(self):
         return [
-            BranchCategory(self, "head_office", "Siège social", icon="bi-building-fill"),
             BranchCategory(self, "branch", "Succursale / Agence", icon="bi-building"),
-            BranchCategory(self, "warehouse", "Entrepôt", icon="bi-archive"),
-            BranchCategory(self, "factory", "Usine / Production", icon="bi-cpu"),
-            BranchCategory(self, "shop", "Boutique / Point de vente", icon="bi-shop"),
             BranchCategory(self, "office", "Bureau administratif", icon="bi-briefcase"),
-            BranchCategory(self, "showroom", "Showroom", icon="bi-bag-check"),
-            BranchCategory(self, "storage_center", "Centre de stockage", icon="bi-box-seam")
         ]
 
     async def run_dev_migrations(self):
@@ -68,9 +60,9 @@ class Base(ApplicationModule):
         # Ensure new DB tables are created
         from base.models.smtp_model import SmtpAccountModel
         from base.models.currency_model import CurrencyModel, ExchangeRateModel
-        from base.models import TaxZoneModel, TaxModel, TaxRuleModel
+        from base.models import TaxZoneModel, TaxModel, TaxRuleModel, SettingModel
         from core.orm import select, func
-        await self.app.db.create_all([SmtpAccountModel, CurrencyModel, ExchangeRateModel, TaxZoneModel, TaxModel, TaxRuleModel])
+        await self.app.db.create_all([SmtpAccountModel, CurrencyModel, ExchangeRateModel, TaxZoneModel, TaxModel, TaxRuleModel, SettingModel])
 
         # Run schema migrations/alter table for existing tables
         from sqlalchemy import text

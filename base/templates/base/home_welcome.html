@@ -1,6 +1,6 @@
 {% extends "base/components/layout.html" %}
 
-{% block title %}MELODI — ERP Modulaire & Moderne{% endblock %}
+{% block title %}{{ org_name }} — ERP Modulaire & Moderne{% endblock %}
 
 {% block head %}
 <style>
@@ -263,7 +263,7 @@
             </div>
             <div class="col-lg-6 mt-5 mt-lg-0">
                 <div class="hero-image-container">
-                    <img src="/static/base/melodi.png" alt="Interface MELODI" class="hero-image">
+                    <img src="{{ org_logo_path }}" alt="{{ org_name }}" class="hero-image" style="object-fit: contain; background: #fff; border-radius: 1.5rem; padding: 1.5rem;">
                 </div>
             </div>
         </div>

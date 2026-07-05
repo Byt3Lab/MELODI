@@ -34,6 +34,11 @@ class BranchesWebController:
         
         branch_types = request.module.app.get_branch_types()
         
+        # Get org_branch_id
+        from base.repositories.setting_repository import SettingRepository
+        setting_repo = SettingRepository(request.module)
+        org_branch_id = await setting_repo.get_setting("org_branch_id")
+        
         return await response.render_template(
             "admin_branches", 
             branches=branches, 
@@ -44,7 +49,8 @@ class BranchesWebController:
             active_type=b_type,
             active_status=status,
             active_country=country,
-            active_currency=currency
+            active_currency=currency,
+            org_branch_id=org_branch_id
         )
 
     @staticmethod
@@ -110,6 +116,11 @@ class BranchesWebController:
         tzs_dict = load_timezones()
         all_timezones = sorted(list({tz for tzs in tzs_dict.values() for tz in tzs}))
 
+        # Get org_branch_id
+        from base.repositories.setting_repository import SettingRepository
+        setting_repo = SettingRepository(request.module)
+        org_branch_id = await setting_repo.get_setting("org_branch_id")
+
         return await response.render_template(
             "admin_edit_branch", 
             branch=None, 
@@ -119,7 +130,8 @@ class BranchesWebController:
             currencies=all_currencies, 
             timezones=all_timezones,
             countries=load_countries(), 
-            tax_zones=tax_zones
+            tax_zones=tax_zones,
+            org_branch_id=org_branch_id
         )
 
     @staticmethod
@@ -132,13 +144,20 @@ class BranchesWebController:
         
         if not branch:
             return await response.abort(404, "Agence non trouvée")
-
         if quart_req.method == "POST":
             form = await quart_req.form
             
             branch_types = request.module.app.get_branch_types()
             selected_types = [t.slug for t in branch_types if form.get(t.slug) == "on"]
             types_str = ",".join(selected_types)
+
+            from base.repositories.setting_repository import SettingRepository
+            setting_repo = SettingRepository(request.module)
+            org_branch_id = await setting_repo.get_setting("org_branch_id")
+            
+            is_active_val = form.get("is_active") != "off"
+            if branch_id == org_branch_id:
+                is_active_val = True
 
             data = {
                 "code": form.get("code"),
@@ -156,7 +175,7 @@ class BranchesWebController:
                 "street2": form.get("street2") or None,
                 "latitude": float(form.get("latitude")) if form.get("latitude") else None,
                 "longitude": float(form.get("longitude")) if form.get("longitude") else None,
-                "is_active": form.get("is_active") != "off",
+                "is_active": is_active_val,
                 "currency_code": form.get("currency_code") or "XAF",
                 "timezone": form.get("timezone") or "Africa/Douala",
                 "tax_zone_id": form.get("tax_zone_id") or None
@@ -186,6 +205,11 @@ class BranchesWebController:
         tzs_dict = load_timezones()
         all_timezones = sorted(list({tz for tzs in tzs_dict.values() for tz in tzs}))
 
+        # Get org_branch_id
+        from base.repositories.setting_repository import SettingRepository
+        setting_repo = SettingRepository(request.module)
+        org_branch_id = await setting_repo.get_setting("org_branch_id")
+
         return await response.render_template(
             "admin_edit_branch", 
             branch=branch, 
@@ -195,7 +219,8 @@ class BranchesWebController:
             currencies=all_currencies, 
             timezones=all_timezones,
             countries=load_countries(), 
-            tax_zones=tax_zones
+            tax_zones=tax_zones,
+            org_branch_id=org_branch_id
         )
 
     @staticmethod
@@ -204,6 +229,14 @@ class BranchesWebController:
         repo = BranchRepository(request.module)
         branch_id = request.query.get("branch_id") or request.form.get("branch_id")
         branch = await repo.get_branch_by_id(branch_id)
+        
+        from base.repositories.setting_repository import SettingRepository
+        setting_repo = SettingRepository(request.module)
+        org_branch_id = await setting_repo.get_setting("org_branch_id")
+        
+        if branch_id == org_branch_id:
+            return response.redirect("/admin/base/branches")
+            
         if branch and not branch.is_active:
             await repo.delete_branch(branch_id)
         return response.redirect("/admin/base/branches")
@@ -300,6 +333,14 @@ class BranchesWebController:
         repo = BranchRepository(request.module)
         form = await quart_req.form
         branch_id = form.get("branch_id")
+        
+        from base.repositories.setting_repository import SettingRepository
+        setting_repo = SettingRepository(request.module)
+        org_branch_id = await setting_repo.get_setting("org_branch_id")
+        
+        if branch_id == org_branch_id:
+            return response.redirect("/admin/base/branches")
+            
         branch = await repo.get_branch_by_id(branch_id)
         if branch:
             data = {"is_active": not branch.is_active}

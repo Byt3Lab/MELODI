@@ -147,15 +147,17 @@ SIDEBAR MOBILE (Offcanvas Bootstrap)
 <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
 
     <div class="offcanvas-header border-bottom border-secondary">
-        <div class="d-flex align-items-center">
-            <img src="/static/base/melodi.png" alt="MELODI" class="me-2"
-                style="width:48px;height:auto; border-radius: 30px;">
-            <div>
-                <h5 class="offcanvas-title text-white fw-bold f-beyonders" id="mobileSidebarLabel">MELODI</h5>
-                <span style="font-size:0.85rem; opacity:0.8; font-weight: 300;">Business Management</span>
+        <div class="d-flex align-items-center gap-2" style="min-width: 0; flex: 1;">
+            <img src="{{ org_logo_path }}" alt="{{ org_name }}" class="flex-shrink-0 bg-white p-1"
+                style="width:44px;height:44px; border-radius: 12px; object-fit: contain;">
+            <div style="min-width: 0; overflow: hidden;">
+                <h5 class="offcanvas-title text-white fw-semibold mb-0" id="mobileSidebarLabel"
+                    style="font-family: 'Inter', sans-serif; font-size: 0.95rem; letter-spacing: 0.02em;
+                           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ org_name }}</h5>
+                <span style="font-size:0.75rem; opacity:0.65; font-weight: 300; white-space: nowrap;">Business Management</span>
             </div>
         </div>
-        <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        <button type="button" class="btn-close text-reset ms-2 flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
 
     <div class="offcanvas-body p-0 d-flex flex-column">
@@ -170,11 +172,14 @@ SIDEBAR MOBILE (Offcanvas Bootstrap)
 SIDEBAR DESKTOP (nav fixe)
 ═══════════════════════════════════════════════════════════════ #}
 <nav id="admin-sidebar" class="d-none d-lg-flex">
-    <div class="sidebar-brand">
-        <img src="/static/base/melodi.png" alt="MELODI" style="width:50px; height:auto; border-radius: 30px;">
-        <div class="d-flex flex-column">
-            <span class="f-beyonders">MELODI</span>
-            <span style="font-size:0.85rem; opacity:0.8; font-weight: 300;">Business Management</span>
+    <div class="sidebar-brand" style="overflow: hidden;">
+        <img src="{{ org_logo_path }}" alt="{{ org_name }}" class="bg-white p-1 flex-shrink-0"
+             style="width:44px; height:44px; border-radius: 12px; object-fit: contain;">
+        <div style="min-width: 0; overflow: hidden; flex: 1;">
+            <span style="font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight: 600;
+                         letter-spacing: 0.02em; display: block;
+                         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ org_name }}</span>
+            <span style="font-size:0.75rem; opacity:0.65; font-weight: 300; white-space: nowrap; display: block;">Business Management</span>
         </div>
     </div>
 

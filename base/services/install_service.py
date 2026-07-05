@@ -112,6 +112,40 @@ class InstallService(Service):
                         )
                         session.add(new_currency)
                         await session.commit()
+            
+            # Create headquarters branch and save to settings if cloud mode
+            if self.type_distribution == 'cloud':
+                from base.repositories.branch_repository import BranchRepository
+                from base.repositories.setting_repository import SettingRepository
+                from core.utils.generate import gen_id_by_uuid4
+                
+                branch_id = gen_id_by_uuid4(prefix="branch_")
+                self.created_branch_id = branch_id
+                
+                b_code = (app_config.get("branch_code") or "SIEGE").strip().upper()
+                b_name = (app_config.get("branch_name") or "Siège Principal").strip()
+                b_city = (app_config.get("branch_city") or "").strip()
+                b_street = (app_config.get("branch_street") or "").strip()
+                
+                branch_data = {
+                    "branch_id": branch_id,
+                    "code": b_code,
+                    "name": b_name,
+                    "city": b_city,
+                    "street": b_street,
+                    "country": self.country,
+                    "currency_code": self.currency,
+                    "timezone": self.time_zone,
+                    "is_active": True
+                }
+                
+                branch_repo = BranchRepository(self.module)
+                await branch_repo.create_branch(branch_data, ["branch"])
+                
+                setting_repo = SettingRepository(self.module)
+                await setting_repo.set_setting("org_branch_id", branch_id)
+                await setting_repo.set_setting("org_default_language", self.lang)
+                
         except Exception as e:
             return self.response(data={"message":"Erreur lors de la création des tables de base: " + str(e)}, status_code=500)  
 
@@ -123,7 +157,6 @@ class InstallService(Service):
         if self.type_distribution != 'local':
             try:
                 user_exist = self.app.verify_user_sudo_exist()
-                # verify_user_sudo_exist might be async now? I need to check core/application.py
                 if hasattr(user_exist, '__await__'):
                     user_exist = await user_exist
 
@@ -135,6 +168,19 @@ class InstallService(Service):
             
             try:
                 await self._create_admin_user()
+                
+                # Map admin user to headquarters branch
+                if hasattr(self, 'created_branch_id') and hasattr(self, 'admin_user_id'):
+                    from base.models.branch_model import UserBranchModel
+                    async with self.app.db.get_session() as session:
+                        user_branch = UserBranchModel(
+                            user_id=self.admin_user_id,
+                            branch_id=self.created_branch_id,
+                            is_default=True
+                        )
+                        session.add(user_branch)
+                        await session.commit()
+                        
             except Exception as e:
                 return self.response(data={"message":"Erreur lors de la création de l'utilisateur administrateur: " + str(e)}, status_code=500)
         
@@ -318,6 +364,7 @@ class InstallService(Service):
         }
         
         await user_repo.create_user(new_admin)
+        self.admin_user_id = user_id
 
     async def _create_all_base_tables(self):
         from core.orm.model import BaseModel

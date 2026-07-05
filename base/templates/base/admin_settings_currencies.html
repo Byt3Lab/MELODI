@@ -42,7 +42,7 @@
                 <td class="font-monospace fw-bold">
                   {{ cur.code }}
                   {% if cur.code == default_currency %}
-                    <span class="badge bg-success-subtle text-success border ms-1" style="font-size: 0.65rem;" title="Devise par défaut de l'organisation">Par défaut</span>
+                    <span class="badge bg-success-subtle text-success border ms-1" style="font-size: 0.65rem;" title="Devise par défaut de l'organisation (Configurée en base de données)">Par défaut</span>
                   {% endif %}
                 </td>
                 <td>{{ cur.name }}</td>
@@ -51,20 +51,6 @@
                   {% set branch_list = currency_branches.get(cur.code, []) %}
                   {% set in_use = branch_list | length > 0 %}
                   
-                  <!-- Bouton Définir par défaut -->
-                  {% if cur.code != default_currency %}
-                    <form action="/admin/base/settings/currencies/set-default" method="POST" style="display:inline;">
-                      <input type="hidden" name="code" value="{{ cur.code }}">
-                      <button type="submit" class="btn btn-link p-0 border-0 me-2" title="Définir comme devise par défaut de l'organisation">
-                        <img src="/static_base_icons?name=star_border&fill=orange" alt="Par défaut" style="width: 18px; height: 18px; vertical-align: middle;">
-                      </button>
-                    </form>
-                  {% else %}
-                    <span class="d-inline-block me-2" title="Devise par défaut de l'organisation">
-                      <img src="/static_base_icons?name=star&fill=orange" alt="Par défaut" style="width: 18px; height: 18px; vertical-align: middle;">
-                    </span>
-                  {% endif %}
-
                   <!-- Bouton Afficher -->
                   <button type="button" class="btn btn-link p-0 border-0 me-2" data-bs-toggle="modal" data-bs-target="#modal_{{ cur.code }}" title="Afficher les agences utilisant cette devise">
                     <img src="/static_base_icons?name=visibility" alt="Détails" style="width: 18px; height: 18px; vertical-align: middle;">

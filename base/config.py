@@ -29,3 +29,4 @@ class BaseTables(BaseModuleTables):
     TAX_ZONES = f"{PREFIX_TABLE}tax_zones"
     TAXES = f"{PREFIX_TABLE}taxes"
     TAX_RULES = f"{PREFIX_TABLE}tax_rules"
+    SETTINGS = f"{PREFIX_TABLE}settings"

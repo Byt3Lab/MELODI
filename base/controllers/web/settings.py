@@ -100,18 +100,81 @@ class SettingsWebController:
     @require_permission("base.settings:write")
     async def admin_settings_org(request: Request, response: Response):
         from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+        from base.repositories.branch_repository import BranchRepository
+        import os
+        
+        repo = SettingRepository(request.module)
+        branch_repo = BranchRepository(request.module)
+        
         if quart_req.method == "POST":
             form = await quart_req.form
-            data = {
-                "name": form.get("name"),
-                "address": form.get("address"),
-                "email": form.get("email")
-            }
-            request.app.config.save_infos_org(data)
+            files = await quart_req.files
+            
+            # Handle logo upload
+            logo_file = files.get("logo")
+            if logo_file and logo_file.filename:
+                logo_dir = os.path.join(request.app.config.PATH_DIR_RACINE, "static", "orgs")
+                os.makedirs(logo_dir, exist_ok=True)
+                logo_path = os.path.join(logo_dir, "logo.png")
+                await logo_file.save(logo_path)
+                await repo.set_setting("org_logo_path", "/static_org_img?name=logo")
+                
+            # Save selected branch and language
+            branch_id = form.get("org_branch_id")
+            await repo.set_setting("org_branch_id", branch_id)
+            await repo.set_setting("org_default_language", form.get("default_language"))
+            
+            # If branch is selected, sync currency and legacy info dynamically
+            if branch_id:
+                branch = await branch_repo.get_branch_by_id(branch_id)
+                if branch:
+                    # Sync to global app config
+                    from core.utils import write_file, join_paths
+                    if branch.currency_code:
+                        cur_path = join_paths(request.app.config.PATH_DIR_CONFIG, "currency.txt")
+                        write_file(path_file=cur_path, content=branch.currency_code.strip().upper())
+                        request.app.config.CURRENCY = branch.currency_code.strip().upper()
+                        
+                    # Save basic JSON info config for backward compatibility
+                    legacy_data = {
+                        "name": branch.name,
+                        "address": branch.street,
+                        "email": branch.email
+                    }
+                    request.app.config.save_infos_org(legacy_data)
+            
+            lang_code = form.get("default_language")
+            if lang_code:
+                from core.utils import write_file, join_paths
+                lang_path = join_paths(request.app.config.PATH_DIR_CONFIG, "lang.txt")
+                write_file(path_file=lang_path, content=lang_code.strip().lower())
+                request.app.config.LANG = lang_code.strip().lower()
+                
             return response.redirect("/admin/base/settings")
             
-        infos = request.app.config.infos_org or {}
-        return await response.render_template("admin_settings_org", infos=infos)
+        # GET request
+        settings = await repo.get_all_settings()
+        branches = await branch_repo.get_all_branches()
+        
+        logo_exists = os.path.exists(os.path.join(request.app.config.PATH_DIR_RACINE, "static", "orgs", "logo.png"))
+        
+        from core.utils.geo import load_languages
+        all_languages = sorted(load_languages(), key=lambda x: x.get("name", ""))
+        
+        selected_branch = None
+        selected_branch_id = settings.get("org_branch_id")
+        if selected_branch_id:
+            selected_branch = await branch_repo.get_branch_by_id(selected_branch_id)
+            
+        return await response.render_template(
+            "admin_settings_org",
+            settings=settings,
+            branches=branches,
+            selected_branch=selected_branch,
+            logo_exists=logo_exists,
+            languages=all_languages
+        )
 
     @staticmethod
     @require_permission("base.settings:write")
@@ -141,6 +204,19 @@ class SettingsWebController:
             return response.redirect("/admin/base/settings/currencies")
 
         # GET request
+        from base.repositories.setting_repository import SettingRepository
+        from base.repositories.branch_repository import BranchRepository
+        setting_repo = SettingRepository(request.module)
+        branch_repo = BranchRepository(request.module)
+        
+        org_branch_id = await setting_repo.get_setting("org_branch_id")
+        default_currency = request.app.config.CURRENCY
+        
+        if org_branch_id:
+            branch = await branch_repo.get_branch_by_id(org_branch_id)
+            if branch and branch.currency_code:
+                default_currency = branch.currency_code
+
         async with request.module.app.db.get_session() as session:
             stmt = select(CurrencyModel).order_by(CurrencyModel.name)
             res = await session.execute(stmt)
@@ -164,7 +240,7 @@ class SettingsWebController:
             currencies=currencies,
             all_standard_currencies=all_standard_currencies,
             currency_branches=currency_branches,
-            default_currency=request.app.config.CURRENCY,
+            default_currency=default_currency,
             error=error
         )
 
@@ -203,9 +279,14 @@ class SettingsWebController:
     @require_permission("base.settings:write")
     async def admin_set_default_currency(request: Request, response: Response):
         from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
         form = await quart_req.form
         code = (form.get("code") or "").strip().upper()
         if code:
+            # Update database setting
+            setting_repo = SettingRepository(request.module)
+            await setting_repo.set_setting("org_default_currency", code)
+            
             from core.utils import write_file, join_paths
             # Update the configuration file
             path = join_paths(request.app.config.PATH_DIR_CONFIG, "currency.txt")

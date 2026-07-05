@@ -1,6 +1,6 @@
 {% extends "base/components/layout.html" %}
 
-{% block title %}Connexion — MELODI{% endblock %}
+{% block title %}Connexion — {{ org_name }}{% endblock %}
 
 {% block head %}
 <style>
@@ -338,9 +338,9 @@
     <div class="auth-left__inner">
 
       <a href="/" class="auth-brand">
-        <img src="/static/base/melodi.png" width="44" alt="Melodi" style="border-radius:10px;">
+        <img src="{{ org_logo_path }}" width="44" height="44" alt="{{ org_name }}" style="border-radius:10px; object-fit: contain;" class="bg-white p-1">
         <div class="auth-brand__text">
-          <strong class="f-beyonders">MELODI</strong>
+          <strong class="f-beyonders">{{ org_name }}</strong>
           <span>Business Management</span>
         </div>
       </a>
@@ -366,8 +366,8 @@
 
       <!-- Mobile logo -->
       <div class="d-flex d-md-none align-items-center gap-2 mb-4">
-        <img src="/static/base/melodi.png" width="30" alt="Melodi" style="border-radius:8px;">
-        <strong class="f-beyonders" style="color:var(--lp-primary);font-size:1rem;">MELODI</strong>
+        <img src="{{ org_logo_path }}" width="30" height="30" alt="{{ org_name }}" style="border-radius:8px; object-fit: contain;" class="bg-white p-0.5">
+        <strong class="f-beyonders" style="color:var(--lp-primary);font-size:1rem;">{{ org_name }}</strong>
       </div>
 
       <h1 class="f-beyonders auth-right__title">Connexion</h1>
