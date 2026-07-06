@@ -48,7 +48,6 @@ class Application:
         self.app_is_installed = self.config.is_installed()
         self.user_sudo_exist = False
         self.cache = Cache()
-        self.data_context = {}
         self.list_404_pages = {}
         self.server.set_secret_key(self.config.secret_key)
         
