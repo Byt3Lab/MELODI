@@ -89,6 +89,7 @@ class Base(ApplicationModule):
                 # Add columns to users
                 await session.execute(text("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';"))
                 await session.execute(text("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);"))
+                await session.execute(text("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS signature_data TEXT;"))
                 
                 # Add columns to contacts
                 await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS date_of_birth DATE;"))
@@ -150,7 +151,7 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/users/view", AdminWebController.admin_view_user, methods=["GET"])
         self.admin_router.add_route("/users/delete", AdminWebController.admin_delete_user, methods=["POST"])
         self.admin_router.add_route("/users/toggle-active", AdminWebController.admin_toggle_user_status, methods=["POST"])
-        self.admin_router.add_route("/profile", AdminWebController.profile, methods=["GET"])
+        self.admin_router.add_route("/profile", AdminWebController.profile, methods=["GET", "POST"])
 
         # Contacts routes
         self.admin_router.add_route("/contacts", ContactsWebController.admin_contacts, methods=["GET", "POST"])
@@ -456,6 +457,8 @@ class Base(ApplicationModule):
         self.api_router.add_route("/install", SystemAPIController.install_api, methods=["POST"])
         self.api_router.add_route("/install/init-data", SystemAPIController.install_init_data_api, methods=["GET"])
         self.api_router.add_route("/install/sys-check", SystemAPIController.install_sys_check_api, methods=["GET"])
+        self.api_router.add_route("/install/check-db", SystemAPIController.check_db_connection, methods=["POST"])
+        self.api_router.add_route("/install/create-db", SystemAPIController.create_db, methods=["POST"])
 
         self.register_webSite(infos={"name": "base site web", "url": "/"})
 

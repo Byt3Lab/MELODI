@@ -315,7 +315,10 @@
 
         // Form submission logic
         const form = document.getElementById('step2-form');
-        form.addEventListener('submit', (e) => {
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const submitBtnText = submitBtn.querySelector('span');
+
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
 
             if (dbPass.value !== dbPassConfirm.value) {
@@ -341,12 +344,55 @@
                 state.app_config.central_server_password = cPass.value;
             }
 
-            sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+            // Update UI state
+            submitBtn.disabled = true;
+            const originalText = submitBtnText.textContent;
+            submitBtnText.textContent = "Vérification de la base de données...";
 
-            if (distSelect.value === 'local') {
-                window.location.href = '/install/step4';
-            } else {
-                window.location.href = '/install/step3';
+            try {
+                // Test DB connection
+                const res = await fetch('/api/base/install/check-db', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(state.db_config)
+                });
+                
+                const data = await res.json();
+                
+                if (data.status === 'ok') {
+                    // Success
+                    sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+                    window.location.href = distSelect.value === 'local' ? '/install/step4' : '/install/step3';
+                } else if (data.status === 'db_not_found') {
+                    if (confirm(`La base de données "${state.db_config.name}" n'existe pas. Voulez-vous que MELODI la crée pour vous ?`)) {
+                        submitBtnText.textContent = "Création de la base de données...";
+                        const createRes = await fetch('/api/base/install/create-db', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(state.db_config)
+                        });
+                        const createData = await createRes.json();
+                        if (createData.status === 'ok') {
+                            sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+                            window.location.href = distSelect.value === 'local' ? '/install/step4' : '/install/step3';
+                        } else {
+                            alert("Erreur lors de la création de la base de données : " + createData.error);
+                        }
+                    }
+                } else if (data.status === 'auth_failed') {
+                    alert("Authentification échouée : L'utilisateur ou le mot de passe de la base de données est incorrect.");
+                } else if (data.status === 'unreachable') {
+                    alert("Connexion impossible : Le serveur PostgreSQL est injoignable sur " + state.db_config.host + ":" + state.db_config.port + ".\n" + (data.error || ""));
+                } else if (data.status === 'version_error') {
+                    alert(data.message);
+                } else {
+                    alert("Erreur inattendue : " + (data.error || ""));
+                }
+            } catch (err) {
+                alert("Erreur réseau lors de la vérification de la base de données.");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtnText.textContent = originalText;
             }
         });
     });

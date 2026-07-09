@@ -115,7 +115,7 @@
         <p class="text-muted small mb-0">Langue d'interface et fuseau horaire personnel.</p>
       </div>
       <div class="card-body p-4">
-        <form method="POST" action="/admin/profile">
+        <form method="POST" action="/admin/base/profile">
           <input type="hidden" name="action" value="preferences">
           <div class="row g-3">
             <div class="col-md-6">
@@ -144,6 +144,38 @@
       </div>
     </div>
 
+    <!-- Signature Électronique -->
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2">
+        <h6 class="mb-0 fw-bold">Signature Électronique</h6>
+        <p class="text-muted small mb-0">Dessinez votre signature. Elle sera utilisée pour authentifier les documents (ex: factures).</p>
+      </div>
+      <div class="card-body p-4">
+        <form method="POST" action="/admin/base/profile" id="signatureForm">
+          <input type="hidden" name="action" value="signature">
+          <input type="hidden" name="signature_data" id="signatureDataInput">
+          
+          <div class="border rounded bg-light mb-3" style="position: relative; width: 100%; height: 200px; touch-action: none;">
+            <canvas id="signature-pad" style="width: 100%; height: 100%;"></canvas>
+            {% if profile_user.signature_data %}
+            <div id="existing-signature-badge" class="position-absolute top-0 end-0 m-2">
+              <span class="badge bg-success shadow-sm"><i class="bi bi-check-circle me-1"></i>Signature existante</span>
+            </div>
+            {% endif %}
+          </div>
+          
+          <div class="d-flex justify-content-between">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="clear-signature">
+              <i class="bi bi-eraser me-1"></i>Effacer
+            </button>
+            <button type="submit" class="btn btn-dark btn-sm shadow-sm" id="save-signature">
+              Enregistrer la signature
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- Changement de mot de passe -->
     <div class="card shadow-sm border-0 mb-4">
       <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2">
@@ -151,7 +183,7 @@
         <p class="text-muted small mb-0">Choisissez un mot de passe fort et unique.</p>
       </div>
       <div class="card-body p-4">
-        <form method="POST" action="/admin/profile" id="passwordChangeForm">
+        <form method="POST" action="/admin/base/profile" id="passwordChangeForm">
           <input type="hidden" name="action" value="password">
           <div class="row g-3">
             <div class="col-12">
@@ -190,6 +222,58 @@
 
   </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+<script>
+  // Signature Pad Initialization
+  const canvas = document.getElementById('signature-pad');
+  const signaturePad = new SignaturePad(canvas, {
+    backgroundColor: 'rgba(255, 255, 255, 0)',
+    penColor: 'rgb(0, 0, 0)'
+  });
+
+  // Handle responsive canvas
+  function resizeCanvas() {
+    const ratio =  Math.max(window.devicePixelRatio || 1, 1);
+    canvas.width = canvas.offsetWidth * ratio;
+    canvas.height = canvas.offsetHeight * ratio;
+    canvas.getContext("2d").scale(ratio, ratio);
+    signaturePad.clear(); // otherwise drawing will be distorted
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  // Load existing signature if available
+  const existingSvg = `{{ profile_user.signature_data | safe if profile_user.signature_data else '' }}`;
+  if (existingSvg) {
+    // Convert SVG to data URL to load into canvas
+    const svgData = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(existingSvg)));
+    signaturePad.fromDataURL(svgData, { ratio: 1 });
+  }
+
+  // Clear button
+  document.getElementById('clear-signature').addEventListener('click', function () {
+    signaturePad.clear();
+    const badge = document.getElementById('existing-signature-badge');
+    if (badge) badge.style.display = 'none';
+  });
+
+  // Submit
+  document.getElementById('signatureForm').addEventListener('submit', function (e) {
+    if (signaturePad.isEmpty() && !existingSvg) {
+      e.preventDefault();
+      alert("Veuillez dessiner votre signature avant d'enregistrer.");
+    } else {
+      // Generate SVG
+      if (!signaturePad.isEmpty()) {
+          const svgDataUrl = signaturePad.toDataURL("image/svg+xml");
+          // Extract just the SVG text content from data URL
+          const svgStr = atob(svgDataUrl.split(',')[1]);
+          document.getElementById('signatureDataInput').value = svgStr;
+      }
+    }
+  });
+</script>
 
 <script>
   // Vérification en temps réel de la correspondance des mots de passe

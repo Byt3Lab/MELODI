@@ -127,24 +127,44 @@ class AuthWebController:
 
     @staticmethod
     async def install(request: Request, response: Response):
+        response.set_session("install_progress", 0)
         return await response.render_template("install/install")
 
     @staticmethod
     async def install_step1(request: Request, response: Response):
+        if response.session.get("install_progress", -1) < 0:
+            return response.redirect("/install")
+        response.set_session("install_progress", 1)
         return await response.render_template("install/step1")
 
     @staticmethod
     async def install_step2(request: Request, response: Response):
+        if response.session.get("install_progress", -1) < 1:
+            return response.redirect("/install/step1")
+        response.set_session("install_progress", 2)
         return await response.render_template("install/step2")
 
     @staticmethod
     async def install_step3(request: Request, response: Response):
+        if response.session.get("install_progress", -1) < 2:
+            return response.redirect("/install/step2")
+        if not response.session.get("db_verified"):
+            return response.redirect("/install/step2")
+        response.set_session("install_progress", 3)
         return await response.render_template("install/step3")
 
     @staticmethod
     async def install_step4(request: Request, response: Response):
+        progress = response.session.get("install_progress", -1)
+        if progress < 2:
+            return response.redirect("/install/step2")
+        if progress == 2 and not response.session.get("db_verified"):
+            return response.redirect("/install/step2")
+        response.set_session("install_progress", 4)
         return await response.render_template("install/step4")
 
     @staticmethod
     async def install_finish(request: Request, response: Response):
+        if response.session.get("install_progress", -1) < 4:
+            return response.redirect("/install/step4")
         return await response.render_template("install/finish")

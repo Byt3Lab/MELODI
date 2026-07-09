@@ -406,7 +406,20 @@ class AdminWebController:
                             u.password = hash_password(new_pwd)
                             await session.commit()
 
-            return response.redirect("/admin/profile")
+            elif action == "signature":
+                from base.models.user_model import UserModel
+                from core.orm import select
+                signature_data = form.get("signature_data")
+                if signature_data:
+                    async with user_repo.get_session() as session:
+                        stmt = select(UserModel).filter_by(user_id=user_id)
+                        res = await session.execute(stmt)
+                        u = res.scalars().first()
+                        if u:
+                            u.signature_data = signature_data
+                            await session.commit()
+
+            return response.redirect("/admin/base/profile")
 
         user = await user_repo.get_user_by_id(user_id)
         if not user:

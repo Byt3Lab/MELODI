@@ -18,6 +18,57 @@ class SystemAPIController:
         return response.render_json(data=res.data), res.status_code
 
     @staticmethod
+    async def check_db_connection(request: Request, response: Response):
+        import asyncpg
+        data = request.json or {}
+        host = data.get("host", "localhost")
+        port = data.get("port", "5432")
+        user = data.get("user", "")
+        password = data.get("password", "")
+        name = data.get("name", "")
+
+        try:
+            conn = await asyncpg.connect(user=user, password=password, database=name, host=host, port=port)
+            version_str = await conn.fetchval("SELECT current_setting('server_version_num')")
+            await conn.close()
+            
+            try:
+                version_num = int(version_str)
+                if version_num < 120000:
+                    return response.render_json({"status": "version_error", "message": "La version de PostgreSQL doit être >= 12.0"})
+            except (ValueError, TypeError):
+                pass
+                
+            response.set_session("db_verified", True)
+            return response.render_json({"status": "ok"})
+            
+        except asyncpg.exceptions.InvalidCatalogNameError:
+            return response.render_json({"status": "db_not_found"})
+        except asyncpg.exceptions.InvalidPasswordError:
+            return response.render_json({"status": "auth_failed"})
+        except Exception as e:
+            return response.render_json({"status": "unreachable", "error": str(e)})
+
+    @staticmethod
+    async def create_db(request: Request, response: Response):
+        import asyncpg
+        data = request.json or {}
+        host = data.get("host", "localhost")
+        port = data.get("port", "5432")
+        user = data.get("user", "")
+        password = data.get("password", "")
+        name = data.get("name", "")
+
+        try:
+            conn = await asyncpg.connect(user=user, password=password, database="postgres", host=host, port=port)
+            await conn.execute(f'CREATE DATABASE "{name}"')
+            await conn.close()
+            response.set_session("db_verified", True)
+            return response.render_json({"status": "ok"})
+        except Exception as e:
+            return response.render_json({"status": "error", "error": str(e)})
+
+    @staticmethod
     async def install_init_data_api(request: Request, response: Response):
         from core.utils import load_countries, load_languages, load_timezones, load_currencies
         data = {

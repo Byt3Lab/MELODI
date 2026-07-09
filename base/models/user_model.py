@@ -2,6 +2,7 @@ from datetime import datetime
 from sqlalchemy.orm import relationship
 from core.orm.model import BaseModel, Mapped, mapped_column, DateTime, String, Boolean, ForeignKey
 from core.utils import run_sync
+from sqlalchemy import Text
 from ..config import BaseTables  
 
 class UserModel(BaseModel):
@@ -23,6 +24,7 @@ class UserModel(BaseModel):
     updated_by: Mapped[str] = mapped_column(String(100), nullable=True)
     language_code: Mapped[str] = mapped_column(String(10), default='fr')
     timezone: Mapped[str] = mapped_column(String(50), nullable=True)
+    signature_data: Mapped[str] = mapped_column(Text, nullable=True)
     
     def __repr__(self):
         return f"<UserModel(id={self.user_id}, username={self.username}, is_sudo={self.is_sudo})>"
