@@ -29,6 +29,46 @@ class SystemAPIController:
         return response.render_json(data)
 
     @staticmethod
+    async def install_sys_check_api(request: Request, response: Response):
+        import sys
+        import os
+        from core import PATH_DIR_RACINE, PATH_DIR_CONFIG, PATH_DIR_MODULES
+        from core.utils import join_paths
+        
+        PATH_DIR_STORAGE = join_paths(PATH_DIR_RACINE, "storage")
+        
+        # Python version check (req >= 3.10)
+        py_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+        py_ok = sys.version_info >= (3, 10)
+        
+        # Permissions check
+        dirs_to_check = {
+            "Configuration (config/)": PATH_DIR_CONFIG,
+            "Stockage (storage/)": PATH_DIR_STORAGE,
+            "Modules (modules/)": PATH_DIR_MODULES
+        }
+        
+        dir_checks = []
+        for name, path in dirs_to_check.items():
+            exists = os.path.exists(path)
+            writable = os.access(path, os.W_OK) if exists else False
+            dir_checks.append({
+                "name": name,
+                "path": path,
+                "exists": exists,
+                "writable": writable
+            })
+            
+        system_ok = py_ok and all(d["writable"] for d in dir_checks)
+        
+        return response.render_json({
+            "python_version": py_version,
+            "python_ok": py_ok,
+            "dir_checks": dir_checks,
+            "system_ok": system_ok
+        })
+
+    @staticmethod
     async def not_found_api(request: Request, response: Response):
         path = request.params.get("path", request.path)
         return response.render_json({"end_point_not_found": path}), 404

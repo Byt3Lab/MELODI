@@ -57,6 +57,7 @@ class InstallService(Service):
         self.hq_email = app_config.get('hq_email')
         self.hq_phone = app_config.get('hq_phone')
         self.hq_city = app_config.get('hq_city')
+        self.hq_state = app_config.get('hq_region') or app_config.get('hq_state')
         self.hq_street = app_config.get('hq_street')
         self.hq_zip_code = app_config.get('hq_zip_code')
 
@@ -124,6 +125,7 @@ class InstallService(Service):
                     "code": self.hq_code.strip().upper(),
                     "name": self.hq_name.strip(),
                     "city": (self.hq_city or "").strip(),
+                    "state": (self.hq_state or "").strip() or None,
                     "street": (self.hq_street or "").strip(),
                     "email": (self.hq_email or "").strip() or None,
                     "phone": (self.hq_phone or "").strip() or None,

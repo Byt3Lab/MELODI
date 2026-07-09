@@ -112,11 +112,29 @@ class Base(ApplicationModule):
         self.contact_categories = self._get_contact_categories()
         self.branch_categories = self._get_branch_categories()
         
-        self.add_action("extend_configuration", self.extend_configuration)
+        self._register_actions()
+        self._register_public_routes()
+        self._register_admin_routes()
+        self._register_api_routes()
         
+        # 4. Register Root-level Admin Web Routes (/admin/login, /admin/logout etc)
+        self.register_special_routes()
+        
+        self.register_webSite(infos={"name": "base site web", "title": "site par defaut", "description": "site par defaut"})
+
+    def _register_actions(self):
+        """Fonction interne d'initialisation : enregistrement des hooks et actions."""
+        self.add_action("extend_configuration", self.extend_configuration)
+        self.add_action("get_currencies_and_rates", self.get_currencies_and_rates)
+        self.add_action("get_branches", self.get_branches)
+
+    def _register_public_routes(self):
+        """Fonction interne d'initialisation : enregistrement des routes web publiques."""
         # 1. Register Public (Frontend) Routes
         self.router.add_route("/", HomeWebController.home, methods=["GET"])
-        
+
+    def _register_admin_routes(self):
+        """Fonction interne d'initialisation : enregistrement des routes d'administration."""
         # 2. Register Administration Web Routes (mounted under /admin/base)
         self.admin_router.add_route("/", AdminWebController.admin_dashboard, methods=["GET"])
         self.admin_router.add_route("/base", AdminWebController.base_dashboard, methods=["GET"])
@@ -188,6 +206,8 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/update", ModulesWebController.update, methods=["GET"])
         self.admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
   
+    def _register_api_routes(self):
+        """Fonction interne d'initialisation : enregistrement des routes API."""
         # 3. Register Admin API Routes (mounted under /api/base)
 
         self.api_router.add_route("/login", AuthAPIController.login_api, methods=["GET", "POST"])
@@ -201,11 +221,6 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/on-module", ModulesAPIController.on_module_api, methods=["GET"])
         self.api_admin_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET"])
         self.api_admin_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
-        
-        # 4. Register Root-level Admin Web Routes (/admin/login, /admin/logout etc)
-        self.register_special_routes()
-        
-        self.register_webSite(infos={"name": "base site web", "title": "site par defaut", "description": "site par defaut"})
 
     async def extend_configuration(self, payload: dict):
         updated_contact_categories = False
@@ -261,6 +276,35 @@ class Base(ApplicationModule):
             await self.sync_branch_categories()
         if updated_permissions:
             await self.sync_permissions()
+
+    async def get_currencies_and_rates(self, payload: dict):
+        """Action pour exposer les devises et taux de change aux autres modules."""
+        from base.models.currency_model import CurrencyModel, ExchangeRateModel
+        from core.orm import select
+        async with self.app.db.get_session() as session:
+            currencies = list((await session.execute(select(CurrencyModel))).scalars().all())
+            rates_list = list((await session.execute(select(ExchangeRateModel))).scalars().all())
+            
+            currencies_data = [{"code": c.code, "symbol": c.symbol, "name": c.name} for c in currencies]
+            rates_data = {}
+            for r in rates_list:
+                if r.from_currency not in rates_data:
+                    rates_data[r.from_currency] = {}
+                rates_data[r.from_currency][r.to_currency] = float(r.rate)
+                
+            return {
+                "currencies": currencies_data,
+                "rates": rates_data,
+                "local_currency": getattr(self.app.config, "CURRENCY", "XAF")
+            }
+
+    async def get_branches(self, payload: dict):
+        """Action pour exposer la liste des agences aux autres modules."""
+        from base.models.branch_model import BranchModel
+        from core.orm import select
+        async with self.app.db.get_session() as session:
+            branches = list((await session.execute(select(BranchModel))).scalars().all())
+            return [{"branch_id": b.branch_id, "name": b.name, "code": getattr(b, 'code', None)} for b in branches]
 
     async def sync_permissions(self):
         """Synchronise les permissions de la base de données."""
@@ -402,10 +446,16 @@ class Base(ApplicationModule):
         # Web route
         self.router.add_route("/", HomeWebController.home_welcome, methods=["GET"])
         self.router.add_route("/install", AuthWebController.install, methods=["GET"])
+        self.router.add_route("/install/step1", AuthWebController.install_step1, methods=["GET"])
+        self.router.add_route("/install/step2", AuthWebController.install_step2, methods=["GET"])
+        self.router.add_route("/install/step3", AuthWebController.install_step3, methods=["GET"])
+        self.router.add_route("/install/step4", AuthWebController.install_step4, methods=["GET"])
+        self.router.add_route("/install/finish", AuthWebController.install_finish, methods=["GET"])
 
         # API installer route
         self.api_router.add_route("/install", SystemAPIController.install_api, methods=["POST"])
         self.api_router.add_route("/install/init-data", SystemAPIController.install_init_data_api, methods=["GET"])
+        self.api_router.add_route("/install/sys-check", SystemAPIController.install_sys_check_api, methods=["GET"])
 
         self.register_webSite(infos={"name": "base site web", "url": "/"})
 
@@ -545,7 +595,16 @@ class Base(ApplicationModule):
                     {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules"},
                     {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/add_module"},
                 ]},
-                {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings"},
+                {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "children": [
+                    {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings"},
+                    {"label": "Organisation", "icon": "name=business&fill=white", "url": "/admin/base/settings/org"},
+                    {"label": "Serveurs SMTP", "icon": "name=mail&fill=white", "url": "/admin/base/settings/smtp"},
+                    {"label": "Devises", "icon": "name=payments&fill=white", "url": "/admin/base/settings/currencies"},
+                    {"label": "Taux de change", "icon": "name=currency_exchange&fill=white", "url": "/admin/base/settings/currencies/rates"},
+                    {"label": "Taxes & Fiscalité", "icon": "name=receipt_long&fill=white", "url": "/admin/base/settings/taxes"},
+                    {"label": "Widgets", "icon": "name=widgets&fill=white", "url": "/admin/base/settings/widgets"},
+                    {"label": "Sites web", "icon": "name=language&fill=white", "url": "/admin/base/settings/web_sites"},
+                ]},
                 {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update"}
             ]
         )

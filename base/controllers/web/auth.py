@@ -128,3 +128,23 @@ class AuthWebController:
     @staticmethod
     async def install(request: Request, response: Response):
         return await response.render_template("install/install")
+
+    @staticmethod
+    async def install_step1(request: Request, response: Response):
+        return await response.render_template("install/step1")
+
+    @staticmethod
+    async def install_step2(request: Request, response: Response):
+        return await response.render_template("install/step2")
+
+    @staticmethod
+    async def install_step3(request: Request, response: Response):
+        return await response.render_template("install/step3")
+
+    @staticmethod
+    async def install_step4(request: Request, response: Response):
+        return await response.render_template("install/step4")
+
+    @staticmethod
+    async def install_finish(request: Request, response: Response):
+        return await response.render_template("install/finish")

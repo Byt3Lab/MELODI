@@ -257,6 +257,14 @@ class SettingsWebController:
         code = (form.get("code") or "").strip().upper()
         
         if code:
+            # Check via filter if other modules prevent this deletion
+            payload = {"currency_code": code, "cancel": False, "error_msg": ""}
+            payload = await request.module.execute_filter("before_delete_currency", payload)
+            if payload and payload.get("cancel"):
+                import urllib.parse
+                err_msg = payload.get("error_msg") or "Suppression annulée par un autre module."
+                return response.redirect(f"/admin/base/settings/currencies?error={urllib.parse.quote(err_msg)}")
+
             # Check if any branch uses this currency
             async with request.module.app.db.get_session() as session:
                 branch_stmt = select(func.count(BranchModel.branch_id)).filter_by(currency_code=code)
