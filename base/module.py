@@ -66,36 +66,37 @@ class Base(ApplicationModule):
 
         # Run schema migrations/alter table for existing tables
         from sqlalchemy import text
+        from base.config import BaseTables
         async with self.app.db.get_session() as session:
             try:
                 # Add columns to branches
-                await session.execute(text("ALTER TABLE m_base_company_branches ADD COLUMN IF NOT EXISTS currency_code VARCHAR(3) DEFAULT 'XAF';"))
-                await session.execute(text("ALTER TABLE m_base_company_branches ADD COLUMN IF NOT EXISTS timezone VARCHAR(50) DEFAULT 'Africa/Douala';"))
-                await session.execute(text("ALTER TABLE m_base_company_branches ADD COLUMN IF NOT EXISTS tax_zone_id VARCHAR(100);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS currency_code VARCHAR(3) DEFAULT 'XAF';"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS timezone VARCHAR(50) DEFAULT 'Africa/Douala';"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS tax_zone_id VARCHAR(100);"))
                 # Add foreign key constraint to currency_code if not already added
                 try:
                     async with session.begin_nested():
-                        await session.execute(text("ALTER TABLE m_base_company_branches ADD CONSTRAINT fk_branch_currency FOREIGN KEY (currency_code) REFERENCES ml_base_currencies(code);"))
+                        await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD CONSTRAINT fk_branch_currency FOREIGN KEY (currency_code) REFERENCES {BaseTables.CURRENCIES}(code);"))
                 except Exception:
                     pass # Ignore if constraint already exists
 
                 # Add foreign key constraint to tax_zone_id if not already added
                 try:
                     async with session.begin_nested():
-                        await session.execute(text("ALTER TABLE m_base_company_branches ADD CONSTRAINT fk_branch_tax_zone FOREIGN KEY (tax_zone_id) REFERENCES m_base_tax_zones(tax_zone_id);"))
+                        await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD CONSTRAINT fk_branch_tax_zone FOREIGN KEY (tax_zone_id) REFERENCES {BaseTables.TAX_ZONES}(tax_zone_id);"))
                 except Exception:
                     pass # Ignore if constraint already exists
                 
                 # Add columns to users
-                await session.execute(text("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';"))
-                await session.execute(text("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);"))
-                await session.execute(text("ALTER TABLE m_base_users ADD COLUMN IF NOT EXISTS signature_data TEXT;"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS signature_data TEXT;"))
                 
                 # Add columns to contacts
-                await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS date_of_birth DATE;"))
-                await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS url_profil_icon VARCHAR(255);"))
-                await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS notes VARCHAR(1000);"))
-                await session.execute(text("ALTER TABLE m_base_contacts ADD COLUMN IF NOT EXISTS website VARCHAR(255);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS date_of_birth DATE;"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS url_profil_icon VARCHAR(255);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS notes VARCHAR(1000);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS website VARCHAR(255);"))
                 
                 await session.commit()
             except Exception as e:

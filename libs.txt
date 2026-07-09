@@ -10,5 +10,6 @@ pip install markdown
 pip install asyncpg
 pip install "python-jose[cryptography]"
 pip install "redis[asyncio]"
-
+pip install xhtml2pdf
+pip install qrcode[pil]
 pip freeze > requirements.txt
