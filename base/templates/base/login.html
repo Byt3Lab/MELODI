@@ -381,6 +381,9 @@
         {% if csrf_token %}
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         {% endif %}
+        {% if callback_url %}
+        <input type="hidden" name="callback_url" value="{{ callback_url }}">
+        {% endif %}
 
         {% if choose_account %}
         <div class="lp-field mb-3">

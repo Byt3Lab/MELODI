@@ -33,6 +33,12 @@ class Config:
     secret_key = "default_secret_key"
     jwt_secret_key = "default_secret_key"
     PORT = 5000
+    ENV = "dev"
+
+    def load_env(self):
+        path = join_paths(self.PATH_DIR_CONFIG, "env.txt")
+        if path_exist(path):
+            self.ENV = read_file(path_file=path).strip()
 
     def load_port(self):
         path = join_paths(self.PATH_DIR_CONFIG, "port.txt")

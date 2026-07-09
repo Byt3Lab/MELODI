@@ -4,21 +4,39 @@ from scripts.utils import is_service_installed
 
 service_name = get_service_name()
 os_type = get_os_type()
+cpu_count = get_cpu_count()
+port = get_port()
+
+def get_env_state():
+    try:
+        with open("config/env.txt", "r") as f:
+            return f.read().strip()
+    except Exception:
+        return "dev"
 
 def start_on_linux():
-    if is_service_installed(service_name, os_type):
-        subprocess.run(["systemctl", "enable", service_name])
-        subprocess.run(["systemctl", "start", service_name])
+    env = get_env_state()
+        
+    if env == "prod":
+        if is_service_installed(service_name, os_type):
+            subprocess.run(["systemctl", "enable", service_name])
+            subprocess.run(["systemctl", "start", service_name])
+        else :
+            subprocess.run(["hypercorn", "main:app", "--workers", str(cpu_count * 2 + 1), "--bind", f"[IP_ADDRESS]:{port}"])
     else :
-        from .start_server import start_on_linux
-        start_on_linux()
+        subprocess.run(["python3", "main.py"])
 
-def start_on_windows(): 
-    if is_service_installed(service_name, os_type):
-        subprocess.run(["sc", "start", service_name])
+
+def start_on_windows():
+    env = get_env_state()
+        
+    if env == "prod" :
+        if is_service_installed(service_name, os_type):
+            subprocess.run(["sc", "start", service_name])
+        else :
+            subprocess.run(["python", "main.py"])
     else : 
-        from .start_server import start_on_windows
-        start_on_windows()
+        subprocess.run(["python", "main.py"])
 
 if os_type == "linux":
     start_on_linux()

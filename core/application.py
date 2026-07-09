@@ -84,7 +84,8 @@ class Application:
         self.server.before_serving(self.websocket_manager.start)
 
     def restart(self):
-        import scripts.restart
+        import scripts.stop
+        import scripts.start
 
     def stop(self):
         import scripts.stop

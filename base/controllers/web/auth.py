@@ -15,6 +15,7 @@ class AuthWebController:
         users_list = []
         choose_account = False
         selected_email = ""
+        callback_url = request.query.get("callback_url") or request.form.get("callback_url")
 
         if request.method == "POST":
             form = request.form
@@ -47,7 +48,7 @@ class AuthWebController:
                     choose_account = True
                     users_list = [u.username for u in verified_users]
                     selected_email = username
-                    return await response.render_template("login", choose_account=choose_account, users_list=users_list, selected_email=selected_email)
+                    return await response.render_template("login", choose_account=choose_account, users_list=users_list, selected_email=selected_email, callback_url=callback_url)
                 
                 if len(verified_users) == 1:
                     username = verified_users[0].username
@@ -56,11 +57,12 @@ class AuthWebController:
 
             if user_has_auth:
                 if response.set_session("user_payload", json.dumps(user_has_auth)):
-                    return response.redirect("/admin/base")
+                    redirect_url = callback_url if callback_url else "/admin/base"
+                    return response.redirect(redirect_url)
             else:
                 error = "Identifiants ou mot de passe invalides."
 
-        return await response.render_template("login", error=error)
+        return await response.render_template("login", error=error, callback_url=callback_url)
 
     @staticmethod
     async def register(request: Request, response: Response):
