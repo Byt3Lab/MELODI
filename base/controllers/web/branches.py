@@ -251,9 +251,14 @@ class BranchesWebController:
         
         if user:
             user_branches = user.get("branches", [])
-            if branch_id in user_branches or user.get("is_sudo"):
+            is_authorized = user.get("is_sudo") or any(b.get("id") == branch_id for b in user_branches)
+            
+            if branch_id == "all" and user.get("is_sudo"):
+                user["active_branch"] = "all"
+                response.set_session("user_payload", json.dumps(user))
+            elif is_authorized:
                 user["active_branch"] = branch_id
-                request.set_session("user_payload", json.dumps(user))
+                response.set_session("user_payload", json.dumps(user))
                 
         referrer = quart_req.headers.get("Referer", "/admin")
         return response.redirect(referrer)

@@ -37,21 +37,46 @@ class UserService(Service):
             branches = []
             active_branch = None
             try:
+                # S'assurer que le cache RBAC est initialisé
+                await self.app.init_rbac_cache()
+                user_permissions_cache = self.app.cache.get("user_permissions") or {}
+                user_perms = user_permissions_cache.get(user.user_id, [])
+                has_branch_read = "base.branches:read" in user_perms or "base.branches:*" in user_perms
+
                 async with self.app.db.get_session() as session:
                     from base.models.branch_model import UserBranchModel, BranchModel
-                    if user.is_sudo:
+                    if user.is_sudo or has_branch_read:
                         stmt = select(BranchModel)
                         res = await session.execute(stmt)
                         all_b = list(res.scalars().all())
-                        branches = [{"id": b.branch_id, "name": b.name} for b in all_b]
+                        branches = [{
+                            "id": b.branch_id,
+                            "name": b.name,
+                            "code": getattr(b, "code", "") or "",
+                            "country": getattr(b, "country", "") or "",
+                            "city": getattr(b, "city", "") or ""
+                        } for b in all_b]
                         active_branch = branches[0]["id"] if branches else None
                     else:
-                        stmt = select(UserBranchModel.branch_id, UserBranchModel.is_default, BranchModel.name).join(
+                        stmt = select(
+                            UserBranchModel.branch_id,
+                            UserBranchModel.is_default,
+                            BranchModel.name,
+                            BranchModel.code,
+                            BranchModel.country,
+                            BranchModel.city
+                        ).join(
                             BranchModel, BranchModel.branch_id == UserBranchModel.branch_id
                         ).where(UserBranchModel.user_id == user.user_id)
                         res = await session.execute(stmt)
                         user_branches_list = list(res.all())
-                        branches = [{"id": ub[0], "name": ub[2]} for ub in user_branches_list]
+                        branches = [{
+                            "id": ub[0],
+                            "name": ub[2],
+                            "code": ub[3] or "",
+                            "country": ub[4] or "",
+                            "city": ub[5] or ""
+                        } for ub in user_branches_list]
                         
                         default_branch = next((ub[0] for ub in user_branches_list if ub[1]), None)
                         if not default_branch and branches:
