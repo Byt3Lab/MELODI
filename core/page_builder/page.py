@@ -8,8 +8,12 @@ class Page:
         self.context = context
     
     def set_context(self, context: dict) -> None:
-        self.context.update(context)
+        self.context = context
     
+    def update_context(self, context: dict) -> None:
+        self.context.update(context)
+
+
     async def render(self):
         template, context = await self.root_component.render()
         self.context.update(context)

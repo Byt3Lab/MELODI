@@ -2,7 +2,6 @@ from core.routing import Request, Response
 from core.routing.decorator import require_permission
 from base.repositories.contact_repository import ContactRepository
 import uuid
-from quart import request as quart_req
 
 class ContactsWebController:
     @staticmethod
@@ -50,8 +49,8 @@ class ContactsWebController:
     @require_permission("base.contacts:write")
     async def admin_add_contact(request: Request, response: Response):
         repo = ContactRepository(request.module)
-        if quart_req.method == "POST":
-            form = await quart_req.form
+        if request.method == "POST":
+            form = await request.form
             
             # Nom d'affichage ou construit
             name = form.get("name")
@@ -142,8 +141,8 @@ class ContactsWebController:
         if not contact:
             return await response.abort(404, "Contact non trouvé")
 
-        if quart_req.method == "POST":
-            form = await quart_req.form
+        if request.method == "POST":
+            form = await request.form
             name = form.get("name")
             
             all_categories = request.module.app.get_contact_categories()

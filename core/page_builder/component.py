@@ -30,16 +30,23 @@ class Component:
                     
         return template, self.context
 
+    
+    def set_context(self, context: dict) -> None:
+        self.context = context
+    
+    def update_context(self, context: dict) -> None:
+        self.context.update(context)
+
     def add(self, component: 'Component', slot: str = None) -> 'Component':
         actual_slot = self.anchor if slot is None else f"{self.anchor}:{slot}"
         if actual_slot not in self.children:   
             self.children[actual_slot] = []
         self.children[actual_slot].append(component)
 
-        return component
+        return self
 
     async def _get_template(self) -> str:
-        p = self.name.split("/")
+        p = self.name.split(".")
         if self.module_name == "base":
             path = join_paths(PATH_DIR_BASE_MODULE, "templates")
         else:

@@ -500,7 +500,6 @@ class Base(ApplicationModule):
         self.add_navigation()
         self.add_ws_function()
         self.add_middlewares()
-        self.add_context_processor(self.inject_user_context)
 
     async def inject_user_context(self):
         """

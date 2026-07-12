@@ -1,12 +1,17 @@
-from core.routing.request import Request
-from core.routing.response import Response
 from core.routing import Request, Response
+from core.page_builder import Page
+from ...components import layout_comp, header_comp, footer_comp, home_page_comp, home_welcome_comp
 
 class HomeWebController:
     @staticmethod
     async def home(request: Request, response: Response):
-        return await response.render_template("home")
+        component = layout_comp().add(home_page_comp())
+        component.add(header_comp(), "header").add(footer_comp(), "footer")
+        page = Page("melodi erp", component)
+        return await response.render_page(page)
 
     @staticmethod
     async def home_welcome(request: Request, response: Response):
-        return await response.render_template("home_welcome")
+        component = layout_comp().add(home_welcome_comp())
+        page = Page("melodi erp installation", component)
+        return await response.render_page(page)

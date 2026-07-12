@@ -3,7 +3,6 @@ from core.routing import Request, Response
 from core.routing.decorator import require_permission
 from base.repositories.tax_repository import TaxRepository
 from core.utils import load_countries
-from quart import request as quart_req
 
 class TaxesWebController:
     @staticmethod
@@ -33,7 +32,7 @@ class TaxesWebController:
     @require_permission("base.settings:write")
     async def admin_save_tax_zone(request: Request, response: Response):
         repo = TaxRepository(request.module)
-        form = await quart_req.form
+        form = await request.form
         zone_id = form.get("tax_zone_id")
         
         data = {
@@ -62,7 +61,7 @@ class TaxesWebController:
     @require_permission("base.settings:write")
     async def admin_delete_tax_zone(request: Request, response: Response):
         repo = TaxRepository(request.module)
-        form = await quart_req.form
+        form = await request.form
         zone_id = form.get("tax_zone_id")
         if zone_id:
             try:
@@ -76,7 +75,7 @@ class TaxesWebController:
     @require_permission("base.settings:write")
     async def admin_save_tax(request: Request, response: Response):
         repo = TaxRepository(request.module)
-        form = await quart_req.form
+        form = await request.form
         tax_id = form.get("tax_id")
         
         from decimal import Decimal
@@ -103,7 +102,7 @@ class TaxesWebController:
     @require_permission("base.settings:write")
     async def admin_delete_tax(request: Request, response: Response):
         repo = TaxRepository(request.module)
-        form = await quart_req.form
+        form = await request.form
         tax_id = form.get("tax_id")
         if tax_id:
             try:
@@ -117,7 +116,7 @@ class TaxesWebController:
     @require_permission("base.settings:write")
     async def admin_save_tax_rule(request: Request, response: Response):
         repo = TaxRepository(request.module)
-        form = await quart_req.form
+        form = await request.form
         rule_id = form.get("tax_rule_id")
         
         data = {
@@ -141,7 +140,7 @@ class TaxesWebController:
     @require_permission("base.settings:write")
     async def admin_delete_tax_rule(request: Request, response: Response):
         repo = TaxRepository(request.module)
-        form = await quart_req.form
+        form = await request.form
         rule_id = form.get("tax_rule_id")
         if rule_id:
             try:

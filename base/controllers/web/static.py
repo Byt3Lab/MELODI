@@ -1,9 +1,6 @@
 import re
-from core.routing.request import Request
-from core.routing.response import Response
 from core.utils import path_exist, read_file, read_binary_file, join_paths
 from core.routing import Request, Response
-
 
 class StaticWebController:
     @staticmethod

@@ -53,36 +53,12 @@ class Application:
         self.component_registry = ComponentRegistry()
         self.server.set_secret_key(self.config.secret_key)
         
-        @self.server.context_processor
-        async def inject_registry():
-            return dict(registry=self.registry)
-            
-        @self.server.context_processor
-        async def inject_org_settings():
-            logo_path = "/static/base/melodi.png"
-            org_name = "MELODI"
-            try:
-                base_module = self.module_manager.modules.get("base")
-                if base_module:
-                    from base.repositories.setting_repository import SettingRepository
-                    from base.repositories.branch_repository import BranchRepository
-                    repo = SettingRepository(base_module)
-                    branch_repo = BranchRepository(base_module)
-                    
-                    settings = await repo.get_all_settings()
-                    if settings.get("org_logo_path"):
-                        logo_path = settings.get("org_logo_path")
-                    
-                    org_branch_id = settings.get("org_branch_id")
-                    if org_branch_id:
-                        branch = await branch_repo.get_branch_by_id(org_branch_id)
-                        if branch:
-                            org_name = branch.name
-            except Exception:
-                pass
-            return dict(org_name=org_name, org_logo_path=logo_path)
-        
+        self.default_global_template_context = {
+            "registry": self.registry
+        }
+
         self.server.before_serving(self.build)
+        self.server.before_serving(self.inject_org_settings)
         self.server.before_serving(self.websocket_manager.start)
 
     def restart(self):
@@ -91,6 +67,30 @@ class Application:
 
     def stop(self):
         import scripts.stop
+
+    async def inject_org_settings(self):
+        logo_path = "/static/base/melodi.png"
+        org_name = "MELODI"
+        try:
+            base_module = self.module_manager.modules.get("base")
+            if base_module:
+                from base.repositories.setting_repository import SettingRepository
+                from base.repositories.branch_repository import BranchRepository
+                repo = SettingRepository(base_module)
+                branch_repo = BranchRepository(base_module)
+                
+                settings = await repo.get_all_settings()
+                if settings.get("org_logo_path"):
+                    logo_path = settings.get("org_logo_path")
+                
+                org_branch_id = settings.get("org_branch_id")
+                if org_branch_id:
+                    branch = await branch_repo.get_branch_by_id(org_branch_id)
+                    if branch:
+                        org_name = branch.name
+        except Exception:
+            pass
+        self.default_global_template_context.update(dict(org_name=org_name, org_logo_path=logo_path))
 
     async def build(self):
         if not self.app_is_installed:

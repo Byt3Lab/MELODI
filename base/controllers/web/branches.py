@@ -1,10 +1,11 @@
-from core.routing import Request, Response
-from core.routing.decorator import require_permission
+import json
 from base.repositories.branch_repository import BranchRepository
 from base.repositories.contact_repository import ContactRepository
 import uuid
 from quart import request as quart_req
-import json
+
+from core.routing import Request, Response
+from core.routing.decorator import require_permission
 
 class BranchesWebController:
     @staticmethod
@@ -59,8 +60,8 @@ class BranchesWebController:
         repo = BranchRepository(request.module)
         contact_repo = ContactRepository(request.module)
         
-        if quart_req.method == "POST":
-            form = await quart_req.form
+        if request.method == "POST":
+            form = await request.form
             user_raw = request.get_session("user_payload")
             user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
             
@@ -144,8 +145,8 @@ class BranchesWebController:
         
         if not branch:
             return await response.abort(404, "Agence non trouvée")
-        if quart_req.method == "POST":
-            form = await quart_req.form
+        if request.method == "POST":
+            form = await request.form
             
             branch_types = request.module.app.get_branch_types()
             selected_types = [t.slug for t in branch_types if form.get(t.slug) == "on"]
@@ -243,7 +244,7 @@ class BranchesWebController:
 
     @staticmethod
     async def admin_switch_branch(request: Request, response: Response):
-        form = await quart_req.form
+        form = await request.form
         branch_id = form.get("branch_id")
         
         user_raw = request.get_session("user_payload")
@@ -260,7 +261,7 @@ class BranchesWebController:
                 user["active_branch"] = branch_id
                 response.set_session("user_payload", json.dumps(user))
                 
-        referrer = quart_req.headers.get("Referer", "/admin")
+        referrer = request.headers.get("Referer", "/admin")
         return response.redirect(referrer)
 
     @staticmethod
@@ -307,7 +308,6 @@ class BranchesWebController:
     @staticmethod
     @require_permission("base.branches:write")
     async def admin_remove_branch_user(request: Request, response: Response):
-        from quart import request as quart_req
         from base.repositories.branch_repository import BranchRepository
         from base.repositories.user_repository import UserRepository
         from base.models.branch_model import UserBranchModel
@@ -316,7 +316,7 @@ class BranchesWebController:
         repo = BranchRepository(request.module)
         user_repo = UserRepository(request.module)
         
-        form = await quart_req.form
+        form = await request.form
         branch_id = form.get("branch_id")
         user_id = form.get("user_id")
         
@@ -336,7 +336,7 @@ class BranchesWebController:
     @require_permission("base.branches:write")
     async def admin_toggle_branch(request: Request, response: Response):
         repo = BranchRepository(request.module)
-        form = await quart_req.form
+        form = await request.form
         branch_id = form.get("branch_id")
         
         from base.repositories.setting_repository import SettingRepository

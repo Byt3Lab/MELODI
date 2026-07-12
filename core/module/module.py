@@ -158,19 +158,14 @@ class Module:
         self.app.admin_router.add_router(self.admin_router, url_prefix=prefix_url)
 
         if self.dirname == "base":
-            template_folder = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "templates")
             path_dir_static = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "static")
-            path_dir_templates_melodijs = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "templates", "melodijs")
+            path_dir_melodijs = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "melodijs")
         else:
-            template_folder = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "templates")
             path_dir_static = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "static")
-            path_dir_templates_melodijs = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "templates", "melodijs")
+            path_dir_melodijs = join_paths(self.app.config.PATH_DIR_MODULES, self.dirname, "melodijs")
 
-        if path_exist(template_folder):
-            self.app.server.add_template_directory(self.dirname, template_folder=template_folder)
-            
-            if path_exist(path_dir_templates_melodijs):
-                self.app.server.serve_static_templates_melodijs_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_templates_melodijs)
+        if path_exist(path_dir_melodijs):
+            self.app.server.serve_static_templates_melodijs_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_templates_melodijs)
 
         if path_exist(path_dir_static):    
             self.app.server.serve_static_directory(name=f'{self.type_module}_{self.dirname}', prefix_path=prefix_url, path_directory=path_dir_static)
@@ -314,27 +309,6 @@ class Module:
         Add a new zone to the registry.
         """
         self.app.registry.add_zone(zone)
-
-    def add_context_processor(self, func: Callable) -> Callable:
-        """Registers a context processor for Jinja2 templates.
-
-        The decorated (or passed) function must return a dict whose keys will
-        be injected into every template rendered by the application.
-
-        Can be used as a plain call or as a decorator::
-
-            # As a decorator
-            @self.add_context_processor
-            async def inject_user():
-                return {"current_user": get_current_user()}
-
-            # As a plain call
-            async def inject_settings():
-                return {"settings": load_settings()}
-            self.add_context_processor(inject_settings)
-        """
-        self.app.server.app.context_processor(func)
-        return func
 
     # ------------------------------------------------------------------
     # WebSocket function registry

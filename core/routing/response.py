@@ -5,6 +5,7 @@ from quart import render_template, render_template_string, jsonify, redirect, se
 
 if TYPE_CHECKING:
     from core.module import Module
+    from core.page_builder import Page
 
 class Response:
     def __init__(self):
@@ -13,9 +14,15 @@ class Response:
         self.cookies = []
         self.module:Module|None = None
         self.session = session
+        self.global_template_context = {}
         
     def set_module(self, module:Module):
         self.module = module
+
+    async def render_page(self, page:Page):
+        self.global_template_context.update(self.module.app.default_global_template_context)
+        page.update_context(self.global_template_context)
+        return await page.render()
 
     async def render_template(self, template: str, **context):
         print(f'In render_template, self.module is {self.module}')

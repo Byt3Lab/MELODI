@@ -1,16 +1,10 @@
-{% if not hide_before_footer %}
-{% block before_footer %}{% endblock %}
-{% endif %}
-
-{% if not hide_footer %}
-
 <footer class="mt-auto footer-custom">
   <div class="container py-5">
     <div class="row g-4">
       <div class="col-12 col-lg-4 mb-4 mb-lg-0">
         <a href="/" class="d-flex align-items-center text-decoration-none text-white mb-3">
-          <img src="{{ org_logo_path }}" alt="{{ org_name }}" style="width:48px;height:48px;border-radius: 30px; object-fit: contain;"
-            class="me-3 bg-white p-1">
+          <img src="{{ org_logo_path }}" alt="{{ org_name }}"
+            style="width:48px;height:48px;border-radius: 30px; object-fit: contain;" class="me-3 bg-white p-1">
           <div class="d-flex flex-column">
             <span class="f-beyonders" style="letter-spacing: 1px;">{{ org_name }}</span>
             <span style="font-size:0.85rem; opacity:0.8; font-weight: 300;">Business Management</span>
@@ -86,10 +80,3 @@
     </div>
   </div>
 </footer>
-
-
-{% endif %}
-
-{% if not hide_before_footer %}
-{% block after_footer %}{% endblock %}
-{% endif %}
