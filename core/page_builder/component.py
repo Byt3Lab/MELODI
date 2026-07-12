@@ -1,27 +1,36 @@
-from core.utils import join_paths, file_exists, read_file
+from core.utils import join_paths, path_exist, read_file
 from core import PATH_DIR_BASE_MODULE, PATH_DIR_MODULES
 
 class Component:
-    def __init__(self, module_name: str, name: str, anchor: str = "MELODI_CHILDREN", context: Dict = None):
+    def __init__(self, module_name: str, name: str, anchor: str = "MELODI_CHILDREN", context: dict = None):
         self.module_name = module_name
         self.name = name
         self.anchor = anchor
         self.context = context if context is not None else {}
         self.children: dict[str, list[Component]] = {}       
-        self.context = context
         
-    async def render(self) -> str:
+    async def render(self) -> tuple[str, dict]:
         template = await self._get_template()
         
         for slot, components in self.children.items():
-            c_template, c_context = await components.render()
-            
-            template = template.replace(f"<!--{slot}-->", c_template)
-            self.context.update(c_context)
+            rendered_templates = []
+            for comp in components:
+                c_template, c_context = await comp.render()
+                rendered_templates.append(c_template)
+                self.context.update(c_context)
 
+            children_html = "".join(rendered_templates)
+
+            variants = [f"<!-- {slot} -->", f"<!--{slot}-->", slot]
+            
+            for variant in variants:
+                if variant in template:
+                    template = template.replace(variant, children_html)
+                    break
+                    
         return template, self.context
 
-    def add(self, component: Component, slot: str = None) -> 'Component':
+    def add(self, component: 'Component', slot: str = None) -> 'Component':
         actual_slot = self.anchor if slot is None else f"{self.anchor}:{slot}"
         if actual_slot not in self.children:   
             self.children[actual_slot] = []
@@ -29,7 +38,7 @@ class Component:
 
         return component
 
-    def _get_template(self):
+    async def _get_template(self) -> str:
         p = self.name.split("/")
         if self.module_name == "base":
             path = join_paths(PATH_DIR_BASE_MODULE, "templates")
@@ -41,7 +50,7 @@ class Component:
 
         path += ".html"
 
-        if file_exists(path):
+        if path_exist(path):
             return read_file(path)
 
         return ""

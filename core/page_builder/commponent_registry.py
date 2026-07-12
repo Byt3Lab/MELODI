@@ -1,3 +1,5 @@
+from .component import Component
+
 class ComponentRegistry:
     def __init__(self):
         self.components = {}
