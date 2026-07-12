@@ -1,4 +1,4 @@
-{% extends "base/components/layout.html" %}
+
 
 {# ═══════════════════════════════════════════════════════════════════════════
 layout_admin.html — Orchestrateur du layout admin
@@ -12,46 +12,46 @@ Blocks exposés aux templates enfants :
 admin_styles → CSS spécifique à une page admin
 admin_content → contenu principal de la page
 ═══════════════════════════════════════════════════════════════════════════ #}
-{% block description %}Page d'administration MELODI{% endblock %}
-{% block keywords %} {% endblock %}
-{% block author %}{% endblock %}
-{% block robots %}noindex, nofollow{% endblock %}
-{% block httpEquivXUACompatible %}IE=edge{% endblock %}
-{% block themeColor %}#000000{% endblock %}
-{% block appleMobileWebAppCapable %}yes{% endblock %}
-{% block appTitle %}MELODI{% endblock %}
-{% block lang %}fr{% endblock %}
+Page d'administration MELODI
+ 
 
-{% block head %}
-{{ super() }}
+noindex, nofollow
+IE=edge
+#000000
+yes
+MELODI
+fr
+
+
+
 <link rel="stylesheet" href="/static/base/admin.css?v={{ app_version }}">
 <script src="/static/base/websocket/websocket_manager.js?v={{ app_version }}"></script>
 
 {# ── Styles supplémentaires optionnels (surchargeable par les pages) ── #}
-{% block admin_styles %}{% endblock %}
 
-{% endblock %}
+
+
 
 {# Variables de session/contexte #}
 {% set user = current_user %}
 {% set theme = "light" %}
 
-{% block content %}
+
 {% if user_is_authenticated %}
 <div class="admin-wrapper">
 
     {# ── Sidebars (desktop + mobile) ── #}
-    {% include "base/components/layout_admin_sidebar.html" %}
+    
 
     {# ── Zone principale ── #}
     <div id="admin-main">
 
         {# ── Barre supérieure ── #}
-        {% include "base/components/layout_admin_header.html" %}
+        
 
         {# ── Contenu de la page ── #}
         <main class="admin-content">
-            {% block admin_content %}{% endblock %}
+            
         </main>
 
         {# ── Pied de page ── #}
@@ -178,7 +178,7 @@ function filterBranches() {
 {% endif %}
 
 {# ── Scripts JS (toggle sidebar + WebSocket) ── #}
-{% include "base/components/layout_admin_scripts.html" %}
+
 
 {% else %}
 {{ redirect()|safe }}
@@ -189,4 +189,3 @@ function filterBranches() {
     <a href="/admin/login" class="btn btn-primary mt-3">Se connecter</a>
 </div>
 {% endif %}
-{% endblock %}

@@ -3,6 +3,9 @@ from core.routing.decorator import require_permission
 from base.repositories.contact_repository import ContactRepository
 import uuid
 
+from core.page_builder import Page, Component
+from base.components import admin_layout
+
 class ContactsWebController:
     @staticmethod
     @require_permission("base.contacts:read")
@@ -10,10 +13,8 @@ class ContactsWebController:
         repo = ContactRepository(request.module)
         contacts = await repo.get_all_contacts()
         
-        # Get all companies for the filter dropdown
         companies_list = [c for c in contacts if c.type == "company"]
         
-        # Filtres simples via requête
         contact_type = request.query.get("type")
         if contact_type:
             contacts = [c for c in contacts if c.type == contact_type]
@@ -34,16 +35,17 @@ class ContactsWebController:
             contacts = [c for c in contacts if company_filter in [comp.contact_id for comp in c.companies]]
 
         all_categories = request.module.app.get_contact_categories()
-        return await response.render_template(
-            "admin_contacts", 
-            contacts=contacts, 
-            active_type=contact_type, 
-            active_role=role_filter, 
-            search_query=search_query, 
-            categories=all_categories,
-            companies=companies_list,
-            active_company=company_filter
-        )
+        content = Component(module_name="base", name="admin_contacts", context={
+            "contacts": contacts, 
+            "active_type": contact_type, 
+            "active_role": role_filter, 
+            "search_query": search_query, 
+            "categories": all_categories,
+            "companies": companies_list,
+            "active_company": company_filter
+        })
+        page = Page("Gestion des contacts", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.contacts:write")
@@ -52,7 +54,6 @@ class ContactsWebController:
         if request.method == "POST":
             form = await request.form
             
-            # Nom d'affichage ou construit
             name = form.get("name")
             c_type = form.get("type", "person")
             
@@ -69,7 +70,6 @@ class ContactsWebController:
             is_employee = "employee" in selected_roles
             is_user = "user" in selected_roles
 
-            # Parse addresses (Max 3)
             addresses = []
             for i in range(3):
                 addr_type = form.get(f"address_type_{i}")
@@ -86,7 +86,6 @@ class ContactsWebController:
                         "is_default": form.get(f"address_default_{i}") == "on"
                     })
 
-            # Parse channels (Max 3)
             channels = []
             for i in range(3):
                 chan_type = form.get(f"channel_type_{i}")
@@ -124,12 +123,16 @@ class ContactsWebController:
             await repo.create_contact(data)
             return response.redirect("/admin/base/contacts")
 
-        # Pour associer un parent (entreprise)
         from core.utils import load_countries
         all_contacts = await repo.get_all_contacts()
         companies = [c for c in all_contacts if c.type == "company"]
         all_categories = request.module.app.get_contact_categories()
-        return await response.render_template("admin_edit_contact", contact=None, companies=companies, categories=all_categories, countries=load_countries())
+        
+        content = Component(module_name="base", name="admin_edit_contact", context={
+            "contact": None, "companies": companies, "categories": all_categories, "countries": load_countries()
+        })
+        page = Page("Ajouter un contact", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.contacts:write")
@@ -154,7 +157,6 @@ class ContactsWebController:
             is_employee = "employee" in selected_roles
             is_user = "user" in selected_roles
 
-            # Parse addresses (Max 3)
             addresses = []
             for i in range(3):
                 addr_type = form.get(f"address_type_{i}")
@@ -171,7 +173,6 @@ class ContactsWebController:
                         "is_default": form.get(f"address_default_{i}") == "on"
                     })
 
-            # Parse channels (Max 3)
             channels = []
             for i in range(3):
                 chan_type = form.get(f"channel_type_{i}")
@@ -211,7 +212,12 @@ class ContactsWebController:
         all_contacts = await repo.get_all_contacts()
         companies = [c for c in all_contacts if c.type == "company" and c.contact_id != contact_id]
         all_categories = request.module.app.get_contact_categories()
-        return await response.render_template("admin_edit_contact", contact=contact, companies=companies, categories=all_categories, countries=load_countries())
+        
+        content = Component(module_name="base", name="admin_edit_contact", context={
+            "contact": contact, "companies": companies, "categories": all_categories, "countries": load_countries()
+        })
+        page = Page("Modifier le contact", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.contacts:write")
@@ -239,4 +245,6 @@ class ContactsWebController:
         if not contact:
             return await response.abort(404, "Contact non trouvé")
         
-        return await response.render_template("admin_view_contact", contact=contact)
+        content = Component(module_name="base", name="admin_view_contact", context={"contact": contact})
+        page = Page("Détails du contact", admin_layout(content))
+        return await response.render_page(page)

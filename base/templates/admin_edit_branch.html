@@ -1,8 +1,8 @@
-{% extends "base/components/layout_admin.html" %}
 
-{% block title %}{% if branch %}Modifier l'agence{% else %}Nouvelle agence{% endif %}{% endblock %}
 
-{% block admin_content %}
+{% if branch %}Modifier l'agence{% else %}Nouvelle agence{% endif %}
+
+
 <div class="mb-4">
   <a href="/admin/base/branches" class="text-decoration-none small text-muted">
     <i class="bi bi-arrow-left-short me-1"></i> Retour à la liste des agences
@@ -243,4 +243,4 @@
     </form>
   </div>
 </div>
-{% endblock %}
+

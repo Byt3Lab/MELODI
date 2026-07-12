@@ -1,6 +1,13 @@
 import json
 from base.services import UserService
 from core.routing import Request, Response
+from core.page_builder import Page
+from base.components import (
+    layout_comp, login_page_comp, register_page_comp,
+    forget_password_page_comp, reset_password_page_comp,
+    install_page_comp, install_step_1_page_comp, install_step_2_page_comp,
+    install_step_3_page_comp, install_step_4_page_comp, install_finish_page_comp
+)
 
 class AuthWebController:
     @staticmethod
@@ -40,13 +47,26 @@ class AuthWebController:
                         error = "Cette adresse email n'est pas vérifiée. Vous ne pouvez pas vous connecter avec."
                     else:
                         error = "Identifiants ou mot de passe invalides."
-                    return await response.render_template("login", error=error)
+                    
+                    comp = login_page_comp()
+                    comp.update_context({"error": error})
+                    page = Page("melodi login", layout_comp().add(comp))
+                    return await response.render_page(page)
                 
                 if len(verified_users) > 1 and not account_choice:
                     choose_account = True
                     users_list = [u.username for u in verified_users]
                     selected_email = username
-                    return await response.render_template("login", choose_account=choose_account, users_list=users_list, selected_email=selected_email, callback_url=callback_url)
+                    
+                    comp = login_page_comp()
+                    comp.update_context({
+                        "choose_account": choose_account,
+                        "users_list": users_list,
+                        "selected_email": selected_email,
+                        "callback_url": callback_url
+                    })
+                    page = Page("melodi login", layout_comp().add(comp))
+                    return await response.render_page(page)
                 
                 if len(verified_users) == 1:
                     username = verified_users[0].username
@@ -60,19 +80,30 @@ class AuthWebController:
             else:
                 error = "Identifiants ou mot de passe invalides."
 
-        return await response.render_template("login", error=error, callback_url=callback_url)
+        comp = login_page_comp()
+        comp.update_context({
+            "error": error,
+            "callback_url": callback_url,
+            "choose_account": choose_account,
+            "users_list": users_list,
+            "selected_email": selected_email
+        })
+        page = Page("melodi login", layout_comp().add(comp))
+        return await response.render_page(page)
 
     @staticmethod
     async def register(request: Request, response: Response):
         if response.session.get("user_payload"):
             return response.redirect("/admin")
-        return await response.render_template("register")
+        page = Page("melodi register", layout_comp().add(register_page_comp()))
+        return await response.render_page(page)
 
     @staticmethod
     async def forget_password(request: Request, response: Response):
         if response.session.get("user_payload"):
             return response.redirect("/admin")
-        return await response.render_template("forget_password")
+        page = Page("melodi forget password", layout_comp().add(forget_password_page_comp()))
+        return await response.render_page(page)
 
     @staticmethod
     async def reset_password(request: Request, response: Response):
@@ -118,7 +149,10 @@ class AuthWebController:
                         else:
                             error = "Une erreur est survenue lors de la réinitialisation."
                             
-        return await response.render_template("reset_password", error=error, success=success)
+        comp = reset_password_page_comp()
+        comp.update_context({"error": error, "success": success})
+        page = Page("melodi reset password", layout_comp().add(comp))
+        return await response.render_page(page)
 
     @staticmethod
     async def logout(request: Request, response: Response):
@@ -128,21 +162,24 @@ class AuthWebController:
     @staticmethod
     async def install(request: Request, response: Response):
         response.set_session("install_progress", 0)
-        return await response.render_template("install/install")
+        page = Page("melodi installation", layout_comp().add(install_page_comp()))
+        return await response.render_page(page)
 
     @staticmethod
     async def install_step1(request: Request, response: Response):
         if response.session.get("install_progress", -1) < 0:
             return response.redirect("/install")
         response.set_session("install_progress", 1)
-        return await response.render_template("install/step1")
+        page = Page("melodi installation - étape 1", layout_comp().add(install_step_1_page_comp()))
+        return await response.render_page(page)
 
     @staticmethod
     async def install_step2(request: Request, response: Response):
         if response.session.get("install_progress", -1) < 1:
             return response.redirect("/install/step1")
         response.set_session("install_progress", 2)
-        return await response.render_template("install/step2")
+        page = Page("melodi installation - étape 2", layout_comp().add(install_step_2_page_comp()))
+        return await response.render_page(page)
 
     @staticmethod
     async def install_step3(request: Request, response: Response):
@@ -151,7 +188,8 @@ class AuthWebController:
         if not response.session.get("db_verified"):
             return response.redirect("/install/step2")
         response.set_session("install_progress", 3)
-        return await response.render_template("install/step3")
+        page = Page("melodi installation - étape 3", layout_comp().add(install_step_3_page_comp()))
+        return await response.render_page(page)
 
     @staticmethod
     async def install_step4(request: Request, response: Response):
@@ -161,10 +199,12 @@ class AuthWebController:
         if progress == 2 and not response.session.get("db_verified"):
             return response.redirect("/install/step2")
         response.set_session("install_progress", 4)
-        return await response.render_template("install/step4")
+        page = Page("melodi installation - étape 4", layout_comp().add(install_step_4_page_comp()))
+        return await response.render_page(page)
 
     @staticmethod
     async def install_finish(request: Request, response: Response):
         if response.session.get("install_progress", -1) < 4:
             return response.redirect("/install/step4")
-        return await response.render_template("install/finish")
+        page = Page("melodi installation - terminée", layout_comp().add(install_finish_page_comp()))
+        return await response.render_page(page)

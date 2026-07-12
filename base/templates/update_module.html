@@ -1,9 +1,9 @@
-{% extends "base/components/layout_admin.html" %}
 
-{% block title %}Gestion du module : {{ mod|capitalize }} | MELODI ERP{% endblock %}
 
-{% block head %}
-{{ super() }}
+Gestion du module : {{ mod|capitalize }} | MELODI ERP
+
+
+
 <style>
     :root {
         --melodi-primary: #002a4e;
@@ -150,9 +150,9 @@
         }
     }
 </style>
-{% endblock %}
 
-{% block admin_content %}
+
+
 <div class="container-modern">
     <!-- Header -->
     <div class="row align-items-center mb-4 animate-fade-in">
@@ -380,4 +380,3 @@
         });
     });
 </script>
-{% endblock %}

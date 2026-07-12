@@ -1,8 +1,8 @@
-{% extends "base/components/layout_admin.html" %}
 
-{% block title %}Mon Profil — {{ profile_user.username }}{% endblock %}
 
-{% block admin_content %}
+Mon Profil — {{ profile_user.username }}
+
+
 
 {% set contact = profile_user.contact if profile_user and profile_user.contact else None %}
 {% set full_name = (contact.first_name ~ ' ' ~ contact.last_name) if contact and (contact.first_name or contact.last_name) else profile_user.username %}
@@ -301,4 +301,4 @@
   });
 </script>
 
-{% endblock %}
+

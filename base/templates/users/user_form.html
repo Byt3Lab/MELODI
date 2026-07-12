@@ -1,8 +1,8 @@
-{% extends "base/components/layout_admin.html" %}
 
-{% block title %}{{ action }} Utilisateur{% endblock %}
 
-{% block admin_content %}
+{{ action }} Utilisateur
+
+
 <div class="card">
   <div class="card-body">
     <h5 class="card-title mb-4">{{ action }} Utilisateur</h5>
@@ -211,4 +211,3 @@
     document.getElementById('is_sudo').addEventListener('change', toggleUserTypeFields);
   });
 </script>
-{% endblock %}

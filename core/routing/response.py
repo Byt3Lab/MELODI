@@ -21,6 +21,15 @@ class Response:
 
     async def render_page(self, page:Page):
         self.global_template_context.update(self.module.app.default_global_template_context)
+        self.global_template_context.update(self.module.module_template_context)
+        
+        # Inject base user context dynamically
+        if self.module and self.module.app:
+            base_mod = self.module.app.module_manager.modules.get("base")
+            if base_mod and hasattr(base_mod, "inject_user_context"):
+                user_context = await base_mod.inject_user_context()
+                self.global_template_context.update(user_context)
+                
         page.update_context(self.global_template_context)
         return await page.render()
 

@@ -1,18 +1,23 @@
 from core.routing import Request, Response
+from core.page_builder import Page, Component
+from base.components import admin_layout
 
 class ModulesWebController:
     @staticmethod
     async def admin_modules(request: Request, response: Response):
         modules = request.app.module_manager.list_modules()
-        return await response.render_template(
-            "admin_modules",
-            modules=modules,
-            modules_len=len(modules),
-        )
+        content = Component(module_name="base", name="admin_modules", context={
+            "modules": modules,
+            "modules_len": len(modules),
+        })
+        page = Page("Gestion des modules", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     async def admin_add_module(request: Request, response: Response):
-        return await response.render_template("admin_add_module")
+        content = Component(module_name="base", name="admin_add_module")
+        page = Page("Ajouter un module", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     async def on_module(request: Request, response: Response):
@@ -37,15 +42,20 @@ class ModulesWebController:
 
     @staticmethod
     async def update(request: Request, response: Response):
-        return await response.render_template("update")
+        content = Component(module_name="base", name="update")
+        page = Page("Mise à jour de l'application", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     async def update_module(request: Request, response: Response):
         mod = request.query.get("mod")
         infos = request.app.module_manager.get_module_infos(mod)
         current_version = infos.get("version", "v1.0") if infos else "v1.0"
-        return await response.render_template(
-            "update_module", mod=mod, current_version=current_version
-        )
+        
+        content = Component(module_name="base", name="update_module", context={
+            "mod": mod, "current_version": current_version
+        })
+        page = Page(f"Mise à jour - {mod}", admin_layout(content))
+        return await response.render_page(page)
 
 __all__ = ["ModulesWebController"]

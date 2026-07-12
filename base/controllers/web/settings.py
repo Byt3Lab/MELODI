@@ -1,26 +1,32 @@
 from core.routing import Request, Response
 from core.routing.decorator import require_permission
-
+from core.page_builder import Page, Component
+from base.components import admin_layout
 
 class SettingsWebController:
     @staticmethod
     async def admin_settings(request: Request, response: Response):
-        return await response.render_template("admin_settings")
+        content = Component(module_name="base", name="admin_settings")
+        page = Page("Paramètres", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     async def settings_widgets(request: Request, response: Response):
-        return await response.render_template("admin_widgets")
+        content = Component(module_name="base", name="admin_widgets")
+        page = Page("Gestion des widgets", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     async def settings_web_sites(request: Request, response: Response):
         site_active = request.app.website_manager.site_active
         sites = request.app.website_manager.get_sites()
-        return await response.render_template(
-            "admin_web_sites",
-        sites=sites,
-        sites_len=len(sites),
-        site_active=site_active,
-    )
+        content = Component(module_name="base", name="admin_web_sites", context={
+            "sites": sites,
+            "sites_len": len(sites),
+            "site_active": site_active,
+        })
+        page = Page("Sites web", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     async def settings_web_site_on(request: Request, response: Response):
@@ -43,7 +49,11 @@ class SettingsWebController:
         repo = SmtpRepository(request.module)
         accounts = await repo.get_all_accounts()
         error = request.query.get("error")
-        return await response.render_template("admin_smtp_settings", accounts=accounts, error=error)
+        content = Component(module_name="base", name="admin_smtp_settings", context={
+            "accounts": accounts, "error": error
+        })
+        page = Page("Paramètres SMTP", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.settings:write")
@@ -109,7 +119,6 @@ class SettingsWebController:
             form = await quart_req.form
             files = await quart_req.files
             
-            # Handle logo upload
             logo_file = files.get("logo")
             if logo_file and logo_file.filename:
                 logo_dir = os.path.join(request.app.config.PATH_DIR_RACINE, "static", "orgs")
@@ -118,23 +127,19 @@ class SettingsWebController:
                 await logo_file.save(logo_path)
                 await repo.set_setting("org_logo_path", "/static_org_img?name=logo")
                 
-            # Save selected branch and language
             branch_id = form.get("org_branch_id")
             await repo.set_setting("org_branch_id", branch_id)
             await repo.set_setting("org_default_language", form.get("default_language"))
             
-            # If branch is selected, sync currency and legacy info dynamically
             if branch_id:
                 branch = await branch_repo.get_branch_by_id(branch_id)
                 if branch:
-                    # Sync to global app config
                     from core.utils import write_file, join_paths
                     if branch.currency_code:
                         cur_path = join_paths(request.app.config.PATH_DIR_CONFIG, "currency.txt")
                         write_file(path_file=cur_path, content=branch.currency_code.strip().upper())
                         request.app.config.CURRENCY = branch.currency_code.strip().upper()
                         
-                    # Save basic JSON info config for backward compatibility
                     legacy_data = {
                         "name": branch.name,
                         "address": branch.street,
@@ -151,7 +156,6 @@ class SettingsWebController:
                 
             return response.redirect("/admin/base/settings")
             
-        # GET request
         settings = await repo.get_all_settings()
         branches = await branch_repo.get_all_branches()
         
@@ -165,14 +169,15 @@ class SettingsWebController:
         if selected_branch_id:
             selected_branch = await branch_repo.get_branch_by_id(selected_branch_id)
             
-        return await response.render_template(
-            "admin_settings_org",
-            settings=settings,
-            branches=branches,
-            selected_branch=selected_branch,
-            logo_exists=logo_exists,
-            languages=all_languages
-        )
+        content = Component(module_name="base", name="admin_settings_org", context={
+            "settings": settings,
+            "branches": branches,
+            "selected_branch": selected_branch,
+            "logo_exists": logo_exists,
+            "languages": all_languages
+        })
+        page = Page("Paramètres de l'organisation", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.settings:write")
@@ -201,7 +206,6 @@ class SettingsWebController:
                     await session.commit()
             return response.redirect("/admin/base/settings/currencies")
 
-        # GET request
         from base.repositories.setting_repository import SettingRepository
         from base.repositories.branch_repository import BranchRepository
         setting_repo = SettingRepository(request.module)
@@ -233,14 +237,15 @@ class SettingsWebController:
         all_standard_currencies = sorted(list(load_currencies().values()), key=lambda c: c.get("name", ""))
         error = request.query.get("error")
         
-        return await response.render_template(
-            "admin_settings_currencies",
-            currencies=currencies,
-            all_standard_currencies=all_standard_currencies,
-            currency_branches=currency_branches,
-            default_currency=default_currency,
-            error=error
-        )
+        content = Component(module_name="base", name="admin_settings_currencies", context={
+            "currencies": currencies,
+            "all_standard_currencies": all_standard_currencies,
+            "currency_branches": currency_branches,
+            "default_currency": default_currency,
+            "error": error
+        })
+        page = Page("Gestion des devises", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.settings:write")
@@ -255,7 +260,6 @@ class SettingsWebController:
         code = (form.get("code") or "").strip().upper()
         
         if code:
-            # Check via filter if other modules prevent this deletion
             payload = {"currency_code": code, "cancel": False, "error_msg": ""}
             payload = await request.module.execute_filter("before_delete_currency", payload)
             if payload and payload.get("cancel"):
@@ -263,7 +267,6 @@ class SettingsWebController:
                 err_msg = payload.get("error_msg") or "Suppression annulée par un autre module."
                 return response.redirect(f"/admin/base/settings/currencies?error={urllib.parse.quote(err_msg)}")
 
-            # Check if any branch uses this currency
             async with request.module.app.db.get_session() as session:
                 branch_stmt = select(func.count(BranchModel.branch_id)).filter_by(currency_code=code)
                 branch_res = await session.execute(branch_stmt)
@@ -274,7 +277,6 @@ class SettingsWebController:
                     err_msg = "Impossible de supprimer la devise car elle est utilisée par une ou plusieurs agences."
                     return response.redirect(f"/admin/base/settings/currencies?error={urllib.parse.quote(err_msg)}")
                 
-                # Delete the currency
                 stmt = sqla_delete(CurrencyModel).where(CurrencyModel.code == code)
                 await session.execute(stmt)
                 await session.commit()
@@ -289,12 +291,10 @@ class SettingsWebController:
         form = await quart_req.form
         code = (form.get("code") or "").strip().upper()
         if code:
-            # Update database setting
             setting_repo = SettingRepository(request.module)
             await setting_repo.set_setting("org_default_currency", code)
             
             from core.utils import write_file, join_paths
-            # Update the configuration file
             path = join_paths(request.app.config.PATH_DIR_CONFIG, "currency.txt")
             write_file(path_file=path, content=code)
             request.app.config.CURRENCY = code
@@ -320,7 +320,6 @@ class SettingsWebController:
                 
             if from_currency and to_currency and from_currency != to_currency and rate_val > 0:
                 async with request.module.app.db.get_session() as session:
-                    # check if exchange rate exists
                     stmt = select(ExchangeRateModel).filter_by(from_currency=from_currency, to_currency=to_currency)
                     res = await session.execute(stmt)
                     existing = res.scalar()
@@ -330,7 +329,6 @@ class SettingsWebController:
                         new_rate = ExchangeRateModel(from_currency=from_currency, to_currency=to_currency, rate=rate_val)
                         session.add(new_rate)
                         
-                    # Save inverse rate if requested
                     if save_inverse:
                         inverse_rate = round(1.0 / rate_val, 6)
                         stmt_inv = select(ExchangeRateModel).filter_by(from_currency=to_currency, to_currency=from_currency)
@@ -345,22 +343,21 @@ class SettingsWebController:
                     await session.commit()
             return response.redirect("/admin/base/settings/currencies/rates")
 
-        # GET request
         async with request.module.app.db.get_session() as session:
             stmt = select(ExchangeRateModel).order_by(ExchangeRateModel.from_currency, ExchangeRateModel.to_currency)
             res = await session.execute(stmt)
             rates = list(res.scalars().all())
             
-            # Also get currencies to populate the dropdown selects
             cur_stmt = select(CurrencyModel).order_by(CurrencyModel.name)
             cur_res = await session.execute(cur_stmt)
             currencies = list(cur_res.scalars().all())
             
-        return await response.render_template(
-            "admin_settings_exchange_rates",
-            rates=rates,
-            currencies=currencies
-        )
+        content = Component(module_name="base", name="admin_settings_exchange_rates", context={
+            "rates": rates,
+            "currencies": currencies
+        })
+        page = Page("Gestion des taux de change", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.settings:write")

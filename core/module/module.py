@@ -53,6 +53,7 @@ class Module:
         self.prefix_table = ""
         self.integration:dict[str, IntegrationInfo] = {}
         self.data_context = {}
+        self.module_template_context = {}
 
     def module_is_installed(self, module_name:str|None=None) -> bool:
         return self.app.module_manager.isInstall(module_name)

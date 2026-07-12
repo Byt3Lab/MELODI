@@ -1,8 +1,8 @@
-{% extends "base/components/layout_admin.html" %}
 
-{% block title %}{% if contact %}Modifier le contact{% else %}Nouveau contact{% endif %}{% endblock %}
 
-{% block admin_content %}
+{% if contact %}Modifier le contact{% else %}Nouveau contact{% endif %}
+
+
 <div class="mb-4 d-flex align-items-center justify-content-between">
   <div>
     <a href="/admin/base/contacts" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1">
@@ -361,4 +361,4 @@
     }
   }
 </script>
-{% endblock %}
+

@@ -1,8 +1,8 @@
-{% extends "base/components/layout_admin.html" %}
 
-{% block title %}Gestion des Contacts{% endblock %}
 
-{% block admin_content %}
+Gestion des Contacts
+
+
 {% set error_msg = request.args.get('error') %}
 {% if error_msg %}
 <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm d-flex align-items-center mb-4"
@@ -216,4 +216,3 @@
     font-weight: 600;
   }
 </style>
-{% endblock %}

@@ -3,6 +3,8 @@ from core.routing import Request, Response
 from core.routing.decorator import require_permission
 from base.repositories.tax_repository import TaxRepository
 from core.utils import load_countries
+from core.page_builder import Page, Component
+from base.components import admin_layout
 
 class TaxesWebController:
     @staticmethod
@@ -16,16 +18,17 @@ class TaxesWebController:
         error = request.query.get("error")
         success = request.query.get("success")
         
-        return await response.render_template(
-            "admin_taxes",
-            zones=zones,
-            taxes=taxes,
-            rules=rules,
-            countries=load_countries(),
-            active_tab=active_tab,
-            error=error,
-            success=success
-        )
+        content = Component(module_name="base", name="admin_taxes", context={
+            "zones": zones,
+            "taxes": taxes,
+            "rules": rules,
+            "countries": load_countries(),
+            "active_tab": active_tab,
+            "error": error,
+            "success": success
+        })
+        page = Page("Paramètres des taxes", admin_layout(content))
+        return await response.render_page(page)
 
     # --- Tax Zones ---
     @staticmethod

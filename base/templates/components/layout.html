@@ -1,24 +1,24 @@
 <!DOCTYPE html>
-<html lang="{% block lang %}fr{% endblock %}">
+<html lang="{{ lang|default('fr') }}">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="{% block description %}MELODI ERP - Business Management Software{% endblock %}">
-  <meta name="keywords" content="{% block keywords %}ERP, Business Management, Software, MELODI{% endblock %}">
-  <meta name="author" content="{% block author %}BYT3LAB{% endblock %}">
-  <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
-  <meta http-equiv="X-UA-Compatible" content="{% block httpEquivXUACompatible %}IE=edge{% endblock %}">
-  <meta name="theme-color" content="{% block themeColor %}#002a4e{% endblock %}">
-  <meta name="apple-mobile-web-app-capable" content="{% block appleMobileWebAppCapable %}yes{% endblock %}">
+  <meta name="description" content="{{ description|default('MELODI ERP - Business Management Software') }}">
+  <meta name="keywords" content="{{ keywords|default('ERP, Business Management, Software, MELODI') }}">
+  <meta name="author" content="{{ author|default('BYT3LAB') }}">
+  <meta name="robots" content="{{ robots|default('index, follow') }}">
+  <meta http-equiv="X-UA-Compatible" content="{{ httpEquivXUACompatible|default('IE=edge') }}">
+  <meta name="theme-color" content="{{ theme_color|default('#002a4e') }}">
+  <meta name="apple-mobile-web-app-capable" content="{{ appleMobileWebAppCapable|default('yes') }}">
   <meta name="apple-mobile-web-app-status-bar-style"
-    content="{% block appleMobileWebAppStatusBarStyle %}black-translucent{% endblock %}">
-  <meta name="apple-mobile-web-app-title" content="{% block appleMobileWebAppTitle %}MELODI ERP{% endblock %}">
-  <meta name="format-detection" content="{% block formatDetection %}telephone=no{% endblock %}">
-  <meta name="mobile-web-app-capable" content="{% block mobileWebAppCapable %}yes{% endblock %}">
-  <meta name="msapplication-TileColor" content="{% block msapplicationTileColor %}#002a4e{% endblock %}">
-  <meta name="msapplication-TileImage" content="{% block msapplicationTileImage %}/static/base/icon.png{% endblock %}">
-  <meta name="msapplication-config" content="{% block msapplicationConfig %}/static/browserconfig.xml{% endblock %}">
+    content="{{ appleMobileWebAppStatusBarStyle|default('black-translucent') }}">
+  <meta name="apple-mobile-web-app-title" content="{{ appleMobileWebAppTitle|default('MELODI ERP') }}">
+  <meta name="format-detection" content="{{ formatDetection|default('telephone=no') }}">
+  <meta name="mobile-web-app-capable" content="{{ mobileWebAppCapable|default('yes') }}">
+  <meta name="msapplication-TileColor" content="{{ msapplicationTileColor|default('#002a4e') }}">
+  <meta name="msapplication-TileImage" content="{{ msapplicationTileImage|default('/static/base/icon.png') }}">
+  <meta name="msapplication-config" content="{{ msapplicationConfig|default('/static/browserconfig.xml') }}">
 
   <title> {{ title }} </title>
 
@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="/static/base/themes/default.css?v={{ app_version }}">
   {% endif %}
 
-  {% block head %}{% endblock %}
+  {{ head|default('') }}
 
   <style>
     body {

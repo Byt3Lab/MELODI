@@ -2,10 +2,11 @@ import json
 from base.repositories.branch_repository import BranchRepository
 from base.repositories.contact_repository import ContactRepository
 import uuid
-from quart import request as quart_req
 
 from core.routing import Request, Response
 from core.routing.decorator import require_permission
+from core.page_builder import Page, Component
+from base.components import admin_layout
 
 class BranchesWebController:
     @staticmethod
@@ -28,31 +29,30 @@ class BranchesWebController:
         
         branches = await repo.get_all_branches(filters=filters)
         
-        # Load all branches to build dynamic lists of countries and currencies in use
         all_branches = await repo.get_all_branches()
         countries_list = sorted(list({b.country for b in all_branches if b.country}))
         currencies_list = sorted(list({b.currency_code for b in all_branches if b.currency_code}))
         
         branch_types = request.module.app.get_branch_types()
         
-        # Get org_branch_id
         from base.repositories.setting_repository import SettingRepository
         setting_repo = SettingRepository(request.module)
         org_branch_id = await setting_repo.get_setting("org_branch_id")
         
-        return await response.render_template(
-            "admin_branches", 
-            branches=branches, 
-            branch_types=branch_types,
-            countries_list=countries_list,
-            currencies_list=currencies_list,
-            active_search=search,
-            active_type=b_type,
-            active_status=status,
-            active_country=country,
-            active_currency=currency,
-            org_branch_id=org_branch_id
-        )
+        content = Component(module_name="base", name="admin_branches", context={
+            "branches": branches, 
+            "branch_types": branch_types,
+            "countries_list": countries_list,
+            "currencies_list": currencies_list,
+            "active_search": search,
+            "active_type": b_type,
+            "active_status": status,
+            "active_country": country,
+            "active_currency": currency,
+            "org_branch_id": org_branch_id
+        })
+        page = Page("Gestion des agences", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.branches:write")
@@ -67,7 +67,6 @@ class BranchesWebController:
             
             branch_types = request.module.app.get_branch_types()
             selected_types = [t.slug for t in branch_types if form.get(t.slug) == "on"]
-            types_str = ",".join(selected_types)
 
             data = {
                 "branch_id": str(uuid.uuid4()),
@@ -117,23 +116,23 @@ class BranchesWebController:
         tzs_dict = load_timezones()
         all_timezones = sorted(list({tz for tzs in tzs_dict.values() for tz in tzs}))
 
-        # Get org_branch_id
         from base.repositories.setting_repository import SettingRepository
         setting_repo = SettingRepository(request.module)
         org_branch_id = await setting_repo.get_setting("org_branch_id")
 
-        return await response.render_template(
-            "admin_edit_branch", 
-            branch=None, 
-            branches=all_branches, 
-            contacts=manager_contacts, 
-            branch_types=branch_types, 
-            currencies=all_currencies, 
-            timezones=all_timezones,
-            countries=load_countries(), 
-            tax_zones=tax_zones,
-            org_branch_id=org_branch_id
-        )
+        content = Component(module_name="base", name="admin_edit_branch", context={
+            "branch": None, 
+            "branches": all_branches, 
+            "contacts": manager_contacts, 
+            "branch_types": branch_types, 
+            "currencies": all_currencies, 
+            "timezones": all_timezones,
+            "countries": load_countries(), 
+            "tax_zones": tax_zones,
+            "org_branch_id": org_branch_id
+        })
+        page = Page("Ajouter une agence", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.branches:write")
@@ -150,7 +149,6 @@ class BranchesWebController:
             
             branch_types = request.module.app.get_branch_types()
             selected_types = [t.slug for t in branch_types if form.get(t.slug) == "on"]
-            types_str = ",".join(selected_types)
 
             from base.repositories.setting_repository import SettingRepository
             setting_repo = SettingRepository(request.module)
@@ -206,23 +204,23 @@ class BranchesWebController:
         tzs_dict = load_timezones()
         all_timezones = sorted(list({tz for tzs in tzs_dict.values() for tz in tzs}))
 
-        # Get org_branch_id
         from base.repositories.setting_repository import SettingRepository
         setting_repo = SettingRepository(request.module)
         org_branch_id = await setting_repo.get_setting("org_branch_id")
 
-        return await response.render_template(
-            "admin_edit_branch", 
-            branch=branch, 
-            branches=all_branches, 
-            contacts=manager_contacts, 
-            branch_types=branch_types, 
-            currencies=all_currencies, 
-            timezones=all_timezones,
-            countries=load_countries(), 
-            tax_zones=tax_zones,
-            org_branch_id=org_branch_id
-        )
+        content = Component(module_name="base", name="admin_edit_branch", context={
+            "branch": branch, 
+            "branches": all_branches, 
+            "contacts": manager_contacts, 
+            "branch_types": branch_types, 
+            "currencies": all_currencies, 
+            "timezones": all_timezones,
+            "countries": load_countries(), 
+            "tax_zones": tax_zones,
+            "org_branch_id": org_branch_id
+        })
+        page = Page("Modifier l'agence", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.branches:write")
@@ -279,10 +277,8 @@ class BranchesWebController:
         if not branch:
             return await response.abort(404, "Agence non trouvée")
             
-        # Get users for this branch
         users = await repo.get_branch_users(branch_id)
         
-        # Load roles for these users
         user_roles_map = {}
         for u in users:
             u_role_ids = await role_repo.get_user_roles(u.user_id)
@@ -291,19 +287,19 @@ class BranchesWebController:
             
         branch_types = request.module.app.get_branch_types()
         
-        # Load manager contact details if present
         manager = None
         if branch.manager_contact_id:
             manager = await contact_repo.get_contact_by_id(branch.manager_contact_id)
             
-        return await response.render_template(
-            "admin_view_branch",
-            branch=branch,
-            users=users,
-            user_roles_map=user_roles_map,
-            branch_types=branch_types,
-            manager=manager
-        )
+        content = Component(module_name="base", name="admin_view_branch", context={
+            "branch": branch,
+            "users": users,
+            "user_roles_map": user_roles_map,
+            "branch_types": branch_types,
+            "manager": manager
+        })
+        page = Page("Détails de l'agence", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.branches:write")

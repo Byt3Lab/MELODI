@@ -1,20 +1,25 @@
 from core.routing import Request, Response, require_permission
+from core.page_builder import Page, Component
+from base.components import admin_layout
 
 class AdminWebController:
     @staticmethod
     async def admin_dashboard(request: Request, response: Response):
-        return await response.render_template("admin_dashboard")
+        content = Component(module_name="base", name="admin_dashboard")
+        page = Page("Tableau de Bord Admin", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     async def base_dashboard(request: Request, response: Response):
-        return await response.render_template("base_dashboard")
+        content = Component(module_name="base", name="base_dashboard")
+        page = Page("Tableau de bord de base", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.users:read")
     async def admin_users(request: Request, response: Response):
         from base.repositories.user_repository import UserRepository
         from base.repositories.role_repository import RoleRepository
-        
         from base.repositories.branch_repository import BranchRepository
 
         user_repo = UserRepository(request.module)
@@ -31,14 +36,12 @@ class AdminWebController:
         type_filter = request.query.get("type") or ""
         status_filter = request.query.get("status") or ""
         
-        # Associer à chaque utilisateur la liste des IDs de ses rôles et agences
         user_roles_map = {}
         user_branches_map = {}
         user_default_branch_map = {}
         
         filtered_users = []
         for u in users:
-            # 1. Filtre par recherche
             if search_query:
                 q = search_query.lower()
                 username_match = q in (u.username or "").lower()
@@ -51,24 +54,20 @@ class AdminWebController:
                 if not (username_match or email_match or name_match):
                     continue
                     
-            # 2. Filtre par rôle
             u_role_ids = await role_repo.get_user_roles(u.user_id)
             if role_filter and role_filter not in u_role_ids:
                 continue
                 
-            # 3. Filtre par agence
             u_branches = await branch_repo.get_user_branches(u.user_id)
             u_branch_ids = [ub.branch_id for ub in u_branches]
             if branch_filter and branch_filter not in u_branch_ids:
                 continue
                 
-            # 4. Filtre par type (Humain / Robot)
             if type_filter:
                 is_human = type_filter == "person"
                 if u.is_person != is_human:
                     continue
                     
-            # 5. Filtre par statut (Actif / Inactif)
             if status_filter:
                 is_active_val = status_filter == "active"
                 if u.is_active != is_active_val:
@@ -79,21 +78,22 @@ class AdminWebController:
             user_branches_map[u.user_id] = u_branch_ids
             user_default_branch_map[u.user_id] = next((ub.branch_id for ub in u_branches if ub.is_default), None)
 
-        return await response.render_template(
-            "admin_users", 
-            users=filtered_users, 
-            roles=roles, 
-            branches=branches,
-            user_roles_map=user_roles_map,
-            user_branches_map=user_branches_map,
-            user_default_branch_map=user_default_branch_map,
-            search_query=search_query,
-            active_role=role_filter,
-            active_branch=branch_filter,
-            active_type=type_filter,
-            active_status=status_filter,
-            error=request.query.get("error")
-        )
+        content = Component(module_name="base", name="admin_users", context={
+            "users": filtered_users, 
+            "roles": roles, 
+            "branches": branches,
+            "user_roles_map": user_roles_map,
+            "user_branches_map": user_branches_map,
+            "user_default_branch_map": user_default_branch_map,
+            "search_query": search_query,
+            "active_role": role_filter,
+            "active_branch": branch_filter,
+            "active_type": type_filter,
+            "active_status": status_filter,
+            "error": request.query.get("error")
+        })
+        page = Page("Gestion des utilisateurs", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.users:create")
@@ -118,7 +118,11 @@ class AdminWebController:
                 if is_sudo and not is_person:
                     err_msg = "Un super-administrateur doit être un utilisateur humain."
                     roles = await role_repo.get_all_roles()
-                    return await response.render_template("users/user_form", action="Create", roles=roles, user=None, error=err_msg)
+                    content = Component(module_name="base", name="users/user_form", context={
+                        "action": "Create", "roles": roles, "user": None, "error": err_msg
+                    })
+                    page = Page("Ajouter un utilisateur", admin_layout(content))
+                    return await response.render_page(page)
 
                 if is_sudo:
                     async with user_repo.get_session() as session:
@@ -131,7 +135,11 @@ class AdminWebController:
                     if count >= 5:
                         err_msg = "La limite de 5 super-administrateurs a été atteinte."
                         roles = await role_repo.get_all_roles()
-                        return await response.render_template("users/user_form", action="Create", roles=roles, user=None, error=err_msg)
+                        content = Component(module_name="base", name="users/user_form", context={
+                            "action": "Create", "roles": roles, "user": None, "error": err_msg
+                        })
+                        page = Page("Ajouter un utilisateur", admin_layout(content))
+                        return await response.render_page(page)
 
                 user_id = str(uuid.uuid4())
                 user_data = {
@@ -156,12 +164,18 @@ class AdminWebController:
                 return response.redirect("/admin/base/users")
                 
         roles = await role_repo.get_all_roles()
-        return await response.render_template("users/user_form", action="Create", roles=roles, user=None)
+        content = Component(module_name="base", name="users/user_form", context={
+            "action": "Create", "roles": roles, "user": None
+        })
+        page = Page("Ajouter un utilisateur", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.users:read")
     async def admin_sessions(request: Request, response: Response):
-        return await response.render_template("admin_sessions")
+        content = Component(module_name="base", name="admin_sessions")
+        page = Page("Sessions actives", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.settings:write")
@@ -169,27 +183,20 @@ class AdminWebController:
         import os
         from core.utils import join_paths, write_file
         
-        # 1. Générer de nouvelles clés
         new_secret_key = os.urandom(24).hex()
         new_jwt_secret = os.urandom(24).hex()
         
-        # 2. Sauvegarder dans la configuration
         secret_path = join_paths(request.app.config.PATH_DIR_CONFIG, "secret_key.txt")
         jwt_path = join_paths(request.app.config.PATH_DIR_CONFIG, "jwt_secret_key.txt")
         
         write_file(path_file=secret_path, content=new_secret_key)
         write_file(path_file=jwt_path, content=new_jwt_secret)
         
-        # 3. Mettre à jour en mémoire
         request.app.config.secret_key = new_secret_key
         request.app.config.jwt_secret_key = new_jwt_secret
-        
-        # 4. Appliquer immédiatement au serveur (déconnecte tout le monde)
         request.app.server.app.secret_key = new_secret_key
         
-        # Invalider le cache utilisateur pour forcer la reconnexion
         request.app.cache.delete("user_permissions")
-        
         return response.redirect("/admin/login")
 
     @staticmethod
@@ -200,7 +207,9 @@ class AdminWebController:
             {"date": "2026-06-29 03:02:45", "level": "info", "user": "root", "action": "Création Rôle", "message": "Création du rôle 'RH'"},
             {"date": "2026-06-29 03:05:10", "level": "warning", "user": "Système", "action": "Cache", "message": "Invalidation du cache RBAC suite à modification"},
         ]
-        return await response.render_template("admin_logs", logs=logs)
+        content = Component(module_name="base", name="admin_logs", context={"logs": logs})
+        page = Page("Logs d'activité", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.users:update")
@@ -219,10 +228,7 @@ class AdminWebController:
         
         branch_repo = BranchRepository(request.module)
         await branch_repo.set_user_branches(user_id, branch_ids, default_branch_id)
-        
-        # Invalider et régénérer le cache RBAC
         await request.app.init_rbac_cache()
-        
         return response.redirect("/admin/base/users")
 
     @staticmethod
@@ -234,7 +240,6 @@ class AdminWebController:
         role_repo = RoleRepository(request.module)
         
         if request.method == "POST":
-            # Sécurité supplémentaire pour l'écriture
             user_raw = request.get_session("user_payload")
             import json
             user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
@@ -255,24 +260,25 @@ class AdminWebController:
                     "description": description,
                     "created_by": user.get("user_id") if user else None
                 })
-                # Associer les permissions sélectionnées lors de la création
                 permission_ids = form.getlist("permissions")
                 await role_repo.set_role_permissions(role_id, permission_ids)
-                
                 await request.app.init_rbac_cache()
                 return response.redirect("/admin/base/users/roles")
 
         roles = await role_repo.get_all_roles()
         permissions = await role_repo.get_all_permissions()
         
-        # Grouper les permissions par module
         grouped_permissions = {}
         for p in permissions:
             if p.module_name not in grouped_permissions:
                 grouped_permissions[p.module_name] = []
             grouped_permissions[p.module_name].append(p)
 
-        return await response.render_template("admin_roles", roles=roles, grouped_permissions=grouped_permissions)
+        content = Component(module_name="base", name="admin_roles", context={
+            "roles": roles, "grouped_permissions": grouped_permissions
+        })
+        page = Page("Rôles et permissions", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.roles:update")
@@ -298,22 +304,25 @@ class AdminWebController:
                     "description": description
                 })
                 await role_repo.set_role_permissions(role_id, permission_ids)
-                
-                # Invalider et régénérer le cache RBAC
                 await request.app.init_rbac_cache()
                 return response.redirect("/admin/base/users/roles")
 
         permissions = await role_repo.get_all_permissions()
         role_permission_ids = await role_repo.get_role_permissions(role_id)
         
-        # Grouper les permissions par module
         grouped_permissions = {}
         for p in permissions:
             if p.module_name not in grouped_permissions:
                 grouped_permissions[p.module_name] = []
             grouped_permissions[p.module_name].append(p)
 
-        return await response.render_template("admin_edit_role", role=role, grouped_permissions=grouped_permissions, role_permission_ids=role_permission_ids)
+        content = Component(module_name="base", name="admin_edit_role", context={
+            "role": role, 
+            "grouped_permissions": grouped_permissions, 
+            "role_permission_ids": role_permission_ids
+        })
+        page = Page("Modifier le rôle", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.roles:delete")
@@ -345,15 +354,15 @@ class AdminWebController:
         u_role_ids = await role_repo.get_user_roles(user_id)
         all_roles = await role_repo.get_all_roles()
         user_roles = [r for r in all_roles if r.role_id in u_role_ids]
-        
         u_branches = await branch_repo.get_user_branches(user_id)
         
-        return await response.render_template(
-            "admin_view_user",
-            target_user=user,
-            user_roles=user_roles,
-            user_branches=u_branches
-        )
+        content = Component(module_name="base", name="admin_view_user", context={
+            "target_user": user,
+            "user_roles": user_roles,
+            "user_branches": u_branches
+        })
+        page = Page("Détails de l'utilisateur", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     async def profile(request: Request, response: Response):
@@ -426,24 +435,28 @@ class AdminWebController:
         u_role_ids = await role_repo.get_user_roles(user_id)
         all_roles = await role_repo.get_all_roles()
         user_roles = [r for r in all_roles if r.role_id in u_role_ids]
-
         u_branches = await branch_repo.get_user_branches(user_id)
 
-        return await response.render_template(
-            "profile",
-            profile_user=user,
-            user_roles=user_roles,
-            user_branches=u_branches,
-            is_sudo=session_user.get("is_sudo", False)
-        )
+        content = Component(module_name="base", name="profile", context={
+            "profile_user": user,
+            "user_roles": user_roles,
+            "user_branches": u_branches,
+            "is_sudo": session_user.get("is_sudo", False)
+        })
+        page = Page("Mon Profil", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     async def notifications(request: Request, response: Response):
-        return await response.render_template("admin_notifications")
+        content = Component(module_name="base", name="admin_notifications")
+        page = Page("Notifications", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     async def logs(request: Request, response: Response):
-        return await response.render_template("logs")
+        content = Component(module_name="base", name="logs")
+        page = Page("Journaux", admin_layout(content))
+        return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.users:delete")
@@ -457,10 +470,8 @@ class AdminWebController:
         if user_id:
             user = await user_repo.get_user_by_id(user_id)
             if user:
-                # Security rule: cannot delete a sudo user
                 if user.is_sudo:
                     return await response.abort(403, "Impossible de supprimer un utilisateur administrateur système.")
-                # Security rule: must be deactivated first
                 if user.is_active:
                     import urllib.parse
                     err_msg = "L'utilisateur doit d'abord être désactivé avant de pouvoir être supprimé."
