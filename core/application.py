@@ -11,6 +11,7 @@ from core.websocket import WebSocketManager
 from core.email import EmailManager
 from core.db.migration import Migration
 from core.prefix_table import PrefixTable
+from core.page_builder import ComponentRegistry
 
 class Application:
     def __init__(self):
@@ -49,6 +50,7 @@ class Application:
         self.user_sudo_exist = False
         self.cache = Cache()
         self.list_404_pages = {}
+        self.component_registry = ComponentRegistry()
         self.server.set_secret_key(self.config.secret_key)
         
         @self.server.context_processor
