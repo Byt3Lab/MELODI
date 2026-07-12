@@ -1,5 +1,3 @@
-
-
 {# ═══════════════════════════════════════════════════════════════════════════
 layout_admin.html — Orchestrateur du layout admin
 ──────────────────────────────────────────────────
@@ -12,25 +10,9 @@ Blocks exposés aux templates enfants :
 admin_styles → CSS spécifique à une page admin
 admin_content → contenu principal de la page
 ═══════════════════════════════════════════════════════════════════════════ #}
-Page d'administration MELODI
- 
-
-noindex, nofollow
-IE=edge
-#000000
-yes
-MELODI
-fr
-
-
 
 <link rel="stylesheet" href="/static/base/admin.css?v={{ app_version }}">
 <script src="/static/base/websocket/websocket_manager.js?v={{ app_version }}"></script>
-
-{# ── Styles supplémentaires optionnels (surchargeable par les pages) ── #}
-
-
-
 
 {# Variables de session/contexte #}
 {% set user = current_user %}
@@ -39,22 +21,15 @@ fr
 
 {% if user_is_authenticated %}
 <div class="admin-wrapper">
+    <!-- MELODI_CHILDREN:sidebar -->
 
-    {# ── Sidebars (desktop + mobile) ── #}
-    
-
-    {# ── Zone principale ── #}
     <div id="admin-main">
+        <!-- MELODI_CHILDREN:header -->
 
-        {# ── Barre supérieure ── #}
-        
-
-        {# ── Contenu de la page ── #}
-        <main class="admin-content">
-            
+        <main class="p-2">
+            <!-- MELODI_CHILDREN:admin_content -->
         </main>
 
-        {# ── Pied de page ── #}
         <footer class="mt-auto py-3 px-4 border-top bg-white">
             <div class="row align-items-center">
                 <div class="col-md-6 text-center text-md-start text-muted small f-nasalization">
@@ -66,13 +41,13 @@ fr
                 </div>
             </div>
         </footer>
-
-    </div>{# /admin-main #}
-</div>{# /admin-wrapper #}
+    </div>
+</div>
 
 {% if user and user.branches %}
 {# Modal de sélection d'agence #}
-<div class="modal fade" id="switchBranchModal" tabindex="-1" aria-labelledby="switchBranchModalLabel" aria-hidden="true">
+<div class="modal fade" id="switchBranchModal" tabindex="-1" aria-labelledby="switchBranchModalLabel"
+    aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 1.25rem;">
             <div class="modal-header border-0 pb-0">
@@ -83,70 +58,83 @@ fr
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body pt-3">
-                <p class="text-muted small mb-3">Sélectionnez l'agence ou la succursale que vous souhaitez gérer actuellement.</p>
-                
+                <p class="text-muted small mb-3">Sélectionnez l'agence ou la succursale que vous souhaitez gérer
+                    actuellement.</p>
+
                 {# Barre de recherche / filtre #}
                 <div class="position-relative mb-3">
-                    <input type="text" id="branchSearchInput" class="form-control ps-5 py-2 border rounded-pill" 
-                           placeholder="Rechercher par nom, pays, ville, code..." onkeyup="filterBranches()">
+                    <input type="text" id="branchSearchInput" class="form-control ps-5 py-2 border rounded-pill"
+                        placeholder="Rechercher par nom, pays, ville, code..." onkeyup="filterBranches()">
                     <div class="position-absolute top-50 start-0 translate-middle-y ps-3 opacity-50">
                         <img src="/static_base_icons?name=search" style="width:20px;height:20px;">
                     </div>
                 </div>
 
                 {# Liste des agences #}
-                <div class="list-group list-group-flush border rounded-4 overflow-hidden" style="max-height: 350px; overflow-y: auto;" id="branchesListGroup">
+                <div class="list-group list-group-flush border rounded-4 overflow-hidden"
+                    style="max-height: 350px; overflow-y: auto;" id="branchesListGroup">
                     {% if user.is_sudo %}
                     <div class="branch-item" data-name="toutes les agences all">
                         <form action="/admin/base/users/switch-branch" method="POST">
                             <input type="hidden" name="branch_id" value="all">
-                            <button type="submit" class="list-group-item list-group-item-action py-3 d-flex align-items-center justify-content-between border-bottom {% if user.active_branch == 'all' %}bg-success-subtle border-start border-success border-3{% endif %}">
+                            <button type="submit"
+                                class="list-group-item list-group-item-action py-3 d-flex align-items-center justify-content-between border-bottom {% if user.active_branch == 'all' %}bg-success-subtle border-start border-success border-3{% endif %}">
                                 <div class="text-start">
-                                    <div class="fw-semibold text-dark {% if user.active_branch == 'all' %}text-success{% endif %}">
+                                    <div
+                                        class="fw-semibold text-dark {% if user.active_branch == 'all' %}text-success{% endif %}">
                                         Toutes les agences (Global)
                                     </div>
                                     <div class="text-muted small mt-1 d-flex align-items-center gap-1">
-                                        <img src="/static_base_icons?name=corporate_fare" style="width:12px;height:12px;opacity:0.5;">
+                                        <img src="/static_base_icons?name=corporate_fare"
+                                            style="width:12px;height:12px;opacity:0.5;">
                                         <span>Gérer toutes les succursales à la fois</span>
                                     </div>
                                 </div>
                                 {% if user.active_branch == 'all' %}
-                                    <span class="badge bg-success text-white rounded-pill px-3 py-1" style="font-size: 0.7rem;">Active</span>
+                                <span class="badge bg-success text-white rounded-pill px-3 py-1"
+                                    style="font-size: 0.7rem;">Active</span>
                                 {% else %}
-                                    <span class="btn btn-outline-success btn-sm rounded-pill px-3" style="font-size: 0.7rem;">Sélectionner</span>
+                                <span class="btn btn-outline-success btn-sm rounded-pill px-3"
+                                    style="font-size: 0.7rem;">Sélectionner</span>
                                 {% endif %}
                             </button>
                         </form>
                     </div>
                     {% endif %}
-                    
+
                     {% for b in user.branches %}
-                    <div class="branch-item" 
-                         data-name="{{ b.name|lower }}" 
-                         data-code="{{ b.code|lower if b.code else '' }}" 
-                         data-country="{{ b.country|lower if b.country else '' }}" 
-                         data-city="{{ b.city|lower if b.city else '' }}">
+                    <div class="branch-item" data-name="{{ b.name|lower }}"
+                        data-code="{{ b.code|lower if b.code else '' }}"
+                        data-country="{{ b.country|lower if b.country else '' }}"
+                        data-city="{{ b.city|lower if b.city else '' }}">
                         <form action="/admin/base/users/switch-branch" method="POST">
                             <input type="hidden" name="branch_id" value="{{ b.id }}">
-                            <button type="submit" class="list-group-item list-group-item-action py-3 d-flex align-items-center justify-content-between border-bottom {% if b.id == user.active_branch %}bg-success-subtle border-start border-success border-3{% endif %}">
+                            <button type="submit"
+                                class="list-group-item list-group-item-action py-3 d-flex align-items-center justify-content-between border-bottom {% if b.id == user.active_branch %}bg-success-subtle border-start border-success border-3{% endif %}">
                                 <div class="text-start">
-                                    <div class="fw-semibold text-dark {% if b.id == user.active_branch %}text-success{% endif %}">
+                                    <div
+                                        class="fw-semibold text-dark {% if b.id == user.active_branch %}text-success{% endif %}">
                                         {{ b.name }}
                                         {% if b.code %}
-                                            <span class="badge bg-secondary-subtle text-secondary border ms-2" style="font-size: 0.65rem;">{{ b.code }}</span>
+                                        <span class="badge bg-secondary-subtle text-secondary border ms-2"
+                                            style="font-size: 0.65rem;">{{ b.code }}</span>
                                         {% endif %}
                                     </div>
                                     {% if b.city or b.country %}
                                     <div class="text-muted small mt-1 d-flex align-items-center gap-1">
-                                        <img src="/static_base_icons?name=location_on" style="width:12px;height:12px;opacity:0.5;">
-                                        <span>{{ b.city }}{% if b.city and b.country %}, {% endif %}{{ b.country }}</span>
+                                        <img src="/static_base_icons?name=location_on"
+                                            style="width:12px;height:12px;opacity:0.5;">
+                                        <span>{{ b.city }}{% if b.city and b.country %}, {% endif %}{{ b.country
+                                            }}</span>
                                     </div>
                                     {% endif %}
                                 </div>
                                 {% if b.id == user.active_branch %}
-                                    <span class="badge bg-success text-white rounded-pill px-3 py-1" style="font-size: 0.7rem;">Active</span>
+                                <span class="badge bg-success text-white rounded-pill px-3 py-1"
+                                    style="font-size: 0.7rem;">Active</span>
                                 {% else %}
-                                    <span class="btn btn-outline-success btn-sm rounded-pill px-3" style="font-size: 0.7rem;">Sélectionner</span>
+                                <span class="btn btn-outline-success btn-sm rounded-pill px-3"
+                                    style="font-size: 0.7rem;">Sélectionner</span>
                                 {% endif %}
                             </button>
                         </form>
@@ -159,26 +147,26 @@ fr
 </div>
 
 <script>
-function filterBranches() {
-    const query = document.getElementById('branchSearchInput').value.toLowerCase().trim();
-    const items = document.querySelectorAll('#branchesListGroup .branch-item');
-    items.forEach(item => {
-        const name = item.getAttribute('data-name') || '';
-        const code = item.getAttribute('data-code') || '';
-        const country = item.getAttribute('data-country') || '';
-        const city = item.getAttribute('data-city') || '';
-        if (name.includes(query) || code.includes(query) || country.includes(query) || city.includes(query)) {
-            item.style.display = 'block';
-        } else {
-            item.style.display = 'none';
-        }
-    });
-}
+    function filterBranches() {
+        const query = document.getElementById('branchSearchInput').value.toLowerCase().trim();
+        const items = document.querySelectorAll('#branchesListGroup .branch-item');
+        items.forEach(item => {
+            const name = item.getAttribute('data-name') || '';
+            const code = item.getAttribute('data-code') || '';
+            const country = item.getAttribute('data-country') || '';
+            const city = item.getAttribute('data-city') || '';
+            if (name.includes(query) || code.includes(query) || country.includes(query) || city.includes(query)) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
 </script>
 {% endif %}
 
 {# ── Scripts JS (toggle sidebar + WebSocket) ── #}
-
+<!-- MELODI_CHILDREN:scripts -->
 
 {% else %}
 {{ redirect()|safe }}

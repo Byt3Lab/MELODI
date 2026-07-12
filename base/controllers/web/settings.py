@@ -154,6 +154,7 @@ class SettingsWebController:
                 write_file(path_file=lang_path, content=lang_code.strip().lower())
                 request.app.config.LANG = lang_code.strip().lower()
                 
+            await request.app.inject_org_settings()
             return response.redirect("/admin/base/settings")
             
         settings = await repo.get_all_settings()

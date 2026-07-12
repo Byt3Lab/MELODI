@@ -30,6 +30,21 @@ Inclus en bas de body depuis layout_admin.html.
         // Restaurer la préférence utilisateur
         applyCollapsed(localStorage.getItem('sidebar-collapsed') === 'true');
 
+        // Auto-expand parent menu items for active links
+        const activeLinks = document.querySelectorAll('#admin-sidebar .nav-link.active, #mobileSidebar .nav-link.active');
+        activeLinks.forEach(link => {
+            let parent = link.closest('.collapse');
+            while (parent) {
+                parent.classList.add('show');
+                const toggleBtn = document.querySelector(`[href="#${parent.id}"]`);
+                if (toggleBtn) {
+                    toggleBtn.classList.remove('collapsed');
+                    toggleBtn.setAttribute('aria-expanded', 'true');
+                }
+                parent = parent.parentElement.closest('.collapse');
+            }
+        });
+
         btn?.addEventListener('click', function () {
             const nowCollapsed = !body.classList.contains('sidebar-collapsed');
             applyCollapsed(nowCollapsed);

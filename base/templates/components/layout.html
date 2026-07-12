@@ -51,7 +51,18 @@
   </style>
 </head>
 
-<body>
+<body class="preload">
+  <script>
+    if (localStorage.getItem('sidebar-collapsed') === 'true') {
+      document.body.classList.add('sidebar-collapsed');
+    }
+    window.addEventListener('load', function () {
+      // Small timeout to ensure initial layout passes are completely styled without transitions
+      setTimeout(function () {
+        document.body.classList.remove('preload');
+      }, 50);
+    });
+  </script>
   <!-- MELODI_CHILDREN:header -->
   <!-- MELODI_CHILDREN -->
   <!-- MELODI_CHILDREN:footer -->

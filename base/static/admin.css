@@ -16,6 +16,11 @@ body {
 }
 
 /* ── Structure générale ─────────────────────────────────────────────────── */
+body.preload,
+body.preload * {
+    transition: none !important;
+}
+
 .admin-wrapper {
     display: flex;
     min-height: 100vh;

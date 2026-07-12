@@ -18,28 +18,10 @@
             </button>
 
             <div class="collapse navbar-collapse" id="melodiNavbar">
-                <!-- <div class="d-flex align-items-center gap-3">
-                    {% if user %}
-                    <div class="dropdown">
-                        <button
-                            class="btn btn-nav-action btn-sm dropdown-toggle d-flex align-items-center gap-2 px-3 py-2 rounded-pill"
-                            type="button" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-person-circle"></i>
-                            <span>{{ user.username if user.username else user }}</span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2" aria-labelledby="userMenu">
-                            <li><a class="dropdown-item py-2" href="/profile">Profil</a></li>
-                            <li><a class="dropdown-item py-2" href="/settings">Paramètres</a></li>
-                            <li>
-                                <hr class="dropdown-divider my-1">
-                            </li>
-                            <li><a class="dropdown-item py-2 text-danger" href="/logout">Se déconnecter</a></li>
-                        </ul>
-                    </div>
-                    {% else %}
-                    <a href="/login" class="btn btn-nav-action btn-sm px-4 py-2 rounded-pill fw-medium">Connexion</a>
-                    {% endif %}
-                </div> -->
+                <div class="d-flex align-items-center gap-3">
+                    <a href="/admin"
+                        class="btn btn-nav-action btn-sm px-4 py-2 rounded-pill fw-medium">Administration</a>
+                </div>
             </div>
         </div>
     </nav>

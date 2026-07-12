@@ -510,7 +510,7 @@ class Base(ApplicationModule):
             - user_permissions  : list — liste des permissions de l'utilisateur ou []
             - has_permission    : func — fonction utilitaire pour vérifier une permission
         """
-        from quart import session
+        from quart import session, request
         from core.utils import check_user_permission
         
         raw = session.get("user_payload")
@@ -521,17 +521,25 @@ class Base(ApplicationModule):
                 user = None
         else:
             user = None
-
+ 
         user_perms = []
         if user and self.app and self.app.cache:
             user_permissions_cache = self.app.cache.get("user_permissions") or {}
             user_perms = user_permissions_cache.get(user.get("user_id"), [])
-
+ 
         def has_permission(permission: str) -> bool:
             return check_user_permission(user, permission, self.app)
-
+ 
         def redirect_to_login():
             return " <script> window.location.href = '/admin/login'; </script> "
+ 
+        import os
+        logo_path = self.app.default_global_template_context.get("org_logo_path", "/static/base/melodi.png")
+        if logo_path and "static_org_img" in logo_path:
+            logo_file_path = os.path.join(self.app.config.PATH_DIR_RACINE, "static", "orgs", "logo.png")
+            if os.path.exists(logo_file_path):
+                mtime = int(os.path.getmtime(logo_file_path))
+                logo_path = f"{logo_path}&v={mtime}"
 
         return {
             "app_version": self.app.config.APP_VERSION if self.app else "1.0",
@@ -541,7 +549,9 @@ class Base(ApplicationModule):
             "user_is_sudo":             user.get("is_sudo") if user else None,
             "user_permissions":      user_perms,
             "has_permission":        has_permission,
-            "redirect": redirect_to_login
+            "redirect": redirect_to_login,
+            "request": request,
+            "org_logo_path": logo_path
         }
 
     def add_404_not_found(self):
@@ -555,11 +565,18 @@ class Base(ApplicationModule):
             try:
                 original_path = request.original_path
                 display_path = original_path if original_path.startswith("/") else "/" + original_path
+                
+                from core.page_builder import Page, Component
+                from base.components import admin_layout, layout_comp
+                
                 if original_path.startswith("admin/"):
-                    content = await response.render_template("404_admin", path=display_path)
+                    content = Component(module_name="base", name="404_admin", context={"path": display_path})
+                    page = Page("Page non trouvée (404) | Administration", admin_layout(content))
                 else:
-                    content = await response.render_template("404", path=display_path)
-                return await response.send_response(content)
+                    content = Component(module_name="base", name="404", context={"path": display_path})
+                    page = Page("Page non trouvée", layout_comp().add(content))
+                    
+                return await response.render_page(page)
             finally:
                 response.module = old_module
 

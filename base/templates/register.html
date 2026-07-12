@@ -1,8 +1,3 @@
-
-
-Demande d'inscription — {{ org_name }}
-
-
 <style>
   :root {
     --lp-primary: #002a4e;
@@ -61,8 +56,15 @@ Demande d'inscription — {{ org_name }}
   }
 
   @keyframes lp-float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-20px); }
+
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-20px);
+    }
   }
 
   .auth-left__inner {
@@ -266,7 +268,8 @@ Demande d'inscription — {{ org_name }}
     <div class="auth-left__inner">
 
       <a href="/" class="auth-brand">
-        <img src="{{ org_logo_path }}" width="44" height="44" alt="{{ org_name }}" style="border-radius:10px; object-fit: contain;" class="bg-white p-1">
+        <img src="{{ org_logo_path }}" width="44" height="44" alt="{{ org_name }}"
+          style="border-radius:10px; object-fit: contain;" class="bg-white p-1">
         <div class="auth-brand__text">
           <strong class="f-beyonders">{{ org_name }}</strong>
           <span>Business Management</span>
@@ -275,7 +278,8 @@ Demande d'inscription — {{ org_name }}
 
       <div class="pt-5">
         <h3 class="f-beyonders" style="opacity: 80%;">Bienvenue dans votre<br>espace de travail.</h3>
-        <p style="opacity: 70%;">Gérez vos processus commerciaux de manière intelligente, modulaire et hautement performante.</p>
+        <p style="opacity: 70%;">Gérez vos processus commerciaux de manière intelligente, modulaire et hautement
+          performante.</p>
       </div>
 
       <div class="auth-pills">
@@ -293,15 +297,17 @@ Demande d'inscription — {{ org_name }}
 
       <!-- Mobile logo -->
       <div class="d-flex d-md-none align-items-center justify-content-center gap-2 mb-5">
-        <img src="{{ org_logo_path }}" width="30" height="30" alt="{{ org_name }}" style="border-radius:8px; object-fit: contain;" class="bg-white p-0.5">
+        <img src="{{ org_logo_path }}" width="30" height="30" alt="{{ org_name }}"
+          style="border-radius:8px; object-fit: contain;" class="bg-white p-0.5">
         <strong class="f-beyonders" style="color:var(--lp-primary);font-size:1rem;">{{ org_name }}</strong>
       </div>
 
       <div class="illustration-container">
         <!-- Shield user check SVG icon -->
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          <path d="M16 11l-4 4-2-2"/>
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path d="M16 11l-4 4-2-2" />
         </svg>
       </div>
 
@@ -310,22 +316,25 @@ Demande d'inscription — {{ org_name }}
 
       <div class="info-box">
         <div class="info-box__title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="16" x2="12" y2="12"/>
-            <line x1="12" y1="8" x2="12.01" y2="8"/>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
           </svg>
           Instructions
         </div>
         <p class="info-box__text">
-          Pour créer un compte ou obtenir vos identifiants d'accès, veuillez contacter un responsable ou l'administrateur système de votre entreprise / agence.
+          Pour créer un compte ou obtenir vos identifiants d'accès, veuillez contacter un responsable ou
+          l'administrateur système de votre entreprise / agence.
         </p>
       </div>
 
       <a href="/admin/login" class="auth-submit-btn f-nasalization">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="19" y1="12" x2="5" y2="12"/>
-          <polyline points="12 19 5 12 12 5"/>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12" />
+          <polyline points="12 19 5 12 12 5" />
         </svg>
         Retour à la connexion
       </a>

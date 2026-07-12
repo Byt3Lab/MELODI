@@ -1,11 +1,6 @@
-
-
-Mon Profil — {{ profile_user.username }}
-
-
-
 {% set contact = profile_user.contact if profile_user and profile_user.contact else None %}
-{% set full_name = (contact.first_name ~ ' ' ~ contact.last_name) if contact and (contact.first_name or contact.last_name) else profile_user.username %}
+{% set full_name = (contact.first_name ~ ' ' ~ contact.last_name) if contact and (contact.first_name or
+contact.last_name) else profile_user.username %}
 
 <div class="mb-4">
   <h4 class="mt-1 mb-0 fw-bold">Mon Profil</h4>
@@ -28,12 +23,12 @@ Mon Profil — {{ profile_user.username }}
         <span class="text-muted small font-monospace">@{{ profile_user.username }}</span>
         <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
           {% if is_sudo %}
-            <span class="badge bg-danger px-3 py-1.5 shadow-sm">Super-Admin</span>
+          <span class="badge bg-danger px-3 py-1.5 shadow-sm">Super-Admin</span>
           {% endif %}
           {% if profile_user.is_active %}
-            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1.5">Actif</span>
+          <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1.5">Actif</span>
           {% else %}
-            <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-1.5">Désactivé</span>
+          <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-1.5">Désactivé</span>
           {% endif %}
         </div>
       </div>
@@ -50,11 +45,13 @@ Mon Profil — {{ profile_user.username }}
             </tr>
             <tr>
               <td class="text-muted">Membre depuis</td>
-              <td class="fw-semibold">{{ profile_user.created_at.strftime('%d/%m/%Y') if profile_user.created_at else '—' }}</td>
+              <td class="fw-semibold">{{ profile_user.created_at.strftime('%d/%m/%Y') if profile_user.created_at else
+                '—' }}</td>
             </tr>
             <tr>
               <td class="text-muted">Dernière connexion</td>
-              <td class="fw-semibold">{{ profile_user.last_login_at.strftime('%d/%m/%Y %H:%M') if profile_user.last_login_at else '—' }}</td>
+              <td class="fw-semibold">{{ profile_user.last_login_at.strftime('%d/%m/%Y %H:%M') if
+                profile_user.last_login_at else '—' }}</td>
             </tr>
           </tbody>
         </table>
@@ -68,13 +65,13 @@ Mon Profil — {{ profile_user.username }}
       </div>
       <div class="card-body px-4 pb-4">
         {% if user_roles %}
-          <div class="d-flex flex-wrap gap-2">
-            {% for role in user_roles %}
-              <span class="badge bg-dark-subtle text-dark border border-dark-subtle px-3 py-1.5">{{ role.name }}</span>
-            {% endfor %}
-          </div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for role in user_roles %}
+          <span class="badge bg-dark-subtle text-dark border border-dark-subtle px-3 py-1.5">{{ role.name }}</span>
+          {% endfor %}
+        </div>
         {% else %}
-          <p class="text-muted small mb-0">Aucun rôle spécifique attribué.</p>
+        <p class="text-muted small mb-0">Aucun rôle spécifique attribué.</p>
         {% endif %}
       </div>
     </div>
@@ -86,19 +83,20 @@ Mon Profil — {{ profile_user.username }}
       </div>
       <div class="card-body px-4 pb-4">
         {% if user_branches %}
-          <ul class="list-unstyled mb-0 small">
-            {% for ub in user_branches %}
-              <li class="d-flex align-items-center gap-2 py-1">
-                <img src="/static_base_icons?name=apartment" style="width:16px; height:16px;" class="opacity-50">
-                <span class="fw-semibold">{{ ub.branch.name if ub.branch else ub.branch_id }}</span>
-                {% if ub.is_default %}
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-auto" style="font-size:0.65rem;">Défaut</span>
-                {% endif %}
-              </li>
-            {% endfor %}
-          </ul>
+        <ul class="list-unstyled mb-0 small">
+          {% for ub in user_branches %}
+          <li class="d-flex align-items-center gap-2 py-1">
+            <img src="/static_base_icons?name=apartment" style="width:16px; height:16px;" class="opacity-50">
+            <span class="fw-semibold">{{ ub.branch.name if ub.branch else ub.branch_id }}</span>
+            {% if ub.is_default %}
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-auto"
+              style="font-size:0.65rem;">Défaut</span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
         {% else %}
-          <p class="text-muted small mb-0">Non affilié à une agence.</p>
+        <p class="text-muted small mb-0">Non affilié à une agence.</p>
         {% endif %}
       </div>
     </div>
@@ -121,19 +119,27 @@ Mon Profil — {{ profile_user.username }}
             <div class="col-md-6">
               <label class="form-label fw-bold small">Langue de l'interface</label>
               <select name="language_code" class="form-select form-select-sm">
-                <option value="fr" {% if not profile_user.language_code or profile_user.language_code == 'fr' %}selected{% endif %}>🇫🇷 Français</option>
-                <option value="en" {% if profile_user.language_code == 'en' %}selected{% endif %}>🇬🇧 English</option>
+                <option value="fr" {% if not profile_user.language_code or profile_user.language_code=='fr' %}selected{%
+                  endif %}>🇫🇷 Français</option>
+                <option value="en" {% if profile_user.language_code=='en' %}selected{% endif %}>🇬🇧 English</option>
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label fw-bold small">Fuseau horaire personnel <span class="text-muted fw-normal">(optionnel)</span></label>
+              <label class="form-label fw-bold small">Fuseau horaire personnel <span
+                  class="text-muted fw-normal">(optionnel)</span></label>
               <select name="timezone" class="form-select form-select-sm">
-                <option value="" {% if not profile_user.timezone %}selected{% endif %}>— Utiliser le fuseau de l'agence —</option>
-                <option value="Africa/Douala" {% if profile_user.timezone == 'Africa/Douala' %}selected{% endif %}>Africa/Douala (UTC+1)</option>
-                <option value="Africa/Lagos" {% if profile_user.timezone == 'Africa/Lagos' %}selected{% endif %}>Africa/Lagos (UTC+1)</option>
-                <option value="Europe/Paris" {% if profile_user.timezone == 'Europe/Paris' %}selected{% endif %}>Europe/Paris (UTC+1/+2)</option>
-                <option value="Asia/Dubai" {% if profile_user.timezone == 'Asia/Dubai' %}selected{% endif %}>Asia/Dubai (UTC+4)</option>
-                <option value="America/New_York" {% if profile_user.timezone == 'America/New_York' %}selected{% endif %}>America/New_York (UTC-5/-4)</option>
+                <option value="" {% if not profile_user.timezone %}selected{% endif %}>— Utiliser le fuseau de l'agence
+                  —</option>
+                <option value="Africa/Douala" {% if profile_user.timezone=='Africa/Douala' %}selected{% endif %}>
+                  Africa/Douala (UTC+1)</option>
+                <option value="Africa/Lagos" {% if profile_user.timezone=='Africa/Lagos' %}selected{% endif %}>
+                  Africa/Lagos (UTC+1)</option>
+                <option value="Europe/Paris" {% if profile_user.timezone=='Europe/Paris' %}selected{% endif %}>
+                  Europe/Paris (UTC+1/+2)</option>
+                <option value="Asia/Dubai" {% if profile_user.timezone=='Asia/Dubai' %}selected{% endif %}>Asia/Dubai
+                  (UTC+4)</option>
+                <option value="America/New_York" {% if profile_user.timezone=='America/New_York' %}selected{% endif %}>
+                  America/New_York (UTC-5/-4)</option>
               </select>
             </div>
             <div class="col-12 d-flex justify-content-end pt-2">
@@ -148,14 +154,16 @@ Mon Profil — {{ profile_user.username }}
     <div class="card shadow-sm border-0 mb-4">
       <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2">
         <h6 class="mb-0 fw-bold">Signature Électronique</h6>
-        <p class="text-muted small mb-0">Dessinez votre signature. Elle sera utilisée pour authentifier les documents (ex: factures).</p>
+        <p class="text-muted small mb-0">Dessinez votre signature. Elle sera utilisée pour authentifier les documents
+          (ex: factures).</p>
       </div>
       <div class="card-body p-4">
         <form method="POST" action="/admin/base/profile" id="signatureForm">
           <input type="hidden" name="action" value="signature">
           <input type="hidden" name="signature_data" id="signatureDataInput">
-          
-          <div class="border rounded bg-light mb-3" style="position: relative; width: 100%; height: 200px; touch-action: none;">
+
+          <div class="border rounded bg-light mb-3"
+            style="position: relative; width: 100%; height: 200px; touch-action: none;">
             <canvas id="signature-pad" style="width: 100%; height: 100%;"></canvas>
             {% if profile_user.signature_data %}
             <div id="existing-signature-badge" class="position-absolute top-0 end-0 m-2">
@@ -163,7 +171,7 @@ Mon Profil — {{ profile_user.username }}
             </div>
             {% endif %}
           </div>
-          
+
           <div class="d-flex justify-content-between">
             <button type="button" class="btn btn-outline-secondary btn-sm" id="clear-signature">
               <i class="bi bi-eraser me-1"></i>Effacer
@@ -188,16 +196,20 @@ Mon Profil — {{ profile_user.username }}
           <div class="row g-3">
             <div class="col-12">
               <label class="form-label fw-bold small">Mot de passe actuel</label>
-              <input type="password" name="current_password" class="form-control form-control-sm" required placeholder="Votre mot de passe actuel">
+              <input type="password" name="current_password" class="form-control form-control-sm" required
+                placeholder="Votre mot de passe actuel">
             </div>
             <div class="col-md-6">
               <label class="form-label fw-bold small">Nouveau mot de passe</label>
-              <input type="password" name="new_password" id="newPasswordInput" class="form-control form-control-sm" required placeholder="Nouveau mot de passe">
+              <input type="password" name="new_password" id="newPasswordInput" class="form-control form-control-sm"
+                required placeholder="Nouveau mot de passe">
             </div>
             <div class="col-md-6">
               <label class="form-label fw-bold small">Confirmer le nouveau mot de passe</label>
-              <input type="password" name="confirm_password" id="confirmPasswordInput" class="form-control form-control-sm" required placeholder="Répéter le nouveau mot de passe">
-              <div id="passwordMismatch" class="text-danger small mt-1" style="display:none;">Les mots de passe ne correspondent pas.</div>
+              <input type="password" name="confirm_password" id="confirmPasswordInput"
+                class="form-control form-control-sm" required placeholder="Répéter le nouveau mot de passe">
+              <div id="passwordMismatch" class="text-danger small mt-1" style="display:none;">Les mots de passe ne
+                correspondent pas.</div>
             </div>
             <div class="col-12 d-flex justify-content-end pt-2">
               <button type="submit" class="btn btn-outline-danger btn-sm">Changer le mot de passe</button>
@@ -234,7 +246,7 @@ Mon Profil — {{ profile_user.username }}
 
   // Handle responsive canvas
   function resizeCanvas() {
-    const ratio =  Math.max(window.devicePixelRatio || 1, 1);
+    const ratio = Math.max(window.devicePixelRatio || 1, 1);
     canvas.width = canvas.offsetWidth * ratio;
     canvas.height = canvas.offsetHeight * ratio;
     canvas.getContext("2d").scale(ratio, ratio);
@@ -266,10 +278,10 @@ Mon Profil — {{ profile_user.username }}
     } else {
       // Generate SVG
       if (!signaturePad.isEmpty()) {
-          const svgDataUrl = signaturePad.toDataURL("image/svg+xml");
-          // Extract just the SVG text content from data URL
-          const svgStr = atob(svgDataUrl.split(',')[1]);
-          document.getElementById('signatureDataInput').value = svgStr;
+        const svgDataUrl = signaturePad.toDataURL("image/svg+xml");
+        // Extract just the SVG text content from data URL
+        const svgStr = atob(svgDataUrl.split(',')[1]);
+        document.getElementById('signatureDataInput').value = svgStr;
       }
     }
   });
@@ -293,12 +305,10 @@ Mon Profil — {{ profile_user.username }}
   newPwd.addEventListener('input', checkPasswords);
   confirmPwd.addEventListener('input', checkPasswords);
 
-  document.getElementById('passwordChangeForm').addEventListener('submit', function(e) {
+  document.getElementById('passwordChangeForm').addEventListener('submit', function (e) {
     if (newPwd.value !== confirmPwd.value) {
       e.preventDefault();
       checkPasswords();
     }
   });
 </script>
-
-
