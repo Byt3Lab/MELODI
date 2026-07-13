@@ -30,8 +30,7 @@ modules/nom_du_module/
 ├── repositories/            # (Optionnel) Couche d'accès aux données (Requêtes SQL/ORM complexes)
 ├── services/                # (Optionnel) Logique métier du module
 ├── static/                  # Fichiers statiques (CSS, JS, images) spécifiques au module
-└── templates/               # Templates Jinja2 (HTML)
-    └── nom_du_module/       # Dossier au nom du module pour éviter les collisions
+└── templates/               # Templates Jinja2 (HTML) les extends et includes sont pris en charge par le framework page_builder
 ```
 
 ### 2.1 Le fichier `infos.json`
@@ -222,7 +221,7 @@ Utilisés pour **le Pub/Sub (Fire-and-Forget)**. Les événements déclenchent d
    - Ne jamais utiliser d'ORM bloquant. Tout doit utiliser `core.orm` et être `awaité` via des sessions asynchrones.
 
 3. **Design et UI** :
-   - MELODI valorise fortement l'esthétique. Les interfaces rendues par `render_template` (Jinja2) doivent utiliser du HTML/CSS moderne, des animations subtiles, des palettes de couleurs élégantes, et éviter les rendus "génériques" ou fades.
+   - MELODI valorise fortement l'esthétique. Les interfaces rendues par `render_page` (Jinja2) doivent utiliser du HTML/CSS moderne, des animations subtiles, des palettes de couleurs élégantes, et éviter les rendus "génériques" ou fades.
 
 4. **Aucune importation absolue inter-modules** :
    - L'import suivant est **INTERDIT** : `from modules.base.models import UserModel` (Sauf nécessité absolue dictée par le framework, et même dans ce cas, préférez l'injection via hook).
