@@ -501,6 +501,9 @@ class Base(ApplicationModule):
         self.add_ws_function()
         self.add_middlewares()
 
+        from .components import admin_layout
+        self.app.component_registry.register(self.dirname, "admin_layout", admin_layout)
+
     async def inject_user_context(self):
         """
         Injecte dans tous les templates Jinja2 :

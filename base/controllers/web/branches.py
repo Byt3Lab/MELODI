@@ -61,7 +61,7 @@ class BranchesWebController:
         contact_repo = ContactRepository(request.module)
         
         if request.method == "POST":
-            form = await request.form
+            form = request.form
             user_raw = request.get_session("user_payload")
             user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
             
@@ -145,7 +145,7 @@ class BranchesWebController:
         if not branch:
             return await response.abort(404, "Agence non trouvée")
         if request.method == "POST":
-            form = await request.form
+            form = request.form
             
             branch_types = request.module.app.get_branch_types()
             selected_types = [t.slug for t in branch_types if form.get(t.slug) == "on"]
@@ -242,7 +242,7 @@ class BranchesWebController:
 
     @staticmethod
     async def admin_switch_branch(request: Request, response: Response):
-        form = await request.form
+        form = request.form
         branch_id = form.get("branch_id")
         
         user_raw = request.get_session("user_payload")
@@ -312,7 +312,7 @@ class BranchesWebController:
         repo = BranchRepository(request.module)
         user_repo = UserRepository(request.module)
         
-        form = await request.form
+        form = request.form
         branch_id = form.get("branch_id")
         user_id = form.get("user_id")
         
@@ -332,7 +332,7 @@ class BranchesWebController:
     @require_permission("base.branches:write")
     async def admin_toggle_branch(request: Request, response: Response):
         repo = BranchRepository(request.module)
-        form = await request.form
+        form = request.form
         branch_id = form.get("branch_id")
         
         from base.repositories.setting_repository import SettingRepository

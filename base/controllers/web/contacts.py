@@ -52,7 +52,7 @@ class ContactsWebController:
     async def admin_add_contact(request: Request, response: Response):
         repo = ContactRepository(request.module)
         if request.method == "POST":
-            form = await request.form
+            form = request.form
             
             name = form.get("name")
             c_type = form.get("type", "person")
@@ -145,7 +145,7 @@ class ContactsWebController:
             return await response.abort(404, "Contact non trouvé")
 
         if request.method == "POST":
-            form = await request.form
+            form = request.form
             name = form.get("name")
             
             all_categories = request.module.app.get_contact_categories()

@@ -33,17 +33,6 @@ class Response:
         page.update_context(self.global_template_context)
         return await page.render()
 
-    async def render_template(self, template: str, **context):
-        print(f'In render_template, self.module is {self.module}')
-        if self.module:
-            print(f'Using module {self.module.dirname} for {template}'); template = f"{self.module.dirname}/{template}"
-        if not template.endswith(".html"):
-            template += ".html"
-        return await render_template(template, **context)
-
-    async def render_template_string(self, template: str, **context):
-        return await render_template_string(template, **context)
-
     def render_json(self, data: dict, status_code: int | None = None):
         if status_code is not None:
             self.status = status_code

@@ -953,8 +953,7 @@ Les objets `Request` et `Response` de MELODI enveloppent et étendent les objets
 *   **En-têtes HTTP** : `request.headers.get("Header-Name")`.
 
 ### B. L'Objet `Response`
-
-*   **Rendre un template HTML** : `await response.render_template("nom_template", **contexte)`. Le nom du template est automatiquement préfixé par le nom du module de destination (ex: `suku/nom_template`).
+*   **Rendre une page structurée (Page Builder)** : `return await response.render_page(page)`. Permet de rendre des pages construites à l'aide de composants réutilisables (voir Section 17).
 *   **Renvoyer du JSON** : `return response.render_json({"key": "value"}, status_code=200)`.
 *   **Rediriger** : `return response.redirect("/admin/login")`.
 *   **Manipuler la session** :
@@ -964,6 +963,59 @@ Les objets `Request` et `Response` de MELODI enveloppent et étendent les objets
     *   Définir : `response.set_cookie("key", value, max_age=3600)`
     *   Supprimer : `response.delete_cookie("key")`
 *   **Envoyer un fichier en téléchargement** : `return await response.send_file("/chemin/vers/fichier.pdf")`.
+
+---
+
+## 17. Système de Rendu de Pages (Page Builder)
+
+Pour créer des interfaces d'administration modulaires, flexibles et homogènes, MELODI introduit un constructeur de pages basé sur des composants.
+
+### A. Les Concepts Clés
+
+1. **`Component`** : Représente un fragment de template HTML réutilisable (associé à un contexte de données local). Les composants peuvent être imbriqués en utilisant des zones d'ancrage (slots).
+2. **`Page`** : Orchestre le titre de la page, le composant racine (souvent le layout de base) et le contexte global fusionné.
+3. **`Response.render_page(page)`** : La méthode du contrôleur chargée d'évaluer la structure, de résoudre les contextes dynamiques et de retourner le HTML final au client.
+
+### B. Exemple de Rendu dans un Contrôleur
+
+Plutôt que de rendre un template monolithique, vous assemblez des composants de manière déclarative :
+
+```python
+from core.routing import Request, Response
+from core.page_builder import Page, Component
+from base.components import admin_layout
+
+async def admin_settings(request: Request, response: Response):
+    # 1. Instancier le composant contenant la vue spécifique
+    content = Component(module_name="base", name="admin_settings", context={"theme": "dark"})
+    
+    # 2. L'envelopper dans le layout d'administration par défaut (sidebar + header + scripts)
+    layout = admin_layout(content)
+    
+    # 3. Créer l'objet Page avec son titre et son layout
+    page = Page("Paramètres Système", layout)
+    
+    # 4. Effectuer le rendu via l'objet Response
+    return await response.render_page(page)
+```
+
+### C. Gestion Automatique du Contexte dans les Pages
+
+Lors de l'appel à `response.render_page(page)`, le moteur fusionne plusieurs sources de données pour former le contexte Jinja2 final :
+
+1. **Le Contexte de l'Organisation (Global)** :
+   * `org_name` : Nom configuré de l'entreprise.
+   * `org_logo_path` : Chemin du logo avec un paramètre automatique de cache-busting (`&v=mtime`) pour forcer le rechargement immédiat du logo lors de sa mise à jour.
+2. **Le Contexte Utilisateur & Requête (Dynamique)** :
+   * `current_user` : Dictionnaire de l'utilisateur connecté ou `None`.
+   * `user_is_authenticated` : Booléen (`True`/`False`).
+   * `user_role` : Rôle actif (ex. `'admin'`).
+   * `user_permissions` : Permissions de l'utilisateur.
+   * `has_permission(permission_name)` : Fonction Jinja de vérification de droits.
+   * `request` : L'objet requête Quart actif (essentiel dans les templates de navigation pour tester `request.path` afin d'activer les onglets sélectionnés).
+3. **Le Registry** :
+   * `registry` : Permet l'injection dynamique de contributions graphiques (sidebar menus, widgets de tableau de bord) par d'autres modules.
+
 
 
 

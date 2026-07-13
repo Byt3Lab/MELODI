@@ -770,6 +770,29 @@ self.api_router.add_route("/clients", ApiClientsController, methods=["GET"])</co
                         <li>APIRouter : <code>/api/mon_module/clients</code></li>
                     </ul>
                 </div>
+
+                <h3>Contextes et Variables de Template Globaux</h3>
+                <p>Lors du rendu des pages via <code>response.render_page(page)</code>, MELODI injecte automatiquement plusieurs variables globales et dynamiques dans le contexte Jinja2 :</p>
+                <ul>
+                    <li><strong>Configuration de l'organisation :</strong>
+                        <ul>
+                            <li><code>org_name</code> : Nom de l'organisation configurée.</li>
+                            <li><code>org_logo_path</code> : URL du logo de l'organisation (avec gestion automatique du cache-busting).</li>
+                        </ul>
+                    </li>
+                    <li><strong>Contextes Utilisateurs et Requête (Base) :</strong>
+                        Le module système <code>base</code> injecte automatiquement les variables suivantes :
+                        <ul>
+                            <li><code>current_user</code> : Dictionnaire contenant les informations de l'utilisateur connecté (ou <code>None</code>).</li>
+                            <li><code>user_is_authenticated</code> : Booléen indiquant si l'utilisateur est authentifié.</li>
+                            <li><code>user_role</code> : Rôle de l'utilisateur (ex. <code>'admin'</code>, <code>'user'</code>).</li>
+                            <li><code>user_permissions</code> : Liste des identifiants de permission de l'utilisateur.</li>
+                            <li><code>has_permission(permission_name)</code> : Fonction utilitaire pour vérifier si l'utilisateur possède une permission spécifique.</li>
+                            <li><code>request</code> : L'objet requête Quart actif (utile pour vérifier <code>request.path</code> dans les barres de navigation).</li>
+                        </ul>
+                    </li>
+                    <li><strong>Registry :</strong> <code>registry</code> permet d'accéder aux contributions des modules (widgets, menus, etc.).</li>
+                </ul>
             </section>
 
             <section id="static-files">
