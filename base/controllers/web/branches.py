@@ -117,8 +117,13 @@ class BranchesWebController:
         all_timezones = sorted(list({tz for tzs in tzs_dict.values() for tz in tzs}))
 
         from base.repositories.setting_repository import SettingRepository
+        from base.repositories.geo_repository import GeoRepository
         setting_repo = SettingRepository(request.module)
+        geo_repo = GeoRepository(request.module)
         org_branch_id = await setting_repo.get_setting("org_branch_id")
+        
+        # Données de géographie normalisées
+        db_countries = await geo_repo.get_all_countries()
 
         content = Component(module_name="base", name="admin_edit_branch", context={
             "branch": None, 
@@ -127,7 +132,110 @@ class BranchesWebController:
             "branch_types": branch_types, 
             "currencies": all_currencies, 
             "timezones": all_timezones,
-            "countries": load_countries(), 
+            "countries": db_countries, # Remplacé par les pays de notre DB
+            "tax_zones": tax_zones,
+            "org_branch_id": org_branch_id
+        })
+        page = Page("Ajouter une agence", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.branches:write")
+    async def admin_add_branch(request: Request, response: Response):
+        repo = BranchRepository(request.module)
+        contact_repo = ContactRepository(request.module)
+        
+        if request.method == "POST":
+            form = request.form
+            user_raw = request.get_session("user_payload")
+            user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
+            
+            branch_types = request.module.app.get_branch_types()
+            selected_types = [t.slug for t in branch_types if form.get(t.slug) == "on"]
+
+            # Validation de la géographie stricte
+            city_id_raw = form.get("city_id")
+            if not city_id_raw:
+                return await response.render_page(Page("Erreur de validation", Component("base", "404_admin", {"error": "La ville est requise pour créer une agence."})))
+            
+            from base.repositories.geo_repository import GeoRepository
+            geo_repo = GeoRepository(request.module)
+            city_obj = await geo_repo.get_city_by_id(int(city_id_raw))
+            if not city_obj:
+                return await response.render_page(Page("Erreur de validation", Component("base", "404_admin", {"error": "La ville sélectionnée est introuvable."})))
+            
+            # Récupération automatique du pays et de sa devise
+            region_obj = city_obj.region
+            country_obj = region_obj.country
+            
+            currency_code = country_obj.default_currency_code or form.get("currency_code") or "XAF"
+
+            data = {
+                "branch_id": str(uuid.uuid4()),
+                "code": form.get("code"),
+                "name": form.get("name"),
+                "description": form.get("description") or None,
+                "parent_branch_id": form.get("parent_branch_id") or None,
+                "manager_contact_id": form.get("manager_contact_id") or None,
+                "email": form.get("email") or None,
+                "phone": form.get("phone") or None,
+                "country": country_obj.name,
+                "state": region_obj.name,
+                "city": city_obj.name,
+                "city_id": city_obj.id,
+                "zip_code": form.get("zip_code") or city_obj.postal_code or None,
+                "street": form.get("street") or None,
+                "street2": form.get("street2") or None,
+                "latitude": float(form.get("latitude")) if form.get("latitude") else None,
+                "longitude": float(form.get("longitude")) if form.get("longitude") else None,
+                "is_active": form.get("is_active") != "off",
+                "created_by": user.get("user_id") if user else None,
+                "currency_code": currency_code,
+                "timezone": form.get("timezone") or "Africa/Douala",
+                "tax_zone_id": form.get("tax_zone_id") or None
+            }
+            
+            await repo.create_branch(data, selected_types)
+            return response.redirect("/admin/base/branches")
+
+        # GET Request logic
+        all_branches = await repo.get_all_branches()
+        all_contacts = await contact_repo.get_all_contacts()
+        manager_contacts = [c for c in all_contacts if c.user is not None]
+        branch_types = request.module.app.get_branch_types()
+        
+        async with repo.get_session() as session:
+            from base.models import TaxZoneModel
+            from base.models.currency_model import CurrencyModel
+            from core.orm import select
+            tz_stmt = select(TaxZoneModel).order_by(TaxZoneModel.name)
+            tz_res = await session.execute(tz_stmt)
+            tax_zones = list(tz_res.scalars().all())
+            
+            cur_stmt = select(CurrencyModel).order_by(CurrencyModel.name)
+            cur_res = await session.execute(cur_stmt)
+            all_currencies = list(cur_res.scalars().all())
+            
+        from core.utils import load_countries, load_timezones
+        tzs_dict = load_timezones()
+        all_timezones = sorted(list({tz for tzs in tzs_dict.values() for tz in tzs}))
+
+        from base.repositories.setting_repository import SettingRepository
+        from base.repositories.geo_repository import GeoRepository
+        setting_repo = SettingRepository(request.module)
+        geo_repo = GeoRepository(request.module)
+        org_branch_id = await setting_repo.get_setting("org_branch_id")
+        
+        db_countries = await geo_repo.get_all_countries()
+
+        content = Component(module_name="base", name="admin_edit_branch", context={
+            "branch": None, 
+            "branches": all_branches, 
+            "contacts": manager_contacts, 
+            "branch_types": branch_types, 
+            "currencies": all_currencies, 
+            "timezones": all_timezones,
+            "countries": db_countries, 
             "tax_zones": tax_zones,
             "org_branch_id": org_branch_id
         })
@@ -158,6 +266,7 @@ class BranchesWebController:
             if branch_id == org_branch_id:
                 is_active_val = True
 
+            # EMPLACEMENT FIGÉ : Ne pas modifier country, state, city, city_id
             data = {
                 "code": form.get("code"),
                 "name": form.get("name"),
@@ -166,16 +275,13 @@ class BranchesWebController:
                 "manager_contact_id": form.get("manager_contact_id") or None,
                 "email": form.get("email") or None,
                 "phone": form.get("phone") or None,
-                "country": form.get("country") or None,
-                "state": form.get("state") or None,
-                "city": form.get("city") or None,
                 "zip_code": form.get("zip_code") or None,
                 "street": form.get("street") or None,
                 "street2": form.get("street2") or None,
                 "latitude": float(form.get("latitude")) if form.get("latitude") else None,
                 "longitude": float(form.get("longitude")) if form.get("longitude") else None,
                 "is_active": is_active_val,
-                "currency_code": form.get("currency_code") or "XAF",
+                "currency_code": form.get("currency_code") or branch.currency_code or "XAF",
                 "timezone": form.get("timezone") or "Africa/Douala",
                 "tax_zone_id": form.get("tax_zone_id") or None
             }

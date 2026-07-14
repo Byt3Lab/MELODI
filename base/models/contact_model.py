@@ -1,6 +1,6 @@
 from datetime import datetime
 from base.config import BaseTables
-from core.orm.model import BaseModel, relationship, Mapped, mapped_column, String, Boolean, DateTime, ForeignKey, Date
+from core.orm.model import BaseModel, relationship, Mapped, mapped_column, String, Boolean, DateTime, ForeignKey, Date, Integer
 
 class ContactModel(BaseModel):
     __tablename__ = BaseTables.CONTACTS
@@ -24,6 +24,32 @@ class ContactModel(BaseModel):
     created_by: Mapped[str] = mapped_column(String(100), nullable=True)
     updated_by: Mapped[str] = mapped_column(String(100), nullable=True)
 
+    # ── Géographie normalisée (optionnelle — structure hybride) ──────────────────────────
+    # Champs FK vers la hiérarchie normalisée (pour les contacts évolués)
+    country_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey(f"{BaseTables.GEO_COUNTRIES}.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    region_id: Mapped[str] = mapped_column(
+        String(100),
+        ForeignKey(f"{BaseTables.GEO_REGIONS}.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    city_id: Mapped[str] = mapped_column(
+        String(100),
+        ForeignKey(f"{BaseTables.GEO_CITIES}.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    # Adresse physique
+    street_address: Mapped[str] = mapped_column(String(255), nullable=True)
+    # Champs texte libre pour les tiers hors-zone (pas dans la base normalisée)
+    free_text_city: Mapped[str] = mapped_column(String(100), nullable=True)
+    free_text_state_province: Mapped[str] = mapped_column(String(100), nullable=True)
+
     companies = relationship(
         "ContactModel",
         secondary=BaseTables.CONTACT_COMPANY_REL,
@@ -41,6 +67,26 @@ class ContactModel(BaseModel):
     categories = relationship("ContactCategoryModel", secondary=BaseTables.CONTACT_CATEGORY_REL)
     addresses = relationship("ContactAddressModel", primaryjoin="ContactModel.contact_id == ContactAddressModel.contact_id", cascade="all, delete-orphan")
     channels = relationship("ContactChannelModel", primaryjoin="ContactModel.contact_id == ContactChannelModel.contact_id", cascade="all, delete-orphan")
+
+    # ── Géographie relationships ───────────────────────────────────────────────────
+    country = relationship(
+        "CountryModel",
+        foreign_keys="[ContactModel.country_id]",
+        primaryjoin="ContactModel.country_id == CountryModel.id",
+        lazy="selectin",
+    )
+    region = relationship(
+        "RegionModel",
+        foreign_keys="[ContactModel.region_id]",
+        primaryjoin="ContactModel.region_id == RegionModel.id",
+        lazy="selectin",
+    )
+    city_ref = relationship(
+        "CityModel",
+        foreign_keys="[ContactModel.city_id]",
+        primaryjoin="ContactModel.city_id == CityModel.id",
+        lazy="selectin",
+    )
 
     @property
     def roles_list(self) -> list[str]:

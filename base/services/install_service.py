@@ -116,7 +116,45 @@ class InstallService(Service):
                 from base.repositories.branch_repository import BranchRepository
                 from base.repositories.setting_repository import SettingRepository
                 from core.utils.generate import gen_id_by_uuid4
+                from base.models.geo_model import CountryModel, RegionModel, CityModel
                 
+                # ─── CRÉATION DYNAMIQUE DE LA STRUCTURE GÉOGRAPHIQUE ───
+                async with self.app.db.get_session() as session:
+                    # 1. Vérifier/Créer le pays
+                    from core.utils.geo import get_country as get_std_country
+                    std_c = get_std_country(self.country)
+                    c_name = std_c.get("name", self.country) if std_c else self.country
+                    
+                    stmt_c = select(CountryModel).filter_by(name=c_name)
+                    c_obj = (await session.execute(stmt_c)).scalar_one_or_none()
+                    if not c_obj:
+                        c_obj = CountryModel(name=c_name, code_iso=(self.country + 'X')[:3].upper(), default_currency_code=self.currency)
+                        session.add(c_obj)
+                        await session.commit()
+                        await session.refresh(c_obj)
+                    
+                    # 2. Vérifier/Créer la région
+                    r_name = (self.hq_state or "Région Principale").strip()
+                    stmt_r = select(RegionModel).filter_by(country_id=c_obj.id, name=r_name)
+                    r_obj = (await session.execute(stmt_r)).scalar_one_or_none()
+                    if not r_obj:
+                        r_id = f"reg_{c_name.lower().replace(' ', '_')}_{r_name.lower().replace(' ', '_')}"
+                        r_obj = RegionModel(id=r_id, country_id=c_obj.id, name=r_name)
+                        session.add(r_obj)
+                        await session.commit()
+                        await session.refresh(r_obj)
+                    
+                    # 3. Vérifier/Créer la ville
+                    city_name = (self.hq_city or "Ville Principale").strip()
+                    stmt_city = select(CityModel).filter_by(region_id=r_obj.id, name=city_name)
+                    city_obj = (await session.execute(stmt_city)).scalar_one_or_none()
+                    if not city_obj:
+                        city_unique_id = f"city_{r_obj.id}_{city_name.lower().replace(' ', '_')}"
+                        city_obj = CityModel(id=city_unique_id, region_id=r_obj.id, name=city_name, postal_code=self.hq_zip_code)
+                        session.add(city_obj)
+                        await session.commit()
+                        await session.refresh(city_obj)
+                        
                 branch_id = gen_id_by_uuid4(prefix="branch_")
                 self.created_branch_id = branch_id
                 
@@ -124,13 +162,14 @@ class InstallService(Service):
                     "branch_id": branch_id,
                     "code": self.hq_code.strip().upper(),
                     "name": self.hq_name.strip(),
-                    "city": (self.hq_city or "").strip(),
-                    "state": (self.hq_state or "").strip() or None,
+                    "city": city_obj.name,
+                    "state": r_obj.name,
                     "street": (self.hq_street or "").strip(),
                     "email": (self.hq_email or "").strip() or None,
                     "phone": (self.hq_phone or "").strip() or None,
                     "zip_code": (self.hq_zip_code or "").strip() or None,
-                    "country": self.country,
+                    "country": c_obj.name,
+                    "city_id": city_obj.id,
                     "currency_code": self.currency,
                     "timezone": self.time_zone,
                     "is_active": True

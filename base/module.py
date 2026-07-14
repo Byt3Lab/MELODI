@@ -7,11 +7,12 @@ import json
 from base.controllers.web import (
     HomeWebController, AuthWebController, AdminWebController,
     SettingsWebController, ModulesWebController, StaticWebController,
-    ContactsWebController, BranchesWebController, TaxesWebController
+    ContactsWebController, BranchesWebController, TaxesWebController,
+    GeoWebController
 )
 
 from base.controllers.api import (
-    AuthAPIController, ModulesAPIController, SystemAPIController
+    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController
 )
 
 class Base(ApplicationModule):
@@ -61,8 +62,11 @@ class Base(ApplicationModule):
         from base.models.smtp_model import SmtpAccountModel
         from base.models.currency_model import CurrencyModel, ExchangeRateModel
         from base.models import TaxZoneModel, TaxModel, TaxRuleModel, SettingModel
+        from base.models.geo_model import CountryModel, RegionModel, CityModel, GeographicZoneModel, geo_zone_country_rel_table
         from core.orm import select, func
         await self.app.db.create_all([SmtpAccountModel, CurrencyModel, ExchangeRateModel, TaxZoneModel, TaxModel, TaxRuleModel, SettingModel])
+        # Create geographic tables (idempotent — checkfirst=True par défaut dans create_all)
+        await self.app.db.create_all([CountryModel, RegionModel, CityModel, GeographicZoneModel])
 
         # Run schema migrations/alter table for existing tables
         from sqlalchemy import text
@@ -86,7 +90,29 @@ class Base(ApplicationModule):
                         await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD CONSTRAINT fk_branch_tax_zone FOREIGN KEY (tax_zone_id) REFERENCES {BaseTables.TAX_ZONES}(tax_zone_id);"))
                 except Exception:
                     pass # Ignore if constraint already exists
-                
+
+                # Add geo columns to branches (nullable — backward compat)
+                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS city_id INTEGER;"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS zone_id INTEGER;"))
+                try:
+                    async with session.begin_nested():
+                        await session.execute(text(
+                            f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} "
+                            f"ADD CONSTRAINT fk_branch_city_id FOREIGN KEY (city_id) "
+                            f"REFERENCES {BaseTables.GEO_CITIES}(id) ON DELETE SET NULL;"
+                        ))
+                except Exception:
+                    pass
+                try:
+                    async with session.begin_nested():
+                        await session.execute(text(
+                            f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} "
+                            f"ADD CONSTRAINT fk_branch_zone_id FOREIGN KEY (zone_id) "
+                            f"REFERENCES {BaseTables.GEO_ZONES}(id) ON DELETE SET NULL;"
+                        ))
+                except Exception:
+                    pass
+
                 # Add columns to users
                 await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);"))
@@ -97,7 +123,30 @@ class Base(ApplicationModule):
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS url_profil_icon VARCHAR(255);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS notes VARCHAR(1000);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS website VARCHAR(255);"))
-                
+
+                # Add geo columns to contacts (nullable — structure hybride)
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS country_id INTEGER;"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS region_id INTEGER;"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS city_id INTEGER;"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS street_address VARCHAR(255);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS free_text_city VARCHAR(100);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS free_text_state_province VARCHAR(100);"))
+                # FK constraints on contacts (ignore if already exists)
+                for col, ref_table in [
+                    ("country_id", f"{BaseTables.GEO_COUNTRIES}(id)"),
+                    ("region_id",  f"{BaseTables.GEO_REGIONS}(id)"),
+                    ("city_id",    f"{BaseTables.GEO_CITIES}(id)"),
+                ]:
+                    try:
+                        async with session.begin_nested():
+                            await session.execute(text(
+                                f"ALTER TABLE {BaseTables.CONTACTS} "
+                                f"ADD CONSTRAINT fk_contact_{col} FOREIGN KEY ({col}) "
+                                f"REFERENCES {ref_table} ON DELETE SET NULL;"
+                            ))
+                    except Exception:
+                        pass
+
                 await session.commit()
             except Exception as e:
                 print("Error executing migrations and population in base module load:", e)
@@ -196,6 +245,17 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/settings/taxes/tax/delete", TaxesWebController.admin_delete_tax, methods=["POST"])
         self.admin_router.add_route("/settings/taxes/rule/save", TaxesWebController.admin_save_tax_rule, methods=["POST"])
         self.admin_router.add_route("/settings/taxes/rule/delete", TaxesWebController.admin_delete_tax_rule, methods=["POST"])
+
+        # Geographic structure admin routes
+        self.admin_router.add_route("/settings/geo", GeoWebController.admin_geo, methods=["GET"])
+        self.admin_router.add_route("/settings/geo/country/save", GeoWebController.save_country, methods=["POST"])
+        self.admin_router.add_route("/settings/geo/country/delete", GeoWebController.delete_country, methods=["POST"])
+        self.admin_router.add_route("/settings/geo/region/save", GeoWebController.save_region, methods=["POST"])
+        self.admin_router.add_route("/settings/geo/region/delete", GeoWebController.delete_region, methods=["POST"])
+        self.admin_router.add_route("/settings/geo/city/save", GeoWebController.save_city, methods=["POST"])
+        self.admin_router.add_route("/settings/geo/city/delete", GeoWebController.delete_city, methods=["POST"])
+        self.admin_router.add_route("/settings/geo/zone/save", GeoWebController.save_zone, methods=["POST"])
+        self.admin_router.add_route("/settings/geo/zone/delete", GeoWebController.delete_zone, methods=["POST"])
         
         self.admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
         self.admin_router.add_route("/modules/off", ModulesWebController.off_module, methods=["GET"])
@@ -214,6 +274,12 @@ class Base(ApplicationModule):
 
         self.api_router.add_route("/login", AuthAPIController.login_api, methods=["GET", "POST"])
         self.api_router.add_route("/status", SystemAPIController.status, methods=["GET"])
+
+        # Geo API — filtres en cascade (public, sans auth)
+        self.api_router.add_route("/geo/countries", GeoAPIController.countries, methods=["GET"])
+        self.api_router.add_route("/geo/countries/<country_id>/regions", GeoAPIController.regions, methods=["GET"])
+        self.api_router.add_route("/geo/regions/<region_id>/cities", GeoAPIController.cities, methods=["GET"])
+        self.api_router.add_route("/geo/zones", GeoAPIController.zones, methods=["GET"])
         
         self.api_admin_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
         self.api_admin_router.add_route("/install-module", ModulesAPIController.upload_module_to_install, methods=["POST"])
@@ -501,8 +567,9 @@ class Base(ApplicationModule):
         self.add_ws_function()
         self.add_middlewares()
 
-        from .components import admin_layout
+        from .components import admin_layout, layout_comp
         self.app.component_registry.register(self.dirname, "admin_layout", admin_layout)
+        self.app.component_registry.register(self.dirname, "base_layout", layout_comp)
 
     async def inject_user_context(self):
         """
@@ -625,6 +692,7 @@ class Base(ApplicationModule):
                     {"label": "Devises", "icon": "name=payments&fill=white", "url": "/admin/base/settings/currencies"},
                     {"label": "Taux de change", "icon": "name=currency_exchange&fill=white", "url": "/admin/base/settings/currencies/rates"},
                     {"label": "Taxes & Fiscalité", "icon": "name=receipt_long&fill=white", "url": "/admin/base/settings/taxes"},
+                    {"label": "Géographie", "icon": "name=public&fill=white", "url": "/admin/base/settings/geo"},
                     {"label": "Widgets", "icon": "name=widgets&fill=white", "url": "/admin/base/settings/widgets"},
                     {"label": "Sites web", "icon": "name=language&fill=white", "url": "/admin/base/settings/web_sites"},
                 ]},

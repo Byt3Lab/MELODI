@@ -33,7 +33,7 @@ class Application:
         
         self.admin_router = AdminRouter(id="admin")
         self.api_admin_router = AdminRouter(id="api_admin", type_router="api")
-        self.api_router = AdminRouter(id="api", type_router="api")
+        self.api_router = Router(id="api", type_router="api")
         self.public_router = Router(id="public")
 
         self.website_manager = WebSiteManager(app=self)
@@ -159,7 +159,7 @@ class Application:
 
         public_dispatcher = Dispatcher(self, router=self.public_router)
         admin_dispatcher = AdminDispatcher(self, admin_router=self.admin_router)
-        api_dispatcher = AdminDispatcher(self, admin_router=self.api_router, type_dispatcher="api")
+        api_dispatcher = Dispatcher(self, router=self.api_router, type_dispatcher="api")
         api_admin_dispatcher = AdminDispatcher(self, admin_router=self.api_admin_router, type_dispatcher="api_admin")
         
         self.server.set_dispatcher(public_dispatcher, "public")

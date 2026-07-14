@@ -146,7 +146,7 @@ class Module:
         router_name = f'{self.type_module}_{self.dirname}'
         self.router = Router(id=router_name, module=self)
         self.admin_router = AdminRouter(id=f'{self.router_name}_admin', module=self)
-        self.api_router = AdminRouter(id=f'{self.router_name}_api', module=self)
+        self.api_router = Router(id=f'{self.router_name}_api', module=self)
         self.api_admin_router = AdminRouter(id=f'{self.router_name}_api_admin', type_router="api", module=self)
 
     def _run(self): 

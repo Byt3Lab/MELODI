@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from core.orm.model import BaseModel, Mapped, mapped_column, String, Boolean, DateTime, Float, ForeignKey
+from core.orm.model import BaseModel, Mapped, mapped_column, String, Boolean, DateTime, Float, ForeignKey, Integer
 from sqlalchemy.orm import relationship
 from ..config import BaseTables
 
@@ -30,6 +30,19 @@ class BranchModel(BaseModel):
     currency_code: Mapped[str] = mapped_column(String(3), ForeignKey(f"{BaseTables.CURRENCIES}.code"), default='XAF')
     timezone: Mapped[str] = mapped_column(String(50), default='Africa/Douala')
     tax_zone_id: Mapped[Optional[str]] = mapped_column(String(100), ForeignKey(f"{BaseTables.TAX_ZONES}.tax_zone_id"), nullable=True)
+    # ── Géographie normalisée (nullable pour compatibilité avec les données existantes) ──
+    city_id: Mapped[Optional[str]] = mapped_column(
+        String(100),
+        ForeignKey(f"{BaseTables.GEO_CITIES}.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    zone_id: Mapped[Optional[int]] = mapped_column(
+        Integer,
+        ForeignKey(f"{BaseTables.GEO_ZONES}.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
     currency = relationship(
         "CurrencyModel",
@@ -43,6 +56,20 @@ class BranchModel(BaseModel):
         foreign_keys="[BranchModel.tax_zone_id]",
         primaryjoin="BranchModel.tax_zone_id == TaxZoneModel.tax_zone_id",
         lazy="selectin"
+    )
+
+    city_ref = relationship(
+        "CityModel",
+        foreign_keys="[BranchModel.city_id]",
+        primaryjoin="BranchModel.city_id == CityModel.id",
+        lazy="selectin",
+    )
+
+    geo_zone = relationship(
+        "GeographicZoneModel",
+        foreign_keys="[BranchModel.zone_id]",
+        primaryjoin="BranchModel.zone_id == GeographicZoneModel.id",
+        lazy="selectin",
     )
 
     categories = relationship(

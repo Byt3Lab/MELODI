@@ -30,3 +30,9 @@ class BaseTables(BaseModuleTables):
     TAXES = f"{PREFIX_TABLE}taxes"
     TAX_RULES = f"{PREFIX_TABLE}tax_rules"
     SETTINGS = f"{PREFIX_TABLE}settings"
+    # Geographic structure
+    GEO_COUNTRIES = f"{PREFIX_TABLE}geo_countries"
+    GEO_REGIONS = f"{PREFIX_TABLE}geo_regions"
+    GEO_CITIES = f"{PREFIX_TABLE}geo_cities"
+    GEO_ZONES = f"{PREFIX_TABLE}geo_zones"
+    GEO_ZONE_COUNTRY_REL = f"{PREFIX_TABLE}geo_zone_country_rel"

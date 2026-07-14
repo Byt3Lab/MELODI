@@ -147,39 +147,65 @@
               <input type="text" name="phone" class="form-control form-control-sm" placeholder="+33..." value="{{ branch.phone if branch else '' }}">
             </div>
 
-            <div class="col-md-3">
+            {% if branch %}
+            <!-- EMPLACEMENT FIGÉ EN MODIFICATION -->
+            <div class="col-12">
+              <div class="alert alert-light border small text-muted mb-0">
+                📌 L'emplacement géographique de cette agence est figé et ne peut plus être modifié.
+              </div>
+            </div>
+            <div class="col-md-4">
               <label class="form-label fw-bold small">Pays</label>
-              <select name="country" class="form-select form-select-sm">
+              <input type="text" class="form-control form-control-sm" readonly value="{{ branch.country }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold small">Région / État</label>
+              <input type="text" class="form-control form-control-sm" readonly value="{{ branch.state }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-bold small">Ville</label>
+              <input type="text" class="form-control form-control-sm" readonly value="{{ branch.city }}">
+            </div>
+            {% else %}
+            <!-- FILTRES GÉOGRAPHIQUES EN CASCADE EN CRÉATION -->
+            <div class="col-md-4">
+              <label class="form-label fw-bold small">Pays <span class="text-danger">*</span></label>
+              <select id="branch-country-select" class="form-select form-select-sm" required>
                 <option value="">-- Choisir le pays --</option>
                 {% for country in countries %}
-                  <option value="{{ country.name }}" {% if branch and (branch.country == country.name or branch.country == country.country_code) %}selected{% endif %}>
-                    {{ country.flag }} {{ country.name }}
+                  <option value="{{ country.id }}" data-currency="{{ country.default_currency_code or '' }}">
+                    {{ country.name }} ({{ country.code_iso }})
                   </option>
                 {% endfor %}
               </select>
             </div>
 
-            <div class="col-md-3">
-              <label class="form-label fw-bold small">Région / État</label>
-              <input type="text" name="state" class="form-control form-control-sm" placeholder="Région..." value="{{ branch.state if branch else '' }}">
+            <div class="col-md-4">
+              <label class="form-label fw-bold small">Région / État <span class="text-danger">*</span></label>
+              <select id="branch-region-select" class="form-select form-select-sm" required disabled>
+                <option value="">-- Choisir la région --</option>
+              </select>
             </div>
 
-            <div class="col-md-3">
-              <label class="form-label fw-bold small">Ville</label>
-              <input type="text" name="city" class="form-control form-control-sm" placeholder="Ville..." value="{{ branch.city if branch else '' }}">
+            <div class="col-md-4">
+              <label class="form-label fw-bold small">Ville <span class="text-danger">*</span></label>
+              <select id="branch-city-select" name="city_id" class="form-select form-select-sm" required disabled>
+                <option value="">-- Choisir la ville --</option>
+              </select>
             </div>
+            {% endif %}
 
             <div class="col-md-3">
               <label class="form-label fw-bold small">Code postal</label>
-              <input type="text" name="zip_code" class="form-control form-control-sm" placeholder="Code postal..." value="{{ branch.zip_code if branch else '' }}">
+              <input type="text" name="zip_code" id="branch-zip-input" class="form-control form-control-sm" placeholder="Code postal..." value="{{ branch.zip_code if branch else '' }}">
             </div>
 
-            <div class="col-md-6">
+            <div class="col-md-4">
               <label class="form-label fw-bold small">Rue</label>
               <input type="text" name="street" class="form-control form-control-sm" placeholder="Rue..." value="{{ branch.street if branch else '' }}">
             </div>
 
-            <div class="col-md-6">
+            <div class="col-md-5">
               <label class="form-label fw-bold small">Complément d'adresse</label>
               <input type="text" name="street2" class="form-control form-control-sm" placeholder="Bâtiment, escalier..." value="{{ branch.street2 if branch else '' }}">
             </div>
@@ -234,7 +260,7 @@
 
       <hr class="my-4">
 
-      <div class="d-flex justify-content-end gap-2">
+      <div class="d-flex justify-content-between align-items-center mt-4">
         <a href="/admin/base/branches" class="btn btn-light btn-sm border">Annuler</a>
         <button type="submit" class="btn btn-dark btn-sm shadow-sm">
           {% if branch %}Sauvegarder les modifications{% else %}Créer l'agence{% endif %}
@@ -243,4 +269,88 @@
     </form>
   </div>
 </div>
+
+{% if not branch %}
+<script>
+  const countrySelect = document.getElementById('branch-country-select');
+  const regionSelect = document.getElementById('branch-region-select');
+  const citySelect = document.getElementById('branch-city-select');
+  const zipInput = document.getElementById('branch-zip-input');
+  
+  // Élément du select de devise (dans l'onglet Paramètres)
+  const currencySelect = document.querySelector('select[name="currency_code"]');
+
+  countrySelect.addEventListener('change', async function() {
+    const countryId = this.value;
+    
+    // Réinitialiser les sélecteurs enfants
+    regionSelect.innerHTML = '<option value="">-- Choisir la région --</option>';
+    regionSelect.disabled = true;
+    citySelect.innerHTML = '<option value="">-- Choisir la ville --</option>';
+    citySelect.disabled = true;
+
+    if (!countryId) return;
+
+    // Définir automatiquement la devise par défaut du pays
+    const selectedOption = this.options[this.selectedIndex];
+    const countryCurrency = selectedOption.getAttribute('data-currency');
+    if (countryCurrency && currencySelect) {
+      currencySelect.value = countryCurrency;
+    }
+
+    try {
+      const res = await fetch(`/api/base/geo/countries/${countryId}/regions`);
+      const data = await res.json();
+      
+      if (data.data && data.data.length > 0) {
+        data.data.forEach(region => {
+          const opt = document.createElement('option');
+          opt.value = region.id;
+          opt.textContent = region.name;
+          regionSelect.appendChild(opt);
+        });
+        regionSelect.disabled = false;
+      }
+    } catch (e) {
+      console.error("Erreur de chargement des régions:", e);
+    }
+  });
+
+  regionSelect.addEventListener('change', async function() {
+    const regionId = this.value;
+    
+    // Réinitialiser les sélecteurs enfants
+    citySelect.innerHTML = '<option value="">-- Choisir la ville --</option>';
+    citySelect.disabled = true;
+
+    if (!regionId) return;
+
+    try {
+      const res = await fetch(`/api/base/geo/regions/${regionId}/cities`);
+      const data = await res.json();
+      
+      if (data.data && data.data.length > 0) {
+        data.data.forEach(city => {
+          const opt = document.createElement('option');
+          opt.value = city.id;
+          opt.textContent = city.name;
+          opt.setAttribute('data-zip', city.postal_code || '');
+          citySelect.appendChild(opt);
+        });
+        citySelect.disabled = false;
+      }
+    } catch (e) {
+      console.error("Erreur de chargement des villes:", e);
+    }
+  });
+
+  citySelect.addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    const zip = selectedOption.getAttribute('data-zip');
+    if (zip && zipInput) {
+      zipInput.value = zip;
+    }
+  });
+</script>
+{% endif %}
 

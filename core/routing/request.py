@@ -133,3 +133,9 @@ class Request:
 
     def get_remote_password(self):
         return self.remote_password
+
+    def get_admin_layout(self, content:Component):
+        return self.module.app.component_registry.get("base", "admin_layout", content)
+
+    def get_base_layout(self, content:Component):
+        return self.module.app.component_registry.get("base", "base_layout").add(content)
