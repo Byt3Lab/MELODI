@@ -26,8 +26,8 @@ class Application:
             self.db = DataBase(self)
             self.migration = Migration(self)
         except Exception as e:
-            from core.utils import log
-            log("Database connection error:", e)
+            from core.utils.log import log
+            log("Database connection error: " + str(e))
             print("Database connection error:", e)
             return
         
@@ -47,6 +47,7 @@ class Application:
         self.registry = Registry(app=self)
         self.storage = Storage(app=self)
         self.app_is_installed = self.config.is_installed()
+        self.app_is_installing = self.config.is_installing()
         self.user_sudo_exist = False
         self.cache = Cache()
         self.list_404_pages = {}
@@ -99,19 +100,23 @@ class Application:
             pass
         self.default_global_template_context.update(dict(org_name=org_name, org_logo_path=logo_path))
 
-    async def build(self):
-        if not self.app_is_installed:
-            await self.build_installer()
+    async def build(self): 
+        db_connected = await self.test_database_connexion()
+        if not db_connected:
+            await self.build_error_database_connexion()
             return
-        
-        self.db.init_database()
-        
-        # Exécution des migrations avant de charger l'application
-        await self.migration.run_migrations()
         
         self.user_sudo_exist = await self.verify_user_sudo_exist()
         
         if not self.user_sudo_exist:
+            if self.app_is_installing:
+                try:
+                    await self.build_installer()
+                    return
+                except Exception:
+                    # self.stop()
+                    return
+
             self.app_is_installed = False
             await self.build_installer()
             return
@@ -151,6 +156,22 @@ class Application:
 
         self.register_routers()
 
+    async def build_error_database_connexion(self):
+        from base.module import module as base_module
+        base_module.init(app=self, dirname="base")
+        self.module_manager.add_module(base_module, "base")
+        await base_module.load_error_database_connexion()
+        base_module._run()
+        self.register_routers()
+            
+    async def build_finish_install(self):
+        from base.module import module as base_module
+        base_module.init(app=self, dirname="base")
+        self.module_manager.add_module(base_module, "base")
+        await base_module.load_finish_install()
+        base_module._run()
+        self.register_routers()
+        
     def run(self, host="0.0.0.0", port=5000, debug=True):
         self.server.run(host=host, port=port, debug=debug)
 
@@ -200,6 +221,19 @@ class Application:
             
         response.status = 404
         return await response.send_response("Page Not Found")
+
+    async def test_database_connexion(self):
+        try:
+            self.db.init_database()
+            async with self.db.get_session() as session:
+                from sqlalchemy import text
+                await session.execute(text("SELECT 1"))
+            return True
+        except Exception as e:
+            from core.utils.log import log
+            log("Database connection test failed: " + str(e))
+            print("Database connection test failed:", e)
+            return False
 
     async def verify_user_sudo_exist(self):
         from base.config import BaseTables

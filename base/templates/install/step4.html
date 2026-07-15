@@ -582,7 +582,23 @@
                 const data = await res.json();
                 if (res.status === 200) {
                     sessionStorage.removeItem('melodi_install_state');
-                    window.location.href = '/install/finish';
+                    btnSubmit.disabled = true;
+                    btnSubmit.querySelector('span').textContent = "Sauvegardé...";
+                    
+                    errorBox.className = "alert alert-success mb-4";
+                    let count = 5;
+                    errorBox.textContent = `Configuration enregistrée. Redémarrage de l'application... Redirection dans ${count} secondes.`;
+                    errorBox.classList.remove('d-none');
+                    
+                    const interval = setInterval(() => {
+                        count--;
+                        if (count <= 0) {
+                            clearInterval(interval);
+                            window.location.href = '/install/finish';
+                        } else {
+                            errorBox.textContent = `Configuration enregistrée. Redémarrage de l'application... Redirection dans ${count} secondes.`;
+                        }
+                    }, 1000);
                 } else {
                     errorBox.textContent = data.message || "Une erreur est survenue lors de l'installation.";
                     errorBox.classList.remove('d-none');

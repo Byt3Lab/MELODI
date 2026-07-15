@@ -120,6 +120,12 @@ class SystemAPIController:
         })
 
     @staticmethod
+    async def finish_install_api(request: Request, response: Response):
+        install_service = InstallService(request.module)
+        res = await install_service.finalize_install()
+        return response.render_json(data=res.data), res.status_code
+    
+    @staticmethod
     async def not_found_api(request: Request, response: Response):
         path = request.params.get("path", request.path)
         return response.render_json({"end_point_not_found": path}), 404
@@ -127,6 +133,10 @@ class SystemAPIController:
     @staticmethod
     async def restart_server(request: Request, response: Response):
         res = request.app.reload()
+        print("response ================== \n\n\n")
+        print(res)
+        print("response ================== \n\n\n")
+
         return response.render_json(res)
 
     @staticmethod

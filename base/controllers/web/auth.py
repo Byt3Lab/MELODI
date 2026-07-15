@@ -161,12 +161,20 @@ class AuthWebController:
 
     @staticmethod
     async def install(request: Request, response: Response):
+        if request.app.config.is_installed():
+            return response.redirect("/")
+        if request.app.config.is_installing():
+            return response.redirect("/install/finish")
         response.set_session("install_progress", 0)
         page = Page("melodi installation", layout_comp().add(install_page_comp()))
         return await response.render_page(page)
 
     @staticmethod
     async def install_step1(request: Request, response: Response):
+        if request.app.config.is_installed():
+            return response.redirect("/")
+        if request.app.config.is_installing():
+            return response.redirect("/install/finish")
         if response.session.get("install_progress", -1) < 0:
             return response.redirect("/install")
         response.set_session("install_progress", 1)
@@ -175,6 +183,10 @@ class AuthWebController:
 
     @staticmethod
     async def install_step2(request: Request, response: Response):
+        if request.app.config.is_installed():
+            return response.redirect("/")
+        if request.app.config.is_installing():
+            return response.redirect("/install/finish")
         if response.session.get("install_progress", -1) < 1:
             return response.redirect("/install/step1")
         response.set_session("install_progress", 2)
@@ -183,6 +195,10 @@ class AuthWebController:
 
     @staticmethod
     async def install_step3(request: Request, response: Response):
+        if request.app.config.is_installed():
+            return response.redirect("/")
+        if request.app.config.is_installing():
+            return response.redirect("/install/finish")
         if response.session.get("install_progress", -1) < 2:
             return response.redirect("/install/step2")
         if not response.session.get("db_verified"):
@@ -193,6 +209,10 @@ class AuthWebController:
 
     @staticmethod
     async def install_step4(request: Request, response: Response):
+        if request.app.config.is_installed():
+            return response.redirect("/")
+        if request.app.config.is_installing():
+            return response.redirect("/install/finish")
         progress = response.session.get("install_progress", -1)
         if progress < 2:
             return response.redirect("/install/step2")
@@ -204,7 +224,11 @@ class AuthWebController:
 
     @staticmethod
     async def install_finish(request: Request, response: Response):
-        if response.session.get("install_progress", -1) < 4:
+        if request.app.config.is_installed():
+            return response.redirect("/")
+        if request.app.config.is_installing():
+            pass
+        elif response.session.get("install_progress", -1) < 4:
             return response.redirect("/install/step4")
         page = Page("melodi installation - terminée", layout_comp().add(install_finish_page_comp()))
         return await response.render_page(page)

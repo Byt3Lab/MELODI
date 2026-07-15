@@ -14,6 +14,8 @@ layout_admin_scripts_comp = lambda: Component(module_name=MODULE_NAME, name="com
 home_page_comp = lambda: Component(module_name=MODULE_NAME, name="home")
 home_welcome_page_comp = lambda: Component(module_name=MODULE_NAME, name="home_welcome")
 home_welcome_comp = home_welcome_page_comp  # alias for compatibility
+error_database_connexion_page_comp = lambda: Component(module_name=MODULE_NAME, name="error_con_database")
+finish_install_page_comp = lambda: Component(module_name=MODULE_NAME, name="install.finish")
 
 login_page_comp = lambda: Component(module_name=MODULE_NAME, name="login")
 register_page_comp = lambda: Component(module_name=MODULE_NAME, name="register")

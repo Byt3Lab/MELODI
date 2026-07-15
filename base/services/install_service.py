@@ -1,6 +1,6 @@
 from core.service import Service
 from base.repositories import UserRepository
-from core.utils import join_paths, path_exist, write_file
+from core.utils import join_paths, path_exist, write_file, read_file
 import json
 import os
 
@@ -89,25 +89,79 @@ class InstallService(Service):
         try:
             self._save_app_config()
             self._save_db_config()
+            admin_data = {
+                "username": self.admin_username,
+                "email": self.admin_email,
+                "password": self.admin_password,
+                "first_name": self.admin_first_name,
+                "last_name": self.admin_last_name
+            }
+            admin_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "admin_temp.json")
+            write_file(admin_conf_path, json.dumps(admin_data, indent=4))
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de la sauvegarde des configurations: {str(e)}"}, status_code=500)
 
-        # 8. Initialize database engine
+        # Write "installing" into install.lock
+        try:
+            install_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "install.lock")
+            write_file(install_lock_path, "installing")
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors de l'écriture du lock: {str(e)}"}, status_code=500)
+
+        # Restart app loop after 1 second
+        self.app.timer_manager.set_timeout(self.app.reload, 1000)
+        return self.response(data={"message": "ok"}, status_code=200)
+
+    async def finalize_install(self) -> dict:
+        if not self.app.config.is_installing():
+            return self.response(data={"message": "L'application n'est pas en cours d'installation."}, status_code=400)
+
+        admin_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "admin_temp.json")
+        if not path_exist(admin_conf_path):
+            return self.response(data={"message": "Identifiants administrateurs temporaires introuvables."}, status_code=400)
+
+        try:
+            admin_data = json.loads(read_file(admin_conf_path))
+            self.admin_username = admin_data.get('username')
+            self.admin_email = admin_data.get('email')
+            self.admin_password = admin_data.get('password')
+            self.admin_first_name = admin_data.get('first_name')
+            self.admin_last_name = admin_data.get('last_name')
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors de la lecture des données admin: {str(e)}"}, status_code=500)
+
+        self.type_distribution = self.app.config.TYPE_DISTRIBUTION
+        self.currency = self.app.config.CURRENCY
+        self.time_zone = self.app.config.TIME_ZONE
+        self.lang = self.app.config.LANG
+
+        country_path = join_paths(self.app.config.PATH_DIR_CONFIG, "country.txt")
+        self.country = read_file(country_path).strip() if path_exist(country_path) else "CM"
+
+        self.hq_name = self.app.config.infos_org.get("name", "Siège Principal")
+        self.hq_code = "SIEGE"
+        self.hq_email = None
+        self.hq_phone = None
+        self.hq_city = "Ville Principale"
+        self.hq_state = "Région Principale"
+        self.hq_street = None
+        self.hq_zip_code = None
+
+        # 1. Initialize database connection
         try:
             await self._init_database()
             await self.app.db.execute("SELECT 1")
         except Exception as e:
             return self.response(data={"message": f"Impossible de se connecter à la base de données: {str(e)}"}, status_code=500)
 
-        # 9. Create database schemas and seed data
+        # 2. Create database schemas and seed data
         try:
-            # Fermer la connexion en cours et en ouvrir une nouvelle
             await self.app.db.close_engine()
             self.app.db.init_database()
             
             await self._create_all_base_tables()
 
-            # Seed default currency if specified
+            # Seed default currency
             if self.currency:
                 from core.utils.geo import get_currency
                 from base.models.currency_model import CurrencyModel
@@ -136,9 +190,7 @@ class InstallService(Service):
                 from core.utils.generate import gen_id_by_uuid4
                 from base.models.geo_model import CountryModel, RegionModel, CityModel
                 
-                # ─── CRÉATION DYNAMIQUE DE LA STRUCTURE GÉOGRAPHIQUE ───
                 async with self.app.db.get_session() as session:
-                    # 1. Vérifier/Créer le pays
                     from core.utils.geo import get_country as get_std_country
                     std_c = get_std_country(self.country)
                     c_name = std_c.get("name", self.country) if std_c else self.country
@@ -151,7 +203,6 @@ class InstallService(Service):
                         await session.commit()
                         await session.refresh(c_obj)
                     
-                    # 2. Vérifier/Créer la région
                     r_name = (self.hq_state or "Région Principale").strip()
                     stmt_r = select(RegionModel).filter_by(country_id=c_obj.code_iso, name=r_name)
                     r_obj = (await session.execute(stmt_r)).scalar_one_or_none()
@@ -162,7 +213,6 @@ class InstallService(Service):
                         await session.commit()
                         await session.refresh(r_obj)
                     
-                    # 3. Vérifier/Créer la ville
                     city_name = (self.hq_city or "Ville Principale").strip()
                     stmt_city = select(CityModel).filter_by(region_id=r_obj.id, name=city_name)
                     city_obj = (await session.execute(stmt_city)).scalar_one_or_none()
@@ -202,25 +252,13 @@ class InstallService(Service):
                 await setting_repo.set_setting("org_default_language", self.lang)
 
         except Exception as e:
-            return self.response(data={"message": f"Erreur lors de la création des tables et agences de base: {str(e)}"}, status_code=500)
+            return self.response(data={"message": f"Erreur lors de la création des tables: {str(e)}"}, status_code=500)
 
-        # 10. Admin User validation & creation
+        # 3. Create Admin User
         if self.type_distribution != 'local':
-            try:
-                user_exist = self.app.verify_user_sudo_exist()
-                if hasattr(user_exist, '__await__'):
-                    user_exist = await user_exist
-
-                if user_exist:
-                    self._lock_installation()
-                    return self.response(data={"message": "Un utilisateur administrateur existe déjà. Installation annulée."}, status_code=400)
-            except Exception as e:
-                return self.response(data={"message": f"Erreur lors de la vérification de l'administrateur: {str(e)}"}, status_code=500)
-
             try:
                 await self._create_admin_user()
                 
-                # Map admin user to headquarters branch
                 if hasattr(self, 'created_branch_id') and hasattr(self, 'admin_user_id'):
                     from base.models.branch_model import UserBranchModel
                     async with self.app.db.get_session() as session:
@@ -234,17 +272,25 @@ class InstallService(Service):
             except Exception as e:
                 return self.response(data={"message": f"Erreur lors de la création de l'administrateur: {str(e)}"}, status_code=500)
 
-        # 11. Lock and plan automatic restart
+        # 4. Lock installation
         try:
-            self._lock_installation()
+            instal_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "instal.lock")
+            write_file(instal_lock_path, "finish")
+            
+            install_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "install.lock")
+            if path_exist(install_lock_path):
+                os.remove(install_lock_path)
+            
+            if path_exist(admin_conf_path):
+                os.remove(admin_conf_path)
+
             self.app.config.__init__()
         except Exception as e:
             return self.response(data={"message": f"Erreur lors du verrouillage: {str(e)}"}, status_code=500)
 
-        # Restart app loop after 1 second
         self.app.timer_manager.set_timeout(self.app.reload, 1000)
         return self.response(data={"message": "ok"}, status_code=200)
-
+    
     def validate_form_data(self, data: dict) -> bool:
         required_db_fields = ['provider', 'user', 'password', 'host', 'port', 'name']
         required_admin_fields = ['username', 'email', 'password', 'first_name', 'last_name']
@@ -260,7 +306,6 @@ class InstallService(Service):
         if db_config.get("provider") != 'postgresql':
             return False
 
-        # Validate admin settings if not local distribution
         if app_config.get('type_distribution') != 'local':
             for field in required_admin_fields:
                 if field not in admin_user or not admin_user[field]:
@@ -273,7 +318,6 @@ class InstallService(Service):
             if len(admin_user.get("username", "")) < 4:
                 return False
         
-        # Validate application parameters
         if app_config:
             if app_config.get('type_distribution') == 'local':
                 required_local_fields = ['type_distribution', 'prefix_table', 'selected_branch_id']
@@ -309,39 +353,31 @@ class InstallService(Service):
     def _save_app_config(self):
         cfg_path = self.app.config.PATH_DIR_CONFIG
 
-        # Type distribution
         td = (self.type_distribution or 'cloud').strip()
         write_file(join_paths(cfg_path, 'type_distribution.txt'), td)
         self.app.config.TYPE_DISTRIBUTION = td
 
-        # Country
         country = (self.country or 'CM').strip().upper()
         write_file(join_paths(cfg_path, 'country.txt'), country)
-        self.app.config.COUNTRY = country
 
-        # Lang
         lang = (self.lang or 'fr').strip()
         write_file(join_paths(cfg_path, 'lang.txt'), lang)
         self.app.config.LANG = lang
 
-        # Time zone
         tz = (self.time_zone or 'UTC').strip()
         write_file(join_paths(cfg_path, 'time_zone.txt'), tz)
         self.app.config.TIME_ZONE = tz
 
-        # Prefix table
         prefix = (self.prefix_table or 'ml_').strip().lower()
         if not prefix.endswith('_'):
             prefix += '_'
         write_file(join_paths(cfg_path, 'prefix_table.txt'), prefix)
         self.app.config.PREFIX_TABLE = prefix
 
-        # Currency
         cur = (self.currency or 'XAF').strip()
         write_file(join_paths(cfg_path, 'currency.txt'), cur)
         self.app.config.CURRENCY = cur
 
-        # Central Server parameters for local mode
         if td == 'local':
             cs_data = {
                 "central_server_url": (self.central_server_url or '').strip(),
@@ -351,7 +387,6 @@ class InstallService(Service):
             }
             write_file(join_paths(cfg_path, 'central_server.json'), json.dumps(cs_data, indent=4))
 
-        # Organization profile data file
         infos_org_path = join_paths(cfg_path, 'infos_org.json')
         org_data = {}
         if path_exist(infos_org_path):
@@ -366,7 +401,6 @@ class InstallService(Service):
         write_file(infos_org_path, json.dumps(org_data, indent=4))
         self.app.config.infos_org = org_data
 
-        # Generate new secret keys for session and jwt
         import secrets
         new_secret_key = secrets.token_hex(24)
         new_jwt_key = secrets.token_hex(24)
@@ -406,7 +440,3 @@ class InstallService(Service):
     async def _create_all_base_tables(self):
         from core.orm.model import BaseModel
         await self.app.db.create_all(BaseModel)
-
-    def _lock_installation(self):
-        install_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "instal.lock")
-        write_file(install_lock_path, "")

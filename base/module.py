@@ -527,6 +527,30 @@ class Base(ApplicationModule):
         self.api_router.add_route("/install/sys-check", SystemAPIController.install_sys_check_api, methods=["GET"])
         self.api_router.add_route("/install/check-db", SystemAPIController.check_db_connection, methods=["POST"])
         self.api_router.add_route("/install/create-db", SystemAPIController.create_db, methods=["POST"])
+        self.api_router.add_route("/install/finish", SystemAPIController.finish_install_api, methods=["POST"])
+
+        self.register_webSite(infos={"name": "base site web", "url": "/"})
+
+    async def load_error_database_connexion(self):
+        self.init_load()
+
+        # Web route
+        self.router.add_route("/", HomeWebController.error_database_connexion, methods=["GET"])
+
+        # API route to reload the server (public for error page fetch)
+        self.api_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
+
+        self.register_webSite(infos={"name": "base site web", "url": "/"})
+
+    async def load_finish_install(self):
+        self.init_load()
+
+        # Web route
+        self.router.add_route("/", HomeWebController.finish_install, methods=["GET"])
+
+        # API route to reload the server (public for error page fetch)
+        self.api_router.add_route("/finish_install", SystemAPIController.finish_install_api, methods=["GET"])
+        self.api_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
 
         self.register_webSite(infos={"name": "base site web", "url": "/"})
 
