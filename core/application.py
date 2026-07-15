@@ -63,10 +63,17 @@ class Application:
 
     def restart(self):
         import scripts.stop
+        scripts.stop.stop()
         import scripts.start
+        scripts.start.start()
 
     def stop(self):
         import scripts.stop
+        scripts.stop.stop()
+
+    def reload(self):
+        import scripts.reload
+        return scripts.reload.reload()
 
     async def inject_org_settings(self):
         logo_path = "/static/base/melodi.png"

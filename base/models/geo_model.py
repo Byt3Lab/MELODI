@@ -9,7 +9,7 @@ Zone commerciale virtuelle : GeographicZone ←M2M→ Country
 from typing import Optional, List
 from datetime import datetime
 
-from sqlalchemy import UniqueConstraint, Table, Column, Integer as SAInteger, ForeignKey as SAFK
+from sqlalchemy import UniqueConstraint, Table, Column, Integer as SAInteger, String as SAString, ForeignKey as SAFK
 from core.orm.model import (
     BaseModel,
     Mapped,
@@ -32,7 +32,7 @@ geo_zone_country_rel_table = Table(
     BaseTables.GEO_ZONE_COUNTRY_REL,
     BaseModel.metadata,
     Column("zone_id", SAInteger, SAFK(f"{BaseTables.GEO_ZONES}.id", ondelete="CASCADE"), primary_key=True, nullable=False),
-    Column("country_id", SAInteger, SAFK(f"{BaseTables.GEO_COUNTRIES}.id", ondelete="CASCADE"), primary_key=True, nullable=False),
+    Column("country_id", SAString(3), SAFK(f"{BaseTables.GEO_COUNTRIES}.code_iso", ondelete="CASCADE"), primary_key=True, nullable=False),
 )
 
 
@@ -41,16 +41,14 @@ class CountryModel(BaseModel):
     Pays — entité racine de la hiérarchie géographique.
 
     Colonnes :
-        id               : PK Integer autoincrement
         name             : Nom complet du pays (unique)
-        code_iso         : Code ISO 3166-1 alpha-3 (3 lettres, unique)
+        code_iso         : Code ISO 3166-1 alpha-3 (3 lettres, PK)
         default_currency_code : Devise par défaut (FK → base_currencies.code, nullable)
     """
     __tablename__ = BaseTables.GEO_COUNTRIES
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    code_iso: Mapped[str] = mapped_column(String(3), primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
-    code_iso: Mapped[str] = mapped_column(String(3), unique=True, nullable=False, index=True)
     default_currency_code: Mapped[Optional[str]] = mapped_column(
         String(3),
         ForeignKey(f"{BaseTables.CURRENCIES}.code", ondelete="SET NULL"),
@@ -73,7 +71,7 @@ class CountryModel(BaseModel):
 
     def to_dict(self) -> dict:
         return {
-            "id": self.id,
+            "id": self.code_iso,
             "name": self.name,
             "code_iso": self.code_iso,
             "default_currency_code": self.default_currency_code,
@@ -92,9 +90,9 @@ class RegionModel(BaseModel):
     )
 
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
-    country_id: Mapped[int] = mapped_column(
-        Integer,
-        ForeignKey(f"{BaseTables.GEO_COUNTRIES}.id", ondelete="CASCADE"),
+    country_id: Mapped[str] = mapped_column(
+        String(3),
+        ForeignKey(f"{BaseTables.GEO_COUNTRIES}.code_iso", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )

@@ -22,13 +22,19 @@ class ModulesWebController:
     @staticmethod
     async def on_module(request: Request, response: Response):
         mod = request.query.get("mod")
+        if request.app.module_manager.isOn(mod):
+            return response.redirect("/admin/base/modules")
         await request.app.module_manager.on_module(mod)
+        request.app.reload()
         return response.redirect("/admin/base/modules")
 
     @staticmethod
     async def off_module(request: Request, response: Response):
         mod = request.query.get("mod")
+        if not request.app.module_manager.isOn(mod):
+            return response.redirect("/admin/base/modules")
         await request.app.module_manager.off_module(mod)
+        request.app.reload()
         return response.redirect("/admin/base/modules")
 
     @staticmethod
@@ -38,6 +44,8 @@ class ModulesWebController:
         module_service = ModuleService(request.module)
         success, message = await module_service.remove_module(mod)
         print(f"Delete module result: success={success}, message='{message}'")
+        if success:
+            request.app.reload()
         return response.redirect("/admin/base/modules")
 
     @staticmethod

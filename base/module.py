@@ -125,15 +125,15 @@ class Base(ApplicationModule):
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS website VARCHAR(255);"))
 
                 # Add geo columns to contacts (nullable — structure hybride)
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS country_id INTEGER;"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS region_id INTEGER;"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS city_id INTEGER;"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS country_id VARCHAR(3);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS region_id VARCHAR(100);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS city_id VARCHAR(100);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS street_address VARCHAR(255);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS free_text_city VARCHAR(100);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS free_text_state_province VARCHAR(100);"))
                 # FK constraints on contacts (ignore if already exists)
                 for col, ref_table in [
-                    ("country_id", f"{BaseTables.GEO_COUNTRIES}(id)"),
+                    ("country_id", f"{BaseTables.GEO_COUNTRIES}(code_iso)"),
                     ("region_id",  f"{BaseTables.GEO_REGIONS}(id)"),
                     ("city_id",    f"{BaseTables.GEO_CITIES}(id)"),
                 ]:
@@ -289,6 +289,7 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/on-module", ModulesAPIController.on_module_api, methods=["GET"])
         self.api_admin_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET"])
         self.api_admin_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
+        self.api_admin_router.add_route("/stop_server", SystemAPIController.stop_server, methods=["GET"])
 
     async def extend_configuration(self, payload: dict):
         updated_contact_categories = False

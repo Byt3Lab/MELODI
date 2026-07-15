@@ -26,9 +26,9 @@ class ContactModel(BaseModel):
 
     # ── Géographie normalisée (optionnelle — structure hybride) ──────────────────────────
     # Champs FK vers la hiérarchie normalisée (pour les contacts évolués)
-    country_id: Mapped[int] = mapped_column(
-        Integer,
-        ForeignKey(f"{BaseTables.GEO_COUNTRIES}.id", ondelete="SET NULL"),
+    country_id: Mapped[str] = mapped_column(
+        String(3),
+        ForeignKey(f"{BaseTables.GEO_COUNTRIES}.code_iso", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -72,7 +72,7 @@ class ContactModel(BaseModel):
     country = relationship(
         "CountryModel",
         foreign_keys="[ContactModel.country_id]",
-        primaryjoin="ContactModel.country_id == CountryModel.id",
+        primaryjoin="ContactModel.country_id == CountryModel.code_iso",
         lazy="selectin",
     )
     region = relationship(

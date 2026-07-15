@@ -37,6 +37,7 @@ class ModulesAPIController:
         success, message = await module_service.extract_and_install_zip(file_storage, resolved)
 
         if success:
+            request.app.reload()
             return response.render_json({"message": message}, status_code=200)
         return response.render_json({"error": message}, status_code=400)
 
@@ -66,6 +67,7 @@ class ModulesAPIController:
             {"allow_update": True, "allow_upgrade": allow_upgrade, "allow_backup": allow_backup, "module_hash": module_hash},
         )
         if success:
+            request.app.reload()
             return response.render_json({"message": message})
         return response.render_json({"error": message}), 400
 
@@ -90,6 +92,7 @@ class ModulesAPIController:
             options={"allow_backup": allow_backup, "allow_upgrade": allow_upgrade, "module_hash": module_hash},
         )
         if success:
+            request.app.reload()
             return response.render_json({"message": message})
         return response.render_json({"error": message}), 400
 
@@ -97,12 +100,14 @@ class ModulesAPIController:
     async def on_module_api(request: Request, response: Response):
         mod = request.params.get("mod")
         await request.app.module_manager.on_module(mod)
+        request.app.reload()
         return response.render_json({"module": mod})
 
     @staticmethod
     async def off_module_api(request: Request, response: Response):
         mod = request.params.get("mod")
         await request.app.module_manager.off_module(mod)
+        request.app.reload()
         return response.render_json({"module": mod})
 
     @staticmethod
@@ -111,6 +116,7 @@ class ModulesAPIController:
         module_service = ModuleService(module=request.module)
         success, message = await module_service.remove_module(mod)
         if success:
+            request.app.reload()
             return response.render_json({"message": message})
         return response.render_json({"error": message}), 400
 

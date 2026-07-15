@@ -13,6 +13,7 @@ import subprocess
 from core.utils import get_os_type, get_service_name
 from .utils import is_service_installed
 import re
+from core.config import PATH_DIR_CONFIG
 
 os_type = get_os_type()
 service_name = get_service_name()
@@ -30,7 +31,7 @@ def get_app_port():
 
 def get_env_state():
     try:
-        with open("config/env.txt", "r") as f:
+        with open(f"{PATH_DIR_CONFIG}/env.txt", "r") as f:
             return f.read().strip()
     except Exception:
         return "dev"
@@ -48,7 +49,16 @@ def stop_on_linux(env=None):
     else:
         port = get_app_port()
         print(f"Arrêt du processus sur le port {port}...")
-        subprocess.run(["fuser", "-k", f"{port}/tcp"]) 
+        try:
+            subprocess.run(["fuser", "-k", f"{port}/tcp"]) 
+        except Exception:
+            pass
+        import os
+        import signal
+        try:
+            os.kill(os.getpid(), signal.SIGTERM)
+        except Exception:
+            pass
 
 def stop_on_windows(env=None):
     if env is None:
@@ -60,12 +70,24 @@ def stop_on_windows(env=None):
         port = get_app_port()
         print(f"Arrêt du processus sur le port {port}...")
         cmd = f'FOR /F "tokens=5" %T IN (\'netstat -a -n -o ^| findstr :{port}\') DO taskkill /F /PID %T'
-        subprocess.run(cmd, shell=True)
+        try:
+            subprocess.run(cmd, shell=True)
+        except Exception:
+            import os
+            import signal
+            try:
+                os.kill(os.getpid(), signal.SIGTERM)
+            except Exception:
+                pass
     print("Application stopped")
 
-if os_type == "linux":
-    stop_on_linux()
-elif os_type == "windows":
-    stop_on_windows()
-else:
-    print(f"OS not supported: {os_type}")
+def stop():
+    if os_type == "linux":
+        stop_on_linux()
+    elif os_type == "windows":
+        stop_on_windows()
+    else:
+        print(f"OS not supported: {os_type}")
+
+if __name__ == "__main__":
+    stop()

@@ -26,10 +26,10 @@ class GeoRepository:
             res = await session.execute(select(CountryModel).order_by(CountryModel.name))
             return list(res.scalars().all())
 
-    async def get_country_by_id(self, country_id: int) -> CountryModel | None:
+    async def get_country_by_id(self, country_id: str) -> CountryModel | None:
         async with self.module.app.db.get_session() as session:
             res = await session.execute(
-                select(CountryModel).where(CountryModel.id == country_id)
+                select(CountryModel).where(CountryModel.code_iso == country_id)
             )
             return res.scalar_one_or_none()
 
@@ -41,10 +41,10 @@ class GeoRepository:
             await session.refresh(obj)
             return obj
 
-    async def update_country(self, country_id: int, data: dict) -> None:
+    async def update_country(self, country_id: str, data: dict) -> None:
         async with self.module.app.db.get_session() as session:
             res = await session.execute(
-                select(CountryModel).where(CountryModel.id == country_id)
+                select(CountryModel).where(CountryModel.code_iso == country_id)
             )
             obj = res.scalar_one_or_none()
             if obj:
@@ -52,16 +52,16 @@ class GeoRepository:
                     setattr(obj, k, v)
                 await session.commit()
 
-    async def delete_country(self, country_id: int) -> None:
+    async def delete_country(self, country_id: str) -> None:
         async with self.module.app.db.get_session() as session:
             await session.execute(
-                sqla_delete(CountryModel).where(CountryModel.id == country_id)
+                sqla_delete(CountryModel).where(CountryModel.code_iso == country_id)
             )
             await session.commit()
 
     # ─── Regions ────────────────────────────────────────────────────────────────
 
-    async def get_all_regions(self, country_id: int | None = None) -> list[RegionModel]:
+    async def get_all_regions(self, country_id: str | None = None) -> list[RegionModel]:
         async with self.module.app.db.get_session() as session:
             stmt = select(RegionModel).order_by(RegionModel.name)
             if country_id:
@@ -190,7 +190,7 @@ class GeoRepository:
             )
             await session.commit()
 
-    async def set_zone_countries(self, zone_id: int, country_ids: list[int]) -> None:
+    async def set_zone_countries(self, zone_id: int, country_ids: list[str]) -> None:
         """Remplace entièrement les pays associés à une zone commerciale."""
         async with self.module.app.db.get_session() as session:
             # Supprimer les liens existants

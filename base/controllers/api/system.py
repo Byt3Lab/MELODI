@@ -126,8 +126,13 @@ class SystemAPIController:
 
     @staticmethod
     async def restart_server(request: Request, response: Response):
-        await request.app.restart()
-        return response.render_json({"status": "Server restarted"})
+        res = request.app.reload()
+        return response.render_json(res)
+
+    @staticmethod
+    async def stop_server(request: Request, response: Response):
+        request.app.stop()
+        return response.render_json({"status": "Server stopped"})
 
     @staticmethod
     async def test_async(request: Request, response: Response):

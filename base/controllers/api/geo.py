@@ -71,20 +71,19 @@ class GeoAPIController:
         if not country_id:
             return response.render_json({"error": "country_id manquant"}, status_code=400)
 
-        try:
-            country_id = int(country_id)
-        except (ValueError, TypeError):
-            return response.render_json({"error": "country_id doit être un entier"}, status_code=400)
+        country_id = str(country_id).strip().upper()
+        if len(country_id) != 3:
+            return response.render_json({"error": "country_id doit être un code ISO de 3 caractères"}, status_code=400)
 
         async with request.module.app.db.get_session() as session:
             # Vérifier que le pays existe
             country_result = await session.execute(
-                select(CountryModel).where(CountryModel.id == country_id)
+                select(CountryModel).where(CountryModel.code_iso == country_id)
             )
             country = country_result.scalar_one_or_none()
             if country is None:
                 return response.render_json(
-                    {"error": f"Pays avec id={country_id} introuvable"},
+                    {"error": f"Pays avec code={country_id} introuvable"},
                     status_code=404,
                 )
 

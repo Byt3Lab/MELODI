@@ -38,12 +38,7 @@ class GeoWebController:
         countries = await repo.get_all_countries()
 
         # Données additionnelles selon l'onglet actif
-        filter_country_id = None
-        filter_region_id  = None
-        try:
-            filter_country_id = int(request.query.get("country_id") or 0) or None
-        except (ValueError, TypeError):
-            pass
+        filter_country_id = (request.query.get("country_id") or "").strip() or None
         filter_region_id = (request.query.get("region_id") or "").strip() or None
 
         regions = await repo.get_all_regions(country_id=filter_country_id)
@@ -96,7 +91,7 @@ class GeoWebController:
         }
         try:
             if country_id:
-                await repo.update_country(int(country_id), data)
+                await repo.update_country(str(country_id).strip(), data)
             else:
                 await repo.create_country(data)
         except Exception as e:
@@ -113,7 +108,7 @@ class GeoWebController:
         country_id = form.get("country_id")
         if country_id:
             try:
-                await repo.delete_country(int(country_id))
+                await repo.delete_country(str(country_id).strip())
             except Exception as e:
                 return response.redirect(
                     f"/admin/base/settings/geo?tab=countries&error={urllib.parse.quote(str(e))}"
@@ -130,7 +125,7 @@ class GeoWebController:
         region_id = form.get("region_id")
         
         data = {
-            "country_id": int(form.get("country_id") or 0),
+            "country_id": (form.get("country_id") or "").strip(),
             "name":       (form.get("name") or "").strip(),
         }
         
@@ -229,12 +224,7 @@ class GeoWebController:
         }
         # Récupérer les pays associés (cases à cocher multiples)
         country_ids_raw = form.getlist("country_ids")
-        country_ids = []
-        for cid in country_ids_raw:
-            try:
-                country_ids.append(int(cid))
-            except (ValueError, TypeError):
-                pass
+        country_ids = [str(cid).strip() for cid in country_ids_raw if cid]
 
         try:
             if zone_id:

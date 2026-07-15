@@ -71,20 +71,18 @@ FORWARD_STATEMENTS = [
     # 1. Table countries
     f"""
     CREATE TABLE IF NOT EXISTS {T_COUNTRIES} (
-        id                    SERIAL PRIMARY KEY,
+        code_iso              VARCHAR(3)   PRIMARY KEY,
         name                  VARCHAR(100) NOT NULL UNIQUE,
-        code_iso              VARCHAR(3)   NOT NULL UNIQUE,
         default_currency_code VARCHAR(3)   REFERENCES {T_CURRENCIES}(code) ON DELETE SET NULL
     );
     """,
     f"CREATE INDEX IF NOT EXISTS idx_country_name     ON {T_COUNTRIES}(name);",
-    f"CREATE INDEX IF NOT EXISTS idx_country_code_iso ON {T_COUNTRIES}(code_iso);",
 
     # 2. Table regions
     f"""
     CREATE TABLE IF NOT EXISTS {T_REGIONS} (
         id         VARCHAR(100) PRIMARY KEY,
-        country_id INTEGER NOT NULL REFERENCES {T_COUNTRIES}(id) ON DELETE CASCADE,
+        country_id VARCHAR(3) NOT NULL REFERENCES {T_COUNTRIES}(code_iso) ON DELETE CASCADE,
         name       VARCHAR(100) NOT NULL,
         CONSTRAINT uq_region_country_name UNIQUE (country_id, name)
     );
@@ -117,7 +115,7 @@ FORWARD_STATEMENTS = [
     f"""
     CREATE TABLE IF NOT EXISTS {T_ZONE_COUNTRY} (
         zone_id    INTEGER NOT NULL REFERENCES {T_ZONES}(id)    ON DELETE CASCADE,
-        country_id INTEGER NOT NULL REFERENCES {T_COUNTRIES}(id) ON DELETE CASCADE,
+        country_id VARCHAR(3) NOT NULL REFERENCES {T_COUNTRIES}(code_iso) ON DELETE CASCADE,
         PRIMARY KEY (zone_id, country_id)
     );
     """,
@@ -127,7 +125,7 @@ FORWARD_STATEMENTS = [
     f"ALTER TABLE {T_BRANCHES} ADD COLUMN IF NOT EXISTS zone_id INTEGER;",
 
     # 7. Nouvelles colonnes sur contact (structure hybride)
-    f"ALTER TABLE {T_CONTACTS} ADD COLUMN IF NOT EXISTS country_id             INTEGER;",
+    f"ALTER TABLE {T_CONTACTS} ADD COLUMN IF NOT EXISTS country_id             VARCHAR(3);",
     f"ALTER TABLE {T_CONTACTS} ADD COLUMN IF NOT EXISTS region_id              VARCHAR(100);",
     f"ALTER TABLE {T_CONTACTS} ADD COLUMN IF NOT EXISTS city_id                VARCHAR(100);",
     f"ALTER TABLE {T_CONTACTS} ADD COLUMN IF NOT EXISTS street_address         VARCHAR(255);",
@@ -149,7 +147,7 @@ FK_STATEMENTS = [
     # Contact FKs
     (
         f"ALTER TABLE {T_CONTACTS} ADD CONSTRAINT fk_contact_country_id "
-        f"FOREIGN KEY (country_id) REFERENCES {T_COUNTRIES}(id) ON DELETE SET NULL;"
+        f"FOREIGN KEY (country_id) REFERENCES {T_COUNTRIES}(code_iso) ON DELETE SET NULL;"
     ),
     (
         f"ALTER TABLE {T_CONTACTS} ADD CONSTRAINT fk_contact_region_id "

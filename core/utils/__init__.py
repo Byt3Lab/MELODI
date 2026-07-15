@@ -127,6 +127,13 @@ def get_service_name():
         return read_file(path_file)
     return "erp-melodi"
 
+def get_env_state():
+    from core.config import PATH_DIR_CONFIG
+    path_file = join_paths(PATH_DIR_CONFIG, "env.txt")
+    if path_exist(path_file):
+        return read_file(path_file)
+    return "dev"
+
 from .timer_manager import TimerManager   
 from .middleware_manager import MiddlewareManager 
 from .translation import Translation 

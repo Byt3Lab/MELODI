@@ -61,7 +61,21 @@ class InstallService(Service):
         self.hq_street = app_config.get('hq_street')
         self.hq_zip_code = app_config.get('hq_zip_code')
 
-        # 6. Apply DB configuration dynamically in active memory
+        # 6. Test DB connection
+        import asyncpg
+        try:
+            conn = await asyncpg.connect(
+                user=self.db_user,
+                password=self.db_password,
+                database=self.db_name,
+                host=self.db_host,
+                port=self.db_port
+            )
+            await conn.close()
+        except Exception as e:
+            return self.response(data={"message": f"Test de connexion échoué. Configuration de la base de données invalide: {str(e)}"}, status_code=400)
+
+        # Apply DB configuration dynamically in active memory
         self.app.config.set_db_config({
             "db_provider": self.db_provider,
             "db_user": self.db_user,
@@ -87,6 +101,10 @@ class InstallService(Service):
 
         # 9. Create database schemas and seed data
         try:
+            # Fermer la connexion en cours et en ouvrir une nouvelle
+            await self.app.db.close_engine()
+            self.app.db.init_database()
+            
             await self._create_all_base_tables()
 
             # Seed default currency if specified
@@ -135,11 +153,11 @@ class InstallService(Service):
                     
                     # 2. Vérifier/Créer la région
                     r_name = (self.hq_state or "Région Principale").strip()
-                    stmt_r = select(RegionModel).filter_by(country_id=c_obj.id, name=r_name)
+                    stmt_r = select(RegionModel).filter_by(country_id=c_obj.code_iso, name=r_name)
                     r_obj = (await session.execute(stmt_r)).scalar_one_or_none()
                     if not r_obj:
                         r_id = f"reg_{c_name.lower().replace(' ', '_')}_{r_name.lower().replace(' ', '_')}"
-                        r_obj = RegionModel(id=r_id, country_id=c_obj.id, name=r_name)
+                        r_obj = RegionModel(id=r_id, country_id=c_obj.code_iso, name=r_name)
                         session.add(r_obj)
                         await session.commit()
                         await session.refresh(r_obj)
@@ -224,7 +242,7 @@ class InstallService(Service):
             return self.response(data={"message": f"Erreur lors du verrouillage: {str(e)}"}, status_code=500)
 
         # Restart app loop after 1 second
-        self.app.timer_manager.set_timeout(self.app.restart, 1000)
+        self.app.timer_manager.set_timeout(self.app.reload, 1000)
         return self.response(data={"message": "ok"}, status_code=200)
 
     def validate_form_data(self, data: dict) -> bool:

@@ -6,7 +6,10 @@ from base.components import admin_layout
 class SettingsWebController:
     @staticmethod
     async def admin_settings(request: Request, response: Response):
-        content = Component(module_name="base", name="admin_settings")
+        is_dev = request.app.server.app.debug
+        content = Component(module_name="base", name="admin_settings", context={
+            "is_dev": is_dev
+        })
         page = Page("Paramètres", admin_layout(content))
         return await response.render_page(page)
 

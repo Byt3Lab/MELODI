@@ -38,10 +38,14 @@ def start_on_windows():
     else : 
         subprocess.run(["python", "main.py"])
 
-if os_type == "linux":
-    start_on_linux()
-elif os_type == "windows":
-    start_on_windows()
-else:
-    print(f"OS not supported: {os_type}")
+def start():
+    if os_type == "linux":
+        start_on_linux()
+    elif os_type == "windows":
+        start_on_windows()
+    else:
+        print(f"OS not supported: {os_type}")
+
+if __name__ == "__main__":
+    start()
 
