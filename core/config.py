@@ -159,7 +159,7 @@ class Config:
         self.infos_org = json.loads(read_file(path_file=path))
 
     def is_installed(self):
-        path = join_paths(self.PATH_DIR_CONFIG, "instal.lock")
+        path = join_paths(self.PATH_DIR_CONFIG, "install.lock")
 
         if path_exist(path):
             content = read_file(path_file=path)

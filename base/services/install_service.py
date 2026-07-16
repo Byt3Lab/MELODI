@@ -244,9 +244,9 @@ class InstallService(Service):
                     r_obj = (await session.execute(stmt_r)).scalar_one_or_none()
                     if not r_obj:
                         if self.hq_region_code:
-                            r_id = f"reg_{self.hq_region_code.lower().strip()}"
+                            r_id = self.hq_region_code.lower().strip()
                         else:
-                            r_id = f"reg_{c_name.lower().replace(' ', '_')}_{r_name.lower().replace(' ', '_')}"
+                            r_id = c_name.lower().replace(' ', '_') + '_' + r_name.lower().replace(' ', '_')
                         r_obj = RegionModel(id=r_id, country_id=c_obj.code_iso, name=r_name)
                         session.add(r_obj)
                         await session.commit()
@@ -257,15 +257,15 @@ class InstallService(Service):
                     city_obj = (await session.execute(stmt_city)).scalar_one_or_none()
                     if not city_obj:
                         if self.hq_city_code:
-                            city_unique_id = f"city_{self.hq_city_code.lower().strip()}"
+                            city_unique_id = f"{self.hq_city_code.lower().strip()}"
                         else:
-                            city_unique_id = f"city_{r_obj.id}_{city_name.lower().replace(' ', '_')}"
+                            city_unique_id = f"{r_obj.id}_{city_name.lower().replace(' ', '_')}"
                         city_obj = CityModel(id=city_unique_id, region_id=r_obj.id, name=city_name, postal_code=self.hq_zip_code)
                         session.add(city_obj)
                         await session.commit()
                         await session.refresh(city_obj)
                         
-                branch_id = gen_id_by_uuid4(prefix="branch_")
+                branch_id = gen_id_by_uuid4()
                 self.created_branch_id = branch_id
                 
                 branch_data = {
@@ -316,12 +316,8 @@ class InstallService(Service):
 
         # 4. Lock installation
         try:
-            instal_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "instal.lock")
+            instal_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "install.lock")
             write_file(instal_lock_path, "finish")
-            
-            install_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "install.lock")
-            if path_exist(install_lock_path):
-                os.remove(install_lock_path)
             
             if path_exist(admin_conf_path):
                 os.remove(admin_conf_path)
