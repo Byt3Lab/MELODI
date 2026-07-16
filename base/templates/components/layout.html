@@ -17,12 +17,12 @@
   <meta name="format-detection" content="{{ formatDetection|default('telephone=no') }}">
   <meta name="mobile-web-app-capable" content="{{ mobileWebAppCapable|default('yes') }}">
   <meta name="msapplication-TileColor" content="{{ msapplicationTileColor|default('#002a4e') }}">
-  <meta name="msapplication-TileImage" content="{{ msapplicationTileImage|default('/static/base/icon.png') }}">
+  <meta name="msapplication-TileImage" content="{{ msapplicationTileImage|default(org_logo_path|default('/static/base/icon.png')) }}">
   <meta name="msapplication-config" content="{{ msapplicationConfig|default('/static/browserconfig.xml') }}">
 
   <title> {{ title }} </title>
 
-  <link rel="shortcut icon" href="/static/base/icon.png" type="image/x-icon">
+  <link rel="shortcut icon" href="{{ org_logo_path|default('/static/base/icon.png') }}" type="image/x-icon">
 
   <link rel="stylesheet" href="/static/base/bootstrap-5/css/bootstrap.min.css?v={{ app_version }}">
   <script src="/static/base/bootstrap-5/js/bootstrap.bundle.min.js?v={{ app_version }}" defer></script>
