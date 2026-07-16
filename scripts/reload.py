@@ -24,6 +24,5 @@ def reload():
             # Tuer l'application sur le port 3000 et redémarrer dev.sh
             cmd = "sleep 0.5 && fuser -k 3000/tcp ; ./dev.sh"
             subprocess.Popen(cmd, shell=True, start_new_session=True)
-            sys.exit(0)
         except Exception as e:
             return {"status": "error", "message": str(e)}
