@@ -253,10 +253,19 @@
                             </div>
 
                             <div class="form-group">
+                                <label class="form-label" for="hq_region_code">Code Unique de la Région</label>
+                                <input type="text" id="hq_region_code" class="form-control" placeholder="Ex : LT" style="text-transform: uppercase;">
+                            </div>
+
+                            <div class="form-group">
                                 <label class="form-label" for="hq_city">Ville</label>
                                 <input type="text" id="hq_city" class="form-control" placeholder="Ex : Douala">
                             </div>
 
+                            <div class="form-group">
+                                <label class="form-label" for="hq_city_code">Code Unique de la Ville</label>
+                                <input type="text" id="hq_city_code" class="form-control" placeholder="Ex : DLA" style="text-transform: uppercase;">
+                            </div>
 
                             <div class="form-group full-width">
                                 <label class="form-label" for="hq_street">Adresse</label>
@@ -377,6 +386,8 @@
         const hqPhone = document.getElementById('hq_phone');
         const hqCity = document.getElementById('hq_city');
         const hqRegion = document.getElementById('hq_region');
+        const hqCityCode = document.getElementById('hq_city_code');
+        const hqRegionCode = document.getElementById('hq_region_code');
         const hqZip = document.getElementById('hq_zip_code');
         const hqStreet = document.getElementById('hq_street');
         const prefixTable = document.getElementById('prefix_table');
@@ -392,6 +403,10 @@
             // Mark fields required
             hqName.setAttribute('required', 'required');
             hqCode.setAttribute('required', 'required');
+            hqRegion.setAttribute('required', 'required');
+            hqRegionCode.setAttribute('required', 'required');
+            hqCity.setAttribute('required', 'required');
+            hqCityCode.setAttribute('required', 'required');
         }
 
         // Load dynamic countries/currencies/timezones/languages
@@ -447,6 +462,8 @@
                     if (state.app_config.hq_phone) hqPhone.value = state.app_config.hq_phone;
                     if (state.app_config.hq_city) hqCity.value = state.app_config.hq_city;
                     if (state.app_config.hq_region) hqRegion.value = state.app_config.hq_region;
+                    if (state.app_config.hq_city_code) hqCityCode.value = state.app_config.hq_city_code;
+                    if (state.app_config.hq_region_code) hqRegionCode.value = state.app_config.hq_region_code;
                     if (state.app_config.hq_zip_code) hqZip.value = state.app_config.hq_zip_code;
                     if (state.app_config.hq_street) hqStreet.value = state.app_config.hq_street;
                     if (state.app_config.prefix_table) {
@@ -558,6 +575,9 @@
                 appConfig.hq_email = hqEmail.value.trim() || null;
                 appConfig.hq_phone = hqPhone.value.trim() || null;
                 appConfig.hq_city = hqCity.value.trim() || null;
+                appConfig.hq_region = hqRegion.value.trim() || null;
+                appConfig.hq_city_code = hqCityCode.value.trim().toUpperCase() || null;
+                appConfig.hq_region_code = hqRegionCode.value.trim().toUpperCase() || null;
                 appConfig.hq_zip_code = hqZip.value.trim() || null;
                 appConfig.hq_street = hqStreet.value.trim() || null;
             }

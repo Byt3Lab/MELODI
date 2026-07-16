@@ -60,6 +60,8 @@ class InstallService(Service):
         self.hq_state = app_config.get('hq_region') or app_config.get('hq_state')
         self.hq_street = app_config.get('hq_street')
         self.hq_zip_code = app_config.get('hq_zip_code')
+        self.hq_region_code = app_config.get('hq_region_code')
+        self.hq_city_code = app_config.get('hq_city_code')
 
         # 6. Test DB connection
         import asyncpg
@@ -98,6 +100,21 @@ class InstallService(Service):
             }
             admin_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "admin_temp.json")
             write_file(admin_conf_path, json.dumps(admin_data, indent=4))
+            
+            hq_data = {
+                "hq_name": self.hq_name,
+                "hq_code": self.hq_code,
+                "hq_email": self.hq_email,
+                "hq_phone": self.hq_phone,
+                "hq_city": self.hq_city,
+                "hq_state": self.hq_state,
+                "hq_street": self.hq_street,
+                "hq_zip_code": self.hq_zip_code,
+                "hq_region_code": self.hq_region_code,
+                "hq_city_code": self.hq_city_code
+            }
+            hq_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "hq_temp.json")
+            write_file(hq_conf_path, json.dumps(hq_data, indent=4))
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de la sauvegarde des configurations: {str(e)}"}, status_code=500)
 
@@ -138,14 +155,33 @@ class InstallService(Service):
         country_path = join_paths(self.app.config.PATH_DIR_CONFIG, "country.txt")
         self.country = read_file(country_path).strip() if path_exist(country_path) else "CM"
 
-        self.hq_name = self.app.config.infos_org.get("name", "Siège Principal")
-        self.hq_code = "SIEGE"
-        self.hq_email = None
-        self.hq_phone = None
-        self.hq_city = "Ville Principale"
-        self.hq_state = "Région Principale"
-        self.hq_street = None
-        self.hq_zip_code = None
+        hq_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "hq_temp.json")
+        if path_exist(hq_conf_path):
+            try:
+                hq_data = json.loads(read_file(hq_conf_path))
+                self.hq_name = hq_data.get('hq_name', 'Siège Principal')
+                self.hq_code = hq_data.get('hq_code', 'SIEGE')
+                self.hq_email = hq_data.get('hq_email')
+                self.hq_phone = hq_data.get('hq_phone')
+                self.hq_city = hq_data.get('hq_city', 'Ville Principale')
+                self.hq_state = hq_data.get('hq_state', 'Région Principale')
+                self.hq_street = hq_data.get('hq_street')
+                self.hq_zip_code = hq_data.get('hq_zip_code')
+                self.hq_region_code = hq_data.get('hq_region_code')
+                self.hq_city_code = hq_data.get('hq_city_code')
+            except Exception as e:
+                return self.response(data={"message": f"Erreur lors de la lecture des données HQ temporaires: {str(e)}"}, status_code=500)
+        else:
+            self.hq_name = self.app.config.infos_org.get("name", "Siège Principal")
+            self.hq_code = "SIEGE"
+            self.hq_email = None
+            self.hq_phone = None
+            self.hq_city = "Ville Principale"
+            self.hq_state = "Région Principale"
+            self.hq_street = None
+            self.hq_zip_code = None
+            self.hq_region_code = None
+            self.hq_city_code = None
 
         # 1. Initialize database connection
         try:
@@ -207,7 +243,10 @@ class InstallService(Service):
                     stmt_r = select(RegionModel).filter_by(country_id=c_obj.code_iso, name=r_name)
                     r_obj = (await session.execute(stmt_r)).scalar_one_or_none()
                     if not r_obj:
-                        r_id = f"reg_{c_name.lower().replace(' ', '_')}_{r_name.lower().replace(' ', '_')}"
+                        if self.hq_region_code:
+                            r_id = f"reg_{self.hq_region_code.lower().strip()}"
+                        else:
+                            r_id = f"reg_{c_name.lower().replace(' ', '_')}_{r_name.lower().replace(' ', '_')}"
                         r_obj = RegionModel(id=r_id, country_id=c_obj.code_iso, name=r_name)
                         session.add(r_obj)
                         await session.commit()
@@ -217,7 +256,10 @@ class InstallService(Service):
                     stmt_city = select(CityModel).filter_by(region_id=r_obj.id, name=city_name)
                     city_obj = (await session.execute(stmt_city)).scalar_one_or_none()
                     if not city_obj:
-                        city_unique_id = f"city_{r_obj.id}_{city_name.lower().replace(' ', '_')}"
+                        if self.hq_city_code:
+                            city_unique_id = f"city_{self.hq_city_code.lower().strip()}"
+                        else:
+                            city_unique_id = f"city_{r_obj.id}_{city_name.lower().replace(' ', '_')}"
                         city_obj = CityModel(id=city_unique_id, region_id=r_obj.id, name=city_name, postal_code=self.hq_zip_code)
                         session.add(city_obj)
                         await session.commit()
@@ -283,6 +325,10 @@ class InstallService(Service):
             
             if path_exist(admin_conf_path):
                 os.remove(admin_conf_path)
+            
+            hq_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "hq_temp.json")
+            if path_exist(hq_conf_path):
+                os.remove(hq_conf_path)
 
             self.app.config.__init__()
         except Exception as e:
