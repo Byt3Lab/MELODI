@@ -61,6 +61,7 @@ class Application:
         self.server.before_serving(self.build)
         self.server.before_serving(self.inject_org_settings)
         self.server.before_serving(self.websocket_manager.start)
+        self.server.before_serving(self.check_and_start_sidecar)
 
     def restart(self):
         import scripts.stop
@@ -76,7 +77,70 @@ class Application:
         import scripts.reload
         return scripts.reload.reload()
 
+    async def check_and_start_sidecar(self):
+        import urllib.request
+        import json
+        import os
+        import sys
+        import asyncio
+
+        if hasattr(self.config, "load_env"):
+            self.config.load_env()
+        env = getattr(self.config, "ENV", "dev")
+        default_port = 5001 if env == "prod" else 3001
+
+        host = "127.0.0.1"
+        port = default_port
+        config_path = os.path.join(self.config.PATH_DIR_CONFIG, "sidecar_conf.json")
+        
+        if os.path.exists(config_path):
+            try:
+                with open(config_path, "r", encoding="utf-8") as f:
+                    sidecar_config = json.load(f)
+                    host = sidecar_config.get("host", host)
+                    port_val = int(sidecar_config.get("port", port))
+                    if env == "prod" and port_val == 3001:
+                        port = 5001
+                    elif env == "dev" and port_val == 5001:
+                        port = 3001
+                    else:
+                        port = port_val
+            except Exception:
+                pass
+
+        url = f"http://{host}:{port}/api/health"
+        is_alive = False
+        
+        def ping():
+            try:
+                with urllib.request.urlopen(url, timeout=1) as response:
+                    return response.getcode() == 200
+            except Exception:
+                return False
+
+        try:
+            is_alive = await asyncio.to_thread(ping)
+        except Exception:
+            is_alive = False
+
+        if not is_alive:
+            print(f"[Melodi] Sidecar is offline at {url}. Starting it automatically...")
+            sidecar_script = os.path.join(self.config.PATH_DIR_CORE, "melodi_sidecar", "application.py")
+            try:
+                cmd = f"{sys.executable} {sidecar_script}"
+                await asyncio.create_subprocess_shell(
+                    cmd,
+                    stdout=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.DEVNULL
+                )
+                print(f"[Melodi] Sidecar started successfully using command: {cmd}")
+            except Exception as e:
+                print(f"[Melodi] Error starting sidecar: {e}")
+        else:
+            print(f"[Melodi] Sidecar is online at {url}")
+
     async def inject_org_settings(self):
+
         logo_path = "/static/base/melodi.png"
         org_name = "MELODI"
         try:
