@@ -48,7 +48,18 @@ class StaticWebController:
         img_path = join_paths(request.app.config.PATH_DIR_RACINE, "modules", name, "static", f"{target}.png")
 
         if not path_exist(img_path):
-            return await response.abort(404, f"{target.capitalize()} not found")
+            # Si l'icône ou la bannière n'existe pas, renvoyer une image par défaut
+            # ou lever une réponse vide/404 propre sans lever d'exception de trace
+            if target == "icon":
+                # Utiliser l'icône par défaut de base
+                default_icon = join_paths(request.app.config.PATH_DIR_RACINE, "base", "static", "icon.png")
+                if path_exist(default_icon):
+                    content = read_binary_file(default_icon)
+                    return await response.make_response(content, 200, {"Content-Type": "image/png"})
+            
+            # Sinon, renvoyer un statut 404 propre sans générer de traceback 500 dans le dispatcher
+            res = await response.make_response(b"", 404, {"Content-Type": "image/png"})
+            return res
 
         content = read_binary_file(img_path)
         res = await response.make_response(content, 200, {"Content-Type": "image/png"})

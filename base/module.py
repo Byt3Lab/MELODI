@@ -261,6 +261,7 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/modules/off", ModulesWebController.off_module, methods=["GET"])
         self.admin_router.add_route("/modules/on", ModulesWebController.on_module, methods=["GET"])
         self.admin_router.add_route("/modules/delete", ModulesWebController.delete_module, methods=["GET"])
+        self.admin_router.add_route("/modules/bulk-action", ModulesWebController.bulk_action, methods=["POST"])
         
         self.admin_router.add_route("/add_module", ModulesWebController.admin_add_module, methods=["GET"])
         self.admin_router.add_route("/notifications", AdminWebController.notifications, methods=["GET"])

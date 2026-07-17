@@ -66,4 +66,29 @@ class ModulesWebController:
         page = Page(f"Mise à jour - {mod}", admin_layout(content))
         return await response.render_page(page)
 
+    @staticmethod
+    async def bulk_action(request: Request, response: Response):
+        form = request.form
+        action = form.get("action")
+        module_names = form.getlist("modules")
+        
+        if not action or not module_names:
+            return response.redirect("/admin/base/modules")
+            
+        modified = False
+        for mod in module_names:
+            if action == "activate":
+                if not request.app.module_manager.isOn(mod):
+                    await request.app.module_manager.on_module(mod)
+                    modified = True
+            elif action == "deactivate":
+                if request.app.module_manager.isOn(mod):
+                    await request.app.module_manager.off_module(mod)
+                    modified = True
+                    
+        if modified:
+            request.app.reload()
+            
+        return response.redirect("/admin/base/modules")
+
 __all__ = ["ModulesWebController"]

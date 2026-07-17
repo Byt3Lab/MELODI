@@ -1,5 +1,3 @@
-
-
 Gestion des modules
 
 
@@ -14,7 +12,22 @@ Gestion des modules
             </p>
         </div>
 
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 align-items-center">
+            <!-- Bulk Action Form -->
+            <form action="/admin/base/modules/bulk-action" method="POST" id="bulkActionForm" class="d-none me-2">
+                <div class="input-group">
+                    <select name="action" class="form-select form-select-sm" required style="max-width: 180px;">
+                        <option value="" disabled selected>Actions groupées...</option>
+                        <option value="activate">Activer la sélection</option>
+                        <option value="deactivate">Désactiver la sélection</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary"
+                        onclick="handleBulkActionSubmit(event)">
+                        Appliquer
+                    </button>
+                </div>
+            </form>
+
             <div class="input-group">
                 <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
                 <input type="text" id="moduleSearch" class="form-control border-start-0 ps-0"
@@ -32,21 +45,30 @@ Gestion des modules
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th class="ps-4" style="width: 80px;">Statut</th>
-                        <th style="width: 80px;">Icône</th>
-                        <th>Module</th>
-                        <th style="width: 100px;">Version</th>
-                        <th>Description</th>
-                        <th class="pe-4 text-end" style="width: 180px;">Actions</th>
+                        < th class="ps-4" style="width: 50px;">
+                            <input class="form-check-input" type="checkbox" id="selectAllModules">
+                            </th>
+                            <th style="width: 80px;">Statut</th>
+                            <th style="width: 80px;">Icône</th>
+                            <th>Module</th>
+                            <th style="width: 100px;">Version</th>
+                            <th>Description</th>
+                            <th class="pe-4 text-end" style="width: 180px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for module in modules %}
                     <tr class="module-item" data-name="{{ module.infos.name|lower }}"
                         data-title="{{ module.infos.title|lower }}">
-                        
-                        <!-- Status Switch -->
+
+                        <!-- Checkbox selection -->
                         <td class="ps-4">
+                            <input class="form-check-input module-checkbox" type="checkbox" name="modules"
+                                value="{{ module.name }}" form="bulkActionForm">
+                        </td>
+
+                        <!-- Status Switch -->
+                        <td>
                             <div class="form-check form-switch m-0">
                                 {% if module.enabled %}
                                 <input class="form-check-input" type="checkbox" role="switch" checked
@@ -54,7 +76,8 @@ Gestion des modules
                                     title="Désactiver">
                                 {% else %}
                                 <input class="form-check-input" type="checkbox" role="switch"
-                                    onclick="handleModuleAction('/admin/base/modules/on?mod={{module.name}}', 'activation')" title="Activer">
+                                    onclick="handleModuleAction('/admin/base/modules/on?mod={{module.name}}', 'activation')"
+                                    title="Activer">
                                 {% endif %}
                             </div>
                         </td>
@@ -83,7 +106,8 @@ Gestion des modules
 
                         <!-- Description -->
                         <td class="text-muted small">
-                            <div style="max-width: 450px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ module.infos.description }}">
+                            <div style="max-width: 450px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                                title="{{ module.infos.description }}">
                                 {{ module.infos.description }}
                             </div>
                         </td>
@@ -93,22 +117,27 @@ Gestion des modules
                             <div class="d-flex justify-content-end align-items-center gap-1">
                                 <button class="btn btn-sm btn-light border-0 text-muted" data-bs-toggle="modal"
                                     data-bs-target="#module_{{module.name}}" title="Voir les détails">
-                                    <img src="/static_base_icons?name=remove_red_eye" alt="Voir les détails" style="width: 18px; height: 18px;">
+                                    <img src="/static_base_icons?name=remove_red_eye" alt="Voir les détails"
+                                        style="width: 18px; height: 18px;">
                                 </button>
 
-                                <a href="/admin/base/update/module?mod={{module.name}}" class="btn btn-sm btn-light border-0" title="Mettre à jour">
-                                    <img src="/static_base_icons?name=update" alt="Mettre à jour" style="width: 18px; height: 18px;">
+                                <a href="/admin/base/update/module?mod={{module.name}}"
+                                    class="btn btn-sm btn-light border-0" title="Mettre à jour">
+                                    <img src="/static_base_icons?name=update" alt="Mettre à jour"
+                                        style="width: 18px; height: 18px;">
                                 </a>
 
                                 {% if module.enabled %}
                                 <a href="/admin/{{module.name}}" class="btn btn-sm btn-light border-0" title="Gérer">
-                                    <img src="/static_base_icons?name=east" alt="gérer" style="width: 18px; height: 18px;">
+                                    <img src="/static_base_icons?name=east" alt="gérer"
+                                        style="width: 18px; height: 18px;">
                                 </a>
                                 {% else %}
                                 <a href="javascript:void(0);"
                                     onclick="if(confirm('Êtes-vous sûr de vouloir supprimer ce module ?')) handleModuleAction('/admin/base/modules/delete?mod={{module.name}}', 'suppression')"
                                     class="btn btn-sm btn-light border-0" title="Supprimer">
-                                    <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 18px; height: 18px;">
+                                    <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer"
+                                        style="width: 18px; height: 18px;">
                                 </a>
                                 {% endif %}
                             </div>
@@ -131,11 +160,13 @@ Gestion des modules
                 </div>
                 <div class="modal-body">
                     <div class="text-center mb-4">
-                        <img src="/static_module_img?name={{module.name}}&target=banner" class="img-fluid rounded shadow-sm mb-3"
+                        <img src="/static_module_img?name={{module.name}}&target=banner"
+                            class="img-fluid rounded shadow-sm mb-3"
                             style="max-height: 150px; width: 100%; object-fit: cover;"
                             onerror="this.onerror=null; this.style.display='none'">
                         <div class="d-flex justify-content-center align-items-center gap-2">
-                            <img src="/static_module_img?name={{module.name}}&target=icon" width="32" height="32" class="rounded">
+                            <img src="/static_module_img?name={{module.name}}&target=icon" width="32" height="32"
+                                class="rounded">
                             <span class="badge bg-secondary">{{ module.infos.version }}</span>
                         </div>
                     </div>
@@ -232,7 +263,7 @@ Gestion des modules
                 if (count <= 0) {
                     clearInterval(interval);
                     statusAlert.textContent = "Connexion en cours...";
-                    
+
                     // Poll server status until online or timeout
                     for (let i = 0; i < 15; i++) {
                         try {
@@ -277,4 +308,102 @@ Gestion des modules
             noResults.classList.add('d-none');
         }
     });
+
+    // Multi-select management
+    const selectAllCheckbox = document.getElementById('selectAllModules');
+    const moduleCheckboxes = document.querySelectorAll('.module-checkbox');
+    const bulkActionForm = document.getElementById('bulkActionForm');
+
+    function toggleBulkActionFormVisibility() {
+        const anyChecked = Array.from(moduleCheckboxes).some(cb => cb.checked);
+        if (anyChecked) {
+            bulkActionForm.classList.remove('d-none');
+        } else {
+            bulkActionForm.classList.add('d-none');
+        }
+    }
+
+    selectAllCheckbox.addEventListener('change', function () {
+        moduleCheckboxes.forEach(cb => {
+            // Only check/uncheck checkboxes that are not hidden by search
+            const parentRow = cb.closest('tr');
+            if (parentRow && !parentRow.classList.contains('d-none')) {
+                cb.checked = selectAllCheckbox.checked;
+            }
+        });
+        toggleBulkActionFormVisibility();
+    });
+
+    moduleCheckboxes.forEach(cb => {
+        cb.addEventListener('change', toggleBulkActionFormVisibility);
+    });
+
+    async function handleBulkActionSubmit(event) {
+        event.preventDefault();
+        const actionSelect = bulkActionForm.querySelector('select[name="action"]');
+        const action = actionSelect.value;
+        if (!action) return;
+
+        const actionType = action === 'activate' ? 'activation groupée' : 'désactivation groupée';
+
+        const statusAlert = document.getElementById('statusAlert');
+        statusAlert.className = "alert alert-info mb-4";
+        statusAlert.textContent = `Action en cours (${actionType})... Veuillez patienter.`;
+        statusAlert.classList.remove('d-none');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        // Build request body manually to guarantee checked values are sent
+        const formData = new FormData();
+        formData.append('action', action);
+        document.querySelectorAll('.module-checkbox:checked').forEach(cb => {
+            formData.append('modules', cb.value);
+        });
+
+        setTimeout(async () => {
+            document.querySelectorAll('input, button, a').forEach(el => {
+                if (el.tagName === 'A') {
+                    el.style.pointerEvents = 'none';
+                } else {
+                    el.disabled = true;
+                }
+            });
+
+            try {
+                await fetch('/admin/base/modules/bulk-action', {
+                    method: 'POST',
+                    body: formData
+                });
+            } catch (e) {
+                console.log("Server reload triggered connection reset, proceeding with countdown.");
+            }
+
+            let count = 5;
+            statusAlert.className = "alert alert-success mb-4";
+            statusAlert.textContent = `Action effectuée avec succès. Redémarrage de l'application... Actualisation dans ${count} secondes.`;
+
+            const interval = setInterval(async () => {
+                count--;
+                if (count <= 0) {
+                    clearInterval(interval);
+                    statusAlert.textContent = "Connexion en cours...";
+
+                    // Poll server status until online or timeout
+                    for (let i = 0; i < 15; i++) {
+                        try {
+                            const testRes = await fetch('/');
+                            if (testRes.status === 200) {
+                                break;
+                            }
+                        } catch (err) {
+                            // ignore and wait
+                        }
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                    }
+                    window.location.reload();
+                } else {
+                    statusAlert.textContent = `Action effectuée avec succès. Redémarrage de l'application... Actualisation dans ${count} secondes.`;
+                }
+            }, 1000);
+        }, 50);
+    }
 </script>
