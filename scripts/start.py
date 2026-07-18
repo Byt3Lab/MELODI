@@ -1,42 +1,44 @@
+import os
+import sys
 import subprocess
-from core.utils import get_os_type, get_cpu_count, get_port, get_service_name
+
+# Auto-activate venv
+base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+venv_bin = os.path.join(base_dir, "venv", "bin")
+os.environ["PATH"] = venv_bin + os.path.pathsep + os.environ.get("PATH", "")
+
+activate_this = os.path.join(venv_bin, "activate_this.py")
+if os.path.exists(activate_this):
+    with open(activate_this) as f:
+        exec(f.read(), {'__file__': activate_this})
+else:
+    import site
+    lib_dir = os.path.join(base_dir, "venv", "lib")
+    if os.path.exists(lib_dir):
+        for subdir in os.listdir(lib_dir):
+            site_pack = os.path.join(lib_dir, subdir, "site-packages")
+            if os.path.exists(site_pack):
+                site.addsitedir(site_pack)
+
+from core.utils import get_os_type, get_cpu_count, get_service_name
 from scripts.utils import is_service_installed
 
 service_name = get_service_name()
 os_type = get_os_type()
 cpu_count = get_cpu_count()
-port = get_port()
-
-def get_env_state():
-    try:
-        with open("config/env.txt", "r") as f:
-            return f.read().strip()
-    except Exception:
-        return "dev"
 
 def start_on_linux():
-    env = get_env_state()
-        
-    if env == "prod":
-        if is_service_installed(service_name, os_type):
-            subprocess.run(["systemctl", "enable", service_name])
-            subprocess.run(["systemctl", "start", service_name])
-        else :
-            subprocess.run(["hypercorn", "main:app", "--workers", str(cpu_count * 2 + 1), "--bind", f"[IP_ADDRESS]:{port}"])
+    if is_service_installed(service_name, os_type):
+        subprocess.run(["systemctl", "enable", service_name])
+        subprocess.run(["systemctl", "start", service_name])
     else :
-        subprocess.run(["python3", "main.py"])
-
+        import scripts.start_server
 
 def start_on_windows():
-    env = get_env_state()
-        
-    if env == "prod" :
-        if is_service_installed(service_name, os_type):
-            subprocess.run(["sc", "start", service_name])
-        else :
-            subprocess.run(["python", "main.py"])
-    else : 
-        subprocess.run(["python", "main.py"])
+    if is_service_installed(service_name, os_type):
+        subprocess.run(["sc", "start", service_name])
+    else :
+        import scripts.start_server
 
 def start():
     if os_type == "linux":
@@ -46,6 +48,4 @@ def start():
     else:
         print(f"OS not supported: {os_type}")
 
-if __name__ == "__main__":
-    start()
-
+start()
