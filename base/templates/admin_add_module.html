@@ -467,10 +467,12 @@ Ajouter un Module | MELODI ERP
                 });
 
                 let response = null;
+                const responseText = await fetchResponse.text();
                 try {
-                    response = await fetchResponse.json();
+                    response = JSON.parse(responseText);
                 } catch (error) {
-                    throw new Error('Réponse invalide du serveur.');
+                    console.error("Raw server response:", responseText);
+                    throw new Error(`Réponse invalide du serveur (Status: ${fetchResponse.status}). Vérifiez les logs de la console F12.`);
                 }
 
                 if (!fetchResponse.ok) {

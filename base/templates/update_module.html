@@ -352,7 +352,16 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                     body: formData
                 });
 
-                const result = await response.json();
+                const responseText = await response.text();
+                let result = null;
+                try {
+                    result = JSON.parse(responseText);
+                } catch (err) {
+                    console.error("Raw server response:", responseText);
+                    logMsg(`Réponse invalide du serveur (Status: ${response.status}). Voir console F12.`, 'error');
+                    resetBtn();
+                    return;
+                }
 
                 if (response.ok) {
                     logMsg(result.message || "Module mis à jour avec succès.", 'success');

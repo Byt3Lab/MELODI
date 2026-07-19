@@ -377,7 +377,16 @@ Système de Mises à jour | MELODI ERP
                     body: formData
                 });
 
-                const result = await response.json();
+                const responseText = await response.text();
+                let result = null;
+                try {
+                    result = JSON.parse(responseText);
+                } catch (err) {
+                    console.error("Raw server response:", responseText);
+                    log(`Réponse invalide du serveur (Status: ${response.status}). Voir console F12.`, 'error');
+                    return;
+                }
+                
                 if (response.ok) {
                     log(`${result.message || 'Mise à jour réussie'}`, 'success');
                     log("Redémarrage du serveur en cours...", 'process');
