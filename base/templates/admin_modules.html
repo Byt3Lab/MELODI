@@ -231,57 +231,33 @@ Gestion des modules
     }
 </style>
 
-<script>
+<script type="module">
+    import PingSever from "/static/base/utils/ping_server.js";
+
     async function handleModuleAction(actionUrl, actionType) {
-        const statusAlert = document.getElementById('statusAlert');
-        statusAlert.className = "alert alert-info mb-4";
-        statusAlert.textContent = `Action en cours (${actionType})... Veuillez patienter.`;
-        statusAlert.classList.remove('d-none');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const pinger = new PingSever({
+            message: `Opération en cours (${actionType})... Redémarrage de l'application, veuillez patienter...`
+        });
 
-        setTimeout(async () => {
-            document.querySelectorAll('input, button, a').forEach(el => {
-                if (el.tagName === 'A') {
-                    el.style.pointerEvents = 'none';
-                } else {
-                    el.disabled = true;
-                }
-            });
-
-            try {
-                await fetch(actionUrl);
-            } catch (e) {
-                console.log("Server reload triggered connection reset, proceeding with countdown.");
+        // Disable elements immediately
+        document.querySelectorAll('input, button, a').forEach(el => {
+            if (el.tagName === 'A') {
+                el.style.pointerEvents = 'none';
+            } else {
+                el.disabled = true;
             }
+        });
 
-            let count = 5;
-            statusAlert.className = "alert alert-success mb-4";
-            statusAlert.textContent = `Action effectuée avec succès. Redémarrage de l'application... Actualisation dans ${count} secondes.`;
+        try {
+            await fetch(actionUrl);
+        } catch (e) {
+            console.log("Server reload triggered connection reset, proceeding with ping.");
+        }
 
-            const interval = setInterval(async () => {
-                count--;
-                if (count <= 0) {
-                    clearInterval(interval);
-                    statusAlert.textContent = "Connexion en cours...";
-
-                    // Poll server status until online or timeout
-                    for (let i = 0; i < 15; i++) {
-                        try {
-                            const testRes = await fetch('/');
-                            if (testRes.status === 200) {
-                                break;
-                            }
-                        } catch (err) {
-                            // ignore and wait
-                        }
-                        await new Promise(resolve => setTimeout(resolve, 1000));
-                    }
-                    window.location.reload();
-                } else {
-                    statusAlert.textContent = `Action effectuée avec succès. Redémarrage de l'application... Actualisation dans ${count} secondes.`;
-                }
-            }, 1000);
-        }, 50);
+        pinger.ping(
+            () => window.location.reload(),
+            () => window.location.reload()
+        );
     }
 
     document.getElementById('moduleSearch').addEventListener('keyup', function (e) {
@@ -345,12 +321,9 @@ Gestion des modules
         if (!action) return;
 
         const actionType = action === 'activate' ? 'activation groupée' : 'désactivation groupée';
-
-        const statusAlert = document.getElementById('statusAlert');
-        statusAlert.className = "alert alert-info mb-4";
-        statusAlert.textContent = `Action en cours (${actionType})... Veuillez patienter.`;
-        statusAlert.classList.remove('d-none');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const pinger = new PingSever({
+            message: `Opération en cours (${actionType})... Redémarrage de l'application, veuillez patienter...`
+        });
 
         // Build request body manually to guarantee checked values are sent
         const formData = new FormData();
@@ -359,51 +332,29 @@ Gestion des modules
             formData.append('modules', cb.value);
         });
 
-        setTimeout(async () => {
-            document.querySelectorAll('input, button, a').forEach(el => {
-                if (el.tagName === 'A') {
-                    el.style.pointerEvents = 'none';
-                } else {
-                    el.disabled = true;
-                }
-            });
-
-            try {
-                await fetch('/admin/base/modules/bulk-action', {
-                    method: 'POST',
-                    body: formData
-                });
-            } catch (e) {
-                console.log("Server reload triggered connection reset, proceeding with countdown.");
+        document.querySelectorAll('input, button, a').forEach(el => {
+            if (el.tagName === 'A') {
+                el.style.pointerEvents = 'none';
+            } else {
+                el.disabled = true;
             }
+        });
 
-            let count = 5;
-            statusAlert.className = "alert alert-success mb-4";
-            statusAlert.textContent = `Action effectuée avec succès. Redémarrage de l'application... Actualisation dans ${count} secondes.`;
+        try {
+            await fetch('/admin/base/modules/bulk-action', {
+                method: 'POST',
+                body: formData
+            });
+        } catch (e) {
+            console.log("Server reload triggered connection reset, proceeding with ping.");
+        }
 
-            const interval = setInterval(async () => {
-                count--;
-                if (count <= 0) {
-                    clearInterval(interval);
-                    statusAlert.textContent = "Connexion en cours...";
-
-                    // Poll server status until online or timeout
-                    for (let i = 0; i < 15; i++) {
-                        try {
-                            const testRes = await fetch('/');
-                            if (testRes.status === 200) {
-                                break;
-                            }
-                        } catch (err) {
-                            // ignore and wait
-                        }
-                        await new Promise(resolve => setTimeout(resolve, 1000));
-                    }
-                    window.location.reload();
-                } else {
-                    statusAlert.textContent = `Action effectuée avec succès. Redémarrage de l'application... Actualisation dans ${count} secondes.`;
-                }
-            }, 1000);
-        }, 50);
+        pinger.ping(
+            () => window.location.reload(),
+            () => window.location.reload()
+        );
     }
+
+    window.handleModuleAction = handleModuleAction;
+    window.handleBulkActionSubmit = handleBulkActionSubmit;
 </script>

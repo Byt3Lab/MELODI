@@ -247,7 +247,9 @@
     </div>
 </div>
 
-<script>
+<script type="module">
+import PingSever from "/static/base/utils/ping_server.js";
+
 async function retryConnection() {
     const btn = document.getElementById('retry-btn');
     const btnText = document.getElementById('btn-text');
@@ -265,17 +267,16 @@ async function retryConnection() {
         console.error("Erreur lors de la requête de redémarrage :", e);
     }
     
-    let count = 5;
-    loaderMsg.textContent = `Redémarrage initié. Reconnexion dans ${count} secondes...`;
+    loaderMsg.textContent = "Redémarrage initié. Tentative de reconnexion...";
     
-    const interval = setInterval(() => {
-        count--;
-        if (count <= 0) {
-            clearInterval(interval);
-            window.location.reload();
-        } else {
-            loaderMsg.textContent = `Redémarrage initié. Reconnexion dans ${count} secondes...`;
-        }
-    }, 1000);
+    const pinger = new PingSever({
+        message: "Redémarrage de l'application en cours. Tentative de reconnexion..."
+    });
+    pinger.ping(
+        () => window.location.reload(),
+        () => window.location.reload()
+    );
 }
+
+window.retryConnection = retryConnection;
 </script>

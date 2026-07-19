@@ -120,7 +120,9 @@ Gestion des paramètres
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import PingSever from "/static/base/utils/ping_server.js";
+
         document.getElementById('restartServerBtn').addEventListener('click', async function () {
             if (!confirm('Êtes-vous sûr de vouloir redémarrer le serveur ?')) {
                 return;
@@ -132,16 +134,23 @@ Gestion des paramètres
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Redémarrage...';
 
             try {
-                const response = await fetch('/api/base/restart_server');
+                await fetch('/api/admin/base/restart_server');
             } catch (error) {
                 console.error('Error:', error);
-            } finally {
-                setTimeout(() => {
+            }
+
+            const pinger = new PingSever({
+                message: "Redémarrage du serveur en cours. Veuillez patienter..."
+            });
+            
+            pinger.ping(
+                () => window.location.replace("/admin"),
+                () => {
                     window.location.replace("/admin");
                     btn.disabled = false;
                     btn.innerHTML = originalText;
-                }, 10000);
-            }
+                }
+            );
         });
 
         {% if is_dev %}
@@ -156,7 +165,7 @@ Gestion des paramètres
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Arrêt...';
 
             try {
-                await fetch('/api/base/stop_server');
+                await fetch('/api/admin/base/stop_server');
             } catch (error) {
                 console.error('Error:', error);
             } finally {

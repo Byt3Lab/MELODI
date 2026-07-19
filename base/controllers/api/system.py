@@ -7,8 +7,8 @@ from core.routing import Request, Response
 
 class SystemAPIController:
     @staticmethod
-    async def status(request: Request, response: Response):
-        return response.render_json({"status": "Admin API is working!"})
+    async def ping(request: Request, response: Response):
+        return response.render_json({"status": "API is working!"}), 200
 
     @staticmethod
     async def install_api(request: Request, response: Response):

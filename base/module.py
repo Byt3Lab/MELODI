@@ -274,7 +274,7 @@ class Base(ApplicationModule):
         # 3. Register Admin API Routes (mounted under /api/base)
 
         self.api_router.add_route("/login", AuthAPIController.login_api, methods=["GET", "POST"])
-        self.api_router.add_route("/status", SystemAPIController.status, methods=["GET"])
+        self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
 
         # Geo API — filtres en cascade (public, sans auth)
         self.api_router.add_route("/geo/countries", GeoAPIController.countries, methods=["GET"])
@@ -523,6 +523,7 @@ class Base(ApplicationModule):
         self.router.add_route("/install/finish", AuthWebController.install_finish, methods=["GET"])
 
         # API installer route
+        self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
         self.api_router.add_route("/install", SystemAPIController.install_api, methods=["POST"])
         self.api_router.add_route("/install/init-data", SystemAPIController.install_init_data_api, methods=["GET"])
         self.api_router.add_route("/install/sys-check", SystemAPIController.install_sys_check_api, methods=["GET"])
@@ -539,6 +540,7 @@ class Base(ApplicationModule):
         self.router.add_route("/", HomeWebController.error_database_connexion, methods=["GET"])
 
         # API route to reload the server (public for error page fetch)
+        self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
         self.api_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
 
         self.register_webSite(infos={"name": "base site web", "url": "/"})
@@ -550,6 +552,7 @@ class Base(ApplicationModule):
         self.router.add_route("/", HomeWebController.finish_install, methods=["GET"])
 
         # API route to reload the server (public for error page fetch)
+        self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
         self.api_router.add_route("/finish_install", SystemAPIController.finish_install_api, methods=["GET"])
         self.api_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
 

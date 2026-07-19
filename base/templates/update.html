@@ -1,5 +1,3 @@
-
-
 Système de Mises à jour | MELODI ERP
 
 
@@ -302,6 +300,7 @@ Système de Mises à jour | MELODI ERP
 
 <script type="module">
     import calculateSHA256 from "/static/base/utils/calculateSHA256.js";
+    import PingSever from "/static/base/utils/ping_server.js";
 
     document.addEventListener('DOMContentLoaded', function () {
         const output = document.getElementById('outputPane');
@@ -373,7 +372,7 @@ Système de Mises à jour | MELODI ERP
             log(`Transfert de l'archive vers le serveur...`, 'process');
 
             try {
-                const response = await fetch('/api/base/core/upload', {
+                const response = await fetch('/api/admin/base/core/upload', {
                     method: 'POST',
                     body: formData
                 });
@@ -382,9 +381,15 @@ Système de Mises à jour | MELODI ERP
                 if (response.ok) {
                     log(`${result.message || 'Mise à jour réussie'}`, 'success');
                     log("Redémarrage du serveur en cours...", 'process');
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 5000);
+                    
+                    const pinger = new PingSever({
+                        message: "Mise à jour du Core effectuée. Redémarrage de l'application..."
+                    });
+                    
+                    pinger.ping(
+                        () => window.location.reload(),
+                        () => window.location.reload()
+                    );
                 } else {
                     log(`${result.error || result.message}`, 'error');
                 }

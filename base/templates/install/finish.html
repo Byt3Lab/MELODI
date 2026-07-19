@@ -133,7 +133,9 @@
     </div>
 </div>
 
-<script>
+<script type="module">
+import PingSever from "/static/base/utils/ping_server.js";
+
 async function finalizeInstallation() {
     const btn = document.getElementById('btn-finalize');
     const btnText = document.getElementById('btn-text');
@@ -158,18 +160,15 @@ async function finalizeInstallation() {
         const data = await res.json();
         if (res.status === 200) {
             statusBox.className = 'alert status-alert alert-success';
-            let count = 5;
-            statusBox.textContent = `Installation finalisée avec succès ! Redémarrage de l'application... Redirection vers l'accueil dans ${count} secondes...`;
+            statusBox.textContent = "Installation finalisée avec succès ! Redémarrage de l'application...";
             
-            const interval = setInterval(() => {
-                count--;
-                if (count <= 0) {
-                    clearInterval(interval);
-                    window.location.href = '/';
-                } else {
-                    statusBox.textContent = `Installation finalisée avec succès ! Redémarrage de l'application... Redirection vers l'accueil dans ${count} secondes...`;
-                }
-            }, 1000);
+            const pinger = new PingSever({
+                message: "Installation finalisée avec succès ! Redémarrage de l'application..."
+            });
+            pinger.ping(
+                () => window.location.href = '/',
+                () => window.location.href = '/'
+            );
         } else {
             statusBox.className = 'alert status-alert alert-danger';
             statusBox.textContent = data.message || "Une erreur est survenue lors de la finalisation.";
@@ -186,4 +185,6 @@ async function finalizeInstallation() {
         btnIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>`;
     }
 }
+
+window.finalizeInstallation = finalizeInstallation;
 </script>

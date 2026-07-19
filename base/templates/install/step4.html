@@ -333,7 +333,9 @@
     </div>
 </div>
 
-<script>
+<script type="module">
+    import PingSever from "/static/base/utils/ping_server.js";
+
     document.addEventListener('DOMContentLoaded', () => {
         const state = JSON.parse(sessionStorage.getItem('melodi_install_state')) || {};
         const distribution = state.app_config?.type_distribution || 'cloud';
@@ -606,19 +608,16 @@
                     btnSubmit.querySelector('span').textContent = "Sauvegardé...";
                     
                     errorBox.className = "alert alert-success mb-4";
-                    let count = 5;
-                    errorBox.textContent = `Configuration enregistrée. Redémarrage de l'application... Redirection dans ${count} secondes.`;
+                    errorBox.textContent = "Configuration enregistrée. Redémarrage de l'application...";
                     errorBox.classList.remove('d-none');
                     
-                    const interval = setInterval(() => {
-                        count--;
-                        if (count <= 0) {
-                            clearInterval(interval);
-                            window.location.href = '/install/finish';
-                        } else {
-                            errorBox.textContent = `Configuration enregistrée. Redémarrage de l'application... Redirection dans ${count} secondes.`;
-                        }
-                    }, 1000);
+                    const pinger = new PingSever({
+                        message: "Configuration enregistrée. Redémarrage de l'application..."
+                    });
+                    pinger.ping(
+                        () => window.location.href = '/install/finish',
+                        () => window.location.href = '/install/finish'
+                    );
                 } else {
                     errorBox.textContent = data.message || "Une erreur est survenue lors de l'installation.";
                     errorBox.classList.remove('d-none');

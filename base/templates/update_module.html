@@ -1,5 +1,3 @@
-
-
 Gestion du module : {{ mod|capitalize }} | MELODI ERP
 
 
@@ -282,6 +280,7 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
 
 <script type="module">
     import calculateSHA256 from "/static/base/utils/calculateSHA256.js";
+    import PingSever from "/static/base/utils/ping_server.js";
 
     document.addEventListener('DOMContentLoaded', function () {
         const output = document.getElementById('outputPane');
@@ -348,7 +347,7 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
             logMsg(`Téléversement vers le serveur...`);
 
             try {
-                const response = await fetch('/api/base/update-module', {
+                const response = await fetch('/api/admin/base/update-module', {
                     method: "POST",
                     body: formData
                 });
@@ -357,13 +356,18 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
 
                 if (response.ok) {
                     logMsg(result.message || "Module mis à jour avec succès.", 'success');
-                    logMsg("Redirection vers le dashboard...");
+                    logMsg("Redémarrage de l'application...", 'info');
                     btn.className = 'btn btn-melodi btn-success py-3 shadow-sm rounded-pill mt-2';
                     btn.innerHTML = `<i class="bi bi-check-circle me-2"></i>Opération réussie`;
 
-                    setTimeout(() => {
-                        window.location.href = '/admin/base/modules';
-                    }, 2000);
+                    const pinger = new PingSever({
+                        message: "Mise à jour du module effectuée. Redémarrage de l'application..."
+                    });
+                    
+                    pinger.ping(
+                        () => window.location.href = '/admin/base/modules',
+                        () => window.location.href = '/admin/base/modules'
+                    );
                 } else {
                     logMsg(result.error || "Échec de l'installation.", 'error');
                     resetBtn();

@@ -1,5 +1,3 @@
-
-
 Ajouter un Module | MELODI ERP
 
 
@@ -332,6 +330,7 @@ Ajouter un Module | MELODI ERP
 
 <script type="module">
     import calculateSHA256 from "/static/base/utils/calculateSHA256.js";
+    import PingSever from "/static/base/utils/ping_server.js";
 
     document.addEventListener('DOMContentLoaded', () => {
         const dropZone = document.getElementById('dropZone');
@@ -462,7 +461,7 @@ Ajouter un Module | MELODI ERP
             }
 
             try {
-                const fetchResponse = await fetch('/api/base/install-module', {
+                const fetchResponse = await fetch('/api/admin/base/install-module', {
                     method: 'POST',
                     body: formData
                 });
@@ -479,7 +478,15 @@ Ajouter un Module | MELODI ERP
                 }
 
                 showAlert(response.message || 'Module installé ! Redémarrage...', 'success');
-                setTimeout(() => window.location.href = '/admin/base/modules', 1500);
+                
+                const pinger = new PingSever({
+                    message: "Installation du module réussie. Redémarrage de l'application..."
+                });
+                
+                pinger.ping(
+                    () => window.location.href = '/admin/base/modules',
+                    () => window.location.href = '/admin/base/modules'
+                );
 
             } catch (error) {
                 showAlert(error.message, 'danger');
