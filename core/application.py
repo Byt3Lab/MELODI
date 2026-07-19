@@ -151,6 +151,10 @@ class Application:
         self.default_global_template_context.update(dict(org_name=org_name, org_logo_path=logo_path))
 
     async def build(self): 
+        if not self.app_is_installed:
+            await self.build_installer()
+            return
+        
         db_connected = await self.test_database_connexion()
         if not db_connected:
             await self.build_error_database_connexion()
@@ -161,7 +165,7 @@ class Application:
         if not self.user_sudo_exist:
             if self.app_is_installing:
                 try:
-                    await self.build_installer()
+                    await self.build_finish_install()
                     return
                 except Exception:
                     # self.stop()

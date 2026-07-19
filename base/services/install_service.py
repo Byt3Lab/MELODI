@@ -190,6 +190,24 @@ class InstallService(Service):
         except Exception as e:
             return self.response(data={"message": f"Impossible de se connecter à la base de données: {str(e)}"}, status_code=500)
 
+        # Check if a sudo user already exists in the database
+        try:
+            sudo_exists = await self.app.verify_user_sudo_exist()
+            if sudo_exists:
+                instal_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "install.lock")
+                write_file(instal_lock_path, "finish")
+                
+                if path_exist(admin_conf_path):
+                    os.remove(admin_conf_path)
+                if path_exist(hq_conf_path):
+                    os.remove(hq_conf_path)
+                    
+                self.app.config.__init__()
+                self.app.timer_manager.set_timeout(self.app.reload, 1000)
+                return self.response(data={"message": "ok"}, status_code=200)
+        except Exception:
+            pass
+
         # 2. Create database schemas and seed data
         try:
             await self.app.db.close_engine()
