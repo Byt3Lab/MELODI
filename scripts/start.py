@@ -23,29 +23,36 @@ else:
 from core.utils import get_os_type, get_cpu_count, get_service_name
 from scripts.utils import is_service_installed
 
-service_name = get_service_name()
 os_type = get_os_type()
 cpu_count = get_cpu_count()
 
-def start_on_linux():
-    if is_service_installed(service_name, os_type):
-        subprocess.run(["systemctl", "enable", service_name])
-        subprocess.run(["systemctl", "start", service_name])
-    else :
-        import scripts.start_server
+def start_on_linux(port, env, service_name):
+    if env == "dev":
+        subprocess.Popen(["./dev.sh", "--port", str(port)])
+        return
+    from scripts.start_server import start_server
+    start_server(port)
 
-def start_on_windows():
-    if is_service_installed(service_name, os_type):
-        subprocess.run(["sc", "start", service_name])
-    else :
-        import scripts.start_server
-
-def start():
+def start_on_windows(port, env, service_name):
+    if env == "dev":
+        subprocess.run(["powershell.exe", "-File", "dev.ps1", "--port", str(port)])
+        return
+    from scripts.start_server import start_server
+    start_server(port)
+        
+def start(port, env, service_name):
     if os_type == "linux":
-        start_on_linux()
+        start_on_linux(port, env, service_name)
     elif os_type == "windows":
-        start_on_windows()
+        start_on_windows(port, env, service_name)
     else:
         print(f"OS not supported: {os_type}")
 
-start()
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Start Melodi")
+    parser.add_argument("--port", type=int, default=5000, help="Melodi port to start")
+    parser.add_argument("--env", type=str, default="prod", help="Melodi service name")
+    parser.add_argument("--service_name", type=str, default=get_service_name(), help="Melodi service name")
+    args, unknown = parser.parse_known_args()
+    start(port=args.port, env=args.env, service_name=args.service_name)

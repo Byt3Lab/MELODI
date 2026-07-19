@@ -1,4 +1,11 @@
 import os
+import sys
+
+# Add project root directory to sys.path
+base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if base_dir not in sys.path:
+    sys.path.insert(0, base_dir)
+
 import json
 import asyncio
 import logging
@@ -14,68 +21,27 @@ logger = logging.getLogger("melodi_sidecar")
 
 app = Quart(__name__)
 
-# Base path
+# Parse arguments
+import argparse
+parser = argparse.ArgumentParser(description="Melodi Sidecar")
+parser.add_argument("--token", type=str, help="API token")
+parser.add_argument("--port", type=int, help="Sidecar launch port")
+parser.add_argument("--melodi-port", type=int, help="Melodi application port")
+parser.add_argument("--env", type=str, help="Environment")
+args, unknown = parser.parse_known_args()
+
+melodi_port = args.melodi_port
+port = args.port
+env = args.env
+api_token = args.token
+
 base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DEFAULT_CONFIG_PATH = os.path.join(base_dir, "config", "sidecar_conf.json")
-ENV_PATH = os.path.join(base_dir, "config", "env.txt")
 
-# Determine environment
-env = "dev"
-if os.path.exists(ENV_PATH):
-    try:
-        with open(ENV_PATH, "r", encoding="utf-8") as f:
-            env = f.read().strip()
-    except Exception:
-        pass
-
-default_port = 5001 if env == "prod" else 3001
-
-# Load configuration from file or env
 config = {
-    "api_token": os.environ.get("MELODI_SIDECAR_TOKEN", "melodi_secret_token_123"),
-    "port": int(os.environ.get("MELODI_SIDECAR_PORT", default_port)),
-    "host": os.environ.get("MELODI_SIDECAR_HOST", "127.0.0.1"),
-    "commands": {
-        "start": os.environ.get("MELODI_SIDECAR_CMD_START", "python3 main.py"),
-        "stop": os.environ.get("MELODI_SIDECAR_CMD_STOP", "fuser -k 3000/tcp"),
-        "reload": os.environ.get("MELODI_SIDECAR_CMD_RELOAD", "fuser -k 3000/tcp && python3 main.py")
-    }
+    "api_token": api_token,
+    "port": port,
+    "host": "127.0.0.1"
 }
-
-if os.path.exists(DEFAULT_CONFIG_PATH):
-    try:
-        with open(DEFAULT_CONFIG_PATH, "r", encoding="utf-8") as f:
-            file_config = json.load(f)
-            # Update config keys
-            if "api_token" in file_config:
-                config["api_token"] = file_config["api_token"]
-            if "port" in file_config:
-                port_val = int(file_config["port"])
-                if env == "prod" and port_val == 3001:
-                    config["port"] = 5001
-                elif env == "dev" and port_val == 5001:
-                    config["port"] = 3001
-                else:
-                    config["port"] = port_val
-            if "host" in file_config:
-                config["host"] = file_config["host"]
-            if "commands" in file_config and isinstance(file_config["commands"], dict):
-                config["commands"].update(file_config["commands"])
-        logger.info(f"Loaded configuration from {DEFAULT_CONFIG_PATH}")
-    except Exception as e:
-        logger.error(f"Failed to load configuration from {DEFAULT_CONFIG_PATH}: {e}")
-
-else:
-    # Save the default configuration for ease of use
-    try:
-        os.makedirs(os.path.dirname(DEFAULT_CONFIG_PATH), exist_ok=True)
-        with open(DEFAULT_CONFIG_PATH, "w", encoding="utf-8") as f:
-            json.dump(config, f, indent=4)
-        logger.info(f"Created default configuration at {DEFAULT_CONFIG_PATH}")
-    except Exception as e:
-        logger.error(f"Failed to create default configuration file: {e}")
-
-
 
 @app.before_request
 async def limit_to_localhost():
@@ -100,46 +66,25 @@ def check_auth(headers):
     token = parts[1]
     return token == config["api_token"]
 
+from core.utils import get_service_name
 
-async def run_subprocess_command(action_name, cmd_string):
-    """
-    Executes a shell command asynchronously in the background.
-    """
-    logger.info(f"Executing action '{action_name}': {cmd_string}")
-    try:
-        process = await asyncio.create_subprocess_shell(
-            cmd_string,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        stdout, stderr = await process.communicate()
-        
-        if process.returncode == 0:
-            logger.info(f"Action '{action_name}' executed successfully.")
-            if stdout:
-                logger.debug(f"stdout: {stdout.decode().strip()}")
-        else:
-            logger.error(
-                f"Action '{action_name}' failed with exit code {process.returncode}.\n"
-                f"stderr: {stderr.decode().strip()}"
-            )
-    except Exception as e:
-        logger.error(f"Failed to execute action '{action_name}': {e}")
-
+async def run_action_async(action_name):
+    # Give the server a moment to return the HTTP response first
+    await asyncio.sleep(0.1)
+    
+    service_name = get_service_name()
+    if action_name == "start":
+        from scripts.start import start
+        await asyncio.to_thread(start, port=melodi_port, env=env, service_name=service_name)
+    elif action_name == "stop":
+        from scripts.stop import stop
+        await asyncio.to_thread(stop, port=melodi_port, env=env, service_name=service_name)
+    elif action_name == "reload":
+        from scripts.restart import restart
+        await asyncio.to_thread(restart, port=melodi_port, env=env, service_name=service_name)
 
 def execute_action_background(action_name):
-    """
-    Retrieves the configured command and schedules it to run in the background.
-    """
-    cmd = config["commands"].get(action_name)
-    if not cmd:
-        logger.error(f"No command configured for action '{action_name}'")
-        return False
-    
-    # Schedule the task on the event loop without awaiting it
-    asyncio.create_task(run_subprocess_command(action_name, cmd))
-    return True
-
+    asyncio.create_task(run_action_async(action_name))
 
 @app.route("/api/start", methods=["POST"])
 async def api_start():
@@ -161,6 +106,11 @@ async def api_stop():
 
 @app.route("/api/reload", methods=["POST"])
 async def api_reload():
+    from core.utils import write_file, join_paths
+    from core import PATH_DIR_CONFIG
+
+    write_file(join_paths(PATH_DIR_CONFIG, "reload_log.txt"), "Melodi is reloading", "a")
+    
     if not check_auth(request.headers):
         return jsonify({"status": "error", "message": "Unauthorized"}), 401
     

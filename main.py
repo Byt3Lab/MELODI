@@ -12,11 +12,18 @@ app = Melodi()
 
 if __name__ == "__main__":
     save_env_state('dev')
-    # port = app.config.PORT
     port = 3000
-    print(f"Votre adresse IP locale est : http://{get_local_ip()}:{port}")
+    app.running_port = port
+    app.sidecar_port = port + 1
+    app.sidecar_token = os.environ.get("MELODI_SIDECAR_TOKEN", "melodi_secret_token_123")
+    app.env = "dev"
+    print(f"Adresse IP locale: http://{get_local_ip()}:{port}")
     # app.run(host="localhost", port=port, debug=True)
     app.run(host="0.0.0.0", port=port, debug=True)
 else:
     save_env_state('prod')
+    app.running_port = int(os.environ.get("PORT", 5000))
+    app.sidecar_port = app.running_port + 1
+    app.sidecar_token = os.environ.get("MELODI_SIDECAR_TOKEN", "melodi_secret_token_123")
+    app.env = "prod"
     app = app.get_server()

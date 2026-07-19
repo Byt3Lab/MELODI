@@ -4,10 +4,9 @@ from core.utils import get_os_type, get_service_name, join_paths
 from core import PATH_DIR_RACINE
 import os
 
-service_name = get_service_name()
 os_type = get_os_type()
 
-def delete_linux_service():
+def delete_linux_service(service_name):
     if not is_service_installed(service_name, os_type):
         print(f"❌ Le service '{service_name}' n'est pas installé sur le système.")
         return True
@@ -23,7 +22,7 @@ def delete_linux_service():
         print(f"❌ Échec de la suppression du service Linux : {e}")
         return False
         
-def delete_windows_service():
+def delete_windows_service(service_name):
     if not is_service_installed(service_name, os_type):
         print(f"❌ Le service '{service_name}' n'est pas installé sur le système.")
         return True 
@@ -37,12 +36,24 @@ def delete_windows_service():
         print(f"❌ Échec de la suppression du service Windows : {e}")
         return False
 
-if is_admin(os_type):
+
+    print(f"❌ ERREUR : Ce script nécessite des droits d'administration.")
+
+def delete_service(service_name):
+    if not is_admin(os_type):
+        print(f"❌ ERREUR : Ce script nécessite des droits d'administration.")
+        return
+
     if os_type == "linux":
-        delete_linux_service()
+        return delete_linux_service(service_name)
     elif os_type == "windows":
-        delete_windows_service()
+        return delete_windows_service(service_name)
     else:
         print(f"OS not supported: {os_type}")
-else:
-    print(f"❌ ERREUR : Ce script nécessite des droits d'administration.")
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Delete Melodi service")
+    parser.add_argument("--service_name", type=str, default=get_service_name(), help="Melodi service name")
+    args, unknown = parser.parse_known_args()
+    delete_service(args.service_name)

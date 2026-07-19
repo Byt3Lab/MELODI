@@ -15,6 +15,10 @@ from core.page_builder import ComponentRegistry
 
 class Application:
     def __init__(self):
+        self.env = "dev"
+        self.running_port = None
+        self.sidecar_port = None
+        self.sidecar_token = None
         self.server = Server()
         self.init()
 
@@ -74,8 +78,8 @@ class Application:
         scripts.stop.stop()
 
     def reload(self):
-        import scripts.reload
-        return scripts.reload.reload()
+        from scripts.reload import reload
+        return reload(self.sidecar_port, self.sidecar_token)
 
     async def check_and_start_sidecar(self):
         import urllib.request
@@ -84,33 +88,13 @@ class Application:
         import sys
         import asyncio
 
-        if hasattr(self.config, "load_env"):
-            self.config.load_env()
-        env = getattr(self.config, "ENV", "dev")
-        default_port = 5001 if env == "prod" else 3001
-
+        melodi_port = self.running_port
         host = "127.0.0.1"
-        port = default_port
-        config_path = os.path.join(self.config.PATH_DIR_CONFIG, "sidecar_conf.json")
-        
-        if os.path.exists(config_path):
-            try:
-                with open(config_path, "r", encoding="utf-8") as f:
-                    sidecar_config = json.load(f)
-                    host = sidecar_config.get("host", host)
-                    port_val = int(sidecar_config.get("port", port))
-                    if env == "prod" and port_val == 3001:
-                        port = 5001
-                    elif env == "dev" and port_val == 5001:
-                        port = 3001
-                    else:
-                        port = port_val
-            except Exception:
-                pass
+        port = self.sidecar_port
 
         url = f"http://{host}:{port}/api/health"
         is_alive = False
-        
+
         def ping():
             try:
                 with urllib.request.urlopen(url, timeout=1) as response:
@@ -127,7 +111,9 @@ class Application:
             print(f"[Melodi] Sidecar is offline at {url}. Starting it automatically...")
             sidecar_script = os.path.join(self.config.PATH_DIR_CORE, "melodi_sidecar", "application.py")
             try:
-                cmd = f"{sys.executable} {sidecar_script}"
+                env = self.env
+                token = self.sidecar_token
+                cmd = f"{sys.executable} {sidecar_script} --port {port} --melodi-port {melodi_port} --token {token} --env {env}"
                 await asyncio.create_subprocess_shell(
                     cmd,
                     stdout=asyncio.subprocess.DEVNULL,
@@ -236,7 +222,18 @@ class Application:
         base_module._run()
         self.register_routers()
         
+    @property
+    def running_port(self):
+        if hasattr(self, "_running_port") and self._running_port is not None:
+            return self._running_port
+        return self.config.PORT
+
+    @running_port.setter
+    def running_port(self, value):
+        self._running_port = value
+
     def run(self, host="0.0.0.0", port=5000, debug=True):
+        self._running_port = port
         self.server.run(host=host, port=port, debug=debug)
 
     def get_server(self):

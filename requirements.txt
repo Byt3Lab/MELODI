@@ -10,6 +10,7 @@ click==8.4.2
 cryptography==49.0.0
 cssselect2==0.9.0
 ecdsa==0.19.2
+et_xmlfile==2.0.0
 Flask==3.1.3
 greenlet==3.5.3
 h11==0.16.0
@@ -25,8 +26,11 @@ Jinja2==3.1.6
 lxml==6.1.1
 Markdown==3.10.2
 MarkupSafe==3.0.3
+numpy==2.5.1
+openpyxl==3.1.5
 oscrypto==1.3.0
 packaging==26.2
+pandas==3.0.3
 pillow==12.3.0
 pluggy==1.6.0
 priority==2.0.0
@@ -39,7 +43,9 @@ pyhanko-certvalidator==0.31.1
 pypdf==6.14.2
 PyPDF2==3.0.1
 pytest==9.1.1
+python-barcode==0.16.1
 python-bidi==0.6.11
+python-dateutil==2.9.0.post0
 python-dotenv==1.2.2
 python-jose==3.5.0
 PyYAML==6.0.3

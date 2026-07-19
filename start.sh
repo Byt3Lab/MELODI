@@ -1,3 +1,3 @@
 #!/bin/bash
 source venv/bin/activate
-python3 -m scripts.start
+python3 -m scripts.start "$@"
