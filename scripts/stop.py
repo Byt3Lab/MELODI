@@ -16,28 +16,17 @@ from .utils import is_service_installed
 os_type = get_os_type()
 
 def stop_on_linux(port, env, service_name):
-    if env == "prod":
-        # if is_service_installed(service_name, os_type):
-        #     subprocess.run(["systemctl", "stop", service_name])
-        #     subprocess.run(["systemctl", "disable", service_name])
-        # else:
-        subprocess.run(["pkill", "-HUP", "-f", "hypercorn"]) 
-    else:
-        print(f"Arrêt du processus sur le port {port}...")
+    try:
+        subprocess.run(["fuser", "-k", f"{port}/tcp"]) 
+    except Exception:
+        import os
+        import signal
         try:
-            subprocess.run(["fuser", "-k", f"{port}/tcp"]) 
+            os.kill(os.getpid(), signal.SIGTERM)
         except Exception:
-            import os
-            import signal
-            try:
-                os.kill(os.getpid(), signal.SIGTERM)
-            except Exception:
-                pass
+            pass
 
 def stop_on_windows(port, env, service_name):
-    # if env == "prod":
-    #     subprocess.run(["sc", "stop", service_name])
-    # else:
     print(f"Arrêt du processus sur le port {port}...")
     cmd = f'FOR /F "tokens=5" %T IN (\'netstat -a -n -o ^| findstr :{port}\') DO taskkill /F /PID %T'
     try:

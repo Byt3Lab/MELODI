@@ -30,6 +30,10 @@ def start_on_linux(port, env, service_name):
     if env == "dev":
         subprocess.Popen(["./dev.sh", "--port", str(port)])
         return
+
+    if is_service_installed(service_name, os_type):
+        return
+        
     from scripts.start_server import start_server
     start_server(port)
 
