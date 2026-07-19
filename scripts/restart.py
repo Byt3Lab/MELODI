@@ -3,11 +3,6 @@ from scripts.start import start
 from core.utils import get_service_name 
    
 def restart(port:int, env:str, service_name:str):
-    from core.utils import write_file, join_paths
-    from core import PATH_DIR_CONFIG
-
-    write_file(join_paths(PATH_DIR_CONFIG, "restart_log.txt"), "Melodi is restarting", "a")
-    
     stop(port, env, service_name)
     start(port, env, service_name)
 

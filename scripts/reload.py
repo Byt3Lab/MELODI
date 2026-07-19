@@ -13,8 +13,6 @@ def reload(port:int, token:str):
         response = requests.post(url, headers=headers, json={}, timeout=1.0)
         status_code = response.status_code
         res_json = response.json()
-        print("fdfdffdfd, d fdfn d,fn d,fnd ;nf;,dn")
-        print(res_json)
         return {
             "status": "success" if status_code == 202 else "error",
             "http_code": status_code,
