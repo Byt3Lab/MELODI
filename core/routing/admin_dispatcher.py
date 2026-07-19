@@ -77,6 +77,6 @@ class AdminDispatcher:
             # Isolation des erreurs d'administration pour préserver le reste de l'application
             print(f"Error dispatching {path}: {e}")
             if self.type_dispatcher in ("api", "api_admin"):
-                return await response.send_json({"error":f"[Admin Error] Erreur critique d'administration: {e}"}), 500
-            return await response.send_response({"error": f"[Admin Error] Erreur critique d'administration : {str(e)}"}), 500
+                return response.send_json({"error":f"[Admin Error] Erreur critique d'administration: {e}"}), 500
+            return await response.send_response(f"[Admin Error] Erreur critique d'administration : {str(e)}"), 500
 __all__ = ["AdminDispatcher"]
