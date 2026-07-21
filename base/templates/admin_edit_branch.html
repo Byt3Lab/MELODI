@@ -173,7 +173,7 @@
               <select id="branch-country-select" class="form-select form-select-sm" required>
                 <option value="">-- Choisir le pays --</option>
                 {% for country in countries %}
-                  <option value="{{ country.id }}" data-currency="{{ country.default_currency_code or '' }}">
+                  <option value="{{ country.code_iso }}" data-currency="{{ country.default_currency_code or '' }}">
                     {{ country.name }} ({{ country.code_iso }})
                   </option>
                 {% endfor %}
@@ -217,11 +217,16 @@
           <div class="row g-3">
             <div class="col-md-4">
               <label class="form-label fw-bold small">Devise locale par défaut</label>
-              <select name="currency_code" class="form-select form-select-sm" required>
+              {% if branch %}
+              <select name="currency_code" id="branch-currency-select" class="form-select form-select-sm" required>
                 {% for cur in currencies %}
-                  <option value="{{ cur.code }}" {% if branch and branch.currency_code == cur.code %}selected{% elif not branch and cur.code == 'XAF' %}selected{% endif %}>{{ cur.name }} ({{ cur.symbol }})</option>
+                  <option value="{{ cur.code }}" {% if branch.currency_code == cur.code %}selected{% endif %}>{{ cur.name }} ({{ cur.symbol }})</option>
                 {% endfor %}
               </select>
+              {% else %}
+              <input type="text" id="branch-currency-input" name="currency_code" class="form-control form-control-sm" readonly placeholder="Auto (définie selon le pays)">
+              <div class="form-text x-small text-muted">Déterminée automatiquement selon le pays de l'agence.</div>
+              {% endif %}
             </div>
 
             <div class="col-md-4">
@@ -277,8 +282,8 @@
   const citySelect = document.getElementById('branch-city-select');
   const zipInput = document.getElementById('branch-zip-input');
   
-  // Élément du select de devise (dans l'onglet Paramètres)
-  const currencySelect = document.querySelector('select[name="currency_code"]');
+  // Élément du champ de devise (dans l'onglet Paramètres)
+  const currencyInput = document.getElementById('branch-currency-input');
 
   countrySelect.addEventListener('change', async function() {
     const countryId = this.value;
@@ -289,13 +294,16 @@
     citySelect.innerHTML = '<option value="">-- Choisir la ville --</option>';
     citySelect.disabled = true;
 
-    if (!countryId) return;
+    if (!countryId) {
+      if (currencyInput) currencyInput.value = '';
+      return;
+    }
 
     // Définir automatiquement la devise par défaut du pays
     const selectedOption = this.options[this.selectedIndex];
     const countryCurrency = selectedOption.getAttribute('data-currency');
-    if (countryCurrency && currencySelect) {
-      currencySelect.value = countryCurrency;
+    if (countryCurrency && currencyInput) {
+      currencyInput.value = countryCurrency;
     }
 
     try {
