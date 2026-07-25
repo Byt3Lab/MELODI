@@ -156,6 +156,8 @@ class ModuleManager:
             try:
                 parse = self.parse_module_name(depend)
                 name = parse.get("name", "")
+                if name == "base":
+                    continue
                 constraints = parse.get("constraints", [])
                 is_optional = parse.get("is_optional", False)
                 is_on = self.isOn(name)

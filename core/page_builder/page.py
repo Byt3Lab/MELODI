@@ -20,6 +20,6 @@ class Page:
         self.context["title"] = self.title
         return self.compile(template, **self.context)
 
-    def compile(self, template:str, **context):
-        template = jinja2.Template(template)
+    def compile(self, _template_str_:str, **context):
+        template = jinja2.Template(_template_str_)
         return template.render(**context)
