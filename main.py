@@ -16,6 +16,8 @@ if __name__ == "__main__":
     app.running_port = port
     app.sidecar_port = port + 1
     app.sidecar_token = os.environ.get("MELODI_SIDECAR_TOKEN", "melodi_secret_token_123")
+    app.websocket_port = port + 2
+    app.websocket_secret = os.environ.get("MELODI_WEBSOCKET_SECRET", "melodi_ws_secret_456")
     app.env = "dev"
     print(f"Adresse IP locale: http://{get_local_ip()}:{port}")
     # app.run(host="localhost", port=port, debug=True)
@@ -25,5 +27,7 @@ else:
     app.running_port = int(os.environ.get("PORT", 5000))
     app.sidecar_port = app.running_port + 1
     app.sidecar_token = os.environ.get("MELODI_SIDECAR_TOKEN", "melodi_secret_token_123")
+    app.websocket_port = app.running_port + 2
+    app.websocket_secret = os.environ.get("MELODI_WEBSOCKET_SECRET", "melodi_ws_secret_456")
     app.env = "prod"
     app = app.get_server()

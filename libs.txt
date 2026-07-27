@@ -13,5 +13,6 @@ pip install xhtml2pdf
 pip install qrcode[pil]
 pip install python-barcode pillow
 pip install requests
+pip install httpx
 pip install pandas openpyxl
 pip freeze > requirements.txt

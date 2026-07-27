@@ -1,81 +1,136 @@
+<style>
+  .footer-custom {
+    background: #090d16;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+    font-size: 0.9rem;
+  }
+
+  .footer-heading {
+    color: #f8fafc;
+    font-weight: 700;
+    font-size: 0.88rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+  }
+
+  .footer-link {
+    color: #94a3b8;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    display: inline-block;
+    padding: 0.2rem 0;
+  }
+
+  .footer-link:hover {
+    color: #60a5fa;
+    transform: translateX(3px);
+  }
+
+  .social-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: all 0.25s ease;
+  }
+
+  .social-icon-btn:hover {
+    background: #2563eb;
+    border-color: #3b82f6;
+    color: #ffffff;
+    transform: translateY(-2px);
+  }
+</style>
+
 <footer class="mt-auto footer-custom">
   <div class="container py-5">
     <div class="row g-4">
+      
+      <!-- Brand & Summary -->
       <div class="col-12 col-lg-4 mb-4 mb-lg-0">
-        <a href="/" class="d-flex align-items-center text-decoration-none text-white mb-3">
-          <img src="{{ org_logo_path }}" alt="{{ org_name }}"
-            style="width:48px;height:48px;border-radius: 30px; object-fit: contain;" class="me-3 bg-white p-1">
+        <a href="/" class="d-flex align-items-center gap-3 text-decoration-none text-white mb-3">
+          <div class="d-flex align-items-center justify-content-center bg-white rounded-3 p-1 shadow-sm" style="width: 44px; height: 44px;">
+            <img src="{{ org_logo_path|default('/static/base/icon.png') }}" alt="{{ org_name|default('MELODI') }}" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+          </div>
           <div class="d-flex flex-column">
-            <span class="f-beyonders" style="letter-spacing: 1px;">{{ org_name }}</span>
-            <span style="font-size:0.85rem; opacity:0.8; font-weight: 300;">Business Management</span>
+            <span class="fw-bold lh-1" style="font-size: 1.2rem; letter-spacing: -0.01em;">{{ org_name|default('MELODI') }}</span>
+            <span class="text-white-50 small fw-light mt-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">BUSINESS MANAGEMENT</span>
           </div>
         </a>
-        <p class="text-white-50 mb-4" style="max-width: 300px; line-height: 1.6;">
-          ERP modulaire conçu pour simplifier et optimiser la gestion de votre entreprise.
+        <p class="text-secondary mb-4" style="max-width: 320px; line-height: 1.6;">
+          ERP modulaire, léger et performant conçu pour simplifier la gestion quotidienne de votre entreprise.
         </p>
         <div class="d-flex gap-2">
-          <a class="social-btn" href="https://facebook.com/gomsugaetant" aria-label="Facebook"><i
-              class="bi bi-facebook"></i></a>
-          <a class="social-btn" href="https://linkedin.com/in/gomsugaetant" aria-label="LinkedIn"><i
-              class="bi bi-linkedin"></i></a>
-          <a class="social-btn" href="https://x.com/@gomsugaetant" aria-label="X"><i class="bi bi-twitter-x"></i></a>
-          <a class="social-btn" href="https://github.com/gomsugaetant" aria-label="GitHub"><i
-              class="bi bi-github"></i></a>
+          <a class="social-icon-btn" href="https://github.com/gomsugaetant" aria-label="GitHub" target="_blank" rel="noopener">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+          </a>
+          <a class="social-icon-btn" href="https://linkedin.com/in/gomsugaetant" aria-label="LinkedIn" target="_blank" rel="noopener">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
+          </a>
+          <a class="social-icon-btn" href="https://x.com/@gomsugaetant" aria-label="X" target="_blank" rel="noopener">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg>
+          </a>
         </div>
       </div>
 
+      <!-- Quick Nav -->
       <div class="col-6 col-md-4 col-lg-2">
-        <h6 class="footer-heading">Produits</h6>
-        <ul class="list-unstyled">
-          <li><a class="footer-link" href="/modules">Gestion des Ventes</a></li>
-          <li><a class="footer-link" href="/modules">Gestion des Stocks</a></li>
-          <li><a class="footer-link" href="/modules">Gestion Clients</a></li>
+        <div class="footer-heading">Navigation</div>
+        <ul class="list-unstyled mb-0">
+          <li><a class="footer-link" href="/admin">Tableau de bord</a></li>
+          <li><a class="footer-link" href="/admin/modules">Gestion Modules</a></li>
+          <li><a class="footer-link" href="/admin/users">Utilisateurs</a></li>
+          <li><a class="footer-link" href="/admin/settings">Paramètres</a></li>
         </ul>
       </div>
 
+      <!-- Resources -->
       <div class="col-6 col-md-4 col-lg-2">
-        <h6 class="footer-heading">Ressources</h6>
-        <ul class="list-unstyled">
+        <div class="footer-heading">Ressources</div>
+        <ul class="list-unstyled mb-0">
           <li><a class="footer-link" href="/docs">Documentation</a></li>
-          <li><a class="footer-link" href="/support">Support</a></li>
-          <li><a class="footer-link" href="/api">API</a></li>
+          <li><a class="footer-link" href="/support">Support Technique</a></li>
+          <li><a class="footer-link" href="/api">API REST</a></li>
         </ul>
       </div>
 
+      <!-- Contact -->
       <div class="col-12 col-md-4 col-lg-4">
-        <h6 class="footer-heading">Contact</h6>
-        <ul class="list-unstyled">
-          <li class="mb-3">
-            <a href="mailto:melodi@byt3lab.com"
-              class="d-flex align-items-center text-white-50 text-decoration-none gap-2">
-              <i class="bi bi-envelope"></i>
+        <div class="footer-heading">Contact & Assistance</div>
+        <ul class="list-unstyled mb-0">
+          <li class="mb-2">
+            <a href="mailto:melodi@byt3lab.com" class="footer-link d-inline-flex align-items-center gap-2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
               <span>melodi@byt3lab.com</span>
             </a>
           </li>
-          <li class="mb-3">
-            <a href="tel:+237696490559" class="d-flex align-items-center text-white-50 text-decoration-none gap-2">
-              <i class="bi bi-telephone"></i>
+          <li class="mb-2">
+            <a href="tel:+237696490559" class="footer-link d-inline-flex align-items-center gap-2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
               <span>+237 696 490 559</span>
-            </a>
-          </li>
-          <li>
-            <a href="https://wa.me/+237696490559"
-              class="d-flex align-items-center text-white-50 text-decoration-none gap-2">
-              <i class="bi bi-whatsapp"></i>
-              <span>WhatsApp</span>
             </a>
           </li>
         </ul>
       </div>
+
     </div>
 
-    <div class="row mt-5 pt-4 border-top" style="border-color: rgba(255,255,255,0.1) !important;">
-      <div class="f-nasalization col-md-6 text-center text-md-start text-white-50 mb-3 mb-md-0">
-        &copy; {{ current_year if current_year else "2025" }} {{ org_name }} | BYT3LAB.
+    <!-- Bottom Copyright -->
+    <div class="row mt-5 pt-4" style="border-top: 1px solid rgba(255, 255, 255, 0.08);">
+      <div class="col-md-6 text-center text-md-start text-secondary mb-3 mb-md-0 small">
+        &copy; {{ current_year if current_year else "2026" }} {{ org_name|default('MELODI') }} | Conçu par <strong class="text-white">BYT3LAB</strong>.
       </div>
-      <div class="col-md-6 text-center text-md-end text-white-50">
-        <a href="/privacy" class="text-white-50 text-decoration-none me-3 hover-white">Confidentialité</a>
-        <a href="/terms" class="text-white-50 text-decoration-none hover-white">Conditions</a>
+      <div class="col-md-6 text-center text-md-end text-secondary small">
+        <a href="/privacy" class="footer-link me-3">Confidentialité</a>
+        <a href="/terms" class="footer-link">Conditions d'utilisation</a>
       </div>
     </div>
   </div>

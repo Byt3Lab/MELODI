@@ -1,26 +1,42 @@
-<header>
+<header class="sticky-top">
     <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
-                <img src="{{ org_logo_path }}" alt="{{ org_name }}"
-                    style="width:40px;height:40px; border-radius: 30px; object-fit: contain;"
-                    class="d-inline-block align-text-top bg-white p-1">
-                <div class="navbar-brand-text d-flex flex-column text-white">
-                    <span class="f-beyonders" style="font-size: 1.1rem;">{{ org_name }}</span>
-                    <span style="font-size: 0.75rem; opacity: 0.8; font-weight: 300;">Business Management</span>
+            <!-- Brand Logo & Name -->
+            <a class="navbar-brand d-flex align-items-center gap-3 text-decoration-none" href="/">
+                <div class="d-flex align-items-center justify-content-center bg-white rounded-3 p-1 shadow-sm" style="width: 40px; height: 40px;">
+                    <img src="{{ org_logo_path|default('/static/base/icon.png') }}" alt="{{ org_name|default('MELODI') }}" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                </div>
+                <div class="d-flex flex-column text-white">
+                    <span class="fw-bold lh-1" style="font-size: 1.15rem; letter-spacing: -0.01em;">{{ org_name|default('MELODI') }}</span>
+                    <span class="text-white-50 small fw-light mt-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">BUSINESS MANAGEMENT</span>
                 </div>
             </a>
 
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse"
+            <!-- Mobile Toggler -->
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse"
                 data-bs-target="#melodiNavbar" aria-controls="melodiNavbar" aria-expanded="false"
                 aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
+            <!-- Nav Items -->
             <div class="collapse navbar-collapse" id="melodiNavbar">
-                <div class="d-flex align-items-center gap-3">
-                    <a href="/admin"
-                        class="btn btn-nav-action btn-sm px-4 py-2 rounded-pill fw-medium">Administration</a>
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-3 me-lg-3">
+                    <li class="nav-item">
+                        <a class="nav-link text-white-50 hover-white fw-medium px-2" href="/">Accueil</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white-50 hover-white fw-medium px-2" href="/admin/modules">Modules</a>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center mt-3 mt-lg-0">
+                    <a href="/admin" class="btn btn-primary btn-sm px-4 py-2 rounded-pill fw-semibold shadow-sm d-inline-flex align-items-center gap-2" style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); border: 1px solid rgba(255, 255, 255, 0.15);">
+                        <span>Espace de Gestion</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </a>
                 </div>
             </div>
         </div>

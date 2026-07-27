@@ -22,10 +22,11 @@ class WebSocketManager {
             return;
         }
 
-        // Handle relative URLs
+        // Handle relative URLs (connect to melodi_websocket service on running_port + 2)
         if (!url.startsWith("ws://") && !url.startsWith("wss://")) {
             const protocol = window.location.protocol === "https:" ? "wss://" : "ws://";
-            url = `${protocol}${window.location.host}${url}`;
+            const port = window.location.port ? (parseInt(window.location.port) + 2) : 8002;
+            url = `${protocol}${window.location.hostname}:${port}${url}`;
         }
 
         this.url = url;
@@ -139,6 +140,9 @@ class WebSocketManager {
             this._emit("message", message);
             if (message.type) {
                 this._emit(message.type, message.data || message);
+            }
+            if (message.event) {
+                this._emit(message.event, message.data || message);
             }
 
         } catch (e) {

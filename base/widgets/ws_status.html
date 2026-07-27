@@ -1,8 +1,8 @@
 <div id="ws-status" class="d-flex align-items-center gap-2 px-2 py-1 rounded-pill bg-light border"
-    title="WebSocket Status">
+    title="Statut WebSocket Service">
     <span class="ws-dot"
         style="width: 8px; height: 8px; border-radius: 50%; background-color: #94a3b8; display: inline-block;"></span>
-    <span class="ws-text small text-muted fw-medium" style="font-size: 0.7rem;">Connecting...</span>
+    <span class="ws-text small text-muted fw-medium" style="font-size: 0.7rem;">Connexion...</span>
 </div>
 
 <script>
@@ -20,8 +20,8 @@
         function updateStatus(status) {
             if (!dot || !text) return;
             const states = {
-                open: { color: '#22c55e', label: 'Online', cls: 'ws-text small text-success fw-medium' },
-                close: { color: '#ef4444', label: 'Offline', cls: 'ws-text small text-danger fw-medium' },
+                open: { color: '#22c55e', label: 'En ligne', cls: 'ws-text small text-success fw-medium' },
+                close: { color: '#ef4444', label: 'Hors ligne', cls: 'ws-text small text-danger fw-medium' },
                 error: { color: '#f59e0b', label: 'Erreur', cls: 'ws-text small text-warning fw-medium' },
             };
             const s = states[status] ?? { color: '#94a3b8', label: 'Connexion…', cls: 'ws-text small text-muted fw-medium' };
@@ -32,48 +32,41 @@
 
         window.wsManager.connect();
 
-        window.wsManager.on('open', async () => {
-            console.log('[Admin] WebSocket connecté.');
+        window.wsManager.on('open', () => {
+            console.log('[Admin] Connecté au service Temps Réel melodi_websocket.');
             updateStatus('open');
 
-            // Ping de contrôle au démarrage
-            try {
-                const res = await window.wsManager.call('base', 'ping', {
-                    client_time: new Date().toISOString(),
-                    context: 'admin_layout_init',
-                });
-                console.log('[Admin] RPC ping :', res);
-            } catch (err) {
-                console.error('[Admin] RPC ping échoué :', err.message);
+            // Envoi d'un ping de contrôle
+            if (window.wsManager.socket && window.wsManager.socket.readyState === WebSocket.OPEN) {
+                window.wsManager.socket.send(JSON.stringify({ action: 'ping' }));
             }
         });
 
         window.wsManager.on('close', () => {
-            console.warn('[Admin] WebSocket déconnecté.');
+            console.warn('[Admin] Déconnecté du service melodi_websocket.');
             updateStatus('close');
         });
 
         window.wsManager.on('error', (err) => {
-            console.error('[Admin] WebSocket erreur :', err);
+            console.error('[Admin] Erreur WebSocket :', err);
             updateStatus('error');
         });
 
-        window.wsManager.on('broadcast', (msg) => console.log('[Admin] broadcast :', msg));
-        window.wsManager.on('direct', (msg) => console.log('[Admin] direct :', msg));
+        window.wsManager.on('connected', (data) => console.log('[Admin] Client WebSocket identifié :', data));
+        window.wsManager.on('pong', () => console.log('[Admin] Réponse Pong du service WebSocket'));
+        window.wsManager.on('message', (msg) => console.log('[Admin] Événement Temps Réel reçu :', msg));
 
         /**
         * Helper console développeur.
-        * Usage : await testWS('base', 'ping', {foo: 'bar'})
+        * Exemple : testWS('subscribe', {channel: 'inventory'})
         */
-        window.testWS = async (module, func, params = {}) => {
-            console.log(`[testWS] ${module}.${func}`, params);
-            try {
-                const result = await window.wsManager.call(module, func, params);
-                console.log('[testWS] Résultat :', result);
-                return result;
-            } catch (e) {
-                console.error('[testWS] Erreur :', e.message);
-                throw e;
+        window.testWS = (action, params = {}) => {
+            if (window.wsManager.socket && window.wsManager.socket.readyState === WebSocket.OPEN) {
+                const payload = { action, ...params };
+                window.wsManager.socket.send(JSON.stringify(payload));
+                console.log('[testWS] Envoyé :', payload);
+            } else {
+                console.error('[testWS] Socket non connecté.');
             }
         };
     })();

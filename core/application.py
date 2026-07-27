@@ -19,6 +19,8 @@ class Application:
         self.running_port = None
         self.sidecar_port = None
         self.sidecar_token = None
+        self.websocket_port = None
+        self.websocket_secret = None
         self.server = Server()
         self.init()
 
@@ -66,6 +68,7 @@ class Application:
         self.server.before_serving(self.inject_org_settings)
         self.server.before_serving(self.websocket_manager.start)
         self.server.before_serving(self.check_and_start_sidecar)
+        self.server.before_serving(self.check_and_start_websocket_service)
 
     def restart(self):
         import scripts.stop
@@ -82,11 +85,10 @@ class Application:
         return reload(self.sidecar_port, self.sidecar_token)
 
     async def check_and_start_sidecar(self):
-        import urllib.request
-        import json
         import os
         import sys
         import asyncio
+        import httpx
 
         melodi_port = self.running_port
         host = "127.0.0.1"
@@ -95,15 +97,10 @@ class Application:
         url = f"http://{host}:{port}/api/health"
         is_alive = False
 
-        def ping():
-            try:
-                with urllib.request.urlopen(url, timeout=1) as response:
-                    return response.getcode() == 200
-            except Exception:
-                return False
-
         try:
-            is_alive = await asyncio.to_thread(ping)
+            async with httpx.AsyncClient(timeout=1.0) as client:
+                response = await client.get(url)
+                is_alive = (response.status_code == 200)
         except Exception:
             is_alive = False
 
@@ -124,6 +121,44 @@ class Application:
                 print(f"[Melodi] Error starting sidecar: {e}")
         else:
             print(f"[Melodi] Sidecar is online at {url}")
+
+    async def check_and_start_websocket_service(self):
+        import os
+        import sys
+        import asyncio
+        import httpx
+
+        melodi_port = self.running_port
+        host = "127.0.0.1"
+        port = self.websocket_port or (melodi_port + 2 if melodi_port else 8002)
+
+        url = f"http://{host}:{port}/internal/health"
+        is_alive = False
+
+        try:
+            async with httpx.AsyncClient(timeout=1.0) as client:
+                response = await client.get(url)
+                is_alive = (response.status_code == 200)
+        except Exception:
+            is_alive = False
+
+        if not is_alive:
+            print(f"[Melodi] WebSocket service is offline at {url}. Starting it automatically...")
+            ws_script = os.path.join(self.config.PATH_DIR_CORE, "melodi_websocket", "application.py")
+            try:
+                env = self.env
+                secret = self.websocket_secret or "melodi_ws_secret_456"
+                cmd = f"{sys.executable} {ws_script} --port {port} --melodi-port {melodi_port} --secret {secret} --env {env}"
+                await asyncio.create_subprocess_shell(
+                    cmd,
+                    stdout=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.DEVNULL
+                )
+                print(f"[Melodi] WebSocket service started successfully using command: {cmd}")
+            except Exception as e:
+                print(f"[Melodi] Error starting WebSocket service: {e}")
+        else:
+            print(f"[Melodi] WebSocket service is online at {url}")
 
     async def inject_org_settings(self):
 
