@@ -69,22 +69,23 @@ body.preload * {
 }
 
 .sidebar-menu {
-    padding: 1.5rem 1rem;
+    padding: 1rem 0.75rem;
     flex: 1;
     overflow-y: auto;
 }
 
 /* ── Navigation items ───────────────────────────────────────────────────── */
 .nav-item {
-    margin-bottom: .25rem;
+    margin-bottom: .2rem;
 }
 
 .nav-link {
     color: var(--text-muted) !important;
-    padding: .75rem 1rem;
-    border-radius: .5rem;
+    padding: .5rem .75rem;
+    border-radius: .4rem;
     display: flex;
     align-items: center;
+    font-size: 0.85rem;
     font-weight: 500;
     transition: all .2s;
 }

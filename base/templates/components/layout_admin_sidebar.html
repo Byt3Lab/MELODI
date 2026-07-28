@@ -16,7 +16,7 @@ Usage depuis layout_admin.html :
 Macro : icône d'un item de navigation
 Paramètres : item (dict), size (px string, ex. "20px")
 ───────────────────────────────────────────────────────────────── #}
-{% macro nav_icon(item, size="20px") %}
+{% macro nav_icon(item, size="18px") %}
 {% if item.get('icon_url') %}
 <img src="{{ item.icon_url }}" class="me-2" style="width:{{ size }};height:{{ size }};object-fit:contain;">
 {% elif item.get('icon') %}
@@ -46,10 +46,10 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
         {% if item.get('children') and item.children|length > 0 %}
         <a class="nav-link collapsed" data-bs-toggle="collapse" href="#{{ l1_id }}" role="button" aria-expanded="false"
             aria-controls="{{ l1_id }}">
-            {{ nav_icon(item, "20px") }}
+            {{ nav_icon(item, "18px") }}
             <span>{{ item.label | safe }}</span>
             <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto"
-                style="width:16px;height:16px;transition:transform .2s;">
+                style="width:14px;height:14px;transition:transform .2s;">
         </a>
 
         <div class="collapse" id="{{ l1_id }}">
@@ -61,12 +61,12 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
 
                     {# ── Niveau 2 : parent avec enfants ── #}
                     {% if child.get('children') and child.children|length > 0 %}
-                    <a class="nav-link collapsed py-2" data-bs-toggle="collapse" href="#{{ l2_id }}" role="button"
-                        aria-expanded="false" aria-controls="{{ l2_id }}" style="font-size:0.9em;padding-left:1.2rem;">
-                        {{ nav_icon(child, "16px") }}
+                    <a class="nav-link collapsed py-1.5" data-bs-toggle="collapse" href="#{{ l2_id }}" role="button"
+                        aria-expanded="false" aria-controls="{{ l2_id }}" style="font-size:0.85em;padding-left:1.1rem;">
+                        {{ nav_icon(child, "15px") }}
                         <span>{{ child.label | safe }}</span>
                         <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto"
-                            style="width:14px;height:14px;transition:transform .2s;">
+                            style="width:13px;height:13px;transition:transform .2s;">
                     </a>
 
                     <div class="collapse" id="{{ l2_id }}">
@@ -78,8 +78,8 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                                 {# ── Niveau 3 : toujours un lien ── #}
                                 <a href="{{ grandchild.url or '#' }}"
                                     class="nav-link py-1 {% if request.path == grandchild.url %}active{% endif %}"
-                                    style="font-size:0.82em;padding-left:1.6rem;">
-                                    {{ nav_icon(grandchild, "14px") }}
+                                    style="font-size:0.8em;padding-left:1.5rem;">
+                                    {{ nav_icon(grandchild, "13px") }}
                                     <span>{{ grandchild.label | safe }}</span>
                                 </a>
                             </li>
@@ -91,9 +91,9 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                     {% else %}
                     {# ── Niveau 2 : lien simple ── #}
                     <a href="{{ child.url or '#' }}"
-                        class="nav-link py-2 {% if request.path == child.url %}active{% endif %}"
-                        style="font-size:0.9em;padding-left:1.2rem;">
-                        {{ nav_icon(child, "16px") }}
+                        class="nav-link py-1.5 {% if request.path == child.url %}active{% endif %}"
+                        style="font-size:0.85em;padding-left:1.1rem;">
+                        {{ nav_icon(child, "15px") }}
                         <span>{{ child.label | safe }}</span>
                     </a>
                     {% endif %}
@@ -106,13 +106,13 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
 
         {# ── Niveau 1 : en-tête de section ── #}
         {% elif item.get('type') == 'header' %}
-        <div class="text-uppercase small fw-bold mt-3 mb-2 px-3" style="font-size:0.7rem;letter-spacing:1px;">{{
+        <div class="text-uppercase small fw-bold mt-3 mb-2 px-3" style="font-size:0.65rem;letter-spacing:1px;">{{
             item.label | safe }}</div>
 
         {% else %}
         {# ── Niveau 1 : lien simple ── #}
         <a href="{{ item.url or '#' }}" class="nav-link {% if request.path == item.url %}active{% endif %}">
-            {{ nav_icon(item, "20px") }}
+            {{ nav_icon(item, "18px") }}
             <span>{{ item.label | safe }}</span>
         </a>
         {% endif %}
@@ -130,12 +130,12 @@ Macro : pied de sidebar (mini-profil)
 <div class="sidebar-footer">
     <a href="/admin/base/profile" class="user-mini-profile">
         <div class="avatar bg-primary rounded-circle d-flex align-items-center
-                    justify-content-center text-white fw-bold" style="width:36px;height:36px;">
+                    justify-content-center text-white fw-bold" style="width:34px;height:34px;">
             {{ user.username[0]|upper if user.username else 'A' }}
         </div>
         <div class="d-flex flex-column">
-            <span class="fw-medium text-white" style="font-size:0.9rem;">{{ user.username }}</span>
-            <span style="font-size:0.75rem;">Administrateur</span>
+            <span class="fw-medium text-white" style="font-size:0.85rem;">{{ user.username }}</span>
+            <span style="font-size:0.7rem; opacity:0.75;">Administrateur</span>
         </div>
     </a>
 </div>
@@ -149,12 +149,12 @@ SIDEBAR MOBILE (Offcanvas Bootstrap)
     <div class="offcanvas-header border-bottom border-secondary">
         <div class="d-flex align-items-center gap-2" style="min-width: 0; flex: 1;">
             <img src="{{ org_logo_path }}" alt="{{ org_name }}" class="flex-shrink-0 bg-white p-1"
-                style="width:44px;height:44px; border-radius: 12px; object-fit: contain;">
+                style="width:40px;height:40px; border-radius: 10px; object-fit: contain;">
             <div style="min-width: 0; overflow: hidden;">
                 <h5 class="offcanvas-title text-white fw-semibold mb-0" id="mobileSidebarLabel"
-                    style="font-family: 'Inter', sans-serif; font-size: 0.95rem; letter-spacing: 0.02em;
+                    style="font-family: 'Inter', sans-serif; font-size: 0.85rem; letter-spacing: 0.02em;
                            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ org_name }}</h5>
-                <span style="font-size:0.75rem; opacity:0.65; font-weight: 300; white-space: nowrap;">Business Management</span>
+                <span style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap;">Business Management</span>
             </div>
         </div>
         <button type="button" class="btn-close text-reset ms-2 flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="Close"></button>
@@ -174,12 +174,12 @@ SIDEBAR DESKTOP (nav fixe)
 <nav id="admin-sidebar" class="d-none d-lg-flex">
     <div class="sidebar-brand" style="overflow: hidden;">
         <img src="{{ org_logo_path }}" alt="{{ org_name }}" class="bg-white p-1 flex-shrink-0"
-             style="width:44px; height:44px; border-radius: 12px; object-fit: contain;">
+             style="width:40px; height:40px; border-radius: 10px; object-fit: contain;">
         <div style="min-width: 0; overflow: hidden; flex: 1;">
-            <span style="font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight: 600;
+            <span style="font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 600;
                          letter-spacing: 0.02em; display: block;
                          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ org_name }}</span>
-            <span style="font-size:0.75rem; opacity:0.65; font-weight: 300; white-space: nowrap; display: block;">Business Management</span>
+            <span style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap; display: block;">Business Management</span>
         </div>
     </div>
 

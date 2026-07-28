@@ -27,6 +27,7 @@ plugins
 lea
 learn.py
 todo.md
+static/
 
 # Distribution / packaging
 .Python
