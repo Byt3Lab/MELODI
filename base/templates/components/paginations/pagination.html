@@ -1,0 +1,76 @@
+{# Composant Réutilisable: base/templates/components/paginations/pagination.html #}
+{% set _page = current_page or page or 1 %}
+{% set _pages = total_pages or pages or 1 %}
+{% set _total = total_items or total or None %}
+{% set _per_page = per_page or limit or 20 %}
+{% set _show_info = show_info if show_info is defined else True %}
+
+{% set _start_item = ((_page - 1) * _per_page) + 1 if _total is not none else None %}
+{% set _end_item = [_page * _per_page, _total] | min if _total is not none else None %}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 my-3 melodi-pagination {{ css_class or '' }}">
+  {% if _show_info and _total is not none %}
+  <div class="text-muted small fw-medium">
+    Affichage de <span class="fw-bold text-dark">{{ _start_item }}</span> à 
+    <span class="fw-bold text-dark">{{ _end_item }}</span> sur 
+    <span class="fw-bold text-dark">{{ _total }}</span> éléments
+  </div>
+  {% else %}
+  <div></div>
+  {% endif %}
+
+  {% if _pages > 1 %}
+  <nav aria-label="Navigation de pagination">
+    <ul class="pagination pagination-sm mb-0 align-items-center gap-1">
+      {# Bouton Précédent #}
+      <li class="page-item {% if _page <= 1 %}disabled{% endif %}">
+        <a class="page-link shadow-none rounded d-inline-flex align-items-center justify-content-center p-1" 
+           href="{% if _page > 1 %}?page={{ _page - 1 }}{% for k, v in (query_params or {}).items() if k != 'page' %}&{{ k }}={{ v }}{% endfor %}{% else %}#{% endif %}" 
+           aria-label="Précédent" style="width:32px;height:32px;">
+          <img src="/static_base_icons?name=chevron_left" alt="" style="width:16px;height:16px;">
+        </a>
+      </li>
+
+      {# Pages d'indexation avec ellipse #}
+      {% set start_page = [_page - 2, 1] | max %}
+      {% set end_page = [_page + 2, _pages] | min %}
+
+      {% if start_page > 1 %}
+      <li class="page-item">
+        <a class="page-link shadow-none rounded fw-semibold" href="?page=1{% for k, v in (query_params or {}).items() if k != 'page' %}&{{ k }}={{ v }}{% endfor %}">1</a>
+      </li>
+      {% if start_page > 2 %}
+      <li class="page-item disabled"><span class="page-link border-0">…</span></li>
+      {% endif %}
+      {% endif %}
+
+      {% for p in range(start_page, end_page + 1) %}
+      <li class="page-item {% if p == _page %}active{% endif %}">
+        <a class="page-link shadow-none rounded fw-bold" 
+           href="?page={{ p }}{% for k, v in (query_params or {}).items() if k != 'page' %}&{{ k }}={{ v }}{% endfor %}">
+          {{ p }}
+        </a>
+      </li>
+      {% endfor %}
+
+      {% if end_page < _pages %}
+      {% if end_page < _pages - 1 %}
+      <li class="page-item disabled"><span class="page-link border-0">…</span></li>
+      {% endif %}
+      <li class="page-item">
+        <a class="page-link shadow-none rounded fw-semibold" href="?page={{ _pages }}{% for k, v in (query_params or {}).items() if k != 'page' %}&{{ k }}={{ v }}{% endfor %}">{{ _pages }}</a>
+      </li>
+      {% endif %}
+
+      {# Bouton Suivant #}
+      <li class="page-item {% if _page >= _pages %}disabled{% endif %}">
+        <a class="page-link shadow-none rounded d-inline-flex align-items-center justify-content-center p-1" 
+           href="{% if _page < _pages %}?page={{ _page + 1 }}{% for k, v in (query_params or {}).items() if k != 'page' %}&{{ k }}={{ v }}{% endfor %}{% else %}#{% endif %}" 
+           aria-label="Suivant" style="width:32px;height:32px;">
+          <img src="/static_base_icons?name=chevron_right" alt="" style="width:16px;height:16px;">
+        </a>
+      </li>
+    </ul>
+  </nav>
+  {% endif %}
+</div>

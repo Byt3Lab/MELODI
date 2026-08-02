@@ -11,6 +11,11 @@ layout_admin_sidebar_comp = lambda: Component(module_name=MODULE_NAME, name="com
 layout_admin_header_comp = lambda: Component(module_name=MODULE_NAME, name="components.layout_admin_header")
 layout_admin_scripts_comp = lambda: Component(module_name=MODULE_NAME, name="components.layout_admin_scripts")
 
+# Reusable Filters & Paginations
+branch_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.branch_filter", context=context)
+geo_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.geo_filter", context=context)
+pagination_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.paginations.pagination", context=context)
+
 home_page_comp = lambda: Component(module_name=MODULE_NAME, name="home")
 home_welcome_page_comp = lambda: Component(module_name=MODULE_NAME, name="home_welcome")
 home_welcome_comp = home_welcome_page_comp  # alias for compatibility
@@ -29,6 +34,7 @@ install_step_3_page_comp = lambda: Component(module_name=MODULE_NAME, name="inst
 install_step_4_page_comp = lambda: Component(module_name=MODULE_NAME, name="install.step4")
 install_finish_page_comp = lambda: Component(module_name=MODULE_NAME, name="install.finish")
 
+
 def admin_layout(content_comp: Component) -> Component:
     """
     Constructs the admin dashboard layout hierarchy.
@@ -41,3 +47,92 @@ def admin_layout(content_comp: Component) -> Component:
     admin.add(content_comp, "admin_content")
     root.add(admin)
     return root
+
+
+def render_branch_filter(
+    selected_branch: str = None,
+    branches: list = None,
+    allow_all: bool = True,
+    param_name: str = "branch_id",
+    label: str = "Agence",
+    show_label: bool = True,
+    auto_submit: bool = True,
+    style_type: str = "select",
+    mode: str = "submit",
+    fetch_url: str = "",
+    api_url: str = "/api/base/branches",
+    session_url: str = "/api/base/session/branch",
+    css_class: str = "",
+) -> Component:
+    """Helper pour instancier le composant filtre d'agence autonome API-First."""
+    return branch_filter_comp({
+        "selected_branch": selected_branch,
+        "branches": branches or [],
+        "allow_all": allow_all,
+        "param_name": param_name,
+        "label": label,
+        "show_label": show_label,
+        "auto_submit": auto_submit,
+        "style_type": style_type,
+        "mode": mode,
+        "fetch_url": fetch_url,
+        "api_url": api_url,
+        "session_url": session_url,
+        "css_class": css_class,
+    })
+
+
+def render_geo_filter(
+    selected_country: str = None,
+    selected_region: str = None,
+    selected_city: str = None,
+    countries: list = None,
+    regions: list = None,
+    cities: list = None,
+    scope: str = "location",
+    filter_id: str = None,
+    auto_submit: bool = True,
+    style_type: str = "block",
+    mode: str = "submit",
+    fetch_url: str = "",
+    title: str = "Filtre Géographique (Pays, Région, Ville)",
+    css_class: str = "",
+) -> Component:
+    """Helper pour instancier le composant filtre géographique autonome API-First (Pays, Région, Ville)."""
+    return geo_filter_comp({
+        "selected_country": selected_country,
+        "selected_region": selected_region,
+        "selected_city": selected_city,
+        "countries": countries or [],
+        "regions": regions or [],
+        "cities": cities or [],
+        "scope": scope,
+        "filter_id": filter_id,
+        "auto_submit": auto_submit,
+        "style_type": style_type,
+        "mode": mode,
+        "fetch_url": fetch_url,
+        "title": title,
+        "css_class": css_class,
+    })
+
+
+def render_pagination(
+    current_page: int = 1,
+    total_pages: int = 1,
+    total_items: int = None,
+    per_page: int = 20,
+    query_params: dict = None,
+    show_info: bool = True,
+    css_class: str = "",
+) -> Component:
+    """Helper pour instancier le composant de pagination universel."""
+    return pagination_comp({
+        "current_page": current_page,
+        "total_pages": total_pages,
+        "total_items": total_items,
+        "per_page": per_page,
+        "query_params": query_params or {},
+        "show_info": show_info,
+        "css_class": css_class,
+    })

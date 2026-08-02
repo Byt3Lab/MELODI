@@ -1,3 +1,4 @@
+import jinja2
 from core.utils import join_paths, path_exist, read_file
 from core import PATH_DIR_BASE_MODULE, PATH_DIR_MODULES
 
@@ -12,12 +13,16 @@ class Component:
     async def render(self) -> tuple[str, dict]:
         template = await self._get_template()
         
+        # 1. Rendu récursif des sous-composants enfants
         for slot, components in self.children.items():
             rendered_templates = []
             for comp in components:
-                c_template, c_context = await comp.render()
+                # Héritage descendant du contexte parent vers l'enfant (sans écraser les clés propres de l'enfant)
+                merged_child_context = {**self.context, **comp.context}
+                comp.update_context(merged_child_context)
+
+                c_template, _ = await comp.render()
                 rendered_templates.append(c_template)
-                self.context.update(c_context)
 
             children_html = "".join(rendered_templates)
 
@@ -27,7 +32,15 @@ class Component:
                 if variant in template:
                     template = template.replace(variant, children_html)
                     break
-                    
+
+        # 2. Pré-compilation Jinja isolée du composant avec son propre dictionnaire de contexte
+        if template and ("{%" in template or "{{" in template):
+            try:
+                template = jinja2.Template(template).render(**self.context)
+            except Exception:
+                # En cas de dépendance globale complexe à la racine de la page, la compilation finale de Page la gérera
+                pass
+
         return template, self.context
 
     

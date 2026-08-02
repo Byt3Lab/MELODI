@@ -1,0 +1,545 @@
+{# Composant Réutilisable Autonome API-First: base/templates/components/filters/geo_filter.html #}
+{% set _sel_country = selected_country or country_id or active_country_id or '' %}
+{% set _sel_region = selected_region or region_id or active_region_id or '' %}
+{% set _sel_city = selected_city or city_id or active_city_id or '' %}
+{% set _scope = scope or target_scope or 'location' %} {# Options: 'country' | 'region' | 'city' | 'location' #}
+{% set _mode = mode or 'submit' %} {# Options: 'submit' | 'event' | 'fetch' #}
+{% set _fetch_url = fetch_url or '' %}
+{% set _style = style_type or 'block' %} {# Options: 'block' | 'card' | 'modal' | 'popup' | 'select' | 'inline' #}
+{% set _filter_id = filter_id or ('geo_' ~ _scope ~ '_' ~ range(10000, 99999) | random) %}
+{% set _title = title or 'Filtre Géographique' %}
+{% set _geo_label = geo_label or '' %}
+
+<div class="melodi-geo-filter-component {{ css_class or '' }}"
+     id="{{ _filter_id }}"
+     data-melodi-filter="geo"
+     data-scope="{{ _scope }}"
+     data-mode="{{ _mode }}"
+     data-style="{{ _style }}"
+     data-fetch-url="{{ _fetch_url }}"
+     data-initial-country="{{ _sel_country }}"
+     data-initial-region="{{ _sel_region }}"
+     data-initial-city="{{ _sel_city }}">
+
+  {% if _style == 'modal' or _style == 'popup' %}
+  <div class="melodi-geo-container w-100">
+    {% if _geo_label %}
+    <label class="form-label small fw-semibold text-muted mb-1 d-block">{{ _geo_label }}</label>
+    {% endif %}
+    <button type="button" class="btn btn-outline-primary btn-sm w-100 d-inline-flex align-items-center justify-content-between gap-2 shadow-sm text-start btn-trigger-modal" 
+            data-bs-toggle="modal" data-bs-target="#modal_{{ _filter_id }}">
+      <span class="d-inline-flex align-items-center gap-1.5 text-truncate">
+        <img src="/static_base_icons?name=language&fill=%234f46e5" alt="" style="width:16px;height:16px;">
+        <strong class="geo-btn-label text-primary">
+          {{ _title }}
+        </strong>
+      </span>
+      <span class="badge bg-primary-subtle text-primary font-monospace ms-auto me-1 geo-scope-badge">
+        Scope: {{ _scope | upper }}
+      </span>
+      <img src="/static_base_icons?name=arrow_drop_down" alt="" style="width:16px;height:16px;opacity:0.6;">
+    </button>
+    <div class="melodi-geo-error d-none text-danger small mt-1">
+      <span>Impossible de charger les données géographiques</span>
+      <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-geo">Réessayer</button>
+    </div>
+
+    <!-- Modal Popup -->
+    <div class="modal fade" id="modal_{{ _filter_id }}" tabindex="-1" aria-labelledby="modal_label_{{ _filter_id }}" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+          <div class="modal-header bg-light py-3">
+            <h6 class="modal-title fw-bold mb-0 d-flex align-items-center gap-2" id="modal_label_{{ _filter_id }}">
+              <img src="/static_base_icons?name=language&fill=%234f46e5" style="width:20px;height:20px;">
+              <span>{{ _title }}</span>
+            </h6>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 small ms-auto me-2">
+              Scope : {{ _scope | upper }}
+            </span>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+          <div class="modal-body p-4">
+            <p class="text-muted small mb-3">
+              Veuillez sélectionner la zone correspondant au scope <strong>{{ _scope | upper }}</strong> :
+            </p>
+            <div class="row g-3 align-items-end">
+              <div class="col-md-4 col-sm-6 geo-country-box">
+                <label class="form-label small fw-semibold text-muted mb-1">Pays {% if _scope != 'location' %}<span class="text-danger">*</span>{% endif %}</label>
+                <select name="country_id" class="form-select form-select-sm geo-country-select">
+                  <option value="">Chargement des pays...</option>
+                </select>
+              </div>
+
+              {% if _scope != 'country' %}
+              <div class="col-md-4 col-sm-6 geo-region-box">
+                <label class="form-label small fw-semibold text-muted mb-1">Région {% if _scope == 'region' or _scope == 'city' %}<span class="text-danger">*</span>{% endif %}</label>
+                <select name="region_id" class="form-select form-select-sm geo-region-select" disabled>
+                  <option value="">-- Sélectionner un pays --</option>
+                </select>
+              </div>
+              {% endif %}
+
+              {% if _scope == 'city' or _scope == 'location' or _scope == 'all' %}
+              <div class="col-md-4 col-sm-6 geo-city-box">
+                <label class="form-label small fw-semibold text-muted mb-1">Ville {% if _scope == 'city' %}<span class="text-danger">*</span>{% endif %}</label>
+                <select name="city_id" class="form-select form-select-sm geo-city-select" disabled>
+                  <option value="">-- Sélectionner une région --</option>
+                </select>
+              </div>
+              {% endif %}
+            </div>
+
+            <!-- Feedback de satisfaction du Scope -->
+            <div class="mt-3 p-2 rounded bg-light border geo-scope-status small text-muted d-flex align-items-center gap-2">
+              <span class="status-text">Veuillez compléter la sélection pour le niveau <strong>{{ _scope | upper }}</strong>.</span>
+            </div>
+          </div>
+          <div class="modal-footer bg-light py-2 px-3">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
+            <button type="button" class="btn btn-primary btn-sm px-4 btn-confirm-geo" data-bs-dismiss="modal" disabled>Valider la sélection</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="melodi-geo-container border rounded p-3 bg-white shadow-sm mb-3">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+      <h6 class="mb-0 fw-bold small text-uppercase text-primary d-flex align-items-center gap-1">
+        <img src="/static_base_icons?name=language&fill=%234f46e5" alt="" style="width:16px;height:16px;">
+        <span>{{ _title }}</span>
+      </h6>
+      <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 small geo-scope-badge">
+        Scope: {{ _scope | upper }}
+      </span>
+    </div>
+
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4 col-sm-6 geo-country-box">
+        <label class="form-label small text-muted mb-1">Pays {% if _scope != 'location' %}<span class="text-danger">*</span>{% endif %}</label>
+        <select name="country_id" class="form-select form-select-sm geo-country-select">
+          <option value="">Chargement des pays...</option>
+        </select>
+      </div>
+
+      {% if _scope != 'country' %}
+      <div class="col-md-4 col-sm-6 geo-region-box">
+        <label class="form-label small text-muted mb-1">Région {% if _scope == 'region' or _scope == 'city' %}<span class="text-danger">*</span>{% endif %}</label>
+        <select name="region_id" class="form-select form-select-sm geo-region-select" disabled>
+          <option value="">-- Sélectionner un pays --</option>
+        </select>
+      </div>
+      {% endif %}
+
+      {% if _scope == 'city' or _scope == 'location' or _scope == 'all' %}
+      <div class="col-md-4 col-sm-6 geo-city-box">
+        <label class="form-label small text-muted mb-1">Ville {% if _scope == 'city' %}<span class="text-danger">*</span>{% endif %}</label>
+        <select name="city_id" class="form-select form-select-sm geo-city-select" disabled>
+          <option value="">-- Sélectionner une région --</option>
+        </select>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Feedback de satisfaction du Scope -->
+    <div class="mt-2 p-2 rounded bg-light border geo-scope-status small text-muted d-flex align-items-center gap-2">
+      <span class="status-text">Veuillez compléter la sélection pour le niveau <strong>{{ _scope | upper }}</strong>.</span>
+    </div>
+
+    <div class="melodi-geo-error d-none text-danger small mt-2">
+      <span>Impossible de charger les données géographiques</span>
+      <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-geo">Réessayer</button>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+if (typeof MelodiGeoFilter === 'undefined') {
+  /**
+   * Classe JavaScript Autonome MelodiGeoFilter (API-First & Validation par Scope)
+   */
+  window.MelodiGeoFilter = class MelodiGeoFilter {
+    constructor(container) {
+      this.container = container;
+      this.id = container.id;
+      this.scope = container.dataset.scope || 'location'; // 'country' | 'region' | 'city' | 'location'
+      this.mode = container.dataset.mode || 'submit';
+      this.style = container.dataset.style || 'block';
+      this.fetchUrl = container.dataset.fetchUrl || '';
+
+      this.currentCountryId = container.dataset.initialCountry || '';
+      this.currentRegionId = container.dataset.initialRegion || '';
+      this.currentCityId = container.dataset.initialCity || '';
+
+      this.currentCountryName = '';
+      this.currentRegionName = '';
+      this.currentCityName = '';
+
+      this.countries = [];
+      this.regions = [];
+      this.cities = [];
+
+      this.cacheTtl = 5 * 60 * 1000;
+      this.activeGeoKey = 'melodi.active_geo.' + (this.id || this.scope);
+
+      this.countrySelect = container.querySelector('.geo-country-select');
+      this.regionSelect = container.querySelector('.geo-region-select');
+      this.citySelect = container.querySelector('.geo-city-select');
+
+      this.btnLabel = container.querySelector('.geo-btn-label');
+      this.statusTextEl = container.querySelector('.status-text');
+      this.errorEl = container.querySelector('.melodi-geo-error');
+      this.retryBtn = container.querySelector('.btn-retry-geo');
+      this.confirmBtn = container.querySelector('.btn-confirm-geo');
+
+      this.init();
+    }
+
+    async init() {
+      if (this.retryBtn) {
+        this.retryBtn.addEventListener('click', () => this.refresh());
+      }
+
+      if (this.countrySelect) {
+        this.countrySelect.addEventListener('change', (e) => this.onCountryChange(e.target.value));
+      }
+      if (this.regionSelect) {
+        this.regionSelect.addEventListener('change', (e) => this.onRegionChange(e.target.value));
+      }
+      if (this.citySelect) {
+        this.citySelect.addEventListener('change', (e) => this.onCityChange(e.target.value));
+      }
+      if (this.confirmBtn) {
+        this.confirmBtn.addEventListener('click', () => this.checkAndTrigger(true));
+      }
+
+      await this.loadData();
+    }
+
+    async loadData() {
+      this.hideError();
+      try {
+        // 1. Restauration depuis sessionStorage si vide
+        if (!this.currentCountryId && !this.currentRegionId && !this.currentCityId) {
+          const stored = this.loadSelection();
+          if (stored) {
+            this.currentCountryId = stored.country_id || '';
+            this.currentRegionId = stored.region_id || '';
+            this.currentCityId = stored.city_id || '';
+          }
+        }
+
+        // 2. Charger la liste des pays via l'API
+        this.countries = await this.fetchApi('/api/base/geo/countries', 'melodi.geo.countries');
+        this.populateCountrySelect();
+
+        // 3. Charger les régions si un pays est sélectionné
+        if (this.currentCountryId && this.scope !== 'country') {
+          this.regions = await this.fetchApi(`/api/base/geo/countries/${this.currentCountryId}/regions`, `melodi.geo.regions_${this.currentCountryId}`);
+          this.populateRegionSelect();
+        }
+
+        // 4. Charger les villes si une région est sélectionnée
+        if (this.currentRegionId && (this.scope === 'city' || this.scope === 'location' || this.scope === 'all')) {
+          this.cities = await this.fetchApi(`/api/base/geo/regions/${this.currentRegionId}/cities`, `melodi.geo.cities_${this.currentRegionId}`);
+          this.populateCitySelect();
+        }
+
+        this.updateUIStatus();
+      } catch (err) {
+        console.error('Erreur chargement MelodiGeoFilter:', err);
+        this.showError();
+      }
+    }
+
+    async fetchApi(url, cacheKey) {
+      try {
+        const cachedStr = sessionStorage.getItem(cacheKey);
+        if (cachedStr) {
+          const cached = JSON.parse(cachedStr);
+          if (cached && cached.timestamp && (Date.now() - cached.timestamp < this.cacheTtl) && Array.isArray(cached.data) && cached.data.length > 0) {
+            return cached.data;
+          }
+        }
+      } catch (e) {}
+
+      const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      if (!res.ok) throw new Error('Échec HTTP geo: ' + res.status);
+      const json = await res.json();
+      const list = json.data || [];
+
+      try {
+        sessionStorage.setItem(cacheKey, JSON.stringify({
+          timestamp: Date.now(),
+          data: list
+        }));
+      } catch (e) {}
+
+      return list;
+    }
+
+    isScopeSatisfied() {
+      if (this.scope === 'country') {
+        return Boolean(this.currentCountryId || !this.countrySelect);
+      }
+      if (this.scope === 'region') {
+        return Boolean(this.currentCountryId && this.currentRegionId);
+      }
+      if (this.scope === 'city') {
+        return Boolean(this.currentCountryId && this.currentRegionId && this.currentCityId);
+      }
+      // Mode location / all : toujours valide
+      return true;
+    }
+
+    populateCountrySelect() {
+      if (!this.countrySelect) return;
+      let html = '<option value="">-- Sélectionner un pays --</option>';
+      this.countries.forEach(c => {
+        const cId = c.code_iso || c.id;
+        const sel = (this.currentCountryId === cId) ? 'selected' : '';
+        if (sel) this.currentCountryName = c.name;
+        html += `<option value="${cId}" ${sel}>${c.name} (${cId})</option>`;
+      });
+      this.countrySelect.innerHTML = html;
+      this.countrySelect.disabled = false;
+    }
+
+    populateRegionSelect() {
+      if (!this.regionSelect) return;
+      if (!this.currentCountryId) {
+        this.regionSelect.innerHTML = '<option value="">-- Sélectionner un pays --</option>';
+        this.regionSelect.disabled = true;
+        return;
+      }
+
+      let html = '<option value="">-- Sélectionner une région --</option>';
+      this.regions.forEach(r => {
+        const rId = r.id;
+        const sel = (this.currentRegionId === rId) ? 'selected' : '';
+        if (sel) this.currentRegionName = r.name;
+        html += `<option value="${rId}" ${sel}>${r.name}</option>`;
+      });
+      this.regionSelect.innerHTML = html;
+      this.regionSelect.disabled = false;
+    }
+
+    populateCitySelect() {
+      if (!this.citySelect) return;
+      if (!this.currentRegionId) {
+        this.citySelect.innerHTML = '<option value="">-- Sélectionner une région --</option>';
+        this.citySelect.disabled = true;
+        return;
+      }
+
+      let html = '<option value="">-- Sélectionner une ville --</option>';
+      this.cities.forEach(ci => {
+        const ciId = ci.id;
+        const sel = (this.currentCityId === ciId) ? 'selected' : '';
+        if (sel) this.currentCityName = ci.name;
+        html += `<option value="${ciId}" ${sel}>${ci.name}</option>`;
+      });
+      this.citySelect.innerHTML = html;
+      this.citySelect.disabled = false;
+    }
+
+    async onCountryChange(countryId) {
+      this.currentCountryId = countryId;
+      this.currentRegionId = '';
+      this.currentCityId = '';
+      this.currentCountryName = '';
+      this.currentRegionName = '';
+      this.currentCityName = '';
+      this.regions = [];
+      this.cities = [];
+
+      if (countryId) {
+        const cObj = this.countries.find(c => (c.code_iso || c.id) === countryId);
+        if (cObj) this.currentCountryName = cObj.name;
+      }
+
+      if (this.scope !== 'country' && countryId) {
+        try {
+          this.regions = await this.fetchApi(`/api/base/geo/countries/${countryId}/regions`, `melodi.geo.regions_${countryId}`);
+        } catch (e) {
+          console.error('Erreur chargement régions:', e);
+        }
+      }
+
+      this.populateRegionSelect();
+      this.populateCitySelect();
+      this.checkAndTrigger(false);
+    }
+
+    async onRegionChange(regionId) {
+      this.currentRegionId = regionId;
+      this.currentCityId = '';
+      this.currentRegionName = '';
+      this.currentCityName = '';
+      this.cities = [];
+
+      if (regionId) {
+        const rObj = this.regions.find(r => r.id === regionId);
+        if (rObj) this.currentRegionName = rObj.name;
+      }
+
+      if ((this.scope === 'city' || this.scope === 'location' || this.scope === 'all') && regionId) {
+        try {
+          this.cities = await this.fetchApi(`/api/base/geo/regions/${regionId}/cities`, `melodi.geo.cities_${regionId}`);
+        } catch (e) {
+          console.error('Erreur chargement villes:', e);
+        }
+      }
+
+      this.populateCitySelect();
+      this.checkAndTrigger(false);
+    }
+
+    onCityChange(cityId) {
+      this.currentCityId = cityId;
+      this.currentCityName = '';
+
+      if (cityId) {
+        const ciObj = this.cities.find(ci => ci.id === cityId);
+        if (ciObj) this.currentCityName = ciObj.name;
+      }
+
+      this.checkAndTrigger(false);
+    }
+
+    updateUIStatus() {
+      const satisfied = this.isScopeSatisfied();
+
+      // Mettre à jour le texte du bouton principal
+      if (this.btnLabel) {
+        const parts = [];
+        if (this.currentCountryName) parts.push(this.currentCountryName);
+        if (this.currentRegionName) parts.push(this.currentRegionName);
+        if (this.currentCityName) parts.push(this.currentCityName);
+
+        if (parts.length > 0) {
+          this.btnLabel.textContent = 'Géo : ' + parts.join(' > ');
+        } else {
+          this.btnLabel.textContent = `Ciblage Géographique [${this.scope.toUpperCase()}]`;
+        }
+      }
+
+      // Mettre à jour le statut du bloc/modal
+      if (this.statusTextEl) {
+        if (satisfied) {
+          const name = this.currentCityName || this.currentRegionName || this.currentCountryName || 'Toutes zones';
+          this.statusTextEl.innerHTML = `<span class="text-success fw-bold">✓ Scope [${this.scope.toUpperCase()}] satisfait : ${name}</span>`;
+        } else {
+          this.statusTextEl.innerHTML = `<span class="text-warning fw-medium">⏳ Veuillez sélectionner jusqu'au niveau <strong>${this.scope.toUpperCase()}</strong> pour valider.</span>`;
+        }
+      }
+
+      if (this.confirmBtn) {
+        this.confirmBtn.disabled = !satisfied;
+      }
+    }
+
+    checkAndTrigger(forceDispatch = false) {
+      this.updateUIStatus();
+      this.saveSelection();
+
+      const satisfied = this.isScopeSatisfied();
+
+      if (satisfied || forceDispatch) {
+        this.dispatchGeoEvent();
+      }
+    }
+
+    dispatchGeoEvent() {
+      const detail = {
+        filter_id: this.id,
+        scope: this.scope,
+        country_id: this.currentCountryId,
+        country_name: this.currentCountryName,
+        region_id: this.currentRegionId,
+        region_name: this.currentRegionName,
+        city_id: this.currentCityId,
+        city_name: this.currentCityName,
+        is_satisfied: this.isScopeSatisfied(),
+        container: this.container
+      };
+
+      const customEvent = new CustomEvent('melodi:geo-changed', {
+        bubbles: true,
+        cancelable: true,
+        detail: detail
+      });
+      document.dispatchEvent(customEvent);
+
+      if (this.mode === 'fetch' && this.fetchUrl) {
+        const url = new URL(this.fetchUrl, window.location.origin);
+        if (detail.country_id) url.searchParams.set('country_id', detail.country_id);
+        if (detail.region_id) url.searchParams.set('region_id', detail.region_id);
+        if (detail.city_id) url.searchParams.set('city_id', detail.city_id);
+
+        fetch(url.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(res => res.json())
+          .then(data => {
+            const fetchedEvent = new CustomEvent('melodi:geo-fetched', {
+              bubbles: true,
+              detail: { ...detail, response: data }
+            });
+            this.container.dispatchEvent(fetchedEvent);
+          })
+          .catch(e => console.error('Erreur mode fetch geo:', e));
+      } else if (this.mode === 'submit') {
+        const form = this.container.closest('form');
+        if (form) {
+          form.submit();
+        }
+      }
+    }
+
+    saveSelection() {
+      try {
+        sessionStorage.setItem(this.activeGeoKey, JSON.stringify({
+          country_id: this.currentCountryId,
+          region_id: this.currentRegionId,
+          city_id: this.currentCityId
+        }));
+      } catch (e) {}
+    }
+
+    loadSelection() {
+      try {
+        const str = sessionStorage.getItem(this.activeGeoKey);
+        return str ? JSON.parse(str) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    showError() {
+      if (this.errorEl) this.errorEl.classList.remove('d-none');
+    }
+
+    hideError() {
+      if (this.errorEl) this.errorEl.classList.add('d-none');
+    }
+
+    refresh() {
+      try {
+        sessionStorage.removeItem('melodi.geo.countries');
+      } catch (e) {}
+      this.loadData();
+    }
+  };
+}
+
+// Auto-instanciation au chargement du DOM
+document.addEventListener('DOMContentLoaded', function() {
+  const containers = document.querySelectorAll('[data-melodi-filter="geo"]');
+  containers.forEach(container => {
+    if (!container._melodi_filter_instance) {
+      container._melodi_filter_instance = new window.MelodiGeoFilter(container);
+    }
+  });
+});
+</script>

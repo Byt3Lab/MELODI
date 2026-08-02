@@ -12,7 +12,7 @@ from base.controllers.web import (
 )
 
 from base.controllers.api import (
-    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController
+    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController
 )
 
 class Base(ApplicationModule):
@@ -275,6 +275,8 @@ class Base(ApplicationModule):
 
         self.api_router.add_route("/login", AuthAPIController.login_api, methods=["GET", "POST"])
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
+
+        self.api_router.add_route("/branches", BranchesAPIController.get_branches, methods=["GET"])
 
         # Geo API — filtres en cascade (public, sans auth)
         self.api_router.add_route("/geo/countries", GeoAPIController.countries, methods=["GET"])
@@ -596,9 +598,12 @@ class Base(ApplicationModule):
         self.add_ws_function()
         self.add_middlewares()
 
-        from .components import admin_layout, layout_comp
+        from .components import admin_layout, layout_comp, pagination_comp, branch_filter_comp, geo_filter_comp
         self.app.component_registry.register(self.dirname, "admin_layout", admin_layout)
         self.app.component_registry.register(self.dirname, "base_layout", layout_comp)
+        self.app.component_registry.register(self.dirname, "pagination_comp", pagination_comp)
+        self.app.component_registry.register(self.dirname, "branch_filter_comp", branch_filter_comp)
+        self.app.component_registry.register(self.dirname, "geo_filter_comp", geo_filter_comp)
 
     async def inject_user_context(self):
         """

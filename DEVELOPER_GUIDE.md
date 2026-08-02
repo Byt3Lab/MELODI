@@ -475,10 +475,72 @@ classDiagram
 *   **`404.html`** & **`404_admin.html`** : Pages d'erreur 404.
 *   **`update.html`** : Page d'attente/notification lors des mises à jour système.
 
-#### Composants Communs (`components/`)
+#### Composants Communs & Filtres Standardisés (`components/`)
 *   **`layout_base.html`**, **`layout.html`** & **`layout_admin.html`** : Structures HTML enveloppantes (layouts globaux).
 *   **`header.html`** & **`footer.html`** : En-tête et pied de page de l'espace public.
 *   **`layout_admin_header.html`**, **`layout_admin_sidebar.html`**, **`layout_admin_scripts.html`** : Blocs structurels de l'espace d'administration (barre supérieure, menu latéral dynamique, scripts).
+*   **`filters/branch_filter.html`** : Composant autonome d'agence d'exploitation (Architecture API-First). Découplé des données Jinja, il charge automatiquement les agences depuis `GET /api/base/branches` avec cache `sessionStorage` (5 min), gère l'agence active de session via `GET/POST /api/base/session/branch`, supporte les modes `select`, `card` et `modal` (popup), et émet l'événement global `melodi:branch-changed`.
+*   **`filters/geo_filter.html`** : Composant autonome géographique API-First. Découplé des données Jinja, il charge automatiquement en cascade les Pays, Régions et Villes depuis `/api/base/geo/*` avec cache `sessionStorage` (5 min), supporte le filtrage par portée (`scope`: `"country"`, `"region"`, `"city"`, `"location"`) et émet l'événement global `melodi:geo-changed`.
+*   **`paginations/pagination.html`** : Composant universel de pagination conservant la chaîne de requête d'URL (`query_params`) et supportant le mode AJAX/événement `melodi:page-changed`.
+
+#### Composants de Filtrage du Module Produit (`modules/melodi_product/templates/filters/`)
+*   **`product_filter.html`** : Filtre par produit/variant (SKU). Émet `melodi:product-changed`.
+*   **`category_filter.html`** : Filtre par catégorie de produits. Émet `melodi:category-changed`.
+*   **`product_template_filter.html`** : Filtre par modèle de produit (Template). Émet `melodi:product-template-changed`.
+*   **`brand_filter.html`** : Filtre par marque constructeur. Émet `melodi:brand-changed`.
+
+##### Utilisation Python dans les contrôleurs (ex: `melodi_product` ou modules tiers) :
+```python
+from base.components import render_branch_filter, render_geo_filter, render_pagination
+from modules.melodi_product.components import (
+    render_product_filter,
+    render_category_filter,
+    render_product_template_filter,
+    render_brand_filter,
+)
+
+# 1. Filtre d'agence autonome API-First (aucun besoin de transmettre `branches` !)
+branch_filter = render_branch_filter(
+    style_type="modal",  # 'select' | 'inline' | 'card' | 'modal'
+    mode="event",       # 'submit' | 'event' | 'fetch'
+)
+
+# 2. Filtre géographique autonome API-First (avec sélection de scope)
+geo_filter = render_geo_filter(
+    scope="location",   # 'country' | 'region' | 'city' | 'location'
+    style_type="modal", # 'block' | 'card' | 'modal' | 'popup'
+    mode="event",       # 'submit' | 'event' | 'fetch'
+    show_target_level=True,
+)
+
+# 3. Composant de pagination
+pagination = render_pagination(
+    current_page=page,
+    total_pages=total_pages,
+    total_items=total_items,
+    query_params=request.query
+)
+```
+
+##### Interception des événements JavaScript personnalisés côté client :
+```javascript
+// Écouter le changement de sélection d'agence
+document.addEventListener('melodi:branch-changed', function(e) {
+    console.log('Nouvelle agence sélectionnée :', e.detail.branch_id);
+    // e.detail contient : { branch_id, paramName, element }
+});
+
+// Écouter le changement du filtre géographique
+document.addEventListener('melodi:geo-changed', function(e) {
+    console.log('Changement géo :', e.detail);
+    // e.detail contient : { country_id, region_id, city_id, branch_id, target_level }
+});
+
+// Récupérer le résultat JSON d'une requête fetch automatique
+document.addEventListener('melodi:branch-fetched', function(e) {
+    console.log('Données obtenues via fetch :', e.detail.response);
+});
+```
 
 #### Pages d'Installation (`install/`)
 *   **`install.html`** : L'assistant graphique d'installation initiale (PostgreSQL, agence siège et compte super-utilisateur).

@@ -76,5 +76,5 @@ class Dispatcher:
             traceback.print_exc()
             print(f"Error dispatching {path}: {e}")
             if self.type_dispatcher == "api":
-                return await response.send_json({"message": f"Internal Server Error: {e}"}), 500
+                return response.send_json({"message": f"Internal Server Error: {e}"}), 500
             return await response.send_response(f"Internal Server Error: {e}"), 500
