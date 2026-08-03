@@ -51,10 +51,13 @@ def admin_layout(content_comp: Component) -> Component:
 
 def render_branch_filter(
     selected_branch: str = None,
+    selected_branches: list = None,
     branches: list = None,
     allow_all: bool = True,
+    is_multi: bool = False,
+    max_selection: int = 0,
     param_name: str = "branch_id",
-    label: str = "Agence",
+    label: str = "Agences",
     show_label: bool = True,
     auto_submit: bool = True,
     style_type: str = "select",
@@ -62,13 +65,17 @@ def render_branch_filter(
     fetch_url: str = "",
     api_url: str = "/api/base/branches",
     session_url: str = "/api/base/session/branch",
+    filter_id: str = None,
     css_class: str = "",
 ) -> Component:
     """Helper pour instancier le composant filtre d'agence autonome API-First."""
     return branch_filter_comp({
         "selected_branch": selected_branch,
+        "selected_branches": selected_branches or [],
         "branches": branches or [],
         "allow_all": allow_all,
+        "is_multi": is_multi,
+        "max_selection": max_selection,
         "param_name": param_name,
         "label": label,
         "show_label": show_label,
@@ -78,6 +85,7 @@ def render_branch_filter(
         "fetch_url": fetch_url,
         "api_url": api_url,
         "session_url": session_url,
+        "filter_id": filter_id,
         "css_class": css_class,
     })
 
@@ -90,6 +98,8 @@ def render_geo_filter(
     regions: list = None,
     cities: list = None,
     scope: str = "location",
+    is_multi: bool = False,
+    max_selection: int = 0,
     filter_id: str = None,
     auto_submit: bool = True,
     style_type: str = "block",
@@ -107,6 +117,8 @@ def render_geo_filter(
         "regions": regions or [],
         "cities": cities or [],
         "scope": scope,
+        "is_multi": is_multi,
+        "max_selection": max_selection,
         "filter_id": filter_id,
         "auto_submit": auto_submit,
         "style_type": style_type,

@@ -1,14 +1,17 @@
 {# Composant Réutilisable Autonome API-First: base/templates/components/filters/branch_filter.html #}
 {% set _selected = selected_branch or active_branch_id or active_branch or session_branch or '' %}
+{% set _selected_multi = selected_branches or active_branch_ids or [] %}
 {% set _param = param_name or 'branch_id' %}
-{% set _label = label if label is defined else 'Agence' %}
+{% set _label = label if label is defined else 'Agences' %}
 {% set _show_label = show_label if show_label is defined else True %}
 {% set _allow_all = allow_all if allow_all is defined else True %}
+{% set _is_multi = is_multi if is_multi is defined else False %}
+{% set _max_selection = max_selection or 0 %}
 {% set _mode = mode or 'submit' %} {# Options: 'submit' | 'event' | 'fetch' #}
 {% set _fetch_url = fetch_url or '' %}
 {% set _api_url = api_url or '/api/base/branches' %}
 {% set _style = style_type or 'select' %} {# Options: 'select' | 'inline' | 'card' | 'modal' | 'popup' #}
-{% set _filter_id = filter_id or 'bf_' ~ range(10000, 99999) | random %}
+{% set _filter_id = filter_id or ('bf_' ~ range(10000, 99999) | random) %}
 
 <div class="melodi-branch-filter-component {{ css_class or '' }}" 
      id="{{ _filter_id }}" 
@@ -19,7 +22,10 @@
      data-api-url="{{ _api_url }}"
      data-fetch-url="{{ _fetch_url }}"
      data-allow-all="{{ 'true' if _allow_all else 'false' }}"
-     data-initial-selected="{{ _selected }}">
+     data-is-multi="{{ 'true' if _is_multi else 'false' }}"
+     data-max-selection="{{ _max_selection }}"
+     data-initial-selected="{{ _selected }}"
+     data-initial-multi="{{ _selected_multi | tojson }}">
 
   {% if _style == 'select' or _style == 'inline' %}
   <div class="d-inline-flex align-items-center gap-2 melodi-branch-container">
@@ -80,6 +86,9 @@
         <img src="/static_base_icons?name=store&fill=%234f46e5" alt="" style="width:16px;height:16px;">
         <strong class="branch-btn-label text-dark">Chargement des agences...</strong>
       </span>
+      {% if _is_multi %}
+      <span class="badge bg-primary-subtle text-primary font-monospace ms-auto me-1 branch-multi-badge">Multi</span>
+      {% endif %}
       <img src="/static_base_icons?name=arrow_drop_down" alt="" style="width:16px;height:16px;opacity:0.6;">
     </button>
     <div class="melodi-branch-error d-none text-danger small mt-1">
@@ -94,19 +103,29 @@
           <div class="modal-header bg-light py-3">
             <h6 class="modal-title fw-bold mb-0 d-flex align-items-center gap-2" id="modal_label_{{ _filter_id }}">
               <img src="/static_base_icons?name=store&fill=%234f46e5" style="width:20px;height:20px;">
-              <span>Sélectionner une Agence</span>
+              <span>{{ _label }}</span>
             </h6>
+            {% if _is_multi and _max_selection > 0 %}
+            <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 small ms-auto me-2">
+              Max : {{ _max_selection }}
+            </span>
+            {% endif %}
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
           </div>
           <div class="modal-body p-3">
-            <p class="text-muted small mb-3">Choisissez l'agence d'exploitation concernée :</p>
+            <div class="mb-3">
+              <input type="text" class="form-control form-control-sm search-branch-input" placeholder="Rechercher une agence...">
+            </div>
             <div class="list-group list-group-flush border rounded overflow-hidden branch-modal-list" style="max-height:280px; overflow-y:auto;">
               <div class="text-center py-4 text-muted small">Chargement des agences...</div>
             </div>
           </div>
-          <div class="modal-footer bg-light py-2 px-3">
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
-            <button type="button" class="btn btn-dark btn-sm px-4 btn-confirm-branch" data-bs-dismiss="modal">Valider la sélection</button>
+          <div class="modal-footer bg-light py-2 px-3 justify-content-between">
+            <span class="small text-muted selection-count-label">0 sélectionné(s)</span>
+            <div>
+              <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-dismiss="modal">Annuler</button>
+              <button type="button" class="btn btn-dark btn-sm px-4 btn-confirm-branch" data-bs-dismiss="modal">Valider la sélection</button>
+            </div>
           </div>
         </div>
       </div>
@@ -117,45 +136,57 @@
 
 <script>
 if (typeof MelodiBranchFilter === 'undefined') {
-  /**
-   * Classe JavaScript Autonome MelodiBranchFilter (Session Navigateur)
-   */
   window.MelodiBranchFilter = class MelodiBranchFilter {
     constructor(container) {
       this.container = container;
       this.id = container.id;
+      this.modalEl = document.getElementById('modal_' + this.id) || container;
       this.mode = container.dataset.mode || 'submit';
       this.style = container.dataset.style || 'select';
       this.paramName = container.dataset.param || 'branch_id';
       this.apiUrl = container.dataset.apiUrl || '/api/base/branches';
       this.fetchUrl = container.dataset.fetchUrl || '';
       this.allowAll = container.dataset.allowAll === 'true';
+      this.isMulti = container.dataset.isMulti === 'true';
+      this.maxSelection = parseInt(container.dataset.maxSelection || '0', 10);
+
       this.currentBranchId = container.dataset.initialSelected || '';
-      this.currentBranchName = '';
+      let initialMulti = [];
+      try { initialMulti = JSON.parse(container.dataset.initialMulti || '[]'); } catch(e) {}
+      this.selectedValues = this.isMulti ? (Array.isArray(initialMulti) ? initialMulti : []) : (this.currentBranchId || 'all');
+
       this.branches = [];
       this.cacheKey = 'melodi.branches';
       this.activeBranchKey = 'melodi.active_branch';
       this.cacheTtl = 5 * 60 * 1000; // 5 minutes
 
       this.selectEl = container.querySelector('.melodi-branch-select');
-      this.modalListEl = container.querySelector('.branch-modal-list');
+      this.modalListEl = this.modalEl.querySelector('.branch-modal-list');
       this.btnLabelEl = container.querySelector('.branch-btn-label');
       this.errorEl = container.querySelector('.melodi-branch-error');
       this.retryBtn = container.querySelector('.btn-retry-branch');
-      this.confirmBtn = container.querySelector('.btn-confirm-branch');
+      this.confirmBtn = this.modalEl.querySelector('.btn-confirm-branch');
+      this.searchInput = this.modalEl.querySelector('.search-branch-input');
+      this.countLabel = this.modalEl.querySelector('.selection-count-label');
 
       this.init();
     }
 
     async init() {
-      if (this.retryBtn) {
-        this.retryBtn.addEventListener('click', () => this.refresh());
-      }
-      if (this.selectEl) {
-        this.selectEl.addEventListener('change', (e) => this.onBranchSelectChange(e.target.value));
-      }
-      if (this.confirmBtn) {
-        this.confirmBtn.addEventListener('click', () => this.onModalConfirm());
+      if (this.retryBtn) this.retryBtn.addEventListener('click', () => this.refresh());
+      if (this.selectEl) this.selectEl.addEventListener('change', (e) => this.onBranchSelectChange(e.target.value));
+      if (this.confirmBtn) this.confirmBtn.addEventListener('click', () => this.onModalConfirm());
+
+      if (this.searchInput) {
+        this.searchInput.addEventListener('input', (e) => {
+          const q = e.target.value.trim().toLowerCase();
+          const rows = this.modalEl.querySelectorAll('.branch-item-row');
+          rows.forEach(r => {
+            const txt = (r.textContent || '').toLowerCase();
+            const isMatch = !q || txt.includes(q);
+            r.classList.toggle('d-none', !isMatch);
+          });
+        });
       }
 
       await this.loadData();
@@ -164,15 +195,11 @@ if (typeof MelodiBranchFilter === 'undefined') {
     async loadData() {
       this.hideError();
       try {
-        // 1. Récupération de l'agence active depuis le sessionStorage du navigateur
-        if (!this.currentBranchId || this.currentBranchId === 'all') {
+        if (!this.isMulti && (!this.currentBranchId || this.currentBranchId === 'all')) {
           const storedBranch = this.loadCurrentBranch();
-          if (storedBranch) {
-            this.currentBranchId = storedBranch;
-          }
+          if (storedBranch) this.currentBranchId = storedBranch;
         }
 
-        // 2. Charger la liste des agences (Cache vs API)
         this.branches = await this.loadBranches();
         this.render();
       } catch (err) {
@@ -182,7 +209,6 @@ if (typeof MelodiBranchFilter === 'undefined') {
     }
 
     async loadBranches() {
-      // Vérification du sessionStorage pour la liste des agences
       try {
         const cachedStr = sessionStorage.getItem(this.cacheKey);
         if (cachedStr) {
@@ -193,73 +219,39 @@ if (typeof MelodiBranchFilter === 'undefined') {
         }
       } catch (e) {}
 
-      // Appel de l'API publique/utilisateur de liste d'agences
-      const res = await fetch(this.apiUrl, {
-        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-      });
+      const res = await fetch(this.apiUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
       if (!res.ok) throw new Error('Échec HTTP: ' + res.status);
       const json = await res.json();
-      if (!json.success && !Array.isArray(json.data)) throw new Error(json.error || 'Erreur API agences');
-
       const branchesData = json.data || [];
 
       try {
-        sessionStorage.setItem(this.cacheKey, JSON.stringify({
-          timestamp: Date.now(),
-          data: branchesData
-        }));
+        sessionStorage.setItem(this.cacheKey, JSON.stringify({ timestamp: Date.now(), data: branchesData }));
       } catch (e) {}
 
       return branchesData;
     }
 
     loadCurrentBranch() {
-      try {
-        return sessionStorage.getItem(this.activeBranchKey) || null;
-      } catch (e) {
-        return null;
-      }
+      try { return sessionStorage.getItem(this.activeBranchKey) || null; } catch (e) { return null; }
     }
 
     saveCurrentBranch(branchId) {
       try {
-        if (branchId) {
-          sessionStorage.setItem(this.activeBranchKey, branchId);
-        } else {
-          sessionStorage.removeItem(this.activeBranchKey);
-        }
+        if (branchId) sessionStorage.setItem(this.activeBranchKey, branchId);
+        else sessionStorage.removeItem(this.activeBranchKey);
       } catch (e) {}
     }
 
     render() {
-      if (this.currentBranchId === 'all' || !this.currentBranchId) {
-        this.currentBranchName = '🌐 Toutes les agences';
-      } else {
-        const bObj = this.branches.find(b => (b.branch_id || b.id) === this.currentBranchId);
-        if (bObj) {
-          this.currentBranchName = bObj.name + (bObj.code ? ' (' + bObj.code + ')' : '');
-        } else {
-          this.currentBranchName = this.currentBranchId;
-        }
-      }
-
-      if (this.selectEl) {
-        this.populateSelect();
-      }
-
-      if (this.modalListEl) {
-        this.populateModal();
-      }
-
-      if (this.btnLabelEl) {
-        this.btnLabelEl.textContent = this.currentBranchName || 'Sélectionner l\'agence';
-      }
+      if (this.selectEl) this.populateSelect();
+      if (this.modalListEl) this.populateModal();
+      this.updateButtonLabel();
     }
 
     populateSelect() {
       if (!this.selectEl) return;
       let html = '';
-      if (this.allowAll) {
+      if (this.allowAll && !this.isMulti) {
         const sel = (!this.currentBranchId || this.currentBranchId === 'all' || this.currentBranchId === '') ? 'selected' : '';
         html += `<option value="all" ${sel}>🌐 Toutes les agences</option>`;
       }
@@ -278,13 +270,12 @@ if (typeof MelodiBranchFilter === 'undefined') {
     populateModal() {
       if (!this.modalListEl) return;
       let html = '';
-      if (this.allowAll) {
+      if (this.allowAll && !this.isMulti) {
         const checked = (!this.currentBranchId || this.currentBranchId === 'all' || this.currentBranchId === '') ? 'checked' : '';
         html += `
-          <label class="list-group-item list-group-item-action d-flex align-items-center justify-content-between cursor-pointer py-2.5">
+          <label class="list-group-item list-group-item-action d-flex align-items-center justify-content-between cursor-pointer py-2.5 branch-item-row">
             <div class="d-flex align-items-center gap-2">
-              <input type="radio" name="modal_radio_${this.id}" value="all" class="form-check-input mt-0 branch-radio"
-                     data-name="🌐 Toutes les agences" ${checked}>
+              <input type="radio" name="modal_input_${this.id}" value="all" class="form-check-input mt-0 branch-input" data-name="🌐 Toutes les agences" ${checked}>
               <span class="fw-semibold">🌐 Toutes les agences</span>
             </div>
             <span class="badge bg-secondary-subtle text-dark border">Global</span>
@@ -292,17 +283,24 @@ if (typeof MelodiBranchFilter === 'undefined') {
         `;
       }
 
+      const inputType = this.isMulti ? 'checkbox' : 'radio';
+
       this.branches.forEach(b => {
         const bId = b.branch_id || b.id;
         const bName = b.name + (b.code ? ` (${b.code})` : '');
-        const checked = (this.currentBranchId === bId) ? 'checked' : '';
+        let isChecked = false;
+        if (this.isMulti) {
+          isChecked = Array.isArray(this.selectedValues) && this.selectedValues.includes(bId);
+        } else {
+          isChecked = (this.currentBranchId === bId);
+        }
+        const checked = isChecked ? 'checked' : '';
         const codeBadge = b.code ? `<span class="badge bg-primary-subtle text-primary font-monospace">${b.code}</span>` : '';
 
         html += `
-          <label class="list-group-item list-group-item-action d-flex align-items-center justify-content-between cursor-pointer py-2.5">
+          <label class="list-group-item list-group-item-action d-flex align-items-center justify-content-between cursor-pointer py-2.5 branch-item-row">
             <div class="d-flex align-items-center gap-2">
-              <input type="radio" name="modal_radio_${this.id}" value="${bId}" class="form-check-input mt-0 branch-radio"
-                     data-name="${bName}" ${checked}>
+              <input type="${inputType}" name="modal_input_${this.id}" value="${bId}" class="form-check-input mt-0 branch-input" data-name="${bName}" ${checked}>
               <span class="fw-medium">${b.name}</span>
             </div>
             ${codeBadge}
@@ -311,6 +309,28 @@ if (typeof MelodiBranchFilter === 'undefined') {
       });
 
       this.modalListEl.innerHTML = html;
+
+      const inputs = this.modalListEl.querySelectorAll('.branch-input');
+      inputs.forEach(inp => {
+        inp.addEventListener('change', () => this.handleInputSelection());
+      });
+
+      this.handleInputSelection();
+    }
+
+    handleInputSelection() {
+      const inputs = this.modalListEl ? this.modalListEl.querySelectorAll('.branch-input:checked') : [];
+      if (this.isMulti) {
+        const checkedVals = Array.from(inputs).map(i => i.value);
+        if (this.maxSelection > 0 && checkedVals.length >= this.maxSelection) {
+          const unchecked = this.modalListEl.querySelectorAll('.branch-input:not(:checked)');
+          unchecked.forEach(u => u.disabled = true);
+        } else {
+          const allInputs = this.modalListEl.querySelectorAll('.branch-input');
+          allInputs.forEach(u => u.disabled = false);
+        }
+        if (this.countLabel) this.countLabel.textContent = `${checkedVals.length} sélectionné(s)`;
+      }
     }
 
     async onBranchSelectChange(newVal) {
@@ -318,18 +338,30 @@ if (typeof MelodiBranchFilter === 'undefined') {
     }
 
     async onModalConfirm() {
-      const checked = this.container.querySelector('.branch-radio:checked');
-      if (checked) {
-        await this.changeBranch(checked.value);
+      if (this.isMulti) {
+        const checked = this.modalListEl ? Array.from(this.modalListEl.querySelectorAll('.branch-input:checked')) : [];
+        const selectedIds = checked.map(c => c.value);
+        const selectedItems = this.branches.filter(b => selectedIds.includes(b.branch_id || b.id));
+        this.selectedValues = selectedIds;
+        this.updateButtonLabel();
+
+        const customEvent = new CustomEvent('melodi:branch-multi-changed', {
+          bubbles: true,
+          cancelable: true,
+          detail: { paramName: this.paramName, selected_ids: selectedIds, selected_items: selectedItems, container: this.container }
+        });
+        document.dispatchEvent(customEvent);
+      } else {
+        const checked = this.modalEl ? this.modalEl.querySelector('.branch-input:checked') : null;
+        if (checked) {
+          await this.changeBranch(checked.value);
+        }
       }
     }
 
     async changeBranch(newBranchId) {
       const prevBranchId = this.currentBranchId;
-      const prevBranchName = this.currentBranchName;
-
       this.currentBranchId = newBranchId;
-      // Sauvegarde dans le sessionStorage du navigateur (pas d'appel backend !)
       this.saveCurrentBranch(newBranchId);
 
       let newBranchName = '🌐 Toutes les agences';
@@ -337,19 +369,15 @@ if (typeof MelodiBranchFilter === 'undefined') {
         const bObj = this.branches.find(b => (b.branch_id || b.id) === newBranchId);
         if (bObj) newBranchName = bObj.name + (bObj.code ? ' (' + bObj.code + ')' : '');
       }
-      this.currentBranchName = newBranchName;
 
-      if (this.btnLabelEl) this.btnLabelEl.textContent = newBranchName;
+      this.updateButtonLabel();
 
-      // Déclencher l'événement JavaScript global
       this.dispatchBranchChanged({
         branch_id: newBranchId,
         branch_name: newBranchName,
-        previous_branch_id: prevBranchId,
-        previous_branch_name: prevBranchName
+        previous_branch_id: prevBranchId
       });
 
-      // Gestion du mode de fonctionnement
       if (this.mode === 'fetch' && this.fetchUrl) {
         const url = new URL(this.fetchUrl, window.location.origin);
         url.searchParams.set(this.paramName, newBranchId);
@@ -381,7 +409,6 @@ if (typeof MelodiBranchFilter === 'undefined') {
         branch_id: detail.branch_id,
         branch_name: detail.branch_name,
         previous_branch_id: detail.previous_branch_id,
-        previous_branch_name: detail.previous_branch_name,
         container: this.container
       };
 
@@ -391,6 +418,21 @@ if (typeof MelodiBranchFilter === 'undefined') {
         detail: eventDetail
       });
       document.dispatchEvent(customEvent);
+    }
+
+    updateButtonLabel() {
+      if (!this.btnLabelEl) return;
+      if (this.isMulti) {
+        const count = Array.isArray(this.selectedValues) ? this.selectedValues.length : 0;
+        this.btnLabelEl.textContent = count > 0 ? `${count} agence(s) sélectionnée(s)` : 'Sélectionner des agences';
+      } else {
+        if (!this.currentBranchId || this.currentBranchId === 'all') {
+          this.btnLabelEl.textContent = '🌐 Toutes les agences';
+        } else {
+          const bObj = this.branches.find(b => (b.branch_id || b.id) === this.currentBranchId);
+          this.btnLabelEl.textContent = bObj ? bObj.name + (bObj.code ? ' (' + bObj.code + ')' : '') : this.currentBranchId;
+        }
+      }
     }
 
     showError() {
@@ -408,20 +450,22 @@ if (typeof MelodiBranchFilter === 'undefined') {
     }
 
     invalidateCache() {
-      try {
-        sessionStorage.removeItem(this.cacheKey);
-      } catch (e) {}
+      try { sessionStorage.removeItem(this.cacheKey); } catch (e) {}
     }
   };
 }
 
-// Auto-instanciation au chargement du DOM
-document.addEventListener('DOMContentLoaded', function() {
-  const containers = document.querySelectorAll('[data-melodi-filter="branch"]');
-  containers.forEach(container => {
-    if (!container._melodi_filter_instance) {
+(function() {
+  function initInstance() {
+    const container = document.getElementById('{{ _filter_id }}');
+    if (container && !container._melodi_filter_instance) {
       container._melodi_filter_instance = new window.MelodiBranchFilter(container);
     }
-  });
-});
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initInstance);
+  } else {
+    initInstance();
+  }
+})();
 </script>

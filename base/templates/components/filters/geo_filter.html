@@ -3,6 +3,8 @@
 {% set _sel_region = selected_region or region_id or active_region_id or '' %}
 {% set _sel_city = selected_city or city_id or active_city_id or '' %}
 {% set _scope = scope or target_scope or 'location' %} {# Options: 'country' | 'region' | 'city' | 'location' #}
+{% set _is_multi = is_multi if is_multi is defined else False %}
+{% set _max_selection = max_selection or 0 %}
 {% set _mode = mode or 'submit' %} {# Options: 'submit' | 'event' | 'fetch' #}
 {% set _fetch_url = fetch_url or '' %}
 {% set _style = style_type or 'block' %} {# Options: 'block' | 'card' | 'modal' | 'popup' | 'select' | 'inline' #}
@@ -17,6 +19,8 @@
      data-mode="{{ _mode }}"
      data-style="{{ _style }}"
      data-fetch-url="{{ _fetch_url }}"
+     data-is-multi="{{ 'true' if _is_multi else 'false' }}"
+     data-max-selection="{{ _max_selection }}"
      data-initial-country="{{ _sel_country }}"
      data-initial-region="{{ _sel_region }}"
      data-initial-city="{{ _sel_city }}">
@@ -473,6 +477,15 @@ if (typeof MelodiGeoFilter === 'undefined') {
       });
       document.dispatchEvent(customEvent);
 
+      if (this.isMulti) {
+        const multiEvent = new CustomEvent('melodi:geo-multi-changed', {
+          bubbles: true,
+          cancelable: true,
+          detail: detail
+        });
+        document.dispatchEvent(multiEvent);
+      }
+
       if (this.mode === 'fetch' && this.fetchUrl) {
         const url = new URL(this.fetchUrl, window.location.origin);
         if (detail.country_id) url.searchParams.set('country_id', detail.country_id);
@@ -533,13 +546,17 @@ if (typeof MelodiGeoFilter === 'undefined') {
   };
 }
 
-// Auto-instanciation au chargement du DOM
-document.addEventListener('DOMContentLoaded', function() {
-  const containers = document.querySelectorAll('[data-melodi-filter="geo"]');
-  containers.forEach(container => {
-    if (!container._melodi_filter_instance) {
+(function() {
+  function initInstance() {
+    const container = document.getElementById('{{ _filter_id }}');
+    if (container && !container._melodi_filter_instance) {
       container._melodi_filter_instance = new window.MelodiGeoFilter(container);
     }
-  });
-});
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initInstance);
+  } else {
+    initInstance();
+  }
+})();
 </script>

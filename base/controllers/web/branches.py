@@ -39,6 +39,8 @@ class BranchesWebController:
         setting_repo = SettingRepository(request.module)
         org_branch_id = await setting_repo.get_setting("org_branch_id")
         
+        from base.components import render_geo_filter
+
         content = Component(module_name="base", name="admin_branches", context={
             "branches": branches, 
             "branch_types": branch_types,
@@ -51,6 +53,16 @@ class BranchesWebController:
             "active_currency": currency,
             "org_branch_id": org_branch_id
         })
+        content.add(
+            render_geo_filter(
+                selected_country=country,
+                scope="country",
+                style_type="modal",
+                mode="submit",
+                filter_id="branches_geo_filter",
+            ),
+            "geo_filter"
+        )
         page = Page("Gestion des agences", admin_layout(content))
         return await response.render_page(page)
 

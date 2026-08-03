@@ -41,14 +41,9 @@ Gestion des Agences
           <option value="inactive" {% if active_status == 'inactive' %}selected{% endif %}>Inactive</option>
         </select>
       </div>
-      <!-- Pays -->
-      <div class="col-md-2">
-        <select name="country" class="form-select form-select-sm" onchange="this.form.submit()">
-          <option value="">Tous les pays</option>
-          {% for country in countries_list %}
-            <option value="{{ country }}" {% if active_country == country %}selected{% endif %}>{{ country }}</option>
-          {% endfor %}
-        </select>
+      <!-- Pays (Filtre Géographique) -->
+      <div class="col-md-3">
+        <!-- MELODI_CHILDREN:geo_filter -->
       </div>
       <!-- Devise -->
       <div class="col-md-2">
