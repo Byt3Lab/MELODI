@@ -163,6 +163,7 @@ class Application:
     async def inject_org_settings(self):
 
         logo_path = "/static/base/melodi.png"
+        favicon_url = "/static/base/icon.png"
         org_name = "MELODI"
         try:
             base_module = self.module_manager.modules.get("base")
@@ -173,8 +174,13 @@ class Application:
                 branch_repo = BranchRepository(base_module)
                 
                 settings = await repo.get_all_settings()
-                if settings.get("org_logo_path"):
-                    logo_path = settings.get("org_logo_path")
+                if settings.get("org_logo_url") or settings.get("org_logo_path"):
+                    logo_path = settings.get("org_logo_url") or settings.get("org_logo_path")
+                
+                if settings.get("org_favicon_url"):
+                    favicon_url = settings.get("org_favicon_url")
+                elif settings.get("org_logo_url"):
+                    favicon_url = settings.get("org_logo_url")
                 
                 org_branch_id = settings.get("org_branch_id")
                 if org_branch_id:
@@ -183,7 +189,7 @@ class Application:
                         org_name = branch.name
         except Exception:
             pass
-        self.default_global_template_context.update(dict(org_name=org_name, org_logo_path=logo_path))
+        self.default_global_template_context.update(dict(org_name=org_name, org_logo_path=logo_path, org_favicon_url=favicon_url))
 
     async def build(self): 
         if not self.app_is_installed:
