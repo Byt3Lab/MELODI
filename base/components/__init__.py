@@ -15,6 +15,10 @@ layout_admin_scripts_comp = lambda: Component(module_name=MODULE_NAME, name="com
 branch_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.branch_filter", context=context)
 geo_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.geo_filter", context=context)
 media_picker_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.media_picker", context=context)
+user_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.user_filter", context=context)
+contact_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.contact_filter", context=context)
+role_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.role_filter", context=context)
+permission_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.permission_filter", context=context)
 pagination_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.paginations.pagination", context=context)
 
 home_page_comp = lambda: Component(module_name=MODULE_NAME, name="home")
@@ -142,9 +146,11 @@ def render_media_picker(
     mode: str = "input",
     api_url: str = "/api/base/media",
     picker_id: str = None,
+    filter_id: str = None,
     css_class: str = "",
 ) -> Component:
     """Helper pour instancier le composant de sélection de médias autonome API-First."""
+    final_id = filter_id or picker_id
     return media_picker_comp({
         "selected_media_id": selected_media_id,
         "selected_media_ids": selected_media_ids or [],
@@ -156,7 +162,7 @@ def render_media_picker(
         "media_type_filter": media_type_filter,
         "mode": mode,
         "api_url": api_url,
-        "picker_id": picker_id,
+        "picker_id": final_id,
         "css_class": css_class,
     })
 
@@ -178,5 +184,137 @@ def render_pagination(
         "per_page": per_page,
         "query_params": query_params or {},
         "show_info": show_info,
+        "css_class": css_class,
+    })
+
+
+def render_user_filter(
+    selected_user: str = None,
+    selected_users: list = None,
+    allow_all: bool = True,
+    is_multi: bool = False,
+    max_selection: int = 0,
+    param_name: str = "user_id",
+    label: str = "Utilisateurs",
+    show_label: bool = True,
+    style_type: str = "modal",
+    mode: str = "submit",
+    api_url: str = "/api/base/users",
+    filter_id: str = None,
+    css_class: str = "",
+) -> Component:
+    """Helper pour instancier le composant filtre utilisateur autonome API-First."""
+    return user_filter_comp({
+        "selected_user": selected_user,
+        "selected_users": selected_users or [],
+        "allow_all": allow_all,
+        "is_multi": is_multi,
+        "max_selection": max_selection,
+        "param_name": param_name,
+        "label": label,
+        "show_label": show_label,
+        "style_type": style_type,
+        "mode": mode,
+        "api_url": api_url,
+        "filter_id": filter_id,
+        "css_class": css_class,
+    })
+
+
+def render_contact_filter(
+    selected_contact: str = None,
+    selected_contacts: list = None,
+    allow_all: bool = True,
+    is_multi: bool = False,
+    max_selection: int = 0,
+    param_name: str = "contact_id",
+    label: str = "Contacts",
+    show_label: bool = True,
+    style_type: str = "modal",
+    mode: str = "submit",
+    api_url: str = "/api/base/contacts",
+    filter_id: str = None,
+    css_class: str = "",
+) -> Component:
+    """Helper pour instancier le composant filtre contact autonome API-First."""
+    return contact_filter_comp({
+        "selected_contact": selected_contact,
+        "selected_contacts": selected_contacts or [],
+        "allow_all": allow_all,
+        "is_multi": is_multi,
+        "max_selection": max_selection,
+        "param_name": param_name,
+        "label": label,
+        "show_label": show_label,
+        "style_type": style_type,
+        "mode": mode,
+        "api_url": api_url,
+        "filter_id": filter_id,
+        "css_class": css_class,
+    })
+
+
+def render_role_filter(
+    selected_role: str = None,
+    selected_roles: list = None,
+    allow_all: bool = True,
+    is_multi: bool = False,
+    max_selection: int = 0,
+    param_name: str = "role_id",
+    label: str = "Rôles",
+    show_label: bool = True,
+    style_type: str = "modal",
+    mode: str = "submit",
+    api_url: str = "/api/base/roles",
+    filter_id: str = None,
+    css_class: str = "",
+) -> Component:
+    """Helper pour instancier le composant filtre rôle autonome API-First."""
+    return role_filter_comp({
+        "selected_role": selected_role,
+        "selected_roles": selected_roles or [],
+        "allow_all": allow_all,
+        "is_multi": is_multi,
+        "max_selection": max_selection,
+        "param_name": param_name,
+        "label": label,
+        "show_label": show_label,
+        "style_type": style_type,
+        "mode": mode,
+        "api_url": api_url,
+        "filter_id": filter_id,
+        "css_class": css_class,
+    })
+
+
+def render_permission_filter(
+    selected_permission: str = None,
+    selected_permissions: list = None,
+    allow_all: bool = True,
+    is_multi: bool = False,
+    max_selection: int = 0,
+    param_name: str = "permission_id",
+    label: str = "Permissions",
+    show_label: bool = True,
+    style_type: str = "modal",
+    mode: str = "submit",
+    api_url: str = "/api/base/permissions",
+    filter_id: str = None,
+    css_class: str = "",
+) -> Component:
+    """Helper pour instancier le composant filtre permission autonome API-First."""
+    return permission_filter_comp({
+        "selected_permission": selected_permission,
+        "selected_permissions": selected_permissions or [],
+        "allow_all": allow_all,
+        "is_multi": is_multi,
+        "max_selection": max_selection,
+        "param_name": param_name,
+        "label": label,
+        "show_label": show_label,
+        "style_type": style_type,
+        "mode": mode,
+        "api_url": api_url,
+        "filter_id": filter_id,
         "css_class": css_class,
     })

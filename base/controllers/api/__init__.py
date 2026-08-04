@@ -4,6 +4,7 @@ from .system import SystemAPIController
 from .geo import GeoAPIController
 from .branches import BranchesAPIController
 from .media import MediaAPIController
+from .entity_filters import BaseEntitiesAPIController
 
 __all__ = [
     "AuthAPIController",
@@ -12,4 +13,5 @@ __all__ = [
     "GeoAPIController",
     "BranchesAPIController",
     "MediaAPIController",
+    "BaseEntitiesAPIController",
 ]

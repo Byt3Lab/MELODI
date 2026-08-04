@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Optional
 from core.orm.model import BaseModel, Mapped, mapped_column, String, Boolean, DateTime, Float, ForeignKey, Integer
 from sqlalchemy.orm import relationship
+from sqlalchemy import JSON
 from ..config import BaseTables
 
 class BranchModel(BaseModel):
@@ -43,6 +44,8 @@ class BranchModel(BaseModel):
         nullable=True,
         index=True,
     )
+    images_media_ids: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    video_media_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
 
     currency = relationship(
         "CurrencyModel",

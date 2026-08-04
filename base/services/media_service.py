@@ -161,6 +161,13 @@ class MediaService(Service):
             media = res.scalar_one_or_none()
             return self.format_media_dict(media) if media else None
 
+    async def get_url(self, media_id: str) -> Optional[str]:
+        """Récupère l'URL publique associée à un media_id."""
+        if not media_id:
+            return None
+        media_dict = await self.get_media_by_id(media_id)
+        return media_dict.get("url") if media_dict else None
+
     async def list_media(
         self,
         page: int = 1,

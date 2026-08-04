@@ -12,7 +12,7 @@ from base.controllers.web import (
 )
 
 from base.controllers.api import (
-    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController, MediaAPIController
+    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController, MediaAPIController, BaseEntitiesAPIController
 )
 
 class Base(ApplicationModule):
@@ -128,6 +128,10 @@ class Base(ApplicationModule):
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS url_profil_icon VARCHAR(255);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS notes VARCHAR(1000);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS website VARCHAR(255);"))
+
+                # Add media columns to company branches
+                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS images_media_ids JSON;"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS video_media_id VARCHAR(100);"))
 
                 # Add geo columns to contacts (nullable — structure hybride)
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS country_id VARCHAR(3);"))
@@ -294,6 +298,16 @@ class Base(ApplicationModule):
         self.api_router.add_route("/geo/countries/<country_id>/regions", GeoAPIController.regions, methods=["GET"])
         self.api_router.add_route("/geo/regions/<region_id>/cities", GeoAPIController.cities, methods=["GET"])
         self.api_router.add_route("/geo/zones", GeoAPIController.zones, methods=["GET"])
+
+        self.api_router.add_route("/users", BaseEntitiesAPIController.get_users_api, methods=["GET"])
+        self.api_router.add_route("/contacts", BaseEntitiesAPIController.get_contacts_api, methods=["GET"])
+        self.api_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
+        self.api_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
+
+        self.api_admin_router.add_route("/users", BaseEntitiesAPIController.get_users_api, methods=["GET"])
+        self.api_admin_router.add_route("/contacts", BaseEntitiesAPIController.get_contacts_api, methods=["GET"])
+        self.api_admin_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
+        self.api_admin_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
 
         # Media API Routes (accessible via /api/base/media)
         self.api_router.add_route("/media", MediaAPIController.list_media_api, methods=["GET"])

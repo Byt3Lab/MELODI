@@ -76,6 +76,35 @@
         </div>
 
         <!-- Navigation par Onglets (Médiathèque vs Téléverser) -->
+        <style>
+          #modal_{{ _picker_id }} .nav-tabs {
+            border-bottom: 1px solid #e2e8f0 !important;
+          }
+          #modal_{{ _picker_id }} .nav-tabs .nav-link {
+            color: #64748b !important;
+            border: 1px solid transparent !important;
+            border-bottom: 2px solid transparent !important;
+            background: transparent !important;
+            border-top-left-radius: 0.375rem;
+            border-top-right-radius: 0.375rem;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            transition: all 0.15s ease-in-out;
+          }
+          #modal_{{ _picker_id }} .nav-tabs .nav-link:hover {
+            color: #0f172a !important;
+            background-color: #f1f5f9 !important;
+          }
+          #modal_{{ _picker_id }} .nav-tabs .nav-link.active {
+            color: #4f46e5 !important;
+            background-color: #ffffff !important;
+            border-color: #e2e8f0 #e2e8f0 #ffffff !important;
+            border-bottom: 2px solid #4f46e5 !important;
+            font-weight: 600 !important;
+            box-shadow: 0 -2px 5px rgba(0,0,0,0.02);
+          }
+        </style>
+
         <div class="border-bottom bg-light px-3 pt-2">
           <ul class="nav nav-tabs border-bottom-0" role="tablist">
             <li class="nav-item" role="presentation">
@@ -95,8 +124,8 @@
           <div class="tab-content">
             <!-- Onglet 1: Médiathèque -->
             <div class="tab-pane fade show active" id="panel-library-{{ _picker_id }}" role="tabpanel">
-              <!-- Barre de recherche et filtre -->
-              <div class="row g-2 mb-3">
+              <!-- Barre de recherche et filtre (Permanente en haut) -->
+              <div class="row g-2 mb-3 sticky-top bg-white pt-1 pb-2 shadow-sm rounded-2 border px-2 mx-0" style="z-index: 5;">
                 <div class="col-8">
                   <div class="input-group input-group-sm">
                     <span class="input-group-text bg-light border-end-0">
@@ -207,7 +236,21 @@ if (typeof MelodiMediaPicker === 'undefined') {
       this.selectedMediaMap = new Map();
 
       let initId = container.dataset.initialSelectedId;
-      if (initId) this.loadInitialMedia(initId);
+      let initMulti = container.dataset.initialMultiIds;
+      let initialIdsToLoad = [];
+      if (initMulti) {
+        try {
+          const parsed = JSON.parse(initMulti);
+          if (Array.isArray(parsed) && parsed.length > 0) initialIdsToLoad = parsed;
+        } catch(e) {}
+      }
+      if (initialIdsToLoad.length === 0 && initId) {
+        initialIdsToLoad = initId.split(',').map(s => s.trim()).filter(Boolean);
+      }
+
+      if (initialIdsToLoad.length > 0) {
+        this.loadInitialMedia(initialIdsToLoad);
+      }
 
       this.init();
     }
@@ -260,15 +303,19 @@ if (typeof MelodiMediaPicker === 'undefined') {
       }
     }
 
-    async loadInitialMedia(mediaId) {
-      try {
-        const res = await fetch(`${this.apiUrl}/${mediaId}`);
-        const json = await res.json();
-        if (json.success && json.data) {
-          this.selectedMediaMap.set(mediaId, json.data);
-          this.updateTriggerPreview();
-        }
-      } catch (e) {}
+    async loadInitialMedia(mediaIds) {
+      const ids = Array.isArray(mediaIds) ? mediaIds : [mediaIds];
+      for (const id of ids) {
+        if (!id) continue;
+        try {
+          const res = await fetch(`${this.apiUrl}/${id}`);
+          const json = await res.json();
+          if (json.success && json.data) {
+            this.selectedMediaMap.set(id, json.data);
+          }
+        } catch (e) {}
+      }
+      this.updateTriggerPreview();
     }
 
     async loadItems() {
@@ -488,15 +535,30 @@ if (typeof MelodiMediaPicker === 'undefined') {
             : (first.title || first.original_name);
         }
         if (this.previewSubtitle) {
-          this.previewSubtitle.textContent = first.mime_type || 'Média sélectionné';
+          this.previewSubtitle.textContent = this.isMulti
+            ? selectedArray.map(m => m.title || m.original_name).join(', ')
+            : (first.mime_type || 'Média sélectionné');
         }
 
         if (this.previewBox) {
-          if (first.media_type === 'image' && first.url) {
-            this.previewBox.innerHTML = `<img src="${first.url}" style="width: 100%; height: 100%; object-fit: cover;">`;
+          if (this.isMulti && selectedArray.length > 1) {
+            const thumbs = selectedArray.slice(0, 3).map(m => {
+              if (m.media_type === 'image' && m.url) {
+                return `<img src="${m.url}" style="width:20px; height:20px; object-fit:cover; border-radius:3px; border:1px solid #cbd5e1;">`;
+              } else {
+                const icon = this.getMediaIcon(m.mime_type, m.media_type);
+                return `<img src="${icon}" style="width:16px; height:16px; border-radius:3px; background:#f1f5f9; padding:1px;">`;
+              }
+            }).join('');
+            const extra = selectedArray.length > 3 ? `<span class="badge bg-secondary p-1" style="font-size:0.55rem;">+${selectedArray.length - 3}</span>` : '';
+            this.previewBox.innerHTML = `<div class="d-flex align-items-center justify-content-center gap-1 flex-wrap">${thumbs}${extra}</div>`;
           } else {
-            const icon = this.getMediaIcon(first.mime_type, first.media_type);
-            this.previewBox.innerHTML = `<img src="${icon}" style="width: 24px; height: 24px;">`;
+            if (first.media_type === 'image' && first.url) {
+              this.previewBox.innerHTML = `<img src="${first.url}" style="width: 100%; height: 100%; object-fit: cover;">`;
+            } else {
+              const icon = this.getMediaIcon(first.mime_type, first.media_type);
+              this.previewBox.innerHTML = `<img src="${icon}" style="width: 24px; height: 24px;">`;
+            }
           }
         }
       } else {

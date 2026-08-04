@@ -97,6 +97,17 @@ class BranchesWebController:
             
             currency_code = country_obj.default_currency_code or form.get("currency_code") or "XAF"
 
+            images_raw = form.get("images_media_ids") or "[]"
+            try:
+                images_media_ids = json.loads(images_raw) if isinstance(images_raw, str) else images_raw
+            except Exception:
+                if isinstance(images_raw, str) and images_raw.strip():
+                    images_media_ids = [m.strip() for m in images_raw.split(",") if m.strip()]
+                else:
+                    images_media_ids = []
+
+            video_media_id = form.get("video_media_id") or None
+
             data = {
                 "branch_id": str(uuid.uuid4()),
                 "code": form.get("code"),
@@ -119,7 +130,9 @@ class BranchesWebController:
                 "created_by": user.get("user_id") if user else None,
                 "currency_code": currency_code,
                 "timezone": form.get("timezone") or "Africa/Douala",
-                "tax_zone_id": form.get("tax_zone_id") or None
+                "tax_zone_id": form.get("tax_zone_id") or None,
+                "images_media_ids": images_media_ids,
+                "video_media_id": video_media_id,
             }
             
             await repo.create_branch(data, selected_types)
@@ -149,6 +162,7 @@ class BranchesWebController:
         org_branch_id = await setting_repo.get_setting("org_branch_id")
         
         db_countries = await geo_repo.get_all_countries()
+        from base.components import render_media_picker
 
         content = Component(module_name="base", name="admin_edit_branch", context={
             "branch": None, 
@@ -161,6 +175,29 @@ class BranchesWebController:
             "tax_zones": tax_zones,
             "org_branch_id": org_branch_id
         })
+        content.add(
+            render_media_picker(
+                selected_media_ids=[],
+                param_name="images_media_ids",
+                label="Images de l'agence (1 à 6 images)",
+                is_multi=True,
+                max_selection=6,
+                media_type_filter="image",
+                filter_id="branch_images_picker"
+            ),
+            "images_media_picker"
+        )
+        content.add(
+            render_media_picker(
+                selected_media_id=None,
+                param_name="video_media_id",
+                label="Vidéo de présentation de l'agence (1 vidéo)",
+                is_multi=False,
+                media_type_filter="video",
+                filter_id="branch_video_picker"
+            ),
+            "video_media_picker"
+        )
         page = Page("Ajouter une agence", admin_layout(content))
         return await response.render_page(page)
 
@@ -188,6 +225,17 @@ class BranchesWebController:
             if branch_id == org_branch_id:
                 is_active_val = True
 
+            images_raw = form.get("images_media_ids") or "[]"
+            try:
+                images_media_ids = json.loads(images_raw) if isinstance(images_raw, str) else images_raw
+            except Exception:
+                if isinstance(images_raw, str) and images_raw.strip():
+                    images_media_ids = [m.strip() for m in images_raw.split(",") if m.strip()]
+                else:
+                    images_media_ids = []
+
+            video_media_id = form.get("video_media_id") or None
+
             # EMPLACEMENT FIGÉ : Ne pas modifier country, state, city, city_id
             data = {
                 "code": form.get("code"),
@@ -205,7 +253,9 @@ class BranchesWebController:
                 "is_active": is_active_val,
                 "currency_code": form.get("currency_code") or branch.currency_code or "XAF",
                 "timezone": form.get("timezone") or "Africa/Douala",
-                "tax_zone_id": form.get("tax_zone_id") or None
+                "tax_zone_id": form.get("tax_zone_id") or None,
+                "images_media_ids": images_media_ids,
+                "video_media_id": video_media_id,
             }
             
             await repo.update_branch(branch_id, data, selected_types)
@@ -233,8 +283,13 @@ class BranchesWebController:
         all_timezones = sorted(list({tz for tzs in tzs_dict.values() for tz in tzs}))
 
         from base.repositories.setting_repository import SettingRepository
+        from base.components import render_media_picker
+
         setting_repo = SettingRepository(request.module)
         org_branch_id = await setting_repo.get_setting("org_branch_id")
+
+        branch_images_ids = branch.images_media_ids if (branch and branch.images_media_ids) else []
+        branch_video_id = branch.video_media_id if (branch and branch.video_media_id) else None
 
         content = Component(module_name="base", name="admin_edit_branch", context={
             "branch": branch, 
@@ -247,6 +302,29 @@ class BranchesWebController:
             "tax_zones": tax_zones,
             "org_branch_id": org_branch_id
         })
+        content.add(
+            render_media_picker(
+                selected_media_ids=branch_images_ids,
+                param_name="images_media_ids",
+                label="Images de l'agence (1 à 6 images)",
+                is_multi=True,
+                max_selection=6,
+                media_type_filter="image",
+                filter_id="branch_images_picker"
+            ),
+            "images_media_picker"
+        )
+        content.add(
+            render_media_picker(
+                selected_media_id=branch_video_id,
+                param_name="video_media_id",
+                label="Vidéo de présentation de l'agence (1 vidéo)",
+                is_multi=False,
+                media_type_filter="video",
+                filter_id="branch_video_picker"
+            ),
+            "video_media_picker"
+        )
         page = Page("Modifier l'agence", admin_layout(content))
         return await response.render_page(page)
 

@@ -113,22 +113,35 @@ class SettingsWebController:
         from quart import request as quart_req
         from base.repositories.setting_repository import SettingRepository
         from base.repositories.branch_repository import BranchRepository
+        from base.services.media_service import MediaService
+        from base.components import render_media_picker
         import os
         
         repo = SettingRepository(request.module)
         branch_repo = BranchRepository(request.module)
+        media_service = MediaService(request.module)
         
         if quart_req.method == "POST":
             form = await quart_req.form
-            files = await quart_req.files
             
-            logo_file = files.get("logo")
-            if logo_file and logo_file.filename:
-                logo_dir = os.path.join(request.app.config.PATH_DIR_RACINE, "static", "orgs")
-                os.makedirs(logo_dir, exist_ok=True)
-                logo_path = os.path.join(logo_dir, "logo.png")
-                await logo_file.save(logo_path)
-                await repo.set_setting("org_logo_path", "/static_org_img?name=logo")
+            logo_media_id = form.get("org_logo_media_id") or ""
+            favicon_media_id = form.get("org_favicon_media_id") or ""
+
+            await repo.set_setting("org_logo_media_id", logo_media_id)
+            if logo_media_id:
+                logo_url = await media_service.get_url(logo_media_id)
+                await repo.set_setting("org_logo_url", logo_url or "")
+                await repo.set_setting("org_logo_path", logo_url or "")
+            else:
+                await repo.set_setting("org_logo_url", "")
+                await repo.set_setting("org_logo_path", "")
+
+            await repo.set_setting("org_favicon_media_id", favicon_media_id)
+            if favicon_media_id:
+                favicon_url = await media_service.get_url(favicon_media_id)
+                await repo.set_setting("org_favicon_url", favicon_url or "")
+            else:
+                await repo.set_setting("org_favicon_url", "")
                 
             branch_id = form.get("org_branch_id")
             await repo.set_setting("org_branch_id", branch_id)
@@ -163,8 +176,6 @@ class SettingsWebController:
         settings = await repo.get_all_settings()
         branches = await branch_repo.get_all_branches()
         
-        logo_exists = os.path.exists(os.path.join(request.app.config.PATH_DIR_RACINE, "static", "orgs", "logo.png"))
-        
         from core.utils.geo import load_languages
         all_languages = sorted(load_languages(), key=lambda x: x.get("name", ""))
         
@@ -177,9 +188,28 @@ class SettingsWebController:
             "settings": settings,
             "branches": branches,
             "selected_branch": selected_branch,
-            "logo_exists": logo_exists,
             "languages": all_languages
         })
+        content.add(
+            render_media_picker(
+                selected_media_id=settings.get("org_logo_media_id"),
+                param_name="org_logo_media_id",
+                label="Logo de l'organisation",
+                media_type_filter="image",
+                filter_id="org_logo_picker"
+            ),
+            "logo_media_picker"
+        )
+        content.add(
+            render_media_picker(
+                selected_media_id=settings.get("org_favicon_media_id"),
+                param_name="org_favicon_media_id",
+                label="Icône du site (Favicon)",
+                media_type_filter="image",
+                filter_id="org_favicon_picker"
+            ),
+            "favicon_media_picker"
+        )
         page = Page("Paramètres de l'organisation", admin_layout(content))
         return await response.render_page(page)
 
