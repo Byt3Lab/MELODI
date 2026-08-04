@@ -1,4 +1,6 @@
 
+from __future__ import annotations
+
 try:
     import requests
 except:
@@ -6,7 +8,7 @@ except:
 
 from typing import Union, List, Dict, Any
 
-from .storage_interface import StorageInterface
+from .storage_interface import StorageInterface, StorageFile
 
 class CustomAPIStorage(StorageInterface):
     """
@@ -17,7 +19,12 @@ class CustomAPIStorage(StorageInterface):
         self.api_url = api_url.rstrip('/')
         self.headers = {'Authorization': f'Bearer {api_key}'}
 
-    def save(self, file, filename: str, path_dir: Union[str, List[str]] = "", access_rights: str = "rw", visibility: str = "private") -> Dict[str, Any]:
+    def get_public_url(self, filename: str, path_dir: Union[str, List[str]] = "") -> str:
+        safe_path = self._get_safe_path(filename, path_dir)
+        return f"{self.api_url}/files/{safe_path}"
+
+    async def save(self, file, filename: str, path_dir: Union[str, List[str]] = "", access_rights: str = "rw", visibility: str = "private") -> StorageFile:
+        import mimetypes
         # This is a hypothetical implementation assuming a standard multipart/form-data upload
         safe_path = self._get_safe_path(filename, path_dir)
         
@@ -34,10 +41,24 @@ class CustomAPIStorage(StorageInterface):
                 
             response = requests.post(f"{self.api_url}/upload", files=files, data=data, headers=self.headers)
             response.raise_for_status()
-            return response.json() # Expecting metadata back
+            res_json = response.json()
+            dir_str = path_dir if isinstance(path_dir, str) else "/".join([p for p in path_dir if p])
+            mime_type = res_json.get("mime_type") or getattr(file, "content_type", None) or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+
+            from .storage_interface import StorageFile
+            return StorageFile(
+                filename=filename,
+                path_dir=dir_str,
+                file_size=res_json.get("size", 0),
+                mime_type=mime_type,
+                storage_backend="custom_api",
+                width=res_json.get("width"),
+                height=res_json.get("height"),
+                metadata=res_json
+            )
         except requests.RequestException as e:
             print(f"Custom API Error: {e}")
-            return False
+            raise e
 
     def read(self, filename: str, path_dir: Union[str, List[str]] = "") -> bytes:
         safe_path = self._get_safe_path(filename, path_dir)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Union, List, Dict, Any
 
-from .storage_interface import StorageInterface
+from .storage_interface import StorageInterface, StorageFile
 
 try:
     import boto3
@@ -26,7 +26,12 @@ class S3Storage(StorageInterface):
         )
         self.bucket_name = bucket_name
 
-    def save(self, file, filename: str, path_dir: Union[str, List[str]] = "", access_rights: str = "rw", visibility: str = "private") -> Dict[str, Any]:
+    def get_public_url(self, filename: str, path_dir: Union[str, List[str]] = "") -> str:
+        key = self._get_safe_path(filename, path_dir)
+        return f"https://{self.bucket_name}.s3.amazonaws.com/{key}"
+
+    async def save(self, file, filename: str, path_dir: Union[str, List[str]] = "", access_rights: str = "rw", visibility: str = "private") -> StorageFile:
+        import mimetypes
         key = self._get_safe_path(filename, path_dir)
         
         # Determine ACL
@@ -51,7 +56,10 @@ class S3Storage(StorageInterface):
                 }
             )
             
-            # Construct metadata
+            file_size = len(data) if isinstance(data, bytes) else 0
+            mime_type = getattr(file, "content_type", None) or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+            dir_str = path_dir if isinstance(path_dir, str) else "/".join([p for p in path_dir if p])
+
             metadata = {
                 "filename": filename,
                 "path": key,
@@ -59,14 +67,26 @@ class S3Storage(StorageInterface):
                 "modified_at": self._now(),
                 "access_rights": access_rights,
                 "visibility": visibility,
-                "size": len(data) if isinstance(data, bytes) else 0, # Approximation if not bytes
+                "size": file_size,
+                "mime_type": mime_type,
                 "backend": "s3",
                 "url": f"https://{self.bucket_name}.s3.amazonaws.com/{key}"
             }
-            return metadata
+
+            from .storage_interface import StorageFile
+            return StorageFile(
+                filename=filename,
+                path_dir=dir_str,
+                file_size=file_size,
+                mime_type=mime_type,
+                storage_backend="s3",
+                width=None,
+                height=None,
+                metadata=metadata
+            )
         except ClientError as e:
             print(f"S3 Error: {e}")
-            return False
+            raise e
 
     def read(self, filename: str, path_dir: Union[str, List[str]] = "") -> bytes:
         key = self._get_safe_path(filename, path_dir)

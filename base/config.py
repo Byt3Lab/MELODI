@@ -36,3 +36,5 @@ class BaseTables(BaseModuleTables):
     GEO_CITIES = f"{PREFIX_TABLE}geo_cities"
     GEO_ZONES = f"{PREFIX_TABLE}geo_zones"
     GEO_ZONE_COUNTRY_REL = f"{PREFIX_TABLE}geo_zone_country_rel"
+    # Media management
+    MEDIA = f"{PREFIX_TABLE}media"

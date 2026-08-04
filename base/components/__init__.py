@@ -14,6 +14,7 @@ layout_admin_scripts_comp = lambda: Component(module_name=MODULE_NAME, name="com
 # Reusable Filters & Paginations
 branch_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.branch_filter", context=context)
 geo_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.geo_filter", context=context)
+media_picker_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.media_picker", context=context)
 pagination_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.paginations.pagination", context=context)
 
 home_page_comp = lambda: Component(module_name=MODULE_NAME, name="home")
@@ -125,6 +126,37 @@ def render_geo_filter(
         "mode": mode,
         "fetch_url": fetch_url,
         "title": title,
+        "css_class": css_class,
+    })
+
+
+def render_media_picker(
+    selected_media_id: str = None,
+    selected_media_ids: list = None,
+    param_name: str = "media_id",
+    label: str = "Média",
+    show_label: bool = True,
+    is_multi: bool = False,
+    max_selection: int = 0,
+    media_type_filter: str = "",
+    mode: str = "input",
+    api_url: str = "/api/base/media",
+    picker_id: str = None,
+    css_class: str = "",
+) -> Component:
+    """Helper pour instancier le composant de sélection de médias autonome API-First."""
+    return media_picker_comp({
+        "selected_media_id": selected_media_id,
+        "selected_media_ids": selected_media_ids or [],
+        "param_name": param_name,
+        "label": label,
+        "show_label": show_label,
+        "is_multi": is_multi,
+        "max_selection": max_selection,
+        "media_type_filter": media_type_filter,
+        "mode": mode,
+        "api_url": api_url,
+        "picker_id": picker_id,
         "css_class": css_class,
     })
 

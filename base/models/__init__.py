@@ -7,3 +7,4 @@ from .smtp_model import SmtpAccountModel
 from .tax_model import TaxModel, TaxRuleModel, TaxZoneModel
 from .branch_model import BranchModel, UserBranchModel, BranchCategoryModel, BranchCategoryRelModel
 from .geo_model import CountryModel, RegionModel, CityModel, GeographicZoneModel, geo_zone_country_rel_table
+from .media_model import MediaModel

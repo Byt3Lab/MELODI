@@ -8,6 +8,7 @@ from .contacts import ContactsWebController
 from .branches import BranchesWebController
 from .taxes import TaxesWebController
 from .geo import GeoWebController
+from .media import MediaWebController
 
 __all__ = [
     "HomeWebController",
@@ -20,4 +21,5 @@ __all__ = [
     "BranchesWebController",
     "TaxesWebController",
     "GeoWebController",
+    "MediaWebController",
 ]

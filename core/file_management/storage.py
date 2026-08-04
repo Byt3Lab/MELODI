@@ -49,17 +49,23 @@ class Storage:
             # Default to local
             return LocalStorage(base_path=self.app.config.PATH_DIR_STORAGE)
 
-    def save(self, file, path_dir: Union[str, List[str]] = "", access_rights="rw", visibility="private"):
+    async def save(self, file, path_dir: Union[str, List[str]] = "", access_rights="rw", visibility="private", custom_filename: str = None):
         """
-        Sauvegarde un fichier uploadé et crée ses métadonnées.
+        Sauvegarde un fichier uploadé et retourne un StorageFile.
         """
-        # Adapt old signature to new backend signature
-        # Old: save(self, file, path_dir="", access_rights="rw", visibility="private")
-        # Backend: save(self, file, filename, path_dir, ...)
-        # We need to extract filename from file object if possible
-        
-        filename = secure_filename(file.filename)
-        return self.backend.save(file, filename, path_dir, access_rights, visibility)
+        orig_name = getattr(file, "filename", None) or getattr(file, "name", "file")
+        raw_name = custom_filename or orig_name
+        filename = secure_filename(raw_name)
+        if not filename:
+            import uuid
+            filename = f"file_{uuid.uuid4().hex[:8]}"
+        return await self.backend.save(file, filename, path_dir, access_rights, visibility)
+
+    def get_public_url(self, filename: str, path_dir: Union[str, List[str]] = '') -> str:
+        """
+        Retourne l'URL publique d'accès au fichier depuis le backend de stockage.
+        """
+        return self.backend.get_public_url(filename, path_dir)
 
     def read(self, filename, path_dir: Union[str, List[str]] = ''):
         """

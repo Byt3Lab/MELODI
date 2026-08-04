@@ -8,11 +8,11 @@ from base.controllers.web import (
     HomeWebController, AuthWebController, AdminWebController,
     SettingsWebController, ModulesWebController, StaticWebController,
     ContactsWebController, BranchesWebController, TaxesWebController,
-    GeoWebController
+    GeoWebController, MediaWebController
 )
 
 from base.controllers.api import (
-    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController
+    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController, MediaAPIController
 )
 
 class Base(ApplicationModule):
@@ -33,7 +33,12 @@ class Base(ApplicationModule):
             Permission(self, "contacts:read", "Consulter les contacts"),
             Permission(self, "contacts:write", "Gérer les contacts"),
             Permission(self, "branches:read", "Consulter les agences"),
-            Permission(self, "branches:write", "Gérer les agences")
+            Permission(self, "branches:write", "Gérer les agences"),
+            Permission(self, "media:read", "Consulter la médiathèque"),
+            Permission(self, "media:upload", "Téléverser des médias"),
+            Permission(self, "media:manage", "Gérer et modifier les métadonnées des médias"),
+            Permission(self, "media:download", "Télécharger des médias"),
+            Permission(self, "media:delete", "Supprimer des médias")
         ]
 
     def _get_contact_categories(self):
@@ -61,10 +66,10 @@ class Base(ApplicationModule):
         # Ensure new DB tables are created
         from base.models.smtp_model import SmtpAccountModel
         from base.models.currency_model import CurrencyModel, ExchangeRateModel
-        from base.models import TaxZoneModel, TaxModel, TaxRuleModel, SettingModel
+        from base.models import TaxZoneModel, TaxModel, TaxRuleModel, SettingModel, MediaModel
         from base.models.geo_model import CountryModel, RegionModel, CityModel, GeographicZoneModel, geo_zone_country_rel_table
         from core.orm import select, func
-        await self.app.db.create_all([SmtpAccountModel, CurrencyModel, ExchangeRateModel, TaxZoneModel, TaxModel, TaxRuleModel, SettingModel])
+        await self.app.db.create_all([SmtpAccountModel, CurrencyModel, ExchangeRateModel, TaxZoneModel, TaxModel, TaxRuleModel, SettingModel, MediaModel])
         # Create geographic tables (idempotent — checkfirst=True par défaut dans create_all)
         await self.app.db.create_all([CountryModel, RegionModel, CityModel, GeographicZoneModel])
 
@@ -178,6 +183,9 @@ class Base(ApplicationModule):
         self.add_action("extend_configuration", self.extend_configuration)
         self.add_action("get_currencies_and_rates", self.get_currencies_and_rates)
         self.add_action("get_branches", self.get_branches)
+        self.add_action("get_media_info", self.action_get_media_info)
+        self.add_action("get_media_url", self.action_get_media_url)
+        self.add_action("resolve_media_batch", self.action_resolve_media_batch)
 
     def _register_public_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes web publiques."""
@@ -268,6 +276,9 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/logs", AdminWebController.logs, methods=["GET"])
         self.admin_router.add_route("/update", ModulesWebController.update, methods=["GET"])
         self.admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
+
+        # Media Administration Route
+        self.admin_router.add_route("/media", MediaWebController.admin_media, methods=["GET"])
   
     def _register_api_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes API."""
@@ -283,6 +294,19 @@ class Base(ApplicationModule):
         self.api_router.add_route("/geo/countries/<country_id>/regions", GeoAPIController.regions, methods=["GET"])
         self.api_router.add_route("/geo/regions/<region_id>/cities", GeoAPIController.cities, methods=["GET"])
         self.api_router.add_route("/geo/zones", GeoAPIController.zones, methods=["GET"])
+
+        # Media API Routes (accessible via /api/base/media)
+        self.api_router.add_route("/media", MediaAPIController.list_media_api, methods=["GET"])
+        self.api_router.add_route("/media/<media_id>", MediaAPIController.get_media_api, methods=["GET"])
+        self.api_router.add_route("/media/upload", MediaAPIController.upload_media_api, methods=["POST"])
+        self.api_router.add_route("/media/<media_id>/update", MediaAPIController.update_media_api, methods=["POST"])
+        self.api_router.add_route("/media/<media_id>/delete", MediaAPIController.delete_media_api, methods=["POST", "DELETE"])
+
+        self.api_admin_router.add_route("/media", MediaAPIController.list_media_api, methods=["GET"])
+        self.api_admin_router.add_route("/media/<media_id>", MediaAPIController.get_media_api, methods=["GET"])
+        self.api_admin_router.add_route("/media/upload", MediaAPIController.upload_media_api, methods=["POST"])
+        self.api_admin_router.add_route("/media/<media_id>/update", MediaAPIController.update_media_api, methods=["POST"])
+        self.api_admin_router.add_route("/media/<media_id>/delete", MediaAPIController.delete_media_api, methods=["POST", "DELETE"])
         
         self.api_admin_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
         self.api_admin_router.add_route("/install-module", ModulesAPIController.upload_module_to_install, methods=["POST"])
@@ -377,6 +401,30 @@ class Base(ApplicationModule):
         async with self.app.db.get_session() as session:
             branches = list((await session.execute(select(BranchModel))).scalars().all())
             return [{"branch_id": b.branch_id, "name": b.name, "code": getattr(b, 'code', None)} for b in branches]
+
+    async def action_get_media_info(self, payload: dict):
+        """Action pour exposer les infos d'un média aux autres modules."""
+        from base.services.media_service import MediaService
+        media_id = payload.get("media_id") if isinstance(payload, dict) else payload
+        if not media_id:
+            return None
+        service = MediaService(self)
+        return await service.get_media_by_id(media_id)
+
+    async def action_get_media_url(self, payload: dict):
+        """Action pour exposer l'URL publique d'un média aux autres modules."""
+        from base.services.media_resolver import MediaResolver
+        media_id = payload.get("media_id") if isinstance(payload, dict) else payload
+        if not media_id:
+            return None
+        return await MediaResolver.get_url(self.app, media_id)
+
+    async def action_resolve_media_batch(self, payload: dict):
+        """Action pour résoudre les URLs d'un lot d'entités en 1 requête SQL (Anti-N+1)."""
+        from base.services.media_resolver import MediaResolver
+        entities = payload.get("entities", [])
+        fields = payload.get("fields", {})
+        return await MediaResolver.resolve(self.app, entities, fields)
 
     async def sync_permissions(self):
         """Synchronise les permissions de la base de données."""
@@ -583,6 +631,7 @@ class Base(ApplicationModule):
         special_web_router.add_route("/static_base_icons", StaticWebController.static_base_icons, methods=["GET"])
         special_web_router.add_route("/static_module_img", StaticWebController.static_module_img, methods=["GET"])
         special_web_router.add_route("/static_org_img", StaticWebController.static_org_img, methods=["GET"])
+        special_web_router.add_route("/media/<path:relative_path>", MediaWebController.serve_media, methods=["GET"])
         
         self.app.public_router.add_router(special_web_router, url_prefix="")
 
@@ -598,12 +647,13 @@ class Base(ApplicationModule):
         self.add_ws_function()
         self.add_middlewares()
 
-        from .components import admin_layout, layout_comp, pagination_comp, branch_filter_comp, geo_filter_comp
+        from .components import admin_layout, layout_comp, pagination_comp, branch_filter_comp, geo_filter_comp, media_picker_comp
         self.app.component_registry.register(self.dirname, "admin_layout", admin_layout)
         self.app.component_registry.register(self.dirname, "base_layout", layout_comp)
         self.app.component_registry.register(self.dirname, "pagination_comp", pagination_comp)
         self.app.component_registry.register(self.dirname, "branch_filter_comp", branch_filter_comp)
         self.app.component_registry.register(self.dirname, "geo_filter_comp", geo_filter_comp)
+        self.app.component_registry.register(self.dirname, "media_picker_comp", media_picker_comp)
 
     async def inject_user_context(self):
         """
@@ -715,6 +765,7 @@ class Base(ApplicationModule):
                 ]},
                 {"label": "Contacts", "icon": "name=contact_page&fill=white", "url": "/admin/base/contacts"},
                 {"label": "Agences", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches"},
+                {"label": "Médiathèque", "icon": "name=perm_media&fill=white", "url": "/admin/base/media"},
                 {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "children": [
                     {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules"},
                     {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/add_module"},

@@ -1,0 +1,539 @@
+{# Composant UI Réutilisable Autonome API-First: base/templates/components/filters/media_picker.html #}
+{% set _selected_id = selected_media_id or media_id or value or '' %}
+{% set _selected_ids = selected_media_ids or values or [] %}
+{% set _param_name = param_name or 'media_id' %}
+{% set _label = label if label is defined else 'Média' %}
+{% set _show_label = show_label if show_label is defined else True %}
+{% set _allow_all = allow_all if allow_all is defined else True %}
+{% set _is_multi = is_multi if is_multi is defined else False %}
+{% set _max_selection = max_selection or 0 %}
+{% set _media_type_filter = media_type_filter or type_filter or '' %}
+{% set _mode = mode or 'input' %} {# Options: 'input' | 'submit' | 'event' #}
+{% set _api_url = api_url or '/api/base/media' %}
+{% set _picker_id = picker_id or ('medp_' ~ range(10000, 99999) | random) %}
+
+<div class="melodi-media-picker-component {{ css_class or '' }}"
+     id="{{ _picker_id }}"
+     data-melodi-component="media-picker"
+     data-param="{{ _param_name }}"
+     data-api-url="{{ _api_url }}"
+     data-mode="{{ _mode }}"
+     data-media-type="{{ _media_type_filter }}"
+     data-is-multi="{{ 'true' if _is_multi else 'false' }}"
+     data-max-selection="{{ _max_selection }}"
+     data-initial-selected-id="{{ _selected_id }}"
+     data-initial-multi-ids="{{ _selected_ids | tojson }}">
+
+  <div class="media-picker-container w-100">
+    <input type="hidden" name="{{ _param_name }}" class="media-hidden-input" value="{{ _selected_id }}">
+
+    {% if _show_label and _label %}
+    <label class="form-label small fw-semibold text-muted mb-1 d-block">{{ _label }}</label>
+    {% endif %}
+
+    <!-- Zone de prévisualisation et déclencheur -->
+    <div class="card border shadow-sm media-picker-trigger-card">
+      <div class="card-body p-2 d-flex align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2 overflow-hidden media-preview-info">
+          <div class="media-preview-box rounded border bg-light d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px; overflow: hidden;">
+            <img src="/static_base_icons?name=image&fill=%2394a3b8" class="preview-img-icon" style="width: 24px; height: 24px;">
+          </div>
+          <div class="overflow-hidden">
+            <span class="fw-semibold text-dark d-block text-truncate small preview-title">Aucun média sélectionné</span>
+            <span class="text-muted d-block text-truncate preview-subtitle" style="font-size: 0.72rem;">Cliquez sur choisir pour ouvrir la médiathèque</span>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-1.5 flex-shrink-0">
+          <button type="button" class="btn btn-outline-danger btn-sm btn-clear-media px-2 d-none" title="Supprimer la sélection">
+            <img src="/static_base_icons?name=close&fill=red" style="width: 14px; height: 14px;">
+          </button>
+          <button type="button" class="btn btn-dark btn-sm px-3 d-inline-flex align-items-center gap-1.5 btn-trigger-picker"
+                  data-bs-toggle="modal" data-bs-target="#modal_{{ _picker_id }}">
+            <img src="/static_base_icons?name=perm_media&fill=white" style="width: 16px; height: 16px;">
+            <span>Choisir</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Selector API-First -->
+  <div class="modal fade" id="modal_{{ _picker_id }}" tabindex="-1" aria-labelledby="modal_label_{{ _picker_id }}" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-light py-2.5 px-3">
+          <h6 class="modal-title fw-bold mb-0 d-flex align-items-center gap-2" id="modal_label_{{ _picker_id }}">
+            <img src="/static_base_icons?name=perm_media&fill=%234f46e5" style="width: 20px; height: 20px;">
+            <span>Sélectionner un média - {{ _label }}</span>
+          </h6>
+          {% if _is_multi and _max_selection > 0 %}
+          <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 small ms-auto me-2">
+            Max : {{ _max_selection }}
+          </span>
+          {% endif %}
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+        </div>
+
+        <!-- Navigation par Onglets (Médiathèque vs Téléverser) -->
+        <div class="border-bottom bg-light px-3 pt-2">
+          <ul class="nav nav-tabs border-bottom-0" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active py-2 small fw-semibold" id="tab-library-{{ _picker_id }}" data-bs-toggle="tab" data-bs-target="#panel-library-{{ _picker_id }}" type="button" role="tab">
+                Médiathèque
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link py-2 small fw-semibold" id="tab-upload-{{ _picker_id }}" data-bs-toggle="tab" data-bs-target="#panel-upload-{{ _picker_id }}" type="button" role="tab">
+                Téléverser des fichiers
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="modal-body p-3">
+          <div class="tab-content">
+            <!-- Onglet 1: Médiathèque -->
+            <div class="tab-pane fade show active" id="panel-library-{{ _picker_id }}" role="tabpanel">
+              <!-- Barre de recherche et filtre -->
+              <div class="row g-2 mb-3">
+                <div class="col-8">
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light border-end-0">
+                      <img src="/static_base_icons?name=search" style="width: 14px; height: 14px;">
+                    </span>
+                    <input type="text" class="form-control form-control-sm border-start-0 picker-search-input" placeholder="Rechercher un média...">
+                  </div>
+                </div>
+                <div class="col-4">
+                  <select class="form-select form-select-sm picker-type-select">
+                    <option value="">Tous les types</option>
+                    <option value="image" {% if _media_type_filter == 'image' %}selected{% endif %}>Images</option>
+                    <option value="document" {% if _media_type_filter == 'document' %}selected{% endif %}>Documents</option>
+                    <option value="video" {% if _media_type_filter == 'video' %}selected{% endif %}>Vidéos</option>
+                    <option value="audio" {% if _media_type_filter == 'audio' %}selected{% endif %}>Audio</option>
+                    <option value="archive" {% if _media_type_filter == 'archive' %}selected{% endif %}>Archives</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Grille des médias -->
+              <div class="picker-grid-container position-relative" style="min-height: 240px; max-height: 360px; overflow-y: auto;">
+                <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 g-2 picker-items-grid"></div>
+                
+                <!-- Spinner de chargement -->
+                <div class="picker-loading-spinner text-center py-5 text-muted">
+                  <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                  <span>Chargement des médias...</span>
+                </div>
+
+                <!-- Etat vide -->
+                <div class="picker-empty-state text-center py-5 text-muted d-none">
+                  <img src="/static_base_icons?name=folder_open&fill=%2394a3b8" style="width: 36px; height: 36px;" class="mb-2">
+                  <p class="small mb-0">Aucun média disponible dans la médiathèque.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Onglet 2: Téléverser -->
+            <div class="tab-pane fade" id="panel-upload-{{ _picker_id }}" role="tabpanel">
+              <div class="border-2 border-dashed rounded-3 p-4 text-center bg-light picker-dropzone" style="border-style: dashed !important; border-color: #cbd5e1 !important; cursor: pointer;">
+                <input type="file" class="d-none picker-file-input" {% if _is_multi %}multiple{% endif %}>
+                <img src="/static_base_icons?name=cloud_upload&fill=%234f46e5" style="width: 42px; height: 42px; opacity: 0.8;" class="mb-2">
+                <h6 class="fw-bold mb-1">Glissez-déposez des fichiers ici</h6>
+                <p class="text-muted small mb-3">Ils seront téléversés et automatiquement ajoutés à votre sélection.</p>
+                <button type="button" class="btn btn-outline-primary btn-sm px-4 btn-browse-files">
+                  Sélectionner depuis l'ordinateur
+                </button>
+
+                <div class="picker-upload-progress d-none mt-3">
+                  <div class="progress" style="height: 6px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%"></div>
+                  </div>
+                  <span class="small text-muted mt-2 d-block upload-status-text">Téléversement en cours...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer bg-light py-2 px-3 justify-content-between">
+          <span class="small text-muted picker-count-label">0 média(s) sélectionné(s)</span>
+          <div>
+            <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-dismiss="modal">Annuler</button>
+            <button type="button" class="btn btn-dark btn-sm px-4 btn-confirm-picker" data-bs-dismiss="modal">Valider la sélection</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+if (typeof MelodiMediaPicker === 'undefined') {
+  window.MelodiMediaPicker = class MelodiMediaPicker {
+    constructor(container) {
+      this.container = container;
+      this.id = container.id;
+      this.modalEl = document.getElementById('modal_' + this.id) || container;
+      this.paramName = container.dataset.param || 'media_id';
+      this.apiUrl = container.dataset.apiUrl || '/api/base/media';
+      this.mode = container.dataset.mode || 'input';
+      this.mediaTypeFilter = container.dataset.mediaType || '';
+      this.isMulti = container.dataset.isMulti === 'true';
+      this.maxSelection = parseInt(container.dataset.maxSelection || '0', 10);
+
+      this.hiddenInput = container.querySelector('.media-hidden-input');
+      this.previewBox = container.querySelector('.media-preview-box');
+      this.previewTitle = container.querySelector('.preview-title');
+      this.previewSubtitle = container.querySelector('.preview-subtitle');
+      this.clearBtn = container.querySelector('.btn-clear-media');
+      this.triggerBtn = container.querySelector('.btn-trigger-picker');
+
+      this.modalGrid = this.modalEl.querySelector('.picker-items-grid');
+      this.spinner = this.modalEl.querySelector('.picker-loading-spinner');
+      this.emptyState = this.modalEl.querySelector('.picker-empty-state');
+      this.searchInput = this.modalEl.querySelector('.picker-search-input');
+      this.typeSelect = this.modalEl.querySelector('.picker-type-select');
+      this.confirmBtn = this.modalEl.querySelector('.btn-confirm-picker');
+      this.countLabel = this.modalEl.querySelector('.picker-count-label');
+
+      this.dropzone = this.modalEl.querySelector('.picker-dropzone');
+      this.fileInput = this.modalEl.querySelector('.picker-file-input');
+      this.browseBtn = this.modalEl.querySelector('.btn-browse-files');
+      this.uploadProgress = this.modalEl.querySelector('.picker-upload-progress');
+
+      this.items = [];
+      this.selectedMediaMap = new Map();
+
+      let initId = container.dataset.initialSelectedId;
+      if (initId) this.loadInitialMedia(initId);
+
+      this.init();
+    }
+
+    async init() {
+      if (this.clearBtn) {
+        this.clearBtn.addEventListener('click', () => this.clearSelection());
+      }
+
+      if (this.confirmBtn) {
+        this.confirmBtn.addEventListener('click', () => this.confirmSelection());
+      }
+
+      if (this.modalEl) {
+        this.modalEl.addEventListener('show.bs.modal', () => {
+          this.loadItems();
+        });
+      }
+
+      let searchTimeout;
+      if (this.searchInput) {
+        this.searchInput.addEventListener('input', () => {
+          clearTimeout(searchTimeout);
+          searchTimeout = setTimeout(() => this.loadItems(), 300);
+        });
+      }
+
+      if (this.typeSelect) {
+        this.typeSelect.addEventListener('change', () => this.loadItems());
+      }
+
+      if (this.browseBtn && this.fileInput) {
+        this.browseBtn.addEventListener('click', () => this.fileInput.click());
+      }
+
+      if (this.fileInput) {
+        this.fileInput.addEventListener('change', (e) => this.handleUploadFiles(e.target.files));
+      }
+
+      if (this.dropzone) {
+        this.dropzone.addEventListener('dragover', (e) => { e.preventDefault(); this.dropzone.style.borderColor = '#4f46e5'; });
+        this.dropzone.addEventListener('dragleave', (e) => { e.preventDefault(); this.dropzone.style.borderColor = '#cbd5e1'; });
+        this.dropzone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          this.dropzone.style.borderColor = '#cbd5e1';
+          if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            this.handleUploadFiles(e.dataTransfer.files);
+          }
+        });
+      }
+    }
+
+    async loadInitialMedia(mediaId) {
+      try {
+        const res = await fetch(`${this.apiUrl}/${mediaId}`);
+        const json = await res.json();
+        if (json.success && json.data) {
+          this.selectedMediaMap.set(mediaId, json.data);
+          this.updateTriggerPreview();
+        }
+      } catch (e) {}
+    }
+
+    async loadItems() {
+      if (!this.modalGrid) return;
+      this.spinner.classList.remove('d-none');
+      this.modalGrid.innerHTML = '';
+      this.emptyState.classList.add('d-none');
+
+      const search = this.searchInput ? this.searchInput.value.trim() : '';
+      const type = this.typeSelect ? this.typeSelect.value : this.mediaTypeFilter;
+
+      const url = new URL(this.apiUrl, window.location.origin);
+      url.searchParams.set('page', 1);
+      url.searchParams.set('per_page', 48);
+      if (search) url.searchParams.set('search', search);
+      if (type) url.searchParams.set('type', type);
+
+      try {
+        const res = await fetch(url.toString());
+        const json = await res.json();
+        this.spinner.classList.add('d-none');
+
+        if (!json.success || !json.data || json.data.length === 0) {
+          this.emptyState.classList.remove('d-none');
+          return;
+        }
+
+        this.items = json.data;
+        this.renderGrid();
+      } catch (err) {
+        console.error('Erreur chargement médias picker:', err);
+        this.spinner.classList.add('d-none');
+        this.emptyState.classList.remove('d-none');
+      }
+    }
+
+    renderGrid() {
+      const html = this.items.map(m => {
+        const isSelected = this.selectedMediaMap.has(m.media_id);
+        const activeClass = isSelected ? 'border-primary shadow bg-primary-subtle' : 'border';
+        const icon = this.getMediaIcon(m.mime_type, m.media_type);
+
+        let previewHtml = '';
+        if (m.media_type === 'image' && m.url) {
+          previewHtml = `<img src="${m.url}" class="card-img-top border-bottom" style="height: 85px; object-fit: cover;">`;
+        } else {
+          previewHtml = `<div class="card-img-top border-bottom d-flex align-items-center justify-content-center bg-light" style="height: 85px;">
+            <img src="${icon}" style="width: 32px; height: 32px;">
+          </div>`;
+        }
+
+        return `
+          <div class="col">
+            <div class="card h-100 ${activeClass} picker-item-card cursor-pointer overflow-hidden position-relative" data-id="${m.media_id}">
+              ${isSelected ? '<span class="position-absolute top-0 end-0 badge bg-primary m-1"><img src="/static_base_icons?name=check&fill=white" style="width:12px;height:12px;"></span>' : ''}
+              ${previewHtml}
+              <div class="p-1.5 text-truncate bg-white">
+                <span class="fw-semibold text-dark d-block text-truncate" style="font-size: 0.75rem;">${m.title || m.original_name}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      this.modalGrid.innerHTML = html;
+
+      this.modalGrid.querySelectorAll('.picker-item-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const id = card.dataset.id;
+          const item = this.items.find(m => m.media_id === id);
+          if (item) this.toggleSelectItem(item);
+        });
+      });
+
+      this.updateCountLabel();
+    }
+
+    toggleSelectItem(item) {
+      if (this.isMulti) {
+        if (this.selectedMediaMap.has(item.media_id)) {
+          this.selectedMediaMap.delete(item.media_id);
+        } else {
+          if (this.maxSelection > 0 && this.selectedMediaMap.size >= this.maxSelection) {
+            alert(`Nombre maximum de sélections atteint (${this.maxSelection}).`);
+            return;
+          }
+          this.selectedMediaMap.set(item.media_id, item);
+        }
+      } else {
+        this.selectedMediaMap.clear();
+        this.selectedMediaMap.set(item.media_id, item);
+      }
+
+      this.renderGrid();
+    }
+
+    updateCountLabel() {
+      if (this.countLabel) {
+        this.countLabel.textContent = `${this.selectedMediaMap.size} média(s) sélectionné(s)`;
+      }
+    }
+
+    async handleUploadFiles(files) {
+      if (!files || files.length === 0) return;
+
+      const formData = new FormData();
+      for (let i = 0; i < files.length; i++) {
+        formData.append('files', files[i]);
+      }
+
+      if (this.uploadProgress) {
+        this.uploadProgress.classList.remove('d-none');
+        this.uploadProgress.querySelector('.progress-bar').style.width = '50%';
+      }
+
+      try {
+        const uploadUrl = this.apiUrl.endsWith('/') ? `${this.apiUrl}upload` : `${this.apiUrl}/upload`;
+        const res = await fetch(uploadUrl, { method: 'POST', body: formData });
+        const json = await res.json();
+
+        if (this.uploadProgress) {
+          this.uploadProgress.querySelector('.progress-bar').style.width = '100%';
+        }
+
+        if (json.success && json.items) {
+          json.items.forEach(item => {
+            this.selectedMediaMap.set(item.media_id, item);
+          });
+
+          setTimeout(() => {
+            if (this.uploadProgress) this.uploadProgress.classList.add('d-none');
+            // Basculer vers l'onglet Médiathèque
+            const libraryTabBtn = document.getElementById(`tab-library-${this.id}`);
+            if (libraryTabBtn) {
+              if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+                const tab = new bootstrap.Tab(libraryTabBtn);
+                tab.show();
+              } else {
+                libraryTabBtn.click();
+              }
+            }
+            this.loadItems();
+          }, 400);
+        } else {
+          alert('Erreur lors du téléversement : ' + (json.error || 'Inconnue'));
+          if (this.uploadProgress) this.uploadProgress.classList.add('d-none');
+        }
+      } catch (err) {
+        console.error('Picker upload error:', err);
+        alert('Erreur lors du téléversement.');
+        if (this.uploadProgress) this.uploadProgress.classList.add('d-none');
+      }
+    }
+
+    confirmSelection() {
+      const selectedArray = Array.from(this.selectedMediaMap.values());
+      const selectedIds = selectedArray.map(m => m.media_id);
+
+      if (this.hiddenInput) {
+        this.hiddenInput.value = this.isMulti ? selectedIds.join(',') : (selectedIds[0] || '');
+      }
+
+      this.updateTriggerPreview();
+
+      const firstMedia = selectedArray[0] || {};
+      const eventDetail = {
+        media_id: this.isMulti ? selectedIds : (firstMedia.media_id || ''),
+        url: firstMedia.url || '',
+        type: firstMedia.media_type || '',
+        mime_type: firstMedia.mime_type || '',
+        title: firstMedia.title || '',
+        alt_text: firstMedia.alt_text || '',
+        width: firstMedia.width || null,
+        height: firstMedia.height || null,
+        is_multi: this.isMulti,
+        media: this.isMulti ? selectedArray : firstMedia,
+        container: this.container
+      };
+
+      const customEvent = new CustomEvent('melodi:media-selected', {
+        bubbles: true,
+        cancelable: true,
+        detail: eventDetail
+      });
+      this.container.dispatchEvent(customEvent);
+      document.dispatchEvent(customEvent);
+
+      if (this.mode === 'submit') {
+        const form = this.container.closest('form');
+        if (form) form.submit();
+      }
+    }
+
+    clearSelection() {
+      this.selectedMediaMap.clear();
+      if (this.hiddenInput) this.hiddenInput.value = '';
+      this.updateTriggerPreview();
+
+      const customEvent = new CustomEvent('melodi:media-deleted', {
+        bubbles: true,
+        cancelable: true,
+        detail: { media_id: null, container: this.container }
+      });
+      this.container.dispatchEvent(customEvent);
+      document.dispatchEvent(customEvent);
+    }
+
+    updateTriggerPreview() {
+      const selectedArray = Array.from(this.selectedMediaMap.values());
+      if (selectedArray.length > 0) {
+        const first = selectedArray[0];
+        if (this.clearBtn) this.clearBtn.classList.remove('d-none');
+
+        if (this.previewTitle) {
+          this.previewTitle.textContent = this.isMulti 
+            ? `${selectedArray.length} média(s) sélectionné(s)` 
+            : (first.title || first.original_name);
+        }
+        if (this.previewSubtitle) {
+          this.previewSubtitle.textContent = first.mime_type || 'Média sélectionné';
+        }
+
+        if (this.previewBox) {
+          if (first.media_type === 'image' && first.url) {
+            this.previewBox.innerHTML = `<img src="${first.url}" style="width: 100%; height: 100%; object-fit: cover;">`;
+          } else {
+            const icon = this.getMediaIcon(first.mime_type, first.media_type);
+            this.previewBox.innerHTML = `<img src="${icon}" style="width: 24px; height: 24px;">`;
+          }
+        }
+      } else {
+        if (this.clearBtn) this.clearBtn.classList.add('d-none');
+        if (this.previewTitle) this.previewTitle.textContent = 'Aucun média sélectionné';
+        if (this.previewSubtitle) this.previewSubtitle.textContent = 'Cliquez sur choisir pour ouvrir la médiathèque';
+        if (this.previewBox) {
+          this.previewBox.innerHTML = `<img src="/static_base_icons?name=image&fill=%2394a3b8" style="width: 24px; height: 24px;">`;
+        }
+      }
+    }
+
+    getMediaIcon(mimeType, mediaType) {
+      if (mediaType === 'image') return '/static_base_icons?name=image&fill=%234f46e5';
+      if (mediaType === 'video') return '/static_base_icons?name=movie&fill=%23e11d48';
+      if (mediaType === 'audio') return '/static_base_icons?name=audiotrack&fill=%23059669';
+      if (mediaType === 'document') return '/static_base_icons?name=description&fill=%232563eb';
+      if (mediaType === 'archive') return '/static_base_icons?name=folder_zip&fill=%23d97706';
+      return '/static_base_icons?name=insert_drive_file&fill=%2364748b';
+    }
+  }
+}
+
+// Initialisation autonome ciblée par IIFE sur le conteneur du composant
+(function() {
+  function init() {
+    const container = document.getElementById('{{ _picker_id }}');
+    if (!container) return;
+    if (!container._melodi_media_picker) {
+      container._melodi_media_picker = new window.MelodiMediaPicker(container);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>

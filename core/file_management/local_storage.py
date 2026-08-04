@@ -6,7 +6,7 @@ from typing import Union, List, Dict, Any
 
 from core.utils import create_dir_if_not_exist, join_paths
 
-from .storage_interface import StorageInterface
+from .storage_interface import StorageInterface, StorageFile
 
 class LocalStorage(StorageInterface):
     """
@@ -22,7 +22,21 @@ class LocalStorage(StorageInterface):
     def _get_meta_path(self, relative_path: str) -> str:
         return f"{self._get_full_path(relative_path)}.meta.json"
 
-    def save(self, file, filename: str, path_dir: Union[str, List[str]] = "", access_rights: str = "rw", visibility: str = "private") -> Dict[str, Any]:
+    def get_public_url(self, filename: str, path_dir: Union[str, List[str]] = "") -> str:
+        relative_path = self._get_safe_path(filename, path_dir)
+        return f"/media/{relative_path.lstrip('/')}"
+
+    async def save(
+        self,
+        file: Any,
+        filename: str,
+        path_dir: Union[str, List[str]] = "",
+        access_rights: str = "rw",
+        visibility: str = "private"
+    ) -> StorageFile:
+        import inspect
+        import mimetypes
+
         relative_path = self._get_safe_path(filename, path_dir)
         full_path = self._get_full_path(relative_path)
         
@@ -30,10 +44,42 @@ class LocalStorage(StorageInterface):
         os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
         try:
-            file.save(full_path)
+            if hasattr(file, 'save'):
+                res = file.save(full_path)
+                if inspect.iscoroutine(res):
+                    await res
+            elif hasattr(file, 'read'):
+                if hasattr(file, 'seek'):
+                    res = file.seek(0)
+                    if inspect.iscoroutine(res):
+                        await res
+                content = file.read()
+                if inspect.iscoroutine(content):
+                    content = await content
+                with open(full_path, "wb") as f:
+                    f.write(content)
+            elif isinstance(file, bytes):
+                with open(full_path, "wb") as f:
+                    f.write(file)
+            else:
+                raise TypeError("Unsupported file object type for saving")
         except Exception as e:
             print(f"Error saving file locally: {e}")
-            return False
+            raise e
+
+        file_size = os.path.getsize(full_path)
+        mime_type = getattr(file, "content_type", None) or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        
+        width, height = None, None
+        if mime_type.startswith("image/"):
+            try:
+                from PIL import Image
+                with Image.open(full_path) as img:
+                    width, height = img.size
+            except Exception:
+                pass
+
+        dir_str = path_dir if isinstance(path_dir, str) else "/".join([p for p in path_dir if p])
 
         metadata = {
             "filename": filename,
@@ -42,15 +88,31 @@ class LocalStorage(StorageInterface):
             "modified_at": self._now(),
             "access_rights": access_rights,
             "visibility": visibility,
-            "size": os.path.getsize(full_path),
+            "size": file_size,
+            "mime_type": mime_type,
+            "width": width,
+            "height": height,
             "backend": "local"
         }
 
         meta_path = self._get_meta_path(relative_path)
-        with open(meta_path, "w", encoding="utf-8") as f:
-            json.dump(metadata, f, indent=4)
+        try:
+            with open(meta_path, "w", encoding="utf-8") as f:
+                json.dump(metadata, f, indent=4)
+        except Exception as e:
+            print(f"Warning: Could not save meta file: {e}")
 
-        return metadata
+        from .storage_interface import StorageFile
+        return StorageFile(
+            filename=filename,
+            path_dir=dir_str,
+            file_size=file_size,
+            mime_type=mime_type,
+            storage_backend="local",
+            width=width,
+            height=height,
+            metadata=metadata
+        )
 
     def read(self, filename: str, path_dir: Union[str, List[str]] = "") -> bytes:
         relative_path = self._get_safe_path(filename, path_dir)

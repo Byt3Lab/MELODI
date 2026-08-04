@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Union, List, Dict, Any
 
-from .storage_interface import StorageInterface
+from .storage_interface import StorageInterface, StorageFile
 
 try:
     from google.cloud import storage as gcs
@@ -24,7 +24,12 @@ class GoogleCloudStorage(StorageInterface):
             
         self.bucket = self.client.bucket(bucket_name)
 
-    def save(self, file, filename: str, path_dir: Union[str, List[str]] = "", access_rights: str = "rw", visibility: str = "private") -> Dict[str, Any]:
+    def get_public_url(self, filename: str, path_dir: Union[str, List[str]] = "") -> str:
+        blob_name = self._get_safe_path(filename, path_dir)
+        return f"https://storage.googleapis.com/{self.bucket.name}/{blob_name}"
+
+    async def save(self, file, filename: str, path_dir: Union[str, List[str]] = "", access_rights: str = "rw", visibility: str = "private") -> StorageFile:
+        import mimetypes
         blob_name = self._get_safe_path(filename, path_dir)
         blob = self.bucket.blob(blob_name)
         
@@ -36,7 +41,11 @@ class GoogleCloudStorage(StorageInterface):
             
         if visibility == 'public':
             blob.make_public()
-            
+
+        file_size = blob.size or 0
+        mime_type = getattr(file, "content_type", None) or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        dir_str = path_dir if isinstance(path_dir, str) else "/".join([p for p in path_dir if p])
+
         metadata = {
             "filename": filename,
             "path": blob_name,
@@ -44,7 +53,8 @@ class GoogleCloudStorage(StorageInterface):
             "modified_at": self._now(),
             "access_rights": access_rights,
             "visibility": visibility,
-            "size": blob.size,
+            "size": file_size,
+            "mime_type": mime_type,
             "backend": "gcs",
             "url": blob.public_url
         }
@@ -53,7 +63,17 @@ class GoogleCloudStorage(StorageInterface):
         blob.metadata = {'access_rights': access_rights}
         blob.patch()
         
-        return metadata
+        from .storage_interface import StorageFile
+        return StorageFile(
+            filename=filename,
+            path_dir=dir_str,
+            file_size=file_size,
+            mime_type=mime_type,
+            storage_backend="gcs",
+            width=None,
+            height=None,
+            metadata=metadata
+        )
 
     def read(self, filename: str, path_dir: Union[str, List[str]] = "") -> bytes:
         blob_name = self._get_safe_path(filename, path_dir)
