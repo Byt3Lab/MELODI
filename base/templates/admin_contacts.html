@@ -3,7 +3,7 @@
 Gestion des Contacts
 
 
-{% set error_msg = request.args.get('error') %}
+{% set error_msg = request.args.get('error') if (request is defined and request and hasattr(request, 'args')) else None %}
 {% if error_msg %}
 <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm d-flex align-items-center mb-4"
   role="alert">
@@ -187,7 +187,7 @@ Gestion des Contacts
           {% endfor %}
           {% else %}
           <tr>
-            <td colspan="6" class="text-center py-5 text-muted">
+            <td colspan="7" class="text-center py-5 text-muted">
               <i class="bi bi-person-x-fill display-6 mb-3 d-block text-muted"></i>
               Aucun contact trouvé.
             </td>

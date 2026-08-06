@@ -7,6 +7,9 @@ class BranchRepository(Repository):
     async def get_all_branches(self, filters: dict | None = None):
         from sqlalchemy.orm import joinedload
         from base.models.branch_model import BranchCategoryModel
+        from base.models.geo_model import CityModel, RegionModel
+        from sqlalchemy import or_
+
         async with self.get_session() as session:
             stmt = select(BranchModel).options(
                 joinedload(BranchModel.categories),
@@ -26,8 +29,42 @@ class BranchRepository(Repository):
                 if filters.get("status"):
                     is_active = (filters["status"] == "active")
                     stmt = stmt.where(BranchModel.is_active == is_active)
-                if filters.get("country"):
-                    stmt = stmt.where(BranchModel.country.ilike(filters["country"]))
+
+                has_country = bool(filters.get("country_id") or filters.get("country"))
+                has_region = bool(filters.get("region_id") or filters.get("region"))
+                has_city = bool(filters.get("city_id") or filters.get("city"))
+
+                if has_country or has_region or has_city:
+                    stmt = stmt.outerjoin(BranchModel.city_ref).outerjoin(CityModel.region)
+
+                    if has_country:
+                        c_val = filters.get("country_id") or filters.get("country")
+                        stmt = stmt.where(
+                            or_(
+                                BranchModel.country.ilike(c_val),
+                                RegionModel.country_id == c_val,
+                                RegionModel.country_id.ilike(c_val)
+                            )
+                        )
+                    if has_region:
+                        r_val = filters.get("region_id") or filters.get("region")
+                        stmt = stmt.where(
+                            or_(
+                                BranchModel.state.ilike(r_val),
+                                CityModel.region_id == r_val,
+                                RegionModel.id == r_val
+                            )
+                        )
+                    if has_city:
+                        ci_val = filters.get("city_id") or filters.get("city")
+                        stmt = stmt.where(
+                            or_(
+                                BranchModel.city_id == ci_val,
+                                BranchModel.city.ilike(ci_val),
+                                CityModel.id == ci_val
+                            )
+                        )
+
                 if filters.get("currency"):
                     stmt = stmt.where(BranchModel.currency_code == filters["currency"])
                     

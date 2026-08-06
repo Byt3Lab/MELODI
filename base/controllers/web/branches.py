@@ -17,14 +17,18 @@ class BranchesWebController:
         search = request.query.get("search")
         b_type = request.query.get("type")
         status = request.query.get("status")
-        country = request.query.get("country")
+        country = request.query.get("country") or request.query.get("country_id")
+        region = request.query.get("region") or request.query.get("region_id")
+        city = request.query.get("city") or request.query.get("city_id")
         currency = request.query.get("currency")
         
         filters = {}
         if search: filters["search"] = search
         if b_type: filters["type"] = b_type
         if status: filters["status"] = status
-        if country: filters["country"] = country
+        if country: filters["country_id"] = country
+        if region: filters["region_id"] = region
+        if city: filters["city_id"] = city
         if currency: filters["currency"] = currency
         
         branches = await repo.get_all_branches(filters=filters)
@@ -50,16 +54,22 @@ class BranchesWebController:
             "active_type": b_type,
             "active_status": status,
             "active_country": country,
+            "active_region": region,
+            "active_city": city,
             "active_currency": currency,
             "org_branch_id": org_branch_id
         })
         content.add(
             render_geo_filter(
                 selected_country=country,
-                scope="country",
+                selected_region=region,
+                selected_city=city,
+                scope="location",
                 style_type="modal",
-                mode="submit",
+                mode="event",
+                auto_submit=False,
                 filter_id="branches_geo_filter",
+                title="Ciblage Géographique",
             ),
             "geo_filter"
         )

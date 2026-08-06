@@ -5,12 +5,13 @@ from core.orm import select
 class ContactRepository(Repository):
     async def get_all_contacts(self):
         from sqlalchemy.orm import joinedload
+        from sqlalchemy import func
         async with self.get_session() as session:
             stmt = select(ContactModel).options(
                 joinedload(ContactModel.user),
                 joinedload(ContactModel.categories),
                 joinedload(ContactModel.companies)
-            ).order_by(ContactModel.first_name)
+            ).order_by(func.coalesce(ContactModel.first_name, ContactModel.company_name, ''))
             res = await session.execute(stmt)
             return list(res.unique().scalars().all())
 

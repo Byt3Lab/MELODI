@@ -90,7 +90,22 @@ class ContactModel(BaseModel):
 
     @property
     def roles_list(self) -> list[str]:
-        return [cat.slug for cat in self.categories]
+        roles = [cat.slug for cat in self.categories] if self.categories else []
+        if self.user and "user" not in roles:
+            roles.append("user")
+        return roles
+
+    @property
+    def avatar(self) -> str | None:
+        return self.url_profil_icon
+
+    @property
+    def job_title(self) -> str | None:
+        return None
+
+    @property
+    def mobile(self) -> str | None:
+        return None
 
     @property
     def name(self) -> str:

@@ -26,7 +26,7 @@ Gestion des Agences
       </div>
       <!-- Type/Catégorie -->
       <div class="col-md-2">
-        <select name="type" class="form-select form-select-sm" onchange="this.form.submit()">
+        <select name="type" class="form-select form-select-sm">
           <option value="">Tous les types</option>
           {% for t in branch_types %}
             <option value="{{ t.slug }}" {% if active_type == t.slug %}selected{% endif %}>{{ t.name }}</option>
@@ -35,7 +35,7 @@ Gestion des Agences
       </div>
       <!-- Statut -->
       <div class="col-md-2">
-        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+        <select name="status" class="form-select form-select-sm">
           <option value="">Tous les statuts</option>
           <option value="active" {% if active_status == 'active' %}selected{% endif %}>Active</option>
           <option value="inactive" {% if active_status == 'inactive' %}selected{% endif %}>Inactive</option>
@@ -47,7 +47,7 @@ Gestion des Agences
       </div>
       <!-- Devise -->
       <div class="col-md-2">
-        <select name="currency" class="form-select form-select-sm" onchange="this.form.submit()">
+        <select name="currency" class="form-select form-select-sm">
           <option value="">Toutes les devises</option>
           {% for currency in currencies_list %}
             <option value="{{ currency }}" {% if active_currency == currency %}selected{% endif %}>{{ currency }}</option>
@@ -57,7 +57,7 @@ Gestion des Agences
       <!-- Boutons -->
       <div class="col-md-1 d-flex gap-1">
         <button type="submit" class="btn btn-dark btn-sm w-100" title="Filtrer">Filtrer</button>
-        <a href="/admin/base/branches" class="btn btn-outline-secondary btn-sm" title="Réinitialiser"><img src="/static_base_icons?name=clear" alt="Reset" style="width: 18px; height: 18px;"></a>
+        <a href="/admin/base/branches" class="btn btn-outline-secondary btn-sm" title="Réinitialiser" onclick="try { sessionStorage.removeItem('melodi.active_geo.branches_geo_filter'); } catch(e) {}"><img src="/static_base_icons?name=clear" alt="Reset" style="width: 18px; height: 18px;"></a>
       </div>
     </form>
   </div>
