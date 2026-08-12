@@ -273,3 +273,162 @@ body.sidebar-collapsed #admin-main {
         filter: invert(1) grayscale(100%) brightness(200%);
     }
 }
+
+/* ── WordPress Style Hover Flyout Tooltip ─────────────────────────────────── */
+.sidebar-flyout-tooltip {
+    display: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-8px) scale(0.98);
+    transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    background: #22252a;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
+    min-width: 210px;
+    max-width: 270px;
+    padding: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 9999;
+}
+
+.sidebar-flyout-tooltip::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -12px;
+    width: 14px;
+    height: 100%;
+    background: transparent;
+}
+
+.sidebar-flyout-tooltip.show {
+    display: block;
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0) scale(1);
+    pointer-events: auto;
+}
+
+.flyout-header {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.02em;
+}
+
+.flyout-menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0.4rem 0;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.flyout-item {
+    margin: 0;
+}
+
+.flyout-link {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 500;
+    transition: all 0.15s ease;
+}
+
+.flyout-link:hover {
+    color: #ffffff;
+    background: rgba(59, 130, 246, 0.15);
+    padding-left: 1.25rem;
+}
+
+.flyout-link.active {
+    color: #ffffff;
+    background: var(--accent-color);
+    font-weight: 600;
+}
+
+.flyout-sub-list {
+    list-style: none;
+    margin: 0;
+    padding: 0.2rem 0 0.2rem 1rem;
+    background: rgba(0, 0, 0, 0.15);
+}
+
+.flyout-sub-link {
+    display: flex;
+    align-items: center;
+    padding: 0.35rem 1rem;
+    color: #64748b;
+    text-decoration: none;
+    font-size: 0.78rem;
+    transition: all 0.15s ease;
+}
+
+.flyout-sub-link:hover {
+    color: #3b82f6;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.flyout-sub-link.active {
+    color: #3b82f6;
+    font-weight: 600;
+}
+
+.single-item-tooltip {
+    min-width: max-content;
+}
+
+.single-item-tooltip .flyout-header {
+    border-bottom: none;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.8rem;
+}
+
+/* ── Sous-flyout Niveaux 2 & 3 (Sous-menus imbriqués) ─────────────────────── */
+.sidebar-sub-flyout-tooltip {
+    display: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-8px) scale(0.98);
+    transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    background: #282b30;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
+    min-width: 190px;
+    max-width: 250px;
+    padding: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 100000;
+}
+
+.sidebar-sub-flyout-tooltip::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -12px;
+    width: 14px;
+    height: 100%;
+    background: transparent;
+}
+
+.sidebar-sub-flyout-tooltip.show {
+    display: block;
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0) scale(1);
+    pointer-events: auto;
+}

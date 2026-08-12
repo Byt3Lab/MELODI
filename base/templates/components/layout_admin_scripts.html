@@ -50,5 +50,107 @@ Inclus en bas de body depuis layout_admin.html.
             applyCollapsed(nowCollapsed);
             localStorage.setItem('sidebar-collapsed', nowCollapsed);
         });
+
+        // ── Hover Flyout Submenus (WordPress Style) ──
+        const sidebar = document.getElementById('admin-sidebar');
+        if (sidebar) {
+            let activeFlyouts = {};
+            let hideTimers = {};
+
+            function closeFlyoutsFromDepth(depth) {
+                Object.keys(activeFlyouts).forEach(d => {
+                    if (parseInt(d) >= depth) {
+                        if (activeFlyouts[d]) {
+                            activeFlyouts[d].classList.remove('show');
+                            delete activeFlyouts[d];
+                        }
+                    }
+                });
+            }
+
+            const allFlyoutItems = sidebar.querySelectorAll('.has-flyout');
+            allFlyoutItems.forEach(item => {
+                const flyout = item.querySelector(':scope > .sidebar-flyout-tooltip');
+                if (!flyout) return;
+
+                let depth = 0;
+                let parent = item.parentElement.closest('.sidebar-flyout-tooltip');
+                while (parent) {
+                    depth++;
+                    parent = parent.parentElement.closest('.sidebar-flyout-tooltip');
+                }
+
+                function showFlyout(e) {
+                    if (e) e.stopPropagation();
+
+                    const collapseDiv = item.querySelector(':scope > .collapse');
+                    const toggleLink = item.querySelector(':scope > [data-bs-toggle="collapse"]');
+                    const navLink = item.querySelector(':scope > .nav-link, :scope > .flyout-link');
+
+                    const isExpanded = (collapseDiv && collapseDiv.classList.contains('show')) ||
+                                     (toggleLink && toggleLink.getAttribute('aria-expanded') === 'true');
+                    const isActive = navLink && navLink.classList.contains('active');
+
+                    if (isExpanded || isActive) {
+                        closeFlyoutsFromDepth(depth);
+                        return;
+                    }
+
+                    if (hideTimers[depth]) clearTimeout(hideTimers[depth]);
+
+                    closeFlyoutsFromDepth(depth);
+
+                    const itemRect = item.getBoundingClientRect();
+                    const parentFlyout = item.closest('.sidebar-flyout-tooltip');
+                    const anchorRect = parentFlyout ? parentFlyout.getBoundingClientRect() : sidebar.getBoundingClientRect();
+
+                    flyout.style.position = 'fixed';
+                    flyout.style.left = (anchorRect.right + 4) + 'px';
+                    flyout.style.top = itemRect.top + 'px';
+                    flyout.style.zIndex = (99999 + depth).toString();
+
+                    flyout.classList.add('show');
+                    activeFlyouts[depth] = flyout;
+
+                    const flyoutRect = flyout.getBoundingClientRect();
+                    const windowHeight = window.innerHeight;
+                    if (flyoutRect.bottom > windowHeight - 10) {
+                        const overflow = flyoutRect.bottom - (windowHeight - 10);
+                        flyout.style.top = Math.max(10, itemRect.top - overflow) + 'px';
+                    }
+                }
+
+                function scheduleHide(e) {
+                    if (e) e.stopPropagation();
+                    hideTimers[depth] = setTimeout(() => {
+                        closeFlyoutsFromDepth(depth);
+                    }, 150);
+                }
+
+                item.addEventListener('mouseenter', showFlyout);
+                item.addEventListener('mouseleave', scheduleHide);
+                item.addEventListener('click', () => {
+                    closeFlyoutsFromDepth(0);
+                });
+
+                flyout.addEventListener('mouseenter', (e) => {
+                    if (e) e.stopPropagation();
+                    if (hideTimers[depth]) clearTimeout(hideTimers[depth]);
+                    if (depth > 0 && hideTimers[depth - 1]) clearTimeout(hideTimers[depth - 1]);
+                });
+                flyout.addEventListener('mouseleave', scheduleHide);
+            });
+
+            const menuContainer = sidebar.querySelector('.sidebar-menu');
+            if (menuContainer) {
+                menuContainer.addEventListener('scroll', () => {
+                    closeFlyoutsFromDepth(0);
+                });
+            }
+
+            window.addEventListener('resize', () => {
+                closeFlyoutsFromDepth(0);
+            });
+        }
     });
 </script>

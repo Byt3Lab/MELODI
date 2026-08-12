@@ -60,7 +60,8 @@ class DataBase():
         return self.engine
     
     def get_session(self) -> AsyncSession:
-        return AsyncSession(self.engine)
+        return AsyncSession(self.engine, expire_on_commit=False)
+
     
     def migrations():
         pass
