@@ -30,7 +30,40 @@ Paramètres : item (dict), size (px string, ex. "20px")
 {% endmacro %}
 
 {# ─────────────────────────────────────────────────────────────────
-Macro : liste de navigation 3 niveaux
+Macro : rendu récursif des tooltips flyouts (niveaux 1 à N)
+───────────────────────────────────────────────────────────────── #}
+{% macro render_flyout_menu(menu_items) %}
+<ul class="flyout-menu-list">
+    {% for child in menu_items %}
+    {% if not child.get('required_role') or user.get('role') == child.get('required_role') %}
+    {% set child_has_kids = child.get('children') and child.children|length > 0 %}
+    <li class="flyout-item {% if child_has_kids %}has-flyout{% endif %}">
+        <a href="{{ child.url or '#' }}" class="flyout-link {% if request.path == child.url %}active{% endif %}">
+            {{ nav_icon(child, "14px") }}
+            <span>{{ child.label | safe }}</span>
+            {% if child_has_kids %}
+            <img src="/static_base_icons?name=chevron_right&fill=white" class="ms-auto sub-arrow"
+                style="width:12px;height:12px;opacity:0.6;">
+            {% endif %}
+        </a>
+
+        {% if child_has_kids %}
+        <div class="sidebar-flyout-tooltip">
+            <div class="flyout-header">
+                {{ nav_icon(child, "14px") }}
+                <span>{{ child.label | safe }}</span>
+            </div>
+            {{ render_flyout_menu(child.children) }}
+        </div>
+        {% endif %}
+    </li>
+    {% endif %}
+    {% endfor %}
+</ul>
+{% endmacro %}
+
+{# ─────────────────────────────────────────────────────────────────
+Macro : liste de navigation 3+ niveaux (inline + flyouts)
 Paramètres :
 items – liste d'items de navigation
 prefix – préfixe unique d'ID ("dsk_" ou "mob_")
@@ -39,11 +72,12 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
 <ul class="nav flex-column">
     {% for item in items %}
     {% if not item.get('required_role') or user.get('role') == item.get('required_role') %}
-    <li class="nav-item {% if prefix == 'dsk_' %}has-flyout{% endif %}">
+    {% set has_children = item.get('children') and item.children|length > 0 %}
+    <li class="nav-item {% if has_children and prefix == 'dsk_' %}has-flyout{% endif %}">
         {% set l1_id = prefix ~ (item.id or loop.index) %}
 
         {# ── Niveau 1 : parent avec enfants ── #}
-        {% if item.get('children') and item.children|length > 0 %}
+        {% if has_children %}
         <a class="nav-link collapsed" data-bs-toggle="collapse" href="#{{ l1_id }}" role="button" aria-expanded="false"
             aria-controls="{{ l1_id }}">
             {{ nav_icon(item, "18px") }}
@@ -57,10 +91,11 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                 {% for child in item.children %}
                 {% if not child.get('required_role') or user.get('role') == child.get('required_role') %}
                 {% set l2_id = l1_id ~ '_' ~ loop.index %}
-                <li class="nav-item {% if prefix == 'dsk_' %}has-flyout{% endif %}">
+                {% set child_has_kids = child.get('children') and child.children|length > 0 %}
+                <li class="nav-item {% if child_has_kids and prefix == 'dsk_' %}has-flyout{% endif %}">
 
                     {# ── Niveau 2 : parent avec enfants ── #}
-                    {% if child.get('children') and child.children|length > 0 %}
+                    {% if child_has_kids %}
                     <a class="nav-link collapsed py-1.5" data-bs-toggle="collapse" href="#{{ l2_id }}" role="button"
                         aria-expanded="false" aria-controls="{{ l2_id }}" style="font-size:0.85em;padding-left:1.1rem;">
                         {{ nav_icon(child, "15px") }}
@@ -88,27 +123,6 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                         </ul>
                     </div>
 
-                    {% if prefix == 'dsk_' %}
-                    <div class="sidebar-flyout-tooltip">
-                        <div class="flyout-header">
-                            {{ nav_icon(child, "15px") }}
-                            <span>{{ child.label | safe }}</span>
-                        </div>
-                        <ul class="flyout-menu-list">
-                            {% for grandchild in child.children %}
-                            {% if not grandchild.get('required_role') or user.get('role') == grandchild.get('required_role') %}
-                            <li class="flyout-item">
-                                <a href="{{ grandchild.url or '#' }}" class="flyout-link {% if request.path == grandchild.url %}active{% endif %}">
-                                    {{ nav_icon(grandchild, "13px") }}
-                                    <span>{{ grandchild.label | safe }}</span>
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% endfor %}
-                        </ul>
-                    </div>
-                    {% endif %}
-
                     {% else %}
                     {# ── Niveau 2 : lien simple ── #}
                     <a href="{{ child.url or '#' }}"
@@ -117,16 +131,6 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                         {{ nav_icon(child, "15px") }}
                         <span>{{ child.label | safe }}</span>
                     </a>
-
-                    {% if prefix == 'dsk_' %}
-                    <div class="sidebar-flyout-tooltip single-item-tooltip">
-                        <div class="flyout-header">
-                            {{ nav_icon(child, "15px") }}
-                            <span>{{ child.label | safe }}</span>
-                        </div>
-                    </div>
-                    {% endif %}
-
                     {% endif %}
 
                 </li>
@@ -135,58 +139,14 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
             </ul>
         </div>
 
-        {# ── Tooltip Flyout WordPress style sur Desktop ── #}
+        {# ── Tooltip Flyout WordPress style sur Desktop (rendu récursif n-n) ── #}
         {% if prefix == 'dsk_' %}
         <div class="sidebar-flyout-tooltip">
             <div class="flyout-header">
                 {{ nav_icon(item, "16px") }}
                 <span>{{ item.label | safe }}</span>
             </div>
-            <ul class="flyout-menu-list">
-                {% for child in item.children %}
-                {% if not child.get('required_role') or user.get('role') == child.get('required_role') %}
-                {% set has_grand = child.get('children') and child.children|length > 0 %}
-                <li class="flyout-item {% if prefix == 'dsk_' %}has-flyout{% endif %}">
-                    <a href="{{ child.url or '#' }}" class="flyout-link {% if request.path == child.url %}active{% endif %}">
-                        {{ nav_icon(child, "14px") }}
-                        <span>{{ child.label | safe }}</span>
-                        {% if has_grand %}
-                        <img src="/static_base_icons?name=chevron_right&fill=white" class="ms-auto sub-arrow"
-                            style="width:12px;height:12px;opacity:0.6;">
-                        {% endif %}
-                    </a>
-
-                    {% if has_grand %}
-                    <div class="sidebar-flyout-tooltip">
-                        <div class="flyout-header">
-                            {{ nav_icon(child, "14px") }}
-                            <span>{{ child.label | safe }}</span>
-                        </div>
-                        <ul class="flyout-menu-list">
-                            {% for grandchild in child.children %}
-                            {% if not grandchild.get('required_role') or user.get('role') == grandchild.get('required_role') %}
-                            <li class="flyout-item">
-                                <a href="{{ grandchild.url or '#' }}" class="flyout-link {% if request.path == grandchild.url %}active{% endif %}">
-                                    {{ nav_icon(grandchild, "12px") }}
-                                    <span>{{ grandchild.label | safe }}</span>
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% endfor %}
-                        </ul>
-                    </div>
-                    {% else %}
-                    <div class="sidebar-flyout-tooltip single-item-tooltip">
-                        <div class="flyout-header">
-                            {{ nav_icon(child, "14px") }}
-                            <span>{{ child.label | safe }}</span>
-                        </div>
-                    </div>
-                    {% endif %}
-                </li>
-                {% endif %}
-                {% endfor %}
-            </ul>
+            {{ render_flyout_menu(item.children) }}
         </div>
         {% endif %}
 
@@ -201,15 +161,6 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
             {{ nav_icon(item, "18px") }}
             <span>{{ item.label | safe }}</span>
         </a>
-
-        {% if prefix == 'dsk_' %}
-        <div class="sidebar-flyout-tooltip single-item-tooltip">
-            <div class="flyout-header">
-                {{ nav_icon(item, "16px") }}
-                <span>{{ item.label | safe }}</span>
-            </div>
-        </div>
-        {% endif %}
 
         {% endif %}
 

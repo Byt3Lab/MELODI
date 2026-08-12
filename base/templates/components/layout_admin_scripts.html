@@ -83,29 +83,20 @@ Inclus en bas de body depuis layout_admin.html.
                 function showFlyout(e) {
                     if (e) e.stopPropagation();
 
-                    const collapseDiv = item.querySelector(':scope > .collapse');
-                    const toggleLink = item.querySelector(':scope > [data-bs-toggle="collapse"]');
-                    const navLink = item.querySelector(':scope > .nav-link, :scope > .flyout-link');
-
-                    const isExpanded = (collapseDiv && collapseDiv.classList.contains('show')) ||
-                                     (toggleLink && toggleLink.getAttribute('aria-expanded') === 'true');
-                    const isActive = navLink && navLink.classList.contains('active');
-
-                    if (isExpanded || isActive) {
-                        closeFlyoutsFromDepth(depth);
-                        return;
-                    }
-
                     if (hideTimers[depth]) clearTimeout(hideTimers[depth]);
 
                     closeFlyoutsFromDepth(depth);
+
+                    if (flyout.parentElement !== document.body) {
+                        document.body.appendChild(flyout);
+                    }
 
                     const itemRect = item.getBoundingClientRect();
                     const parentFlyout = item.closest('.sidebar-flyout-tooltip');
                     const anchorRect = parentFlyout ? parentFlyout.getBoundingClientRect() : sidebar.getBoundingClientRect();
 
                     flyout.style.position = 'fixed';
-                    flyout.style.left = (anchorRect.right + 4) + 'px';
+                    flyout.style.left = (anchorRect.right + 2) + 'px';
                     flyout.style.top = itemRect.top + 'px';
                     flyout.style.zIndex = (99999 + depth).toString();
 
@@ -135,8 +126,9 @@ Inclus en bas de body depuis layout_admin.html.
 
                 flyout.addEventListener('mouseenter', (e) => {
                     if (e) e.stopPropagation();
-                    if (hideTimers[depth]) clearTimeout(hideTimers[depth]);
-                    if (depth > 0 && hideTimers[depth - 1]) clearTimeout(hideTimers[depth - 1]);
+                    for (let d = 0; d <= depth; d++) {
+                        if (hideTimers[d]) clearTimeout(hideTimers[d]);
+                    }
                 });
                 flyout.addEventListener('mouseleave', scheduleHide);
             });
