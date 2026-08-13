@@ -45,14 +45,94 @@ Inclus en bas de body depuis layout_admin.html.
             }
         });
 
-        btn?.addEventListener('click', function () {
-            const nowCollapsed = !body.classList.contains('sidebar-collapsed');
-            applyCollapsed(nowCollapsed);
-            localStorage.setItem('sidebar-collapsed', nowCollapsed);
+        // ── Survol du bouton toggle pour aperçu temporaire (Hover Peek) ──
+        let hoverOpenTimer = null;
+        let leaveCloseTimer = null;
+        let isHoverOpened = false;
+
+        function isSidebarArea(el) {
+            if (!el) return false;
+            return !!(el.closest && (
+                el.closest('#admin-sidebar') ||
+                el.closest('#sidebarToggle') ||
+                el.closest('.sidebar-flyout-tooltip')
+            ));
+        }
+
+        function cancelHoverOpenTimer() {
+            if (hoverOpenTimer) {
+                clearTimeout(hoverOpenTimer);
+                hoverOpenTimer = null;
+            }
+        }
+
+        function cancelLeaveCloseTimer() {
+            if (leaveCloseTimer) {
+                clearTimeout(leaveCloseTimer);
+                leaveCloseTimer = null;
+            }
+        }
+
+        function handleAreaEnter() {
+            cancelLeaveCloseTimer();
+        }
+
+        function handleAreaLeave(e) {
+            if (isSidebarArea(e.relatedTarget)) {
+                return;
+            }
+            cancelHoverOpenTimer();
+
+            if (isHoverOpened) {
+                cancelLeaveCloseTimer();
+                leaveCloseTimer = setTimeout(() => {
+                    if (isHoverOpened) {
+                        applyCollapsed(true);
+                        isHoverOpened = false;
+                    }
+                }, 3000);
+            }
+        }
+
+        if (btn) {
+            btn.addEventListener('mouseenter', function () {
+                handleAreaEnter();
+                if (body.classList.contains('sidebar-collapsed') && !isHoverOpened) {
+                    cancelHoverOpenTimer();
+                    hoverOpenTimer = setTimeout(() => {
+                        if (body.classList.contains('sidebar-collapsed')) {
+                            applyCollapsed(false);
+                            isHoverOpened = true;
+                        }
+                    }, 1000);
+                }
+            });
+
+            btn.addEventListener('mouseleave', handleAreaLeave);
+
+            btn.addEventListener('click', function () {
+                cancelHoverOpenTimer();
+                cancelLeaveCloseTimer();
+                isHoverOpened = false;
+                const nowCollapsed = !body.classList.contains('sidebar-collapsed');
+                applyCollapsed(nowCollapsed);
+                localStorage.setItem('sidebar-collapsed', nowCollapsed);
+            });
+        }
+
+        const sidebar = document.getElementById('admin-sidebar');
+        if (sidebar) {
+            sidebar.addEventListener('mouseenter', handleAreaEnter);
+            sidebar.addEventListener('mouseleave', handleAreaLeave);
+        }
+
+        document.addEventListener('mouseover', function (e) {
+            if (isHoverOpened && isSidebarArea(e.target)) {
+                handleAreaEnter();
+            }
         });
 
         // ── Hover Flyout Submenus (WordPress Style) ──
-        const sidebar = document.getElementById('admin-sidebar');
         if (sidebar) {
             let activeFlyouts = {};
             let hideTimers = {};
