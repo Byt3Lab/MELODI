@@ -153,6 +153,8 @@ Inclus en bas de body depuis layout_admin.html.
                 const flyout = item.querySelector(':scope > .sidebar-flyout-tooltip');
                 if (!flyout) return;
 
+                const triggerBtn = item.querySelector(':scope > a') || item;
+
                 let depth = 0;
                 let parent = item.parentElement.closest('.sidebar-flyout-tooltip');
                 while (parent) {
@@ -171,13 +173,13 @@ Inclus en bas de body depuis layout_admin.html.
                         document.body.appendChild(flyout);
                     }
 
-                    const itemRect = item.getBoundingClientRect();
+                    const btnRect = triggerBtn.getBoundingClientRect();
                     const parentFlyout = item.closest('.sidebar-flyout-tooltip');
                     const anchorRect = parentFlyout ? parentFlyout.getBoundingClientRect() : sidebar.getBoundingClientRect();
 
                     flyout.style.position = 'fixed';
                     flyout.style.left = (anchorRect.right + 2) + 'px';
-                    flyout.style.top = itemRect.top + 'px';
+                    flyout.style.top = btnRect.top + 'px';
                     flyout.style.zIndex = (99999 + depth).toString();
 
                     flyout.classList.add('show');
@@ -187,7 +189,7 @@ Inclus en bas de body depuis layout_admin.html.
                     const windowHeight = window.innerHeight;
                     if (flyoutRect.bottom > windowHeight - 10) {
                         const overflow = flyoutRect.bottom - (windowHeight - 10);
-                        flyout.style.top = Math.max(10, itemRect.top - overflow) + 'px';
+                        flyout.style.top = Math.max(10, btnRect.top - overflow) + 'px';
                     }
                 }
 
@@ -198,9 +200,9 @@ Inclus en bas de body depuis layout_admin.html.
                     }, 150);
                 }
 
-                item.addEventListener('mouseenter', showFlyout);
-                item.addEventListener('mouseleave', scheduleHide);
-                item.addEventListener('click', () => {
+                triggerBtn.addEventListener('mouseenter', showFlyout);
+                triggerBtn.addEventListener('mouseleave', scheduleHide);
+                triggerBtn.addEventListener('click', () => {
                     closeFlyoutsFromDepth(0);
                 });
 

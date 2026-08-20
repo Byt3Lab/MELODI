@@ -28,6 +28,7 @@ lea
 learn.py
 todo.md
 static/
+models.txt
 
 # Distribution / packaging
 .Python
