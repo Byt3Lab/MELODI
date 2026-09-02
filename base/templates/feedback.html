@@ -1,0 +1,388 @@
+Feedback & Support Hub | MELODI ERP
+
+<style>
+    :root {
+        --melodi-primary: #002a4e;
+        --melodi-accent: #0395D1;
+        --melodi-dark: #001f3b;
+        --melodi-gradient: linear-gradient(135deg, #002a4e 0%, #0395D1 100%);
+        --radius-lg: 1.25rem;
+        --shadow-premium: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    body {
+        background-color: #f1f5f9;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .container-feedback {
+        max-width: 850px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+    }
+
+    .glass-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-premium);
+    }
+
+    .nav-pills .nav-link {
+        color: var(--melodi-primary);
+        font-weight: 600;
+        border-radius: 99px;
+        padding: 0.6rem 1.5rem;
+        transition: all 0.2s;
+    }
+
+    .nav-pills .nav-link.active {
+        background: var(--melodi-gradient);
+        color: white;
+        box-shadow: 0 4px 15px rgba(3, 149, 209, 0.3);
+    }
+
+    .star-rating-select {
+        display: flex;
+        gap: 0.5rem;
+        font-size: 1.8rem;
+        cursor: pointer;
+    }
+
+    .star-item {
+        color: #cbd5e1;
+        transition: color 0.15s ease;
+    }
+
+    .star-item.active, .star-item:hover {
+        color: #f59e0b;
+    }
+
+    .animate-fade-in {
+        animation: fadeIn 0.4s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+
+<div class="container-feedback animate-fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm">
+            <i class="bi bi-arrow-left me-1"></i> Retour
+        </a>
+        <div class="small text-muted">
+            <i class="bi bi-cloud-check me-1 text-primary"></i> Hub : <code>{{ hub_url|default('https://melodi.byt3lab.com') }}</code>
+        </div>
+    </div>
+
+    <!-- Main Card -->
+    <div class="glass-card overflow-hidden">
+        <!-- Header -->
+        <div class="bg-dark text-white p-4 border-bottom">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div>
+                    <span class="badge bg-primary text-white rounded-pill px-3 py-2 x-small mb-2">
+                        <i class="bi bi-send-fill me-1"></i> Communication Hub MELODI
+                    </span>
+                    <h3 class="fw-bold mb-1" id="pageTitleText">
+                        {% if feedback_type == 'bug' %}
+                            <i class="bi bi-bug-fill text-danger me-2"></i>Signaler un Bug au Hub
+                        {% else %}
+                            <i class="bi bi-star-fill text-warning me-2"></i>Donner un Avis sur le Hub
+                        {% endif %}
+                    </h3>
+                    <p class="text-white-50 small mb-0">Vos retours aident à améliorer l'écosystème MELODI ERP pour toute la communauté.</p>
+                </div>
+                <div>
+                    <div class="bg-white bg-opacity-10 p-3 rounded-4 border border-white border-opacity-10 text-end">
+                        <div class="x-small text-white-50 fw-bold text-uppercase">Cible sélectionnée</div>
+                        <div class="fw-bold text-white fs-6">
+                            {% if target_mod == 'core' or not target_mod %}
+                                <i class="bi bi-cpu text-info me-1"></i> MELODI Core ERP
+                            {% else %}
+                                <i class="bi bi-box-seam text-warning me-1"></i> {{ mod_info.title if mod_info else target_mod|capitalize }}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4">
+            <!-- Navigation Tabs -->
+            <ul class="nav nav-pills nav-fill bg-light p-1 rounded-pill mb-4 border" id="feedbackTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {% if feedback_type != 'bug' %}active{% endif %}" id="tab-review-btn" data-bs-toggle="pill" data-bs-target="#tab-review" type="button" role="tab">
+                        <i class="bi bi-star-fill text-warning me-2"></i>Laisser un Avis / Témoignage
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {% if feedback_type == 'bug' %}active{% endif %}" id="tab-bug-btn" data-bs-toggle="pill" data-bs-target="#tab-bug" type="button" role="tab">
+                        <i class="bi bi-bug-fill text-danger me-2"></i>Signaler un Bug
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="feedbackTabsContent">
+
+                <!-- TAB 1: REVIEW FORM -->
+                <div class="tab-pane fade {% if feedback_type != 'bug' %}show active{% endif %}" id="tab-review" role="tabpanel">
+                    <form id="feedbackReviewForm">
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-primary">Cible de l'avis</label>
+                            <select id="reviewModuleSelect" class="form-select form-select-lg rounded-3 fs-6">
+                                <option value="core" {% if target_mod == 'core' or not target_mod %}selected{% endif %}>🔌 MELODI Core ERP (Moteur Principal)</option>
+                                {% for m in modules %}
+                                    <option value="{{ m.name }}" {% if target_mod == m.name %}selected{% endif %}>📦 Module : {{ m.infos.title if m.infos else m.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6 mb-3 mb-md-0">
+                                <label for="reviewAuthorName" class="form-label fw-bold small">Votre Nom / Pseudo *</label>
+                                <input type="text" id="reviewAuthorName" class="form-control form-control-lg rounded-3" placeholder="ex: Jean Dupont" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="reviewAuthorRole" class="form-label fw-bold small">Votre Rôle / Poste</label>
+                                <input type="text" id="reviewAuthorRole" class="form-control form-control-lg rounded-3" placeholder="ex: Administrateur ERP / Lead Dev">
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-6 mb-3 mb-md-0">
+                                <label for="reviewAuthorCompany" class="form-label fw-bold small">Entreprise / Organisation</label>
+                                <input type="text" id="reviewAuthorCompany" class="form-control form-control-lg rounded-3" placeholder="ex: Byt3Lab Inc.">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">Note globale</label>
+                                <div class="star-rating-select" id="starRatingPicker">
+                                    <span class="star-item active" data-val="1">★</span>
+                                    <span class="star-item active" data-val="2">★</span>
+                                    <span class="star-item active" data-val="3">★</span>
+                                    <span class="star-item active" data-val="4">★</span>
+                                    <span class="star-item active" data-val="5">★</span>
+                                </div>
+                                <input type="hidden" id="reviewRatingInput" value="5">
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="reviewContent" class="form-label fw-bold small">Votre Avis & Retour d'expérience *</label>
+                            <textarea id="reviewContent" class="form-control rounded-3" rows="5" placeholder="Expliquez ce qui vous plaît, la simplicité d'utilisation, les performances..." required></textarea>
+                        </div>
+
+                        <div id="reviewAlert" class="alert d-none mb-4"></div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="submit" id="btnSubmitReview" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow-sm">
+                                <i class="bi bi-send-fill me-2"></i> Publier l'avis sur le Hub
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- TAB 2: BUG REPORT FORM -->
+                <div class="tab-pane fade {% if feedback_type == 'bug' %}show active{% endif %}" id="tab-bug" role="tabpanel">
+                    <form id="feedbackBugForm">
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-danger">Composant concerné par le bug</label>
+                            <select id="bugModuleSelect" class="form-select form-select-lg rounded-3 fs-6">
+                                <option value="core" {% if target_mod == 'core' or not target_mod %}selected{% endif %}>🔌 MELODI Core ERP (Moteur Principal)</option>
+                                {% for m in modules %}
+                                    <option value="{{ m.name }}" {% if target_mod == m.name %}selected{% endif %}>📦 Module : {{ m.infos.title if m.infos else m.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-7 mb-3 mb-md-0">
+                                <label for="bugTitleInput" class="form-label fw-bold small">Titre ou Résumé du bug *</label>
+                                <input type="text" id="bugTitleInput" class="form-control form-control-lg rounded-3" placeholder="ex: Erreur lors de l'exportation des données..." required>
+                            </div>
+                            <div class="col-md-5">
+                                <label for="bugEmailInput" class="form-label fw-bold small">Votre Email de contact</label>
+                                <input type="email" id="bugEmailInput" class="form-control form-control-lg rounded-3" placeholder="admin@exemple.com">
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="bugDescInput" class="form-label fw-bold small">Description détaillée du problème *</label>
+                            <textarea id="bugDescInput" class="form-control rounded-3" rows="4" placeholder="Décrivez clairement ce qui s'est produit et les étapes pour reproduire le comportement inattendu..." required></textarea>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="bugLogInput" class="form-label fw-bold small">Journal d'erreur / Extrait des logs (Optionnel)</label>
+                            <textarea id="bugLogInput" class="form-control font-monospace x-small rounded-3" rows="3" placeholder="Coller ici les erreurs ou traces de la console..."></textarea>
+                        </div>
+
+                        <div id="bugAlert" class="alert d-none mb-4"></div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="submit" id="btnSubmitBug" class="btn btn-danger btn-lg rounded-pill px-5 fw-bold shadow-sm">
+                                <i class="bi bi-send-fill me-2"></i> Envoyer le rapport au Hub
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+
+            <!-- SUCCESS SCREEN (Hidden by default) -->
+            <div id="successScreen" class="text-center py-5 d-none">
+                <div class="mb-3 text-success">
+                    <i class="bi bi-check-circle-fill display-1"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-2" id="successTitle">Merci pour votre retour !</h3>
+                <p class="text-muted mb-4 max-w-md mx-auto" id="successMessage">Vos données ont été transmises avec succès au serveur Hub MELODI.</p>
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="/admin/base/modules" class="btn btn-outline-primary rounded-pill px-4 fw-bold">
+                        <i class="bi bi-boxes me-1"></i> Retour aux Modules
+                    </a>
+                    <a href="/admin/base/update" class="btn btn-outline-secondary rounded-pill px-4 fw-bold">
+                        <i class="bi bi-arrow-repeat me-1"></i> Mises à jour
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    document.addEventListener('DOMContentLoaded', () => {
+        // Star Rating Picker
+        const starItems = document.querySelectorAll('#starRatingPicker .star-item');
+        const ratingInput = document.getElementById('reviewRatingInput');
+
+        starItems.forEach(star => {
+            star.addEventListener('click', () => {
+                const val = parseInt(star.dataset.val);
+                ratingInput.value = val;
+                starItems.forEach((s, idx) => {
+                    if (idx < val) s.classList.add('active');
+                    else s.classList.remove('active');
+                });
+            });
+        });
+
+        // Tab sync with title
+        const tabReviewBtn = document.getElementById('tab-review-btn');
+        const tabBugBtn = document.getElementById('tab-bug-btn');
+        const pageTitleText = document.getElementById('pageTitleText');
+
+        if (tabReviewBtn && tabBugBtn) {
+            tabReviewBtn.addEventListener('shown.bs.tab', () => {
+                pageTitleText.innerHTML = `<i class="bi bi-star-fill text-warning me-2"></i>Donner un Avis sur le Hub`;
+            });
+            tabBugBtn.addEventListener('shown.bs.tab', () => {
+                pageTitleText.innerHTML = `<i class="bi bi-bug-fill text-danger me-2"></i>Signaler un Bug au Hub`;
+            });
+        }
+
+        // Handle Review Submission
+        const reviewForm = document.getElementById('feedbackReviewForm');
+        reviewForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnSubmitReview');
+            const alertBox = document.getElementById('reviewAlert');
+            alertBox.classList.add('d-none');
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Envoi au Hub...`;
+
+            const payload = {
+                author_name: document.getElementById('reviewAuthorName').value.trim(),
+                author_role: document.getElementById('reviewAuthorRole').value.trim(),
+                author_company: document.getElementById('reviewAuthorCompany').value.trim(),
+                rating: ratingInput.value,
+                content: document.getElementById('reviewContent').value.trim(),
+                module_slug: document.getElementById('reviewModuleSelect').value
+            };
+
+            try {
+                const res = await fetch('/api/admin/base/hub/submit-testimonial', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    showSuccessScreen("Avis transmis avec succès !", data.message || "Votre avis sera publié sur le Hub après modération.");
+                } else {
+                    alertBox.className = "alert alert-danger d-block";
+                    alertBox.textContent = data.error || "Erreur lors de l'envoi de l'avis.";
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="bi bi-send-fill me-2"></i> Publier l'avis sur le Hub`;
+                }
+            } catch (err) {
+                alertBox.className = "alert alert-danger d-block";
+                alertBox.textContent = "Erreur système : " + err.message;
+                btn.disabled = false;
+                btn.innerHTML = `<i class="bi bi-send-fill me-2"></i> Publier l'avis sur le Hub`;
+            }
+        });
+
+        // Handle Bug Report Submission
+        const bugForm = document.getElementById('feedbackBugForm');
+        bugForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnSubmitBug');
+            const alertBox = document.getElementById('bugAlert');
+            alertBox.classList.add('d-none');
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Envoi au Hub...`;
+
+            const payload = {
+                title: document.getElementById('bugTitleInput').value.trim(),
+                contact_email: document.getElementById('bugEmailInput').value.trim(),
+                description: document.getElementById('bugDescInput').value.trim(),
+                log_extract: document.getElementById('bugLogInput').value.trim(),
+                module_slug: document.getElementById('bugModuleSelect').value
+            };
+
+            try {
+                const res = await fetch('/api/admin/base/hub/report-bug', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    showSuccessScreen("Rapport de bug transmis !", data.message || "Merci. Notre équipe examinera votre signalement rapidement.");
+                } else {
+                    alertBox.className = "alert alert-danger d-block";
+                    alertBox.textContent = data.error || "Erreur lors de l'envoi du rapport.";
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="bi bi-send-fill me-2"></i> Envoyer le rapport au Hub`;
+                }
+            } catch (err) {
+                alertBox.className = "alert alert-danger d-block";
+                alertBox.textContent = "Erreur système : " + err.message;
+                btn.disabled = false;
+                btn.innerHTML = `<i class="bi bi-send-fill me-2"></i> Envoyer le rapport au Hub`;
+            }
+        });
+
+        function showSuccessScreen(title, msg) {
+            document.getElementById('feedbackTabs').classList.add('d-none');
+            document.getElementById('feedbackTabsContent').classList.add('d-none');
+            document.getElementById('successTitle').textContent = title;
+            document.getElementById('successMessage').textContent = msg;
+            document.getElementById('successScreen').classList.remove('d-none');
+        }
+    });
+</script>

@@ -1,21 +1,29 @@
 from core.routing import Request, Response
 from core.page_builder import Page, Component
 from base.components import admin_layout
+from base.services.hub_client_service import HubClientService
 
 class ModulesWebController:
     @staticmethod
     async def admin_modules(request: Request, response: Response):
         modules = request.app.module_manager.list_modules()
+        hub_service = HubClientService(request.module)
+        hub_url = await hub_service.get_hub_url()
         content = Component(module_name="base", name="admin_modules", context={
             "modules": modules,
             "modules_len": len(modules),
+            "hub_url": hub_url
         })
         page = Page("Gestion des modules", admin_layout(content))
         return await response.render_page(page)
 
     @staticmethod
     async def admin_add_module(request: Request, response: Response):
-        content = Component(module_name="base", name="admin_add_module")
+        hub_service = HubClientService(request.module)
+        hub_url = await hub_service.get_hub_url()
+        content = Component(module_name="base", name="admin_add_module", context={
+            "hub_url": hub_url
+        })
         page = Page("Ajouter un module", admin_layout(content))
         return await response.render_page(page)
 
@@ -50,7 +58,13 @@ class ModulesWebController:
 
     @staticmethod
     async def update(request: Request, response: Response):
-        content = Component(module_name="base", name="update")
+        hub_service = HubClientService(request.module)
+        hub_url = await hub_service.get_hub_url()
+        current_version = getattr(request.app.config, "APP_VERSION", "1.0.0")
+        content = Component(module_name="base", name="update", context={
+            "hub_url": hub_url,
+            "current_version": current_version
+        })
         page = Page("Mise à jour de l'application", admin_layout(content))
         return await response.render_page(page)
 
@@ -58,10 +72,14 @@ class ModulesWebController:
     async def update_module(request: Request, response: Response):
         mod = request.query.get("mod")
         infos = request.app.module_manager.get_module_infos(mod)
-        current_version = infos.get("version", "v1.0") if infos else "v1.0"
+        current_version = infos.get("version", "1.0.0") if infos else "1.0.0"
+        hub_service = HubClientService(request.module)
+        hub_url = await hub_service.get_hub_url()
         
         content = Component(module_name="base", name="update_module", context={
-            "mod": mod, "current_version": current_version
+            "mod": mod,
+            "current_version": current_version,
+            "hub_url": hub_url
         })
         page = Page(f"Mise à jour - {mod}", admin_layout(content))
         return await response.render_page(page)
@@ -89,6 +107,30 @@ class ModulesWebController:
         if modified:
             request.app.reload()
             
-        return response.redirect("/admin/base/modules")
+    @staticmethod
+    async def feedback(request: Request, response: Response):
+        feedback_type = request.query.get("type", "review")
+        target_mod = request.query.get("mod", "core")
+        
+        hub_service = HubClientService(request.module)
+        hub_url = await hub_service.get_hub_url()
+        
+        modules = request.app.module_manager.list_modules()
+        
+        mod_info = None
+        if target_mod and target_mod != "core":
+            mod_info = request.app.module_manager.get_module_infos(target_mod)
+
+        content = Component(module_name="base", name="feedback", context={
+            "feedback_type": feedback_type,
+            "target_mod": target_mod,
+            "mod_info": mod_info,
+            "modules": modules,
+            "hub_url": hub_url
+        })
+        
+        page_title = "Signaler un bug au Hub" if feedback_type == "bug" else "Donner un avis sur le Hub"
+        page = Page(page_title, admin_layout(content))
+        return await response.render_page(page)
 
 __all__ = ["ModulesWebController"]

@@ -1,0 +1,260 @@
+import os
+import uuid
+import shutil
+import httpx
+from core.service import Service
+from core.utils import join_paths, create_dir_if_not_exist
+from base.repositories.setting_repository import SettingRepository
+from base.services.module_service import ModuleService
+
+DEFAULT_HUB_URL = "https://melodi.byt3lab.com"
+
+class TempZipFileStorage:
+    def __init__(self, filename: str, temp_filepath: str):
+        self.filename = filename
+        self._temp_filepath = temp_filepath
+
+    async def save(self, dest_path: str):
+        shutil.copy2(self._temp_filepath, dest_path)
+
+
+class HubClientService(Service):
+
+    async def get_hub_url(self) -> str:
+        """
+        Retrieves the configured Hub server URL or defaults to https://melodi.byt3lab.com
+        """
+        repo = SettingRepository(self.module)
+        url = await repo.get_setting("hub_server_url", DEFAULT_HUB_URL)
+        if not url or not url.strip():
+            url = DEFAULT_HUB_URL
+        return url.rstrip('/')
+
+    async def set_hub_url(self, url: str) -> str:
+        """
+        Saves a custom Hub server URL.
+        """
+        url = url.strip()
+        if url and not url.startswith("http://") and not url.startswith("https://"):
+            url = "https://" + url
+        url = url.rstrip('/')
+        if not url:
+            url = DEFAULT_HUB_URL
+            
+        repo = SettingRepository(self.module)
+        await repo.set_setting("hub_server_url", url)
+        return url
+
+    def resolve_url(self, hub_url: str, target_url: str) -> str:
+        """
+        Resolves a target URL to absolute using hub_url if relative.
+        """
+        if not target_url:
+            return ""
+        if target_url.startswith("http://") or target_url.startswith("https://"):
+            return target_url
+        if not target_url.startswith("/"):
+            target_url = "/" + target_url
+        return f"{hub_url}{target_url}"
+
+    async def check_updates(self) -> dict:
+        """
+        Queries the configured Hub server for available core & module updates.
+        """
+        hub_url = await self.get_hub_url()
+        check_endpoint = f"{hub_url}/api/melodi_hub/v1/updates/check"
+
+        core_version = getattr(self.app.config, "APP_VERSION", "1.0.0")
+        
+        installed_modules_list = []
+        raw_modules = self.app.module_manager.list_modules()
+        for mod in raw_modules:
+            name = mod.get("name")
+            infos = mod.get("infos") or {}
+            version = infos.get("version", "0.0.0") if isinstance(infos, dict) else "0.0.0"
+            if name:
+                installed_modules_list.append({"name": name, "version": version})
+
+        payload = {
+            "core_version": core_version,
+            "installed_modules": installed_modules_list
+        }
+
+        try:
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+                res = await client.post(check_endpoint, json=payload)
+                if res.status_code == 200:
+                    data = res.json()
+                    data["hub_url"] = hub_url
+                    return data
+                else:
+                    return {
+                        "status": "error",
+                        "error": f"Hub renvoie le statut HTTP {res.status_code}",
+                        "hub_url": hub_url,
+                        "core_update": None,
+                        "module_updates": [],
+                        "store_modules": []
+                    }
+        except Exception as e:
+            return {
+                "status": "error",
+                "error": f"Impossible de contacter le Hub ({hub_url}) : {str(e)}",
+                "hub_url": hub_url,
+                "core_update": None,
+                "module_updates": [],
+                "store_modules": []
+            }
+
+    async def fetch_store(self) -> dict:
+        """
+        Queries the Hub store catalog.
+        """
+        hub_url = await self.get_hub_url()
+        store_endpoint = f"{hub_url}/api/melodi_hub/v1/store"
+        try:
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+                res = await client.get(store_endpoint)
+                if res.status_code == 200:
+                    data = res.json()
+                    data["hub_url"] = hub_url
+                    return data
+                else:
+                    return {"status": "error", "error": f"Statut HTTP {res.status_code}", "hub_url": hub_url, "modules": []}
+        except Exception as e:
+            return {"status": "error", "error": str(e), "hub_url": hub_url, "modules": []}
+
+    async def fetch_module_details(self, slug_or_id: str) -> dict:
+        """
+        Fetches detailed module info (description, screenshots, video, dependencies, testimonials) from Hub.
+        """
+        hub_url = await self.get_hub_url()
+        endpoint = f"{hub_url}/api/melodi_hub/v1/modules/details?slug={slug_or_id}"
+        try:
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+                res = await client.get(endpoint)
+                if res.status_code == 200:
+                    data = res.json()
+                    data["hub_url"] = hub_url
+                    return data
+                else:
+                    return {"status": "error", "error": f"Statut HTTP {res.status_code}", "hub_url": hub_url}
+        except Exception as e:
+            return {"status": "error", "error": str(e), "hub_url": hub_url}
+
+    async def report_bug(self, payload: dict) -> dict:
+        """
+        Sends a bug report to the Hub.
+        """
+        hub_url = await self.get_hub_url()
+        endpoint = f"{hub_url}/api/melodi_hub/v1/bugs/report"
+        try:
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+                res = await client.post(endpoint, json=payload)
+                if res.status_code == 200:
+                    return res.json()
+                else:
+                    return {"status": "error", "error": f"Hub renvoie le statut HTTP {res.status_code}"}
+        except Exception as e:
+            return {"status": "error", "error": f"Impossible d'envoyer le rapport au Hub : {str(e)}"}
+
+    async def submit_testimonial(self, payload: dict) -> dict:
+        """
+        Sends a review/testimonial to the Hub.
+        """
+        hub_url = await self.get_hub_url()
+        endpoint = f"{hub_url}/api/melodi_hub/v1/testimonials/submit"
+        try:
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+                res = await client.post(endpoint, json=payload)
+                if res.status_code == 200:
+                    return res.json()
+                else:
+                    return {"status": "error", "error": f"Hub renvoie le statut HTTP {res.status_code}"}
+        except Exception as e:
+            return {"status": "error", "error": f"Impossible d'envoyer l'avis au Hub : {str(e)}"}
+
+    async def download_and_install_module(self, download_url: str, module_hash: str | None = None, options: dict | None = None) -> tuple[bool, str]:
+        """
+        Downloads a module ZIP from the Hub and installs/updates it.
+        """
+        if options is None:
+            options = {}
+            
+        hub_url = await self.get_hub_url()
+        full_download_url = self.resolve_url(hub_url, download_url)
+
+        temp_id = str(uuid.uuid4())
+        temp_dir = join_paths(self.app.config.PATH_DIR_STORAGE_TEMP, temp_id)
+        create_dir_if_not_exist(temp_dir, permissions={"read": True, "write": True, "execute": True})
+        local_filename = "remote_module.zip"
+        local_zip_path = join_paths(temp_dir, local_filename)
+
+        try:
+            async with httpx.AsyncClient(timeout=60.0, follow_redirects=True) as client:
+                async with client.stream("GET", full_download_url) as response:
+                    if response.status_code != 200:
+                        return False, f"Impossible de télécharger l'archive depuis le Hub (Statut HTTP {response.status_code})."
+                    with open(local_zip_path, "wb") as f:
+                        async for chunk in response.aiter_bytes():
+                            f.write(chunk)
+
+            file_storage = TempZipFileStorage(filename=local_filename, temp_filepath=local_zip_path)
+            opts = {
+                "allow_update": options.get("allow_update", True),
+                "allow_upgrade": options.get("allow_upgrade", True),
+                "allow_backup": options.get("allow_backup", True),
+                "module_hash": module_hash
+            }
+
+            module_service = ModuleService(self.module)
+            return await module_service.extract_and_install_zip(file_storage, opts)
+
+        except Exception as e:
+            return False, f"Erreur lors du téléchargement et de l'installation : {str(e)}"
+        finally:
+            if os.path.exists(temp_dir):
+                shutil.rmtree(temp_dir, ignore_errors=True)
+
+    async def download_and_update_core(self, download_url: str, module_hash: str | None = None, options: dict | None = None) -> tuple[bool, str]:
+        """
+        Downloads a core update ZIP from the Hub and updates the application core.
+        """
+        if options is None:
+            options = {}
+
+        hub_url = await self.get_hub_url()
+        full_download_url = self.resolve_url(hub_url, download_url)
+
+        temp_id = str(uuid.uuid4())
+        temp_dir = join_paths(self.app.config.PATH_DIR_STORAGE_TEMP, temp_id)
+        create_dir_if_not_exist(temp_dir, permissions={"read": True, "write": True, "execute": True})
+        local_filename = "remote_core.zip"
+        local_zip_path = join_paths(temp_dir, local_filename)
+
+        try:
+            async with httpx.AsyncClient(timeout=120.0, follow_redirects=True) as client:
+                async with client.stream("GET", full_download_url) as response:
+                    if response.status_code != 200:
+                        return False, f"Impossible de télécharger la mise à jour Core depuis le Hub (Statut HTTP {response.status_code})."
+                    with open(local_zip_path, "wb") as f:
+                        async for chunk in response.aiter_bytes():
+                            f.write(chunk)
+
+            file_storage = TempZipFileStorage(filename=local_filename, temp_filepath=local_zip_path)
+            opts = {
+                "allow_upgrade": options.get("allow_upgrade", True),
+                "allow_backup": options.get("allow_backup", True),
+                "module_hash": module_hash
+            }
+
+            module_service = ModuleService(self.module)
+            return await module_service.extract_and_update_core_zip(file_storage, opts)
+
+        except Exception as e:
+            return False, f"Erreur lors de la mise à jour du Core : {str(e)}"
+        finally:
+            if os.path.exists(temp_dir):
+                shutil.rmtree(temp_dir, ignore_errors=True)
+
+__all__ = ["HubClientService", "DEFAULT_HUB_URL"]

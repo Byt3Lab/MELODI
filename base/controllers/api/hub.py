@@ -1,0 +1,132 @@
+from core.routing import Request, Response
+from base.services.hub_client_service import HubClientService
+
+class BaseHubAPIController:
+
+    @staticmethod
+    async def get_hub_config_api(request: Request, response: Response):
+        service = HubClientService(request.module)
+        hub_url = await service.get_hub_url()
+        return response.render_json({"hub_url": hub_url})
+
+    @staticmethod
+    async def save_hub_config_api(request: Request, response: Response):
+        json_body = request.json or {}
+        form = request.form or {}
+        hub_url = json_body.get("hub_url") or form.get("hub_url")
+        
+        if not hub_url:
+            return response.render_json({"error": "L'URL du serveur Hub est obligatoire."}, status_code=400)
+
+        service = HubClientService(request.module)
+        updated_url = await service.set_hub_url(hub_url)
+        
+        check_result = await service.check_updates()
+        if check_result.get("status") == "error":
+            return response.render_json({
+                "message": f"URL du Hub enregistrée ({updated_url}), mais la connexion a échoué.",
+                "hub_url": updated_url,
+                "connection_error": check_result.get("error")
+            }, status_code=200)
+
+        return response.render_json({
+            "message": f"Serveur Hub mis à jour avec succès : {updated_url}",
+            "hub_url": updated_url
+        })
+
+    @staticmethod
+    async def check_updates_api(request: Request, response: Response):
+        service = HubClientService(request.module)
+        updates_data = await service.check_updates()
+        return response.render_json(updates_data)
+
+    @staticmethod
+    async def get_module_details_api(request: Request, response: Response):
+        slug = request.query.get("slug") or request.query.get("id") or request.params.get("slug")
+        if not slug:
+            return response.render_json({"error": "Paramètre module slug requis"}, status_code=400)
+        service = HubClientService(request.module)
+        details = await service.fetch_module_details(slug)
+        return response.render_json(details)
+
+    @staticmethod
+    async def report_bug_api(request: Request, response: Response):
+        data = request.json or {}
+        form = request.form or {}
+        payload = {
+            "title": data.get("title") or form.get("title"),
+            "description": data.get("description") or form.get("description"),
+            "module_slug": data.get("module_slug") or form.get("module_slug"),
+            "log_extract": data.get("log_extract") or form.get("log_extract"),
+            "contact_email": data.get("contact_email") or form.get("contact_email")
+        }
+        service = HubClientService(request.module)
+        res = await service.report_bug(payload)
+        return response.render_json(res)
+
+    @staticmethod
+    async def submit_testimonial_api(request: Request, response: Response):
+        data = request.json or {}
+        form = request.form or {}
+        payload = {
+            "author_name": data.get("author_name") or form.get("author_name"),
+            "author_role": data.get("author_role") or form.get("author_role"),
+            "author_company": data.get("author_company") or form.get("author_company"),
+            "content": data.get("content") or form.get("content"),
+            "rating": data.get("rating") or form.get("rating", 5),
+            "module_slug": data.get("module_slug") or data.get("module_id") or form.get("module_slug")
+        }
+        service = HubClientService(request.module)
+        res = await service.submit_testimonial(payload)
+        return response.render_json(res)
+
+    @staticmethod
+    async def install_remote_module_api(request: Request, response: Response):
+        json_body = request.json or {}
+        form = request.form or {}
+        download_url = json_body.get("download_url") or form.get("download_url")
+        module_hash = json_body.get("module_hash") or form.get("module_hash")
+        allow_update = str(json_body.get("allow_update", form.get("allow_update", "true"))).lower() == "true"
+        allow_upgrade = str(json_body.get("allow_upgrade", form.get("allow_upgrade", "true"))).lower() == "true"
+        allow_backup = str(json_body.get("allow_backup", form.get("allow_backup", "true"))).lower() == "true"
+
+        if not download_url:
+            return response.render_json({"error": "URL de téléchargement du module manquante."}, status_code=400)
+
+        service = HubClientService(request.module)
+        success, message = await service.download_and_install_module(
+            download_url=download_url,
+            module_hash=module_hash,
+            options={"allow_update": allow_update, "allow_upgrade": allow_upgrade, "allow_backup": allow_backup}
+        )
+
+        if success:
+            request.app.reload()
+            return response.render_json({"message": message}, status_code=200)
+        return response.render_json({"error": message}, status_code=400)
+
+    @staticmethod
+    async def update_remote_core_api(request: Request, response: Response):
+        json_body = request.json or {}
+        form = request.form or {}
+        download_url = json_body.get("download_url") or form.get("download_url")
+        module_hash = json_body.get("module_hash") or form.get("module_hash")
+        allow_upgrade = str(json_body.get("allow_upgrade", form.get("allow_upgrade", "false"))).lower() == "true"
+        allow_backup = str(json_body.get("allow_backup", form.get("allow_backup", "true"))).lower() == "true"
+
+        if not download_url:
+            return response.render_json({"error": "URL de téléchargement du Core manquante."}, status_code=400)
+
+        service = HubClientService(request.module)
+        success, message = await service.download_and_update_core(
+            download_url=download_url,
+            module_hash=module_hash,
+            options={"allow_upgrade": allow_upgrade, "allow_backup": allow_backup}
+        )
+
+        if success:
+            request.app.reload()
+            return response.render_json({"message": message}, status_code=200)
+        return response.render_json({"error": message}, status_code=400)
+
+__all__ = ["BaseHubAPIController"]

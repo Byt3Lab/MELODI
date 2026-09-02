@@ -14,6 +14,7 @@ from base.controllers.web import (
 from base.controllers.api import (
     AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController, MediaAPIController, BaseEntitiesAPIController
 )
+from base.controllers.api.hub import BaseHubAPIController
 
 class Base(ApplicationModule):
     def _get_permissions(self):
@@ -276,6 +277,7 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/modules/bulk-action", ModulesWebController.bulk_action, methods=["POST"])
         
         self.admin_router.add_route("/add_module", ModulesWebController.admin_add_module, methods=["GET"])
+        self.admin_router.add_route("/feedback", ModulesWebController.feedback, methods=["GET"])
         self.admin_router.add_route("/notifications", AdminWebController.notifications, methods=["GET"])
         self.admin_router.add_route("/logs", AdminWebController.logs, methods=["GET"])
         self.admin_router.add_route("/update", ModulesWebController.update, methods=["GET"])
@@ -331,6 +333,16 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET"])
         self.api_admin_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
         self.api_admin_router.add_route("/stop_server", SystemAPIController.stop_server, methods=["GET"])
+
+        # Hub Client API Routes
+        self.api_admin_router.add_route("/hub/config", BaseHubAPIController.get_hub_config_api, methods=["GET"])
+        self.api_admin_router.add_route("/hub/config", BaseHubAPIController.save_hub_config_api, methods=["POST"])
+        self.api_admin_router.add_route("/hub/check-updates", BaseHubAPIController.check_updates_api, methods=["GET", "POST"])
+        self.api_admin_router.add_route("/hub/module-details", BaseHubAPIController.get_module_details_api, methods=["GET"])
+        self.api_admin_router.add_route("/hub/report-bug", BaseHubAPIController.report_bug_api, methods=["POST"])
+        self.api_admin_router.add_route("/hub/submit-testimonial", BaseHubAPIController.submit_testimonial_api, methods=["POST"])
+        self.api_admin_router.add_route("/hub/install-remote-module", BaseHubAPIController.install_remote_module_api, methods=["POST"])
+        self.api_admin_router.add_route("/hub/update-remote-core", BaseHubAPIController.update_remote_core_api, methods=["POST"])
 
     async def extend_configuration(self, payload: dict):
         updated_contact_categories = False

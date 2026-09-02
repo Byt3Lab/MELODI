@@ -1,133 +1,254 @@
 Ajouter un Module | MELODI ERP
 
-
-
 <div class="container-fluid py-4">
     <!-- Header Interface -->
     <div class="row mb-4 animate-fade-in">
-        <div class="col-12 d-flex justify-content-between align-items-center">
+        <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <h1 class="h3 mb-1 fw-bold text-melodi-primary">Ajouter un Module</h1>
                 <nav aria-label="breadcrumb">
                     <ol class="breadcrumb mb-0 small">
-                        <li class="breadcrumb-item"><a href="/admin/base/modules"
-                                class="text-decoration-none text-melodi-accent">Modules</a></li>
-                        <li class="breadcrumb-item active" aria-current="page">Installation manuelle</li>
+                        <li class="breadcrumb-item"><a href="/admin/base/modules" class="text-decoration-none text-melodi-accent">Modules</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Magasin & Installation</li>
                     </ol>
                 </nav>
             </div>
-            <a href="/admin/base/modules" class="btn btn-outline-melodi btn-sm px-3 rounded-pill shadow-sm">
-                <i class="bi bi-arrow-left me-1"></i> Retour à la liste
-            </a>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#hubConfigModal">
+                    <i class="bi bi-gear-fill me-1 text-melodi-accent"></i> Serveur Hub (<span id="hubUrlHeaderLabel">{{ hub_url|default('https://melodi.byt3lab.com') }}</span>)
+                </button>
+                <a href="/admin/base/modules" class="btn btn-outline-melodi btn-sm px-3 rounded-pill shadow-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Mes Modules
+                </a>
+            </div>
         </div>
     </div>
 
-    <div class="row justify-content-center">
-        <div class="col-xl-7 col-lg-9">
-            <div class="card border-0 shadow-premium overflow-hidden glass-card">
-                <div class="card-body p-0">
-                    <!-- Progress / Banner Section -->
-                    <div class="p-4 bg-melodi-gradient text-white text-center position-relative overflow-hidden">
-                        <div class="position-relative z-index-1">
-                            <i class="bi bi-file-earmark-zip display-4 mb-3 d-block op-8"></i>
-                            <h4 class="fw-bold mb-1">Installation locale</h4>
-                            <p class="mb-0 text-white-50 small">Déployez vos modules personnalisés en quelques secondes
-                            </p>
+    <!-- Navigation Tabs (Store vs Local ZIP) -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <ul class="nav nav-pills nav-fill bg-white p-2 rounded-4 shadow-sm border" id="addModuleTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active rounded-3 fw-bold py-2 px-4 d-flex align-items-center justify-content-center gap-2" id="hub-store-tab" data-bs-toggle="tab" data-bs-target="#hub-store-pane" type="button" role="tab">
+                        <i class="bi bi-shop fs-5 text-melodi-accent"></i>
+                        <span>Magasin en ligne (MELODI Hub)</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link rounded-3 fw-bold py-2 px-4 d-flex align-items-center justify-content-center gap-2" id="manual-upload-tab" data-bs-toggle="tab" data-bs-target="#manual-upload-pane" type="button" role="tab">
+                        <i class="bi bi-file-earmark-zip fs-5"></i>
+                        <span>Installation manuelle (.ZIP)</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="tab-content" id="addModuleTabsContent">
+        <!-- PANE 1: ONLINE HUB STORE -->
+        <div class="tab-pane fade show active" id="hub-store-pane" role="tabpanel">
+            <div class="card border-0 shadow-premium overflow-hidden glass-card mb-4">
+                <div class="p-4 bg-melodi-gradient text-white d-flex flex-wrap justify-content-between align-items-center gap-3 position-relative">
+                    <div>
+                        <h4 class="fw-bold mb-1"><i class="bi bi-cloud-arrow-down-fill me-2"></i>MELODI Store Officiel</h4>
+                        <p class="mb-0 text-white-50 small">Explorez et installez des modules certifiés directement en 1-clic</p>
+                    </div>
+                    <button id="btnRefreshHubStore" class="btn btn-sm btn-light rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center gap-2">
+                        <i class="bi bi-arrow-clockwise"></i> Actualiser le catalogue
+                    </button>
+                </div>
+                <div class="p-4">
+                    <div id="hubStoreAlert" class="alert alert-modern d-none mb-4"></div>
+
+                    <!-- Filter / Search bar inside store -->
+                    <div class="row mb-4">
+                        <div class="col-md-6 ms-auto">
+                            <div class="input-group input-group-modern shadow-sm">
+                                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                                <input type="text" id="hubSearchInput" class="form-control border-start-0" placeholder="Rechercher un module par nom ou mot clé...">
+                            </div>
                         </div>
-                        <!-- Decorative Shapes -->
-                        <div class="shape shape-1"></div>
-                        <div class="shape shape-2"></div>
                     </div>
 
-                    <div class="p-4 p-md-5">
-                        <form id="uploadZipForm" enctype="multipart/form-data">
-                            <!-- Enhanced Drop Zone -->
-                            <div class="upload-container mb-4">
-                                <div class="upload-area" id="dropZone">
-                                    <div class="upload-content text-center py-5">
-                                        <div class="upload-icon-wrapper mb-3">
-                                            <i class="bi bi-cloud-arrow-up display-5 text-melodi-accent"
-                                                id="mainUploadIcon"></i>
-                                            <div class="upload-spinner d-none" id="uploadProcessSpinner">
-                                                <div class="spinner-border text-melodi-accent" role="status"></div>
+                    <!-- Store Items Container -->
+                    <div id="hubStoreSpinner" class="text-center py-5">
+                        <div class="spinner-border text-melodi-accent" role="status" style="width: 3rem; height: 3rem;"></div>
+                        <p class="text-muted mt-3 small">Connexion au Hub MELODI et chargement des modules...</p>
+                    </div>
+
+                    <div id="hubStoreContainer" class="row g-4 d-none"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANE 2: MANUAL ZIP UPLOAD -->
+        <div class="tab-pane fade" id="manual-upload-pane" role="tabpanel">
+            <div class="row justify-content-center">
+                <div class="col-xl-8 col-lg-10">
+                    <div class="card border-0 shadow-premium overflow-hidden glass-card">
+                        <div class="card-body p-0">
+                            <!-- Progress / Banner Section -->
+                            <div class="p-4 bg-melodi-dark text-white text-center position-relative overflow-hidden">
+                                <div class="position-relative z-index-1">
+                                    <i class="bi bi-file-earmark-zip display-4 mb-3 d-block op-8 text-melodi-accent"></i>
+                                    <h4 class="fw-bold mb-1">Installation locale par archive</h4>
+                                    <p class="mb-0 text-white-50 small">Déployez vos archives .zip personnalisées</p>
+                                </div>
+                            </div>
+
+                            <div class="p-4 p-md-5">
+                                <form id="uploadZipForm" enctype="multipart/form-data">
+                                    <!-- Enhanced Drop Zone -->
+                                    <div class="upload-container mb-4">
+                                        <div class="upload-area" id="dropZone">
+                                            <div class="upload-content text-center py-5">
+                                                <div class="upload-icon-wrapper mb-3">
+                                                    <i class="bi bi-cloud-arrow-up display-5 text-melodi-accent" id="mainUploadIcon"></i>
+                                                    <div class="upload-spinner d-none" id="uploadProcessSpinner">
+                                                        <div class="spinner-border text-melodi-accent" role="status"></div>
+                                                    </div>
+                                                </div>
+                                                <h5 class="fw-bold">Glissez-déposez l'archive ZIP ici</h5>
+                                                <p class="text-muted small px-4 mb-4">L'archive doit contenir un module MELODI valide (<code>infos.json</code> et <code>module.py</code>)</p>
+
+                                                <label for="moduleZipInput" class="btn btn-melodi-primary px-5 rounded-pill shadow-sm transition-all hover-lift">
+                                                    <i class="bi bi-folder2-open me-2"></i>Parcourir les fichiers
+                                                </label>
+                                                <input type="file" id="moduleZipInput" name="file" class="d-none" accept=".zip" required>
+                                            </div>
+
+                                            <!-- Selected File Feedback -->
+                                            <div id="fileSelectedInfo" class="file-info-overlay d-none">
+                                                <div class="d-flex align-items-center justify-content-between p-3 bg-white border rounded shadow-sm w-100">
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="file-icon bg-light rounded p-2 me-3">
+                                                            <i class="bi bi-file-earmark-zip-fill text-melodi-accent fs-4"></i>
+                                                        </div>
+                                                        <div>
+                                                            <div class="fw-bold text-melodi-primary small mb-0" id="fileNameDisplay">module.zip</div>
+                                                            <div class="text-muted x-small" id="fileSizeDisplay">-- KB</div>
+                                                        </div>
+                                                    </div>
+                                                    <button type="button" class="btn-close small" id="clearFileBtn" aria-label="Supprimer"></button>
+                                                </div>
                                             </div>
                                         </div>
-                                        <h5 class="fw-bold">Glissez-déposez l'archive ZIP ici</h5>
-                                        <p class="text-muted small px-4 mb-4">L'archive doit contenir un module MELODI
-                                            valide (<code>infos.json</code> et <code>module.py</code>)</p>
-
-                                        <label for="moduleZipInput"
-                                            class="btn btn-melodi-primary px-5 rounded-pill shadow-sm transition-all hover-lift">
-                                            <i class="bi bi-folder2-open me-2"></i>Parcourir les fichiers
-                                        </label>
-                                        <input type="file" id="moduleZipInput" name="file" class="d-none" accept=".zip"
-                                            required>
                                     </div>
 
-                                    <!-- Selected File Feedback -->
-                                    <div id="fileSelectedInfo" class="file-info-overlay d-none">
-                                        <div
-                                            class="d-flex align-items-center justify-content-between p-3 bg-white border rounded shadow-sm">
-                                            <div class="d-flex align-items-center">
-                                                <div class="file-icon bg-light rounded p-2 me-3">
-                                                    <i class="bi bi-file-earmark-zip-fill text-melodi-accent fs-4"></i>
-                                                </div>
-                                                <div>
-                                                    <div class="fw-bold text-melodi-primary small mb-0"
-                                                        id="fileNameDisplay">module.zip</div>
-                                                    <div class="text-muted x-small" id="fileSizeDisplay">-- KB</div>
-                                                </div>
-                                            </div>
-                                            <button type="button" class="btn-close small" id="clearFileBtn"
-                                                aria-label="Supprimer"></button>
+                                    <!-- Hash Input Section -->
+                                    <div class="mb-4">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <label for="moduleHashInput" class="form-label mb-0 small fw-bold text-melodi-primary">
+                                                Signature SHA-256 (Optionnel)
+                                            </label>
+                                            <span class="badge bg-light text-muted ms-2 fw-normal rounded-pill x-small">Optionnel</span>
+                                        </div>
+                                        <div class="input-group input-group-modern shadow-sm">
+                                            <span class="input-group-text border-end-0 bg-white"><i class="bi bi-shield-check text-melodi-accent"></i></span>
+                                            <input type="text" id="moduleHashInput" name="module_hash" class="form-control border-start-0 ps-0" placeholder="Coller le hash SHA-256 ici...">
                                         </div>
                                     </div>
-                                </div>
-                            </div>
 
-                            <!-- Hash Input Section (Elegant) -->
-                            <div class="mb-5">
-                                <div class="d-flex align-items-center mb-2">
-                                    <label for="moduleHashInput"
-                                        class="form-label mb-0 small fw-bold text-melodi-primary">
-                                        Signature SHA-256
-                                    </label>
-                                    <span
-                                        class="badge bg-light text-muted ms-2 fw-normal rounded-pill x-small">Optionnel</span>
-                                    <i class="bi bi-info-circle ms-auto text-muted cursor-pointer"
-                                        data-bs-toggle="tooltip"
-                                        title="Utilisé pour vérifier l'intégrité de l'archive avant installation"></i>
-                                </div>
-                                <div class="input-group input-group-modern shadow-sm transition-all">
-                                    <span class="input-group-text border-end-0 bg-white"><i
-                                            class="bi bi-shield-check text-melodi-accent"></i></span>
-                                    <input type="text" id="moduleHashInput" name="module_hash"
-                                        class="form-control border-start-0 ps-0"
-                                        placeholder="Coller le hash SHA-256 ici...">
-                                </div>
-                                <div class="form-text x-small mt-2 text-muted">Ex: 8b1a9953c4611296a827abf8c47804d7...
-                                </div>
-                            </div>
+                                    <div id="uploadAlert" class="alert alert-modern animate-shake d-none" role="alert"></div>
 
-                            <div id="uploadAlert" class="alert alert-modern animate-shake d-none" role="alert"></div>
-
-                            <div class="text-center pt-3 border-top mt-4">
-                                <button type="submit"
-                                    class="btn btn-melodi-dark w-100 py-3 rounded-pill fw-bold transition-all shadow hover-lift d-flex align-items-center justify-content-center"
-                                    id="btnUploadSubmit" disabled>
-                                    <i class="bi bi-lightning-fill me-2"></i>
-                                    <span>Installer le module</span>
-                                    <span class="spinner-border spinner-border-sm ms-2 d-none" role="status"
-                                        aria-hidden="true"></span>
-                                </button>
-                                <p class="text-muted x-small mt-3 mb-0">
-                                    <i class="bi bi-shield-lock me-1"></i> MELODI vérifie automatiquement la structure
-                                    du module
-                                </p>
+                                    <div class="text-center pt-3 border-top mt-4">
+                                        <button type="submit" class="btn btn-melodi-dark w-100 py-3 rounded-pill fw-bold transition-all shadow hover-lift d-flex align-items-center justify-content-center" id="btnUploadSubmit" disabled>
+                                            <i class="bi bi-lightning-fill me-2"></i>
+                                            <span>Installer le module depuis le fichier ZIP</span>
+                                            <span class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+                                        </button>
+                                    </div>
+                                </form>
                             </div>
-                        </form>
+                        </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Configuration du Serveur Hub -->
+<div class="modal fade" id="hubConfigModal" tabindex="-1" aria-labelledby="hubConfigModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-melodi-primary text-white">
+                <h5 class="modal-title fw-bold" id="hubConfigModalLabel"><i class="bi bi-cloud-gear me-2"></i>Configuration du Serveur Hub</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted small mb-3">Spécifiez l'URL du serveur Hub d'où votre instance MELODI télécharge ses releases et modules (Par défaut: <code>https://melodi.byt3lab.com</code>).</p>
+                <form id="hubConfigForm">
+                    <div class="mb-3">
+                        <label for="hubUrlInput" class="form-label fw-bold small text-melodi-primary">URL du Serveur Hub</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-globe"></i></span>
+                            <input type="text" id="hubUrlInput" class="form-control" placeholder="https://melodi.byt3lab.com" value="{{ hub_url|default('https://melodi.byt3lab.com') }}" required>
+                        </div>
+                    </div>
+                    <div id="hubConfigAlert" class="alert alert-modern d-none mb-3"></div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" id="btnSaveHubConfig" class="btn btn-melodi-primary rounded-pill px-4 fw-bold">
+                            <i class="bi bi-check-circle-fill me-1"></i> Enregistrer & Tester
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Details of Hub Module -->
+<div class="modal fade" id="hubModuleDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-melodi-primary text-white p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <img id="detailModLogo" src="/static/base/melodi.png" class="rounded-3 border border-white" style="width: 56px; height: 56px; object-fit: cover;">
+                    <div>
+                        <h4 class="modal-title fw-bold text-white mb-0" id="detailModName">Chargement...</h4>
+                        <span class="badge bg-melodi-accent text-white rounded-pill x-small" id="detailModVersion">v0.0.0</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="detailModSpinner" class="text-center py-4">
+                    <div class="spinner-border text-melodi-accent" role="status"></div>
+                </div>
+                <div id="detailModContent" class="d-none">
+                    <!-- Presentation Description -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-2"><i class="bi bi-file-text me-2"></i>Description Complète</h6>
+                        <div id="detailModDesc" class="text-muted small lh-base"></div>
+                    </div>
+
+                    <!-- Presentation Screenshots / Gallery -->
+                    <div id="detailModImagesSection" class="mb-4 d-none">
+                        <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-3"><i class="bi bi-images me-2"></i>Captures d'écran & Présentation</h6>
+                        <div id="detailModImagesGallery" class="row g-2"></div>
+                    </div>
+
+                    <!-- Video Link -->
+                    <div id="detailModVideoSection" class="mb-4 d-none">
+                        <a id="detailModVideoLink" href="#" target="_blank" class="btn btn-outline-danger btn-sm rounded-pill">
+                            <i class="bi bi-youtube me-1"></i> Regarder la vidéo de démonstration
+                        </a>
+                    </div>
+
+                    <!-- Reviews / Testimonials -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-3"><i class="bi bi-star-fill text-warning me-2"></i>Avis et Témoignages des utilisateurs</h6>
+                        <div id="detailModTestimonialsList" class="d-flex flex-column gap-3"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light p-3 d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Fermer</button>
+                <button type="button" class="btn btn-melodi-primary rounded-pill px-4 fw-bold id-modal-install-btn">
+                    <i class="bi bi-download me-1"></i> Installer en 1-clic
+                </button>
             </div>
         </div>
     </div>
@@ -143,189 +264,37 @@ Ajouter un Module | MELODI ERP
         --radius-lg: 1.25rem;
     }
 
-    .text-melodi-primary {
-        color: var(--melodi-primary);
-    }
+    .text-melodi-primary { color: var(--melodi-primary); }
+    .text-melodi-accent { color: var(--melodi-accent); }
+    .bg-melodi-gradient { background: var(--melodi-gradient); }
+    .bg-melodi-primary { background-color: var(--melodi-primary); }
+    .bg-melodi-dark { background-color: var(--melodi-dark); }
+    .x-small { font-size: 0.75rem; }
+    .op-8 { opacity: 0.8; }
+    .transition-all { transition: all 0.3s ease; }
+    .hover-lift:hover { transform: translateY(-3px); }
+    .shadow-premium { box-shadow: var(--shadow-premium); }
+    .glass-card { border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
 
-    .text-melodi-accent {
-        color: var(--melodi-accent);
-    }
+    .nav-pills .nav-link { color: var(--melodi-primary); background: transparent; transition: all 0.2s; }
+    .nav-pills .nav-link.active { background: var(--melodi-gradient); color: white; box-shadow: 0 4px 15px rgba(3, 149, 209, 0.3); }
 
-    .bg-melodi-gradient {
-        background: var(--melodi-gradient);
-    }
+    .upload-area { border: 2px dashed #e2e8f0; border-radius: 1rem; transition: all 0.3s ease; position: relative; overflow: hidden; background-color: #f8fafc; }
+    .upload-area:hover, .upload-area.dragover { border-color: var(--melodi-accent); background-color: rgba(3, 149, 209, 0.03); }
 
-    .x-small {
-        font-size: 0.75rem;
-    }
+    .file-info-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.95); display: flex; align-items: center; justify-content: center; padding: 2rem; z-index: 5; }
 
-    .op-8 {
-        opacity: 0.8;
-    }
+    .btn-melodi-primary { background-color: var(--melodi-accent); color: white; border: none; }
+    .btn-melodi-primary:hover { background-color: #027db1; color: white; }
+    .btn-melodi-dark { background-color: var(--melodi-primary); color: white; border: none; }
+    .btn-outline-melodi { border-color: #e2e8f0; color: var(--melodi-primary); background-color: white; }
+    .btn-outline-melodi:hover { background-color: var(--melodi-primary); color: white; }
 
-    .transition-all {
-        transition: all 0.3s ease;
-    }
+    .store-card { transition: all 0.3s ease; border: 1px solid #e2e8f0; }
+    .store-card:hover { transform: translateY(-4px); box-shadow: 0 12px 25px rgba(0,0,0,0.08); border-color: var(--melodi-accent); }
+    .store-card-logo { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; }
 
-    .hover-lift:hover {
-        transform: translateY(-3px);
-    }
-
-    .shadow-premium {
-        box-shadow: var(--shadow-premium);
-    }
-
-    .glass-card {
-        border-radius: var(--radius-lg);
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(10px);
-    }
-
-    .upload-area {
-        border: 2px dashed #e2e8f0;
-        border-radius: 1rem;
-        transition: all 0.3s ease;
-        position: relative;
-        overflow: hidden;
-        background-color: #f8fafc;
-    }
-
-    .upload-area:hover,
-    .upload-area.dragover {
-        border-color: var(--melodi-accent);
-        background-color: rgba(3, 149, 209, 0.03);
-    }
-
-    .upload-icon-wrapper {
-        position: relative;
-        display: inline-block;
-    }
-
-    .upload-area.dragover #mainUploadIcon {
-        transform: scale(1.1) translateY(-5px);
-        opacity: 0.5;
-    }
-
-    .file-info-overlay {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(255, 255, 255, 0.8);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 2rem;
-        z-index: 5;
-    }
-
-    .input-group-modern {
-        border-radius: 0.75rem;
-        overflow: hidden;
-    }
-
-    .input-group-modern .form-control,
-    .input-group-modern .input-group-text {
-        padding-top: 0.75rem;
-        padding-bottom: 0.75rem;
-        border-color: #e2e8f0;
-    }
-
-    .input-group-modern:focus-within {
-        box-shadow: 0 0 0 4px rgba(3, 149, 209, 0.1);
-    }
-
-    .btn-melodi-primary {
-        background-color: var(--melodi-accent);
-        color: white;
-        border: none;
-    }
-
-    .btn-melodi-dark {
-        background-color: var(--melodi-primary);
-        color: white;
-        border: none;
-    }
-
-    .btn-outline-melodi {
-        border-color: #e2e8f0;
-        color: var(--melodi-primary);
-        background-color: white;
-    }
-
-    .btn-outline-melodi:hover {
-        background-color: var(--melodi-primary);
-        color: white;
-        border-color: var(--melodi-primary);
-    }
-
-    /* Decorative Shapes */
-    .shape {
-        position: absolute;
-        border-radius: 50%;
-        background: white;
-        opacity: 0.1;
-        z-index: 0;
-    }
-
-    .shape-1 {
-        width: 150px;
-        height: 150px;
-        top: -50px;
-        right: -50px;
-    }
-
-    .shape-2 {
-        width: 100px;
-        height: 100px;
-        bottom: -30px;
-        left: -20px;
-    }
-
-    /* Animations */
-    @keyframes fadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(10px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    .animate-fade-in {
-        animation: fadeIn 0.5s ease forwards;
-    }
-
-    @keyframes shake {
-
-        0%,
-        100% {
-            transform: translateX(0);
-        }
-
-        25% {
-            transform: translateX(-5px);
-        }
-
-        75% {
-            transform: translateX(5px);
-        }
-    }
-
-    .animate-shake {
-        animation: shake 0.4s ease;
-    }
-
-    .alert-modern {
-        border: none;
-        border-radius: 0.75rem;
-        font-weight: 500;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-    }
+    .alert-modern { border: none; border-radius: 0.75rem; font-weight: 500; }
 </style>
 
 <script type="module">
@@ -333,6 +302,337 @@ Ajouter un Module | MELODI ERP
     import PingSever from "/static/base/utils/ping_server.js";
 
     document.addEventListener('DOMContentLoaded', () => {
+        let storeModulesData = [];
+
+        const hubStoreSpinner = document.getElementById('hubStoreSpinner');
+        const hubStoreContainer = document.getElementById('hubStoreContainer');
+        const hubStoreAlert = document.getElementById('hubStoreAlert');
+        const btnRefreshHubStore = document.getElementById('btnRefreshHubStore');
+        const hubSearchInput = document.getElementById('hubSearchInput');
+
+        // Fetch Store Modules from Hub via local API bridge
+        async function loadHubStore() {
+            hubStoreSpinner.classList.remove('d-none');
+            hubStoreContainer.classList.add('d-none');
+            hubStoreAlert.classList.add('d-none');
+
+            try {
+                const res = await fetch('/api/admin/base/hub/check-updates');
+                const data = await res.json();
+
+                if (data.status === "error" || data.error) {
+                    showHubAlert(data.error || "Impossible de se connecter au serveur Hub.", "danger");
+                    hubStoreSpinner.classList.add('d-none');
+                    return;
+                }
+
+                storeModulesData = data.store_modules || [];
+                renderStoreModules(storeModulesData);
+            } catch (err) {
+                showHubAlert("Erreur lors de la récupération des modules du Hub : " + err.message, "danger");
+            } finally {
+                hubStoreSpinner.classList.add('d-none');
+                hubStoreContainer.classList.remove('d-none');
+            }
+        }
+
+        function showHubAlert(msg, type = 'info') {
+            hubStoreAlert.className = `alert alert-${type} alert-modern d-block`;
+            hubStoreAlert.innerHTML = `<i class="bi bi-info-circle me-2"></i> ${msg}`;
+        }
+
+        function renderStoreModules(modules) {
+            hubStoreContainer.innerHTML = '';
+            if (!modules || modules.length === 0) {
+                hubStoreContainer.innerHTML = `
+                    <div class="col-12 text-center py-5">
+                        <i class="bi bi-inbox display-4 text-muted d-block mb-3"></i>
+                        <h5 class="fw-bold text-secondary">Aucun module disponible sur ce Hub pour le moment</h5>
+                        <p class="text-muted small">Vérifiez l'URL du serveur Hub ou réessayez plus tard.</p>
+                    </div>`;
+                return;
+            }
+
+            modules.forEach(mod => {
+                const logo = mod.logo_path || '/static/base/melodi.png';
+                const col = document.createElement('div');
+                col.className = 'col-lg-4 col-md-6 store-item-col';
+                col.dataset.name = (mod.name + " " + mod.slug + " " + (mod.description || "")).toLowerCase();
+
+                col.innerHTML = `
+                    <div class="card h-100 rounded-4 overflow-hidden store-card bg-white shadow-sm">
+                        <div class="card-body p-4 d-flex flex-column">
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <img src="${logo}" alt="${mod.name}" class="store-card-logo border" onerror="this.src='/static/base/melodi.png'">
+                                <div>
+                                    <h5 class="fw-bold text-melodi-primary mb-1">${mod.name}</h5>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill x-small fw-bold">v${mod.latest_version}</span>
+                                </div>
+                            </div>
+                            <p class="text-muted small flex-grow-1 mb-3">${mod.description || 'Aucune description disponible.'}</p>
+                            ${mod.dependencies && mod.dependencies.length > 0 ? `
+                                <div class="mb-3 x-small text-muted bg-light p-2 rounded">
+                                    <i class="bi bi-diagram-3 me-1"></i> Dépendances : ${mod.dependencies.length} module(s)
+                                </div>
+                            ` : ''}
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-secondary rounded-pill py-2 px-3 fw-bold btn-view-details" data-slug="${mod.slug}">
+                                    <i class="bi bi-info-circle me-1"></i> Détails & Avis
+                                </button>
+                                <button class="btn btn-melodi-primary flex-grow-1 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2 btn-install-remote" data-url="${mod.download_url}" data-hash="${mod.signature_hash || ''}" data-name="${mod.name}">
+                                    <i class="bi bi-download"></i> <span>Installer 1-clic</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>`;
+                hubStoreContainer.appendChild(col);
+            });
+
+            // Attach event listeners to details buttons
+            document.querySelectorAll('.btn-view-details').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const slug = btn.dataset.slug;
+                    openModuleDetailsModal(slug);
+                });
+            });
+
+            // Attach event listeners to install buttons
+            document.querySelectorAll('.btn-install-remote').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const downloadUrl = btn.dataset.url;
+                    const hash = btn.dataset.hash;
+                    const modName = btn.dataset.name;
+
+                    if (!downloadUrl) {
+                        alert("URL de téléchargement non valide pour ce module.");
+                        return;
+                    }
+
+                    if (!confirm(`Souhaitez-vous télécharger et installer le module "${modName}" depuis le Hub ?`)) return;
+
+                    btn.disabled = true;
+                    btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>En cours...`;
+
+                    try {
+                        const res = await fetch('/api/admin/base/hub/install-remote-module', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                download_url: downloadUrl,
+                                module_hash: hash
+                            })
+                        });
+                        const result = await res.json();
+
+                        if (res.ok) {
+                            btn.className = "btn btn-success flex-grow-1 rounded-pill py-2 fw-bold";
+                            btn.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Installé ! Redémarrage...`;
+                            const pinger = new PingSever({ message: `Installation de ${modName} réussie. Redémarrage...` });
+                            pinger.ping(
+                                () => window.location.href = '/admin/base/modules',
+                                () => window.location.href = '/admin/base/modules'
+                            );
+                        } else {
+                            alert("Erreur d'installation : " + (result.error || result.message));
+                            btn.disabled = false;
+                            btn.innerHTML = `<i class="bi bi-download"></i> <span>Installer 1-clic</span>`;
+                        }
+                    } catch (err) {
+                        alert("Erreur système : " + err.message);
+                        btn.disabled = false;
+                        btn.innerHTML = `<i class="bi bi-download"></i> <span>Installer 1-clic</span>`;
+                    }
+                });
+            });
+        }
+
+        // Details Modal Function
+        let currentModalModuleSlug = null;
+        let currentModalInstallData = null;
+
+        async function openModuleDetailsModal(slug) {
+            currentModalModuleSlug = slug;
+            const detailsModal = new bootstrap.Modal(document.getElementById('hubModuleDetailsModal'));
+            const spinner = document.getElementById('detailModSpinner');
+            const content = document.getElementById('detailModContent');
+
+            spinner.classList.remove('d-none');
+            content.classList.add('d-none');
+            detailsModal.show();
+
+            try {
+                const res = await fetch(`/api/admin/base/hub/module-details?slug=${slug}`);
+                const data = await res.json();
+
+                if (res.ok && data.module) {
+                    const mod = data.module;
+                    document.getElementById('detailModLogo').src = mod.logo_path || '/static/base/melodi.png';
+                    document.getElementById('detailModName').textContent = mod.name;
+                    document.getElementById('detailModVersion').textContent = 'v' + mod.latest_version;
+                    document.getElementById('detailModDesc').innerHTML = (mod.description || 'Aucune description.').replace(/\n/g, '<br>');
+
+                    // Images Gallery
+                    const imgSec = document.getElementById('detailModImagesSection');
+                    const imgGal = document.getElementById('detailModImagesGallery');
+                    imgGal.innerHTML = '';
+                    if (mod.presentation_images && mod.presentation_images.length > 0) {
+                        imgSec.classList.remove('d-none');
+                        mod.presentation_images.forEach(imgUrl => {
+                            const imgCol = document.createElement('div');
+                            imgCol.className = 'col-6 col-md-4';
+                            imgCol.innerHTML = `<a href="${imgUrl}" target="_blank"><img src="${imgUrl}" class="img-fluid rounded-3 border shadow-sm" style="max-height: 140px; object-fit: cover; width: 100%;"></a>`;
+                            imgGal.appendChild(imgCol);
+                        });
+                    } else {
+                        imgSec.classList.add('d-none');
+                    }
+
+                    // Video
+                    const vidSec = document.getElementById('detailModVideoSection');
+                    const vidLink = document.getElementById('detailModVideoLink');
+                    if (mod.video_url) {
+                        vidSec.classList.remove('d-none');
+                        vidLink.href = mod.video_url;
+                    } else {
+                        vidSec.classList.add('d-none');
+                    }
+
+                    // Testimonials
+                    const testList = document.getElementById('detailModTestimonialsList');
+                    testList.innerHTML = '';
+                    if (mod.testimonials && mod.testimonials.length > 0) {
+                        mod.testimonials.forEach(t => {
+                            const stars = '⭐'.repeat(t.rating || 5);
+                            const card = document.createElement('div');
+                            card.className = 'p-3 bg-light rounded-3 border';
+                            card.innerHTML = `
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="fw-bold small text-melodi-primary">${t.author_name} ${t.author_company ? `<span class="text-muted fw-normal">(${t.author_company})</span>` : ''}</span>
+                                    <span class="small">${stars}</span>
+                                </div>
+                                <p class="mb-0 x-small text-muted fst-italic">"${t.content}"</p>`;
+                            testList.appendChild(card);
+                        });
+                    } else {
+                        testList.innerHTML = `<div class="text-muted small fst-italic">Aucun avis publié pour le moment. Soyez le premier à donner votre avis !</div>`;
+                    }
+
+                    // Modal Install Button
+                    const modalInstallBtn = document.querySelector('.id-modal-install-btn');
+                    currentModalInstallData = { download_url: mod.download_url, signature_hash: mod.signature_hash, name: mod.name };
+
+                    spinner.classList.add('d-none');
+                    content.classList.remove('d-none');
+                } else {
+                    alert("Impossible de charger les détails du module : " + (data.error || "Module introuvable"));
+                }
+            } catch (err) {
+                alert("Erreur lors de la récupération des détails : " + err.message);
+            }
+        }
+
+        // Install from detail modal
+        document.querySelector('.id-modal-install-btn').addEventListener('click', async () => {
+            if (!currentModalInstallData || !currentModalInstallData.download_url) return;
+            const btn = document.querySelector('.id-modal-install-btn');
+            if (!confirm(`Installer le module "${currentModalInstallData.name}" en 1-clic ?`)) return;
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Installation...`;
+
+            try {
+                const res = await fetch('/api/admin/base/hub/install-remote-module', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        download_url: currentModalInstallData.download_url,
+                        module_hash: currentModalInstallData.signature_hash
+                    })
+                });
+                const result = await res.json();
+                if (res.ok) {
+                    btn.className = "btn btn-success rounded-pill px-4 fw-bold";
+                    btn.textContent = "Installé ! Redémarrage...";
+                    const pinger = new PingSever({ message: "Installation réussie. Redémarrage..." });
+                    pinger.ping(
+                        () => window.location.href = '/admin/base/modules',
+                        () => window.location.href = '/admin/base/modules'
+                    );
+                } else {
+                    alert("Erreur : " + (result.error || result.message));
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="bi bi-download me-1"></i> Installer en 1-clic`;
+                }
+            } catch (err) {
+                alert("Erreur : " + err.message);
+                btn.disabled = false;
+                btn.innerHTML = `<i class="bi bi-download me-1"></i> Installer en 1-clic`;
+            }
+        });
+
+        // Search Filter
+        if (hubSearchInput) {
+            hubSearchInput.addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase().trim();
+                document.querySelectorAll('.store-item-col').forEach(col => {
+                    if (!query || col.dataset.name.includes(query)) {
+                        col.style.display = 'block';
+                    } else {
+                        col.style.display = 'none';
+                    }
+                });
+            });
+        }
+
+        btnRefreshHubStore.addEventListener('click', loadHubStore);
+        loadHubStore();
+
+        // Hub Server Config Form Submission
+        const hubConfigForm = document.getElementById('hubConfigForm');
+        const hubConfigAlert = document.getElementById('hubConfigAlert');
+        const hubUrlInput = document.getElementById('hubUrlInput');
+
+        hubConfigForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newUrl = hubUrlInput.value.trim();
+            if (!newUrl) return;
+
+            const btn = document.getElementById('btnSaveHubConfig');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Test & Enregistrement...`;
+            hubConfigAlert.classList.add('d-none');
+
+            try {
+                const res = await fetch('/api/admin/base/hub/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ hub_url: newUrl })
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    document.getElementById('hubUrlHeaderLabel').textContent = data.hub_url;
+                    hubConfigAlert.className = "alert alert-success alert-modern d-block";
+                    hubConfigAlert.textContent = data.message;
+                    setTimeout(() => {
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('hubConfigModal'));
+                        if (modal) modal.hide();
+                        loadHubStore();
+                    }, 1200);
+                } else {
+                    hubConfigAlert.className = "alert alert-danger alert-modern d-block";
+                    hubConfigAlert.textContent = data.error || "Erreur de configuration.";
+                }
+            } catch (err) {
+                hubConfigAlert.className = "alert alert-danger alert-modern d-block";
+                hubConfigAlert.textContent = "Erreur : " + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Enregistrer & Tester`;
+            }
+        });
+
+        // --- Local ZIP Upload Form JS ---
         const dropZone = document.getElementById('dropZone');
         const fileInput = document.getElementById('moduleZipInput');
         const fileSelectedInfo = document.getElementById('fileSelectedInfo');
@@ -346,15 +646,9 @@ Ajouter un Module | MELODI ERP
         const mainUploadIcon = document.getElementById('mainUploadIcon');
         const uploadProcessSpinner = document.getElementById('uploadProcessSpinner');
 
-        // Drag and drop setup
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, preventDefaults, false);
+            dropZone.addEventListener(eventName, (e) => { e.preventDefault(); e.stopPropagation(); }, false);
         });
-
-        function preventDefaults(e) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
 
         ['dragenter', 'dragover'].forEach(eventName => {
             dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
@@ -364,35 +658,23 @@ Ajouter un Module | MELODI ERP
             dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
         });
 
-        dropZone.addEventListener('drop', (e) => {
-            let dt = e.dataTransfer;
-            let files = dt.files;
-            handleFiles(files);
-        });
-
-        fileInput.addEventListener('change', function () {
-            handleFiles(this.files);
-        });
-
-        clearFileBtn.addEventListener('click', () => {
-            resetFileInput();
-        });
+        dropZone.addEventListener('drop', (e) => handleFiles(e.dataTransfer.files));
+        fileInput.addEventListener('change', function () { handleFiles(this.files); });
+        clearFileBtn.addEventListener('click', () => resetFileInput());
 
         function handleFiles(files) {
             if (files.length > 0) {
                 const file = files[0];
-                if (file.name.endsWith('.zip') || file.type === 'application/zip' || file.type === 'application/x-zip-compressed') {
-                    // Update input files
+                if (file.name.endsWith('.zip') || file.type.includes('zip')) {
                     const dataTransfer = new DataTransfer();
                     dataTransfer.items.add(file);
                     fileInput.files = dataTransfer.files;
 
-                    // Update UI
                     fileNameDisplay.textContent = file.name;
-                    fileSizeDisplay.textContent = formatBytes(file.size);
+                    fileSizeDisplay.textContent = (file.size / 1024).toFixed(1) + ' KB';
                     fileSelectedInfo.classList.remove('d-none');
                     btnSubmit.disabled = false;
-                    showAlert(); // hide alert
+                    showAlert();
                 } else {
                     showAlert('Veuillez sélectionner un fichier .zip valide.', 'danger');
                     resetFileInput();
@@ -404,31 +686,16 @@ Ajouter un Module | MELODI ERP
             fileInput.value = '';
             fileSelectedInfo.classList.add('d-none');
             btnSubmit.disabled = true;
-            fileNameDisplay.textContent = '';
-        }
-
-        function formatBytes(bytes, decimals = 2) {
-            if (bytes === 0) return '0 Bytes';
-            const k = 1024;
-            const dm = decimals < 0 ? 0 : decimals;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
         }
 
         function showAlert(msg = '', type = 'danger') {
-            if (!msg) {
-                alertBox.classList.add('d-none');
-                return;
-            }
-            alertBox.className = `alert alert-${type} alert-modern animate-shake`;
-            alertBox.innerHTML = `<i class="bi bi-${type === 'danger' ? 'exclamation-triangle' : 'check-circle'} me-2"></i> ${msg}`;
-            alertBox.classList.remove('d-none');
+            if (!msg) { alertBox.classList.add('d-none'); return; }
+            alertBox.className = `alert alert-${type} alert-modern animate-shake d-block`;
+            alertBox.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i> ${msg}`;
         }
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
-
             if (!fileInput.files.length) return;
 
             const file = fileInput.files[0];
@@ -436,10 +703,7 @@ Ajouter un Module | MELODI ERP
             const formData = new FormData();
             formData.append('file', file);
 
-            // Loading state
             btnSubmit.disabled = true;
-            const spinner = btnSubmit.querySelector('.spinner-border');
-            spinner.classList.remove('d-none');
             mainUploadIcon.classList.add('d-none');
             uploadProcessSpinner.classList.remove('d-none');
             showAlert();
@@ -448,7 +712,7 @@ Ajouter un Module | MELODI ERP
                 try {
                     const calculatedHash = await calculateSHA256(file);
                     if (calculatedHash.toLowerCase() !== providedHash.toLowerCase()) {
-                        showAlert(`Le hash ne correspond pas.<br><small class="op-8">Calculé: ${calculatedHash.substring(0, 16)}...</small>`, 'danger');
+                        showAlert(`Le hash ne correspond pas. Calculé: ${calculatedHash.substring(0, 16)}...`, 'danger');
                         resetLoadingState();
                         return;
                     }
@@ -465,31 +729,16 @@ Ajouter un Module | MELODI ERP
                     method: 'POST',
                     body: formData
                 });
+                const response = await fetchResponse.json();
 
-                let response = null;
-                const responseText = await fetchResponse.text();
-                try {
-                    response = JSON.parse(responseText);
-                } catch (error) {
-                    console.error("Raw server response:", responseText);
-                    throw new Error(`Réponse invalide du serveur (Status: ${fetchResponse.status}). Vérifiez les logs de la console F12.`);
-                }
-
-                if (!fetchResponse.ok) {
-                    throw new Error(response.error || 'Échec de l\'installation.');
-                }
+                if (!fetchResponse.ok) throw new Error(response.error || 'Échec de l\'installation.');
 
                 showAlert(response.message || 'Module installé ! Redémarrage...', 'success');
-                
-                const pinger = new PingSever({
-                    message: "Installation du module réussie. Redémarrage de l'application..."
-                });
-                
+                const pinger = new PingSever({ message: "Installation du module réussie. Redémarrage..." });
                 pinger.ping(
                     () => window.location.href = '/admin/base/modules',
                     () => window.location.href = '/admin/base/modules'
                 );
-
             } catch (error) {
                 showAlert(error.message, 'danger');
                 resetLoadingState();
@@ -498,7 +747,6 @@ Ajouter un Module | MELODI ERP
 
         function resetLoadingState() {
             btnSubmit.disabled = false;
-            btnSubmit.querySelector('.spinner-border').classList.add('d-none');
             mainUploadIcon.classList.remove('d-none');
             uploadProcessSpinner.classList.add('d-none');
         }
