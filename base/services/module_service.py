@@ -165,12 +165,29 @@ class ModuleService(Service):
             if os.path.exists(temp_dir):
                 shutil.rmtree(temp_dir, ignore_errors=True)
 
-    # List of files at the root of the application to include in core updates/backups
-    ROOT_FILES_TO_EXTRACT = [
-        "main.py", "requirements.txt", "Dockerfile", "start.sh", "start.bat", "install.sh", "install.bat", "dev.sh", "dev.bat",
-        "install_serice.sh", "install_service.bat", "delete_service.bat", "delete_service.sh", "deploy.sh", "deploy.bat", "stop.sh", "stop.bat",
-        "launcher", "restart.sh", "restart.bat", "update.sh", "update.bat", "docker-compose.yml", "launcher"
-    ]
+    def is_file_ignored(self, filename: str) -> bool:
+        """
+        Vérifie si un fichier doit être ignoré.
+        Exclut les fichiers dont le nom (sans extension) se termine par '_melodi_ignore'.
+        """
+        name, _ = os.path.splitext(filename)
+        return name.endswith("_melodi_ignore") or filename.endswith("_melodi_ignore")
+
+    def get_root_files_to_extract(self, dir_path: str) -> list[str]:
+        """
+        Récupère la liste de tous les fichiers à la racine du dossier spécifié,
+        en excluant les dossiers et les fichiers dont le nom se termine par '_melodi_ignore.(ext)'.
+        """
+        if not path_exist(dir_path) or not os.path.isdir(dir_path):
+            return []
+        
+        files = []
+        for item in os.listdir(dir_path):
+            full_path = join_paths(dir_path, item)
+            if os.path.isfile(full_path):
+                if not self.is_file_ignored(item):
+                    files.append(item)
+        return files
 
     async def extract_and_update_core_zip(self, file_storage, options: dict = {}) -> tuple[bool, str]:
         """
@@ -249,8 +266,8 @@ class ModuleService(Service):
             backed_items = [] # (backup_path, original_path, type)
 
             try:
-                # Backup core and base
-                for name in ["core", "base"]:
+                # Backup core, base, and scripts (if present)
+                for name in ["core", "base", "scripts"]:
                     src = join_paths(racine_dir, name)
                     if path_exist(src):
                         dest = join_paths(backup_melodi_erp, name)
@@ -258,7 +275,7 @@ class ModuleService(Service):
                         backed_items.append((dest, src, "dir"))
 
                 # Backup root files
-                for filename in self.ROOT_FILES_TO_EXTRACT:
+                for filename in self.get_root_files_to_extract(racine_dir):
                     src = join_paths(racine_dir, filename)
                     if path_exist(src):
                         dest = join_paths(backup_melodi_erp, filename)
@@ -266,19 +283,24 @@ class ModuleService(Service):
                         backed_items.append((dest, src, "file"))
 
                 # Installation
-                # 1. Remove old core/base/scripts
-                for name in ["core", "base", "scripts"]:
-                    path = join_paths(racine_dir, name)
-                    if path_exist(path):
-                        shutil.rmtree(path)
+                # 1. Mandatory directories (core, base)
+                for name in ["core", "base"]:
+                    old_path = join_paths(racine_dir, name)
+                    if path_exist(old_path):
+                        shutil.rmtree(old_path)
+                    shutil.move(join_paths(melodi_erp_dir, name), old_path)
 
-                # 2. Deploy new core/base/scripts
-                shutil.move(join_paths(melodi_erp_dir, "core"), join_paths(racine_dir, "core"))
-                shutil.move(join_paths(melodi_erp_dir, "base"), join_paths(racine_dir, "base"))
-                shutil.move(join_paths(melodi_erp_dir, "scripts"), join_paths(racine_dir, "scripts"))
+                # 2. Optional directories (scripts, etc.)
+                for name in ["scripts"]:
+                    src_item = join_paths(melodi_erp_dir, name)
+                    if path_exist(src_item):
+                        old_path = join_paths(racine_dir, name)
+                        if path_exist(old_path):
+                            shutil.rmtree(old_path)
+                        shutil.move(src_item, old_path)
 
                 # 3. Deploy new root files
-                for filename in self.ROOT_FILES_TO_EXTRACT:
+                for filename in self.get_root_files_to_extract(melodi_erp_dir):
                     src = join_paths(melodi_erp_dir, filename)
                     if path_exist(src):
                         dest = join_paths(racine_dir, filename)
@@ -287,6 +309,11 @@ class ModuleService(Service):
                 # Post-installation
                 if "base" not in self.app.module_manager.list_modules_installs:
                     self.app.module_manager.list_modules_installs.append("base")
+
+                try:
+                    await self.module.notify_event_listener("on_core_updated", {"old_version": current_version, "new_version": new_version})
+                except Exception:
+                    pass
 
                 return True, f"Core mis à jour vers la version {new_version} avec succès."
 
