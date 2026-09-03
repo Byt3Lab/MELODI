@@ -88,7 +88,12 @@ class ModulesWebController:
     async def bulk_action(request: Request, response: Response):
         form = request.form
         action = form.get("action")
-        module_names = form.getlist("modules")
+        if hasattr(form, "getlist"):
+            module_names = form.getlist("modules")
+        else:
+            module_names = form.get("modules", [])
+            if isinstance(module_names, str):
+                module_names = [module_names]
         
         if not action or not module_names:
             return response.redirect("/admin/base/modules")
@@ -106,6 +111,8 @@ class ModulesWebController:
                     
         if modified:
             request.app.reload()
+            
+        return response.redirect("/admin/base/modules")
             
     @staticmethod
     async def feedback(request: Request, response: Response):

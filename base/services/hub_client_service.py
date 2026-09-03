@@ -68,12 +68,14 @@ class HubClientService(Service):
         
         installed_modules_list = []
         raw_modules = self.app.module_manager.list_modules()
+        installed_modules_dict = {}
         for mod in raw_modules:
             name = mod.get("name")
             infos = mod.get("infos") or {}
             version = infos.get("version", "0.0.0") if isinstance(infos, dict) else "0.0.0"
             if name:
                 installed_modules_list.append({"name": name, "version": version})
+                installed_modules_dict[name] = version
 
         payload = {
             "core_version": core_version,
@@ -86,12 +88,14 @@ class HubClientService(Service):
                 if res.status_code == 200:
                     data = res.json()
                     data["hub_url"] = hub_url
+                    data["installed_modules"] = installed_modules_dict
                     return data
                 else:
                     return {
                         "status": "error",
                         "error": f"Hub renvoie le statut HTTP {res.status_code}",
                         "hub_url": hub_url,
+                        "installed_modules": installed_modules_dict,
                         "core_update": None,
                         "module_updates": [],
                         "store_modules": []
@@ -101,6 +105,7 @@ class HubClientService(Service):
                 "status": "error",
                 "error": f"Impossible de contacter le Hub ({hub_url}) : {str(e)}",
                 "hub_url": hub_url,
+                "installed_modules": installed_modules_dict,
                 "core_update": None,
                 "module_updates": [],
                 "store_modules": []

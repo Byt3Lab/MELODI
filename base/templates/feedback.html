@@ -7,40 +7,115 @@ Feedback & Support Hub | MELODI ERP
         --melodi-dark: #001f3b;
         --melodi-gradient: linear-gradient(135deg, #002a4e 0%, #0395D1 100%);
         --radius-lg: 1.25rem;
-        --shadow-premium: 0 10px 30px rgba(0, 0, 0, 0.08);
+        --shadow-premium: 0 15px 35px rgba(0, 0, 0, 0.08);
     }
 
     body {
-        background-color: #f1f5f9;
+        background-color: #f8fafc;
         font-family: 'Inter', system-ui, sans-serif;
     }
 
     .container-feedback {
-        max-width: 850px;
+        max-width: 920px;
         margin: 2rem auto;
         padding: 0 1rem;
     }
 
     .glass-card {
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.5);
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(226, 232, 240, 0.9);
         border-radius: var(--radius-lg);
         box-shadow: var(--shadow-premium);
     }
 
     .nav-pills .nav-link {
         color: var(--melodi-primary);
-        font-weight: 600;
+        font-weight: 700;
         border-radius: 99px;
-        padding: 0.6rem 1.5rem;
-        transition: all 0.2s;
+        padding: 0.75rem 1.75rem;
+        transition: all 0.25s ease;
+        border: 1px solid transparent;
+    }
+
+    .nav-pills .nav-link:hover {
+        background: rgba(3, 149, 209, 0.08);
     }
 
     .nav-pills .nav-link.active {
         background: var(--melodi-gradient);
-        color: white;
-        box-shadow: 0 4px 15px rgba(3, 149, 209, 0.3);
+        color: white !important;
+        box-shadow: 0 6px 20px rgba(3, 149, 209, 0.3);
+    }
+
+    /* Form Fields Card Styling */
+    .form-field-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        padding: 1.25rem;
+        transition: all 0.25s ease-in-out;
+    }
+
+    .form-field-card:focus-within {
+        background: #ffffff;
+        border-color: var(--melodi-accent);
+        box-shadow: 0 8px 20px rgba(3, 149, 209, 0.08);
+    }
+
+    .form-field-label {
+        font-weight: 700;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--melodi-primary);
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .form-control, .form-select {
+        border: 1.5px solid #cbd5e1;
+        border-radius: 0.75rem;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        transition: all 0.2s ease-in-out;
+        background-color: #ffffff;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--melodi-accent);
+        box-shadow: 0 0 0 4px rgba(3, 149, 209, 0.12);
+        background-color: #ffffff;
+    }
+
+    .input-group-text {
+        background-color: #f1f5f9;
+        border: 1.5px solid #cbd5e1;
+        border-right: none;
+        border-radius: 0.75rem 0 0 0.75rem;
+    }
+
+    .input-group .form-control, .input-group .form-select {
+        border-left: none;
+        border-radius: 0 0.75rem 0.75rem 0;
+    }
+
+    .input-group:focus-within .input-group-text {
+        border-color: var(--melodi-accent);
+        background-color: rgba(3, 149, 209, 0.05);
+    }
+
+    /* Star Rating System */
+    .star-rating-wrapper {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.75rem;
+        padding: 0.6rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
     }
 
     .star-rating-select {
@@ -52,11 +127,47 @@ Feedback & Support Hub | MELODI ERP
 
     .star-item {
         color: #cbd5e1;
-        transition: color 0.15s ease;
+        transition: transform 0.15s ease, color 0.15s ease;
+        user-select: none;
     }
 
-    .star-item.active, .star-item:hover {
+    .star-item:hover, .star-item.active {
         color: #f59e0b;
+        transform: scale(1.2);
+    }
+
+    .btn-gradient-submit {
+        background: var(--melodi-gradient);
+        color: white;
+        border: none;
+        padding: 0.9rem 2.5rem;
+        font-weight: 700;
+        border-radius: 99px;
+        box-shadow: 0 8px 25px rgba(3, 149, 209, 0.3);
+        transition: all 0.25s ease;
+    }
+
+    .btn-gradient-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(3, 149, 209, 0.4);
+        color: white;
+    }
+
+    .btn-danger-submit {
+        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        color: white;
+        border: none;
+        padding: 0.9rem 2.5rem;
+        font-weight: 700;
+        border-radius: 99px;
+        box-shadow: 0 8px 25px rgba(220, 38, 38, 0.3);
+        transition: all 0.25s ease;
+    }
+
+    .btn-danger-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(220, 38, 38, 0.4);
+        color: white;
     }
 
     .animate-fade-in {
@@ -66,7 +177,7 @@ Feedback & Support Hub | MELODI ERP
     @keyframes fadeIn {
         from {
             opacity: 0;
-            transform: translateY(10px);
+            transform: translateY(12px);
         }
         to {
             opacity: 1;
@@ -76,59 +187,78 @@ Feedback & Support Hub | MELODI ERP
 </style>
 
 <div class="container-feedback animate-fade-in">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm">
-            <i class="bi bi-arrow-left me-1"></i> Retour
+    <!-- Navigation & Hub Server Info -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm fw-bold d-inline-flex align-items-center gap-1">
+            <img src="/static_base_icons?name=arrow_back" style="width: 16px; height: 16px;">
+            <span>Retour</span>
         </a>
-        <div class="small text-muted">
-            <i class="bi bi-cloud-check me-1 text-primary"></i> Hub : <code>{{ hub_url|default('https://melodi.byt3lab.com') }}</code>
+        <div class="small text-muted bg-white px-3 py-1.5 rounded-pill border shadow-sm d-flex align-items-center gap-1">
+            <img src="/static_base_icons?name=cloud_done&fill=%230395D1" style="width: 16px; height: 16px;">
+            <span>Serveur Hub :</span>
+            <code class="text-primary fw-bold">{{ hub_url|default('https://melodi.byt3lab.com') }}</code>
         </div>
     </div>
 
     <!-- Main Card -->
     <div class="glass-card overflow-hidden">
-        <!-- Header -->
-        <div class="bg-dark text-white p-4 border-bottom">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <!-- Header Banner -->
+        <div class="bg-dark text-white p-4 p-md-5 border-bottom position-relative" style="background: linear-gradient(135deg, #001f3b 0%, #002a4e 100%) !important;">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
                 <div>
-                    <span class="badge bg-primary text-white rounded-pill px-3 py-2 x-small mb-2">
-                        <i class="bi bi-send-fill me-1"></i> Communication Hub MELODI
+                    <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1.5 x-small fw-bold mb-2 shadow-sm d-inline-flex align-items-center gap-1">
+                        <img src="/static_base_icons?name=send&fill=white" style="width: 14px; height: 14px;">
+                        Communication Hub MELODI
                     </span>
-                    <h3 class="fw-bold mb-1" id="pageTitleText">
+                    <h3 class="fw-bold mb-1 text-white d-flex align-items-center gap-2" id="pageTitleText">
                         {% if feedback_type == 'bug' %}
-                            <i class="bi bi-bug-fill text-danger me-2"></i>Signaler un Bug au Hub
+                            <img src="/static_base_icons?name=bug_report&fill=red" style="width: 28px; height: 28px;">
+                            <span>Signaler un Bug au Hub</span>
                         {% else %}
-                            <i class="bi bi-star-fill text-warning me-2"></i>Donner un Avis sur le Hub
+                            <img src="/static_base_icons?name=rate_review" style="width: 28px; height: 28px;">
+                            <span>Donner un Avis sur le Hub</span>
                         {% endif %}
                     </h3>
-                    <p class="text-white-50 small mb-0">Vos retours aident à améliorer l'écosystème MELODI ERP pour toute la communauté.</p>
+                    <p class="text-white-50 small mb-0">Vos retours contribuent directement à l'amélioration de l'écosystème MELODI ERP pour toute la communauté.</p>
                 </div>
+
                 <div>
-                    <div class="bg-white bg-opacity-10 p-3 rounded-4 border border-white border-opacity-10 text-end">
-                        <div class="x-small text-white-50 fw-bold text-uppercase">Cible sélectionnée</div>
-                        <div class="fw-bold text-white fs-6">
+                    <div class="bg-white bg-opacity-10 p-3 rounded-4 backdrop-blur border border-white border-opacity-25 d-flex align-items-center gap-3">
+                        <div class="bg-white p-2 rounded-3 shadow-sm border flex-shrink-0 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
                             {% if target_mod == 'core' or not target_mod %}
-                                <i class="bi bi-cpu text-info me-1"></i> MELODI Core ERP
+                                <img src="/static/base/melodi.png" class="img-fluid" style="max-height: 100%; object-fit: contain;">
                             {% else %}
-                                <i class="bi bi-box-seam text-warning me-1"></i> {{ mod_info.title if mod_info else target_mod|capitalize }}
+                                <img src="/static_module_img?name={{ target_mod }}&target=icon" class="img-fluid" style="max-height: 100%; object-fit: contain;" onerror="this.onerror=null; this.src='/static/base/melodi.png';">
                             {% endif %}
+                        </div>
+                        <div>
+                            <div class="x-small text-white-50 fw-bold text-uppercase">Cible sélectionnée</div>
+                            <div class="fw-bold text-white fs-6">
+                                {% if target_mod == 'core' or not target_mod %}
+                                    MELODI Core ERP
+                                {% else %}
+                                    {{ mod_info.title if mod_info else target_mod|capitalize }}
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="p-4">
+        <div class="p-4 p-md-5">
             <!-- Navigation Tabs -->
-            <ul class="nav nav-pills nav-fill bg-light p-1 rounded-pill mb-4 border" id="feedbackTabs" role="tablist">
+            <ul class="nav nav-pills nav-fill bg-light p-1.5 rounded-pill mb-4 border" id="feedbackTabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link {% if feedback_type != 'bug' %}active{% endif %}" id="tab-review-btn" data-bs-toggle="pill" data-bs-target="#tab-review" type="button" role="tab">
-                        <i class="bi bi-star-fill text-warning me-2"></i>Laisser un Avis / Témoignage
+                    <button class="nav-link {% if feedback_type != 'bug' %}active{% endif %} d-flex align-items-center justify-content-center gap-2" id="tab-review-btn" data-bs-toggle="pill" data-bs-target="#tab-review" type="button" role="tab">
+                        <img src="/static_base_icons?name=rate_review" style="width: 18px; height: 18px;">
+                        <span>Laisser un Avis / Témoignage</span>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link {% if feedback_type == 'bug' %}active{% endif %}" id="tab-bug-btn" data-bs-toggle="pill" data-bs-target="#tab-bug" type="button" role="tab">
-                        <i class="bi bi-bug-fill text-danger me-2"></i>Signaler un Bug
+                    <button class="nav-link {% if feedback_type == 'bug' %}active{% endif %} d-flex align-items-center justify-content-center gap-2" id="tab-bug-btn" data-bs-toggle="pill" data-bs-target="#tab-bug" type="button" role="tab">
+                        <img src="/static_base_icons?name=bug_report&fill=red" style="width: 18px; height: 18px;">
+                        <span>Signaler un Bug</span>
                     </button>
                 </li>
             </ul>
@@ -138,9 +268,15 @@ Feedback & Support Hub | MELODI ERP
                 <!-- TAB 1: REVIEW FORM -->
                 <div class="tab-pane fade {% if feedback_type != 'bug' %}show active{% endif %}" id="tab-review" role="tabpanel">
                     <form id="feedbackReviewForm">
-                        <div class="mb-4">
-                            <label class="form-label fw-bold small text-primary">Cible de l'avis</label>
-                            <select id="reviewModuleSelect" class="form-select form-select-lg rounded-3 fs-6">
+                        <div class="form-field-card mb-4">
+                            <div class="form-field-label">
+                                <span class="d-flex align-items-center gap-1.5">
+                                    <img src="/static_base_icons?name=layers" style="width: 16px; height: 16px;">
+                                    <span>Composant / Module Cible</span>
+                                </span>
+                                <span class="badge bg-primary-subtle text-primary border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                            </div>
+                            <select id="reviewModuleSelect" class="form-select form-select-lg fw-bold text-dark fs-6">
                                 <option value="core" {% if target_mod == 'core' or not target_mod %}selected{% endif %}>🔌 MELODI Core ERP (Moteur Principal)</option>
                                 {% for m in modules %}
                                     <option value="{{ m.name }}" {% if target_mod == m.name %}selected{% endif %}>📦 Module : {{ m.infos.title if m.infos else m.name }}</option>
@@ -148,45 +284,86 @@ Feedback & Support Hub | MELODI ERP
                             </select>
                         </div>
 
-                        <div class="row mb-3">
-                            <div class="col-md-6 mb-3 mb-md-0">
-                                <label for="reviewAuthorName" class="form-label fw-bold small">Votre Nom / Pseudo *</label>
-                                <input type="text" id="reviewAuthorName" class="form-control form-control-lg rounded-3" placeholder="ex: Jean Dupont" required>
-                            </div>
+                        <div class="row g-3 mb-4">
                             <div class="col-md-6">
-                                <label for="reviewAuthorRole" class="form-label fw-bold small">Votre Rôle / Poste</label>
-                                <input type="text" id="reviewAuthorRole" class="form-control form-control-lg rounded-3" placeholder="ex: Administrateur ERP / Lead Dev">
-                            </div>
-                        </div>
-
-                        <div class="row mb-4">
-                            <div class="col-md-6 mb-3 mb-md-0">
-                                <label for="reviewAuthorCompany" class="form-label fw-bold small">Entreprise / Organisation</label>
-                                <input type="text" id="reviewAuthorCompany" class="form-control form-control-lg rounded-3" placeholder="ex: Byt3Lab Inc.">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold small">Note globale</label>
-                                <div class="star-rating-select" id="starRatingPicker">
-                                    <span class="star-item active" data-val="1">★</span>
-                                    <span class="star-item active" data-val="2">★</span>
-                                    <span class="star-item active" data-val="3">★</span>
-                                    <span class="star-item active" data-val="4">★</span>
-                                    <span class="star-item active" data-val="5">★</span>
+                                <div class="form-field-card h-100">
+                                    <div class="form-field-label">
+                                        <span class="d-flex align-items-center gap-1.5">
+                                            <img src="/static_base_icons?name=person" style="width: 16px; height: 16px;">
+                                            <span>Nom / Pseudo</span>
+                                        </span>
+                                        <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                                    </div>
+                                    <input type="text" id="reviewAuthorName" class="form-control" placeholder="ex: Jean Dupont" required>
                                 </div>
-                                <input type="hidden" id="reviewRatingInput" value="5">
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-field-card h-100">
+                                    <div class="form-field-label">
+                                        <span class="d-flex align-items-center gap-1.5">
+                                            <img src="/static_base_icons?name=badge" style="width: 16px; height: 16px;">
+                                            <span>Poste / Rôle</span>
+                                        </span>
+                                        <span class="text-muted x-small">Optionnel</span>
+                                    </div>
+                                    <input type="text" id="reviewAuthorRole" class="form-control" placeholder="ex: Administrateur ERP / Lead Dev">
+                                </div>
                             </div>
                         </div>
 
-                        <div class="mb-4">
-                            <label for="reviewContent" class="form-label fw-bold small">Votre Avis & Retour d'expérience *</label>
-                            <textarea id="reviewContent" class="form-control rounded-3" rows="5" placeholder="Expliquez ce qui vous plaît, la simplicité d'utilisation, les performances..." required></textarea>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <div class="form-field-card h-100">
+                                    <div class="form-field-label">
+                                        <span class="d-flex align-items-center gap-1.5">
+                                            <img src="/static_base_icons?name=business" style="width: 16px; height: 16px;">
+                                            <span>Entreprise / Organisation</span>
+                                        </span>
+                                        <span class="text-muted x-small">Optionnel</span>
+                                    </div>
+                                    <input type="text" id="reviewAuthorCompany" class="form-control" placeholder="ex: Byt3Lab Inc.">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-field-card h-100">
+                                    <div class="form-field-label">
+                                        <span class="d-flex align-items-center gap-1.5">
+                                            <img src="/static_base_icons?name=star" style="width: 16px; height: 16px;">
+                                            <span>Note Globale</span>
+                                        </span>
+                                        <span class="badge bg-warning-subtle text-warning border rounded-pill px-2 py-0.5 x-small fw-bold" id="ratingScoreText">5/5 - Excellent</span>
+                                    </div>
+                                    <div class="star-rating-wrapper">
+                                        <div class="star-rating-select" id="starRatingPicker">
+                                            <span class="star-item active" data-val="1">★</span>
+                                            <span class="star-item active" data-val="2">★</span>
+                                            <span class="star-item active" data-val="3">★</span>
+                                            <span class="star-item active" data-val="4">★</span>
+                                            <span class="star-item active" data-val="5">★</span>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" id="reviewRatingInput" value="5">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-field-card mb-4">
+                            <div class="form-field-label">
+                                <span class="d-flex align-items-center gap-1.5">
+                                    <img src="/static_base_icons?name=edit_note" style="width: 16px; height: 16px;">
+                                    <span>Votre Avis & Retour d'expérience</span>
+                                </span>
+                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                            </div>
+                            <textarea id="reviewContent" class="form-control" rows="5" placeholder="Décrivez votre retour d'expérience, ce qui vous plaît, les performances et l'utilité du module..." required></textarea>
                         </div>
 
                         <div id="reviewAlert" class="alert d-none mb-4"></div>
 
-                        <div class="d-flex justify-content-end gap-2">
-                            <button type="submit" id="btnSubmitReview" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow-sm">
-                                <i class="bi bi-send-fill me-2"></i> Publier l'avis sur le Hub
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" id="btnSubmitReview" class="btn btn-gradient-submit d-inline-flex align-items-center justify-content-center gap-2">
+                                <img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;">
+                                <span>Publier l'avis sur le Hub</span>
                             </button>
                         </div>
                     </form>
@@ -195,9 +372,15 @@ Feedback & Support Hub | MELODI ERP
                 <!-- TAB 2: BUG REPORT FORM -->
                 <div class="tab-pane fade {% if feedback_type == 'bug' %}show active{% endif %}" id="tab-bug" role="tabpanel">
                     <form id="feedbackBugForm">
-                        <div class="mb-4">
-                            <label class="form-label fw-bold small text-danger">Composant concerné par le bug</label>
-                            <select id="bugModuleSelect" class="form-select form-select-lg rounded-3 fs-6">
+                        <div class="form-field-card mb-4">
+                            <div class="form-field-label">
+                                <span class="d-flex align-items-center gap-1.5 text-danger">
+                                    <img src="/static_base_icons?name=bug_report&fill=red" style="width: 16px; height: 16px;">
+                                    <span>Composant Concerné par le Bug</span>
+                                </span>
+                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                            </div>
+                            <select id="bugModuleSelect" class="form-select form-select-lg fw-bold text-dark fs-6">
                                 <option value="core" {% if target_mod == 'core' or not target_mod %}selected{% endif %}>🔌 MELODI Core ERP (Moteur Principal)</option>
                                 {% for m in modules %}
                                     <option value="{{ m.name }}" {% if target_mod == m.name %}selected{% endif %}>📦 Module : {{ m.infos.title if m.infos else m.name }}</option>
@@ -205,32 +388,61 @@ Feedback & Support Hub | MELODI ERP
                             </select>
                         </div>
 
-                        <div class="row mb-3">
-                            <div class="col-md-7 mb-3 mb-md-0">
-                                <label for="bugTitleInput" class="form-label fw-bold small">Titre ou Résumé du bug *</label>
-                                <input type="text" id="bugTitleInput" class="form-control form-control-lg rounded-3" placeholder="ex: Erreur lors de l'exportation des données..." required>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-7">
+                                <div class="form-field-card h-100">
+                                    <div class="form-field-label">
+                                        <span class="d-flex align-items-center gap-1.5">
+                                            <img src="/static_base_icons?name=description" style="width: 16px; height: 16px;">
+                                            <span>Titre / Résumé du Bug</span>
+                                        </span>
+                                        <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                                    </div>
+                                    <input type="text" id="bugTitleInput" class="form-control" placeholder="ex: Dysfonctionnement lors de l'export des factures..." required>
+                                </div>
                             </div>
                             <div class="col-md-5">
-                                <label for="bugEmailInput" class="form-label fw-bold small">Votre Email de contact</label>
-                                <input type="email" id="bugEmailInput" class="form-control form-control-lg rounded-3" placeholder="admin@exemple.com">
+                                <div class="form-field-card h-100">
+                                    <div class="form-field-label">
+                                        <span class="d-flex align-items-center gap-1.5">
+                                            <img src="/static_base_icons?name=email" style="width: 16px; height: 16px;">
+                                            <span>Email de Contact</span>
+                                        </span>
+                                        <span class="text-muted x-small">Optionnel</span>
+                                    </div>
+                                    <input type="email" id="bugEmailInput" class="form-control" placeholder="admin@exemple.com">
+                                </div>
                             </div>
                         </div>
 
-                        <div class="mb-4">
-                            <label for="bugDescInput" class="form-label fw-bold small">Description détaillée du problème *</label>
-                            <textarea id="bugDescInput" class="form-control rounded-3" rows="4" placeholder="Décrivez clairement ce qui s'est produit et les étapes pour reproduire le comportement inattendu..." required></textarea>
+                        <div class="form-field-card mb-4">
+                            <div class="form-field-label">
+                                <span class="d-flex align-items-center gap-1.5">
+                                    <img src="/static_base_icons?name=edit_note" style="width: 16px; height: 16px;">
+                                    <span>Description Détaillée du Problème</span>
+                                </span>
+                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                            </div>
+                            <textarea id="bugDescInput" class="form-control" rows="4" placeholder="Expliquez les étapes pour reproduire le bug, le résultat attendu et le résultat obtenu..." required></textarea>
                         </div>
 
-                        <div class="mb-4">
-                            <label for="bugLogInput" class="form-label fw-bold small">Journal d'erreur / Extrait des logs (Optionnel)</label>
-                            <textarea id="bugLogInput" class="form-control font-monospace x-small rounded-3" rows="3" placeholder="Coller ici les erreurs ou traces de la console..."></textarea>
+                        <div class="form-field-card mb-4">
+                            <div class="form-field-label">
+                                <span class="d-flex align-items-center gap-1.5">
+                                    <img src="/static_base_icons?name=code" style="width: 16px; height: 16px;">
+                                    <span>Trace d'Erreur / Extrait des Logs</span>
+                                </span>
+                                <span class="text-muted x-small">Optionnel</span>
+                            </div>
+                            <textarea id="bugLogInput" class="form-control font-monospace x-small" rows="3" placeholder="Collez ici le message d'erreur de la console ou des logs système..."></textarea>
                         </div>
 
                         <div id="bugAlert" class="alert d-none mb-4"></div>
 
-                        <div class="d-flex justify-content-end gap-2">
-                            <button type="submit" id="btnSubmitBug" class="btn btn-danger btn-lg rounded-pill px-5 fw-bold shadow-sm">
-                                <i class="bi bi-send-fill me-2"></i> Envoyer le rapport au Hub
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" id="btnSubmitBug" class="btn btn-danger-submit d-inline-flex align-items-center justify-content-center gap-2">
+                                <img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;">
+                                <span>Envoyer le rapport au Hub</span>
                             </button>
                         </div>
                     </form>
@@ -241,16 +453,18 @@ Feedback & Support Hub | MELODI ERP
             <!-- SUCCESS SCREEN (Hidden by default) -->
             <div id="successScreen" class="text-center py-5 d-none">
                 <div class="mb-3 text-success">
-                    <i class="bi bi-check-circle-fill display-1"></i>
+                    <img src="/static_base_icons?name=check_circle&fill=green" style="width: 64px; height: 64px;">
                 </div>
                 <h3 class="fw-bold text-dark mb-2" id="successTitle">Merci pour votre retour !</h3>
                 <p class="text-muted mb-4 max-w-md mx-auto" id="successMessage">Vos données ont été transmises avec succès au serveur Hub MELODI.</p>
                 <div class="d-flex justify-content-center gap-3">
-                    <a href="/admin/base/modules" class="btn btn-outline-primary rounded-pill px-4 fw-bold">
-                        <i class="bi bi-boxes me-1"></i> Retour aux Modules
+                    <a href="/admin/base/modules" class="btn btn-outline-primary rounded-pill px-4 fw-bold d-inline-flex align-items-center gap-2">
+                        <img src="/static_base_icons?name=view_module" style="width: 18px; height: 18px;">
+                        <span>Retour aux Modules</span>
                     </a>
-                    <a href="/admin/base/update" class="btn btn-outline-secondary rounded-pill px-4 fw-bold">
-                        <i class="bi bi-arrow-repeat me-1"></i> Mises à jour
+                    <a href="/admin/base/add_module" class="btn btn-outline-secondary rounded-pill px-4 fw-bold d-inline-flex align-items-center gap-2">
+                        <img src="/static_base_icons?name=store" style="width: 18px; height: 18px;">
+                        <span>Magasin Hub</span>
                     </a>
                 </div>
             </div>
@@ -264,11 +478,21 @@ Feedback & Support Hub | MELODI ERP
         // Star Rating Picker
         const starItems = document.querySelectorAll('#starRatingPicker .star-item');
         const ratingInput = document.getElementById('reviewRatingInput');
+        const ratingScoreText = document.getElementById('ratingScoreText');
+
+        const ratingLabels = {
+            1: "1/5 - Médiocre",
+            2: "2/5 - Passable",
+            3: "3/5 - Moyen",
+            4: "4/5 - Bon",
+            5: "5/5 - Excellent"
+        };
 
         starItems.forEach(star => {
             star.addEventListener('click', () => {
                 const val = parseInt(star.dataset.val);
                 ratingInput.value = val;
+                if (ratingScoreText) ratingScoreText.textContent = ratingLabels[val] || `${val}/5`;
                 starItems.forEach((s, idx) => {
                     if (idx < val) s.classList.add('active');
                     else s.classList.remove('active');
@@ -283,10 +507,10 @@ Feedback & Support Hub | MELODI ERP
 
         if (tabReviewBtn && tabBugBtn) {
             tabReviewBtn.addEventListener('shown.bs.tab', () => {
-                pageTitleText.innerHTML = `<i class="bi bi-star-fill text-warning me-2"></i>Donner un Avis sur le Hub`;
+                pageTitleText.innerHTML = `<img src="/static_base_icons?name=rate_review" style="width: 28px; height: 28px;"> <span>Donner un Avis sur le Hub</span>`;
             });
             tabBugBtn.addEventListener('shown.bs.tab', () => {
-                pageTitleText.innerHTML = `<i class="bi bi-bug-fill text-danger me-2"></i>Signaler un Bug au Hub`;
+                pageTitleText.innerHTML = `<img src="/static_base_icons?name=bug_report&fill=red" style="width: 28px; height: 28px;"> <span>Signaler un Bug au Hub</span>`;
             });
         }
 
@@ -324,13 +548,13 @@ Feedback & Support Hub | MELODI ERP
                     alertBox.className = "alert alert-danger d-block";
                     alertBox.textContent = data.error || "Erreur lors de l'envoi de l'avis.";
                     btn.disabled = false;
-                    btn.innerHTML = `<i class="bi bi-send-fill me-2"></i> Publier l'avis sur le Hub`;
+                    btn.innerHTML = `<img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;"> <span>Publier l'avis sur le Hub</span>`;
                 }
             } catch (err) {
                 alertBox.className = "alert alert-danger d-block";
                 alertBox.textContent = "Erreur système : " + err.message;
                 btn.disabled = false;
-                btn.innerHTML = `<i class="bi bi-send-fill me-2"></i> Publier l'avis sur le Hub`;
+                btn.innerHTML = `<img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;"> <span>Publier l'avis sur le Hub</span>`;
             }
         });
 
@@ -367,13 +591,13 @@ Feedback & Support Hub | MELODI ERP
                     alertBox.className = "alert alert-danger d-block";
                     alertBox.textContent = data.error || "Erreur lors de l'envoi du rapport.";
                     btn.disabled = false;
-                    btn.innerHTML = `<i class="bi bi-send-fill me-2"></i> Envoyer le rapport au Hub`;
+                    btn.innerHTML = `<img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;"> <span>Envoyer le rapport au Hub</span>`;
                 }
             } catch (err) {
                 alertBox.className = "alert alert-danger d-block";
                 alertBox.textContent = "Erreur système : " + err.message;
                 btn.disabled = false;
-                btn.innerHTML = `<i class="bi bi-send-fill me-2"></i> Envoyer le rapport au Hub`;
+                btn.innerHTML = `<img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;"> <span>Envoyer le rapport au Hub</span>`;
             }
         });
 

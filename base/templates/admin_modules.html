@@ -1,5 +1,9 @@
-Gestion des modules
-
+<style>
+    .x-small { font-size: 0.75rem; }
+    .transition-all { transition: all 0.25s ease-in-out; }
+    .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.08) !important; }
+    .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+</style>
 
 <div class="container-fluid p-0">
     <div id="statusAlert" class="alert alert-info d-none mb-4" role="alert"></div>
@@ -8,11 +12,11 @@ Gestion des modules
     <div id="hubUpdatesBanner" class="alert alert-warning border-warning shadow-sm rounded-4 d-none mb-4" role="alert">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div>
-                <h6 class="fw-bold mb-1"><i class="bi bi-cloud-arrow-down-fill me-2 text-warning"></i>Des mises à jour de modules sont disponibles sur le Hub !</h6>
+                <h6 class="fw-bold mb-1"><img src="/static_base_icons?name=cloud_download" style="width: 20px; height: 20px;" class="me-2">Des mises à jour de modules sont disponibles sur le Hub !</h6>
                 <div id="hubUpdatesBannerText" class="small text-dark"></div>
             </div>
             <a href="/admin/base/add_module" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3">
-                <i class="bi bi-shop me-1"></i> Ouvrir le Magasin Hub
+                <img src="/static_base_icons?name=store" style="width: 16px; height: 16px;" class="me-1"> Ouvrir le Magasin Hub
             </a>
         </div>
     </div>
@@ -20,45 +24,55 @@ Gestion des modules
     <!-- Header & Actions -->
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
         <div>
-            <h4 class="mb-1 fw-bold">Gestion des modules</h4>
+            <h4 class="mb-1 fw-bold text-melodi-primary"><img src="/static_base_icons?name=view_module" style="width: 24px; height: 24px;" class="me-2">Gestion des modules</h4>
             <p class="text-muted mb-0">
-                <span class="badge bg-primary rounded-pill me-1">{{ modules_len }}</span> modules installés
+                <span class="badge bg-primary-subtle text-primary border rounded-pill px-3 py-1 fw-bold me-1">{{ modules_len }} modules installés</span>
             </p>
         </div>
 
         <div class="d-flex gap-2 align-items-center flex-wrap">
+            <!-- Layout Switcher (Table / Grid) -->
+            <div class="btn-group btn-group-sm shadow-sm rounded-pill p-1 bg-white border" role="group">
+                <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold btn-layout-switch active" id="btnModeTable" data-mode="table">
+                    <img src="/static_base_icons?name=view_list" style="width: 16px; height: 16px;" class="me-1"> Tableau
+                </button>
+                <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold btn-layout-switch text-muted" id="btnModeGrid" data-mode="grid">
+                    <img src="/static_base_icons?name=grid_view" style="width: 16px; height: 16px;" class="me-1"> Grille
+                </button>
+            </div>
+
             <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#hubConfigModal">
-                <i class="bi bi-gear-fill me-1 text-primary"></i> Hub: <strong id="hubUrlLabel">{{ hub_url|default('https://melodi.byt3lab.com') }}</strong>
+                <img src="/static_base_icons?name=settings" style="width: 16px; height: 16px;" class="me-1"> Hub: <strong id="hubUrlLabel">{{ hub_url|default('https://melodi.byt3lab.com') }}</strong>
             </button>
 
             <!-- Bulk Action Form -->
             <form action="/admin/base/modules/bulk-action" method="POST" id="bulkActionForm" class="d-none me-2">
-                <div class="input-group">
-                    <select name="action" class="form-select form-select-sm" required style="max-width: 180px;">
+                <div class="input-group input-group-sm">
+                    <select name="action" class="form-select form-select-sm rounded-start-pill" required style="max-width: 180px;">
                         <option value="" disabled selected>Actions groupées...</option>
                         <option value="activate">Activer la sélection</option>
                         <option value="deactivate">Désactiver la sélection</option>
                     </select>
-                    <button type="submit" class="btn btn-sm btn-outline-secondary"
+                    <button type="submit" class="btn btn-sm btn-outline-secondary rounded-end-pill px-3 fw-bold"
                         onclick="handleBulkActionSubmit(event)">
                         Appliquer
                     </button>
                 </div>
             </form>
 
-            <div class="input-group" style="max-width: 220px;">
-                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+            <div class="input-group input-group-sm" style="max-width: 220px;">
+                <span class="input-group-text bg-white border-end-0"><img src="/static_base_icons?name=search" style="width: 16px; height: 16px;"></span>
                 <input type="text" id="moduleSearch" class="form-control border-start-0 ps-0"
                     placeholder="Rechercher...">
             </div>
-            <a href="/admin/base/add_module" class="btn btn-dark text-nowrap rounded-pill px-3">
-                <i class="bi bi-plus-lg me-1"></i> Ajouter / Installer un module
+            <a href="/admin/base/add_module" class="btn btn-dark text-nowrap rounded-pill px-3 shadow-sm">
+                <img src="/static_base_icons?name=add&fill=white" style="width: 16px; height: 16px;" class="me-1"> Installer un module
             </a>
         </div>
     </div>
 
-    <!-- Card with Table -->
-    <div class="card border-0 shadow-sm" id="modulesGrid">
+    <!-- Mode 1: Table View -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden" id="modulesTableView">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
@@ -82,7 +96,7 @@ Gestion des modules
                         <!-- Checkbox selection -->
                         <td class="ps-4">
                             <input class="form-check-input module-checkbox" type="checkbox" name="modules"
-                                value="{{ module.name }}" form="bulkActionForm">
+                                value="{{ module.name }}" form="bulkActionForm" data-name="{{ module.name }}">
                         </td>
 
                         <!-- Status Switch -->
@@ -132,40 +146,33 @@ Gestion des modules
 
                         <!-- Actions -->
                         <td class="pe-4 text-end">
-                            <div class="d-flex justify-content-end align-items-center gap-1">
-                                <button class="btn btn-sm btn-light border-0 text-muted" data-bs-toggle="modal"
-                                    data-bs-target="#module_{{module.name}}" title="Voir les détails">
-                                    <img src="/static_base_icons?name=remove_red_eye" alt="Voir les détails"
-                                        style="width: 18px; height: 18px;">
-                                </button>
-
-                                <a href="/admin/base/update/module?mod={{module.name}}"
-                                    class="btn btn-sm btn-light border-0" title="Mettre à jour">
-                                    <img src="/static_base_icons?name=update" alt="Mettre à jour"
-                                        style="width: 18px; height: 18px;">
-                                </a>
-
-                                <a href="/admin/base/feedback?type=review&mod={{module.name}}" class="btn btn-sm btn-light border-0" title="Donner un avis sur le Hub">
-                                    <img src="/static_base_icons?name=rate_review" alt="Donner un avis" style="width: 18px; height: 18px;">
-                                </a>
-
-                                <a href="/admin/base/feedback?type=bug&mod={{module.name}}" class="btn btn-sm btn-light border-0" title="Signaler un bug au Hub">
-                                    <img src="/static_base_icons?name=bug_report&fill=red" alt="Signaler un bug" style="width: 18px; height: 18px;">
-                                </a>
-
+                            <div class="d-flex justify-content-end align-items-center gap-2">
                                 {% if module.enabled %}
-                                <a href="/admin/{{module.name}}" class="btn btn-sm btn-light border-0" title="Gérer">
-                                    <img src="/static_base_icons?name=east" alt="gérer"
-                                        style="width: 18px; height: 18px;">
+                                <a href="/admin/{{module.name}}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold d-inline-flex align-items-center gap-1 shadow-sm">
+                                    <span>Ouvrir</span> <img src="/static_base_icons?name=east" style="width: 14px; height: 14px;" class="ms-1">
                                 </a>
                                 {% else %}
-                                <a href="javascript:void(0);"
-                                    onclick="if(confirm('Êtes-vous sûr de vouloir supprimer ce module ?')) handleModuleAction('/admin/base/modules/delete?mod={{module.name}}', 'suppression')"
-                                    class="btn btn-sm btn-light border-0" title="Supprimer">
-                                    <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer"
-                                        style="width: 18px; height: 18px;">
-                                </a>
+                                <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#module_{{module.name}}">
+                                    <img src="/static_base_icons?name=info" style="width: 14px; height: 14px;" class="me-1">Détails
+                                </button>
                                 {% endif %}
+
+                                <div class="dropdown d-inline-block">
+                                    <button class="btn btn-sm btn-light rounded-circle shadow-sm border p-1 d-flex align-items-center justify-content-center" style="width: 34px; height: 34px;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Plus d'actions">
+                                        <img src="/static_base_icons?name=more_vert" alt="Options" style="width: 18px; height: 18px;">
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
+                                        <li><a class="dropdown-item small" href="#" data-bs-toggle="modal" data-bs-target="#module_{{module.name}}"><img src="/static_base_icons?name=remove_red_eye" width="16" height="16" class="me-2">Voir les détails</a></li>
+                                        <li><a class="dropdown-item small" href="/admin/base/update/module?mod={{module.name}}"><img src="/static_base_icons?name=update" width="16" height="16" class="me-2">Mise à jour & Maintenance</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item small" href="/admin/base/feedback?type=review&mod={{module.name}}"><img src="/static_base_icons?name=rate_review" width="16" height="16" class="me-2">Donner un avis</a></li>
+                                        <li><a class="dropdown-item small text-danger" href="/admin/base/feedback?type=bug&mod={{module.name}}"><img src="/static_base_icons?name=bug_report&fill=red" width="16" height="16" class="me-2">Signaler un bug</a></li>
+                                        {% if not module.enabled %}
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item small text-danger fw-bold" href="javascript:void(0);" onclick="if(confirm('Êtes-vous sûr de vouloir supprimer ce module ?')) handleModuleAction('/admin/base/modules/delete?mod={{module.name}}', 'suppression')"><img src="/static_base_icons?name=delete&fill=red" width="16" height="16" class="me-2">Supprimer le module</a></li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
                             </div>
                         </td>
                     </tr>
@@ -173,6 +180,86 @@ Gestion des modules
                 </tbody>
             </table>
         </div>
+    </div>
+
+    <!-- Mode 2: Grid View -->
+    <div id="modulesGridView" class="row g-4 d-none">
+        {% for module in modules %}
+        <div class="col-xl-4 col-lg-6 col-md-6 module-item" data-name="{{ module.infos.name|lower }}" data-title="{{ module.infos.title|lower }}">
+            <div class="card h-100 rounded-4 border-0 shadow-sm glass-card overflow-hidden transition-all hover-lift">
+                <!-- Card Header with Status & Switch -->
+                <div class="card-header bg-light border-0 p-3 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <input class="form-check-input module-checkbox" type="checkbox" name="modules" value="{{ module.name }}" form="bulkActionForm" data-name="{{ module.name }}">
+                        <span class="badge {% if module.enabled %}bg-success-subtle text-success border-success-subtle{% else %}bg-secondary-subtle text-secondary border-secondary-subtle{% endif %} border rounded-pill x-small fw-bold">
+                            {% if module.enabled %}<img src="/static_base_icons?name=check_circle&fill=green" style="width: 14px; height: 14px;" class="me-1">Actif{% else %}<img src="/static_base_icons?name=pause_circle&fill=gray" style="width: 14px; height: 14px;" class="me-1">Inactif{% endif %}
+                        </span>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        {% if module.enabled %}
+                        <input class="form-check-input" type="checkbox" role="switch" checked
+                            onclick="handleModuleAction('/admin/base/modules/off?mod={{module.name}}', 'désactivation')"
+                            title="Désactiver">
+                        {% else %}
+                        <input class="form-check-input" type="checkbox" role="switch"
+                            onclick="handleModuleAction('/admin/base/modules/on?mod={{module.name}}', 'activation')"
+                            title="Activer">
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Card Content -->
+                <div class="card-body p-4 d-flex flex-column">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="bg-light rounded-3 p-2 border flex-shrink-0 d-flex align-items-center justify-content-center" style="width: 52px; height: 52px;">
+                            <img src="/static_module_img?name={{module.name}}&target=icon" class="img-fluid" style="max-height: 100%; object-fit: contain;">
+                        </div>
+                        <div class="overflow-hidden">
+                            <h5 class="fw-bold text-dark mb-0 text-truncate">{{ module.infos.title }}</h5>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted small font-monospace text-truncate">{{ module.infos.name }}</span>
+                                <span class="badge bg-secondary-subtle text-secondary border rounded-pill x-small">v{{ module.infos.version }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="text-muted small flex-grow-1 mb-3" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;" title="{{ module.infos.description }}">
+                        {{ module.infos.description|default('Aucune description fournie pour ce module.') }}
+                    </p>
+
+                    <!-- Card Actions (Simplified) -->
+                    <div class="pt-3 border-top d-flex align-items-center justify-content-between">
+                        {% if module.enabled %}
+                        <a href="/admin/{{module.name}}" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
+                            <span>Ouvrir</span> <img src="/static_base_icons?name=east&fill=white" style="width: 14px; height: 14px;" class="ms-1">
+                        </a>
+                        {% else %}
+                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#module_{{module.name}}">
+                            <img src="/static_base_icons?name=info" style="width: 14px; height: 14px;" class="me-1">Détails
+                        </button>
+                        {% endif %}
+
+                        <div class="dropdown d-inline-block">
+                            <button class="btn btn-sm btn-light rounded-circle shadow-sm border p-1 d-flex align-items-center justify-content-center" style="width: 34px; height: 34px;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Plus d'actions">
+                                <img src="/static_base_icons?name=more_vert" alt="Options" style="width: 18px; height: 18px;">
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
+                                <li><a class="dropdown-item small" href="#" data-bs-toggle="modal" data-bs-target="#module_{{module.name}}"><img src="/static_base_icons?name=remove_red_eye" width="16" height="16" class="me-2">Voir les détails</a></li>
+                                <li><a class="dropdown-item small" href="/admin/base/update/module?mod={{module.name}}"><img src="/static_base_icons?name=update" width="16" height="16" class="me-2">Mise à jour & Maintenance</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item small" href="/admin/base/feedback?type=review&mod={{module.name}}"><img src="/static_base_icons?name=rate_review" width="16" height="16" class="me-2">Donner un avis</a></li>
+                                <li><a class="dropdown-item small text-danger" href="/admin/base/feedback?type=bug&mod={{module.name}}"><img src="/static_base_icons?name=bug_report&fill=red" width="16" height="16" class="me-2">Signaler un bug</a></li>
+                                {% if not module.enabled %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item small text-danger fw-bold" href="javascript:void(0);" onclick="if(confirm('Êtes-vous sûr de vouloir supprimer ce module ?')) handleModuleAction('/admin/base/modules/delete?mod={{module.name}}', 'suppression')"><img src="/static_base_icons?name=delete&fill=red" width="16" height="16" class="me-2">Supprimer le module</a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
     </div>
 
     <!-- Modals -->
@@ -252,7 +339,7 @@ Gestion des modules
     <!-- Empty State (Hidden by default) -->
     <div id="noResults" class="text-center py-5 d-none">
         <div class="text-muted mb-3">
-            <i class="bi bi-search display-4"></i>
+            <img src="/static_base_icons?name=search" style="width: 48px; height: 48px; opacity: 0.5;">
         </div>
         <h5>Aucun module trouvé</h5>
         <p class="text-muted">Essayez d'autres termes de recherche</p>
@@ -264,7 +351,7 @@ Gestion des modules
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title fw-bold" id="hubConfigModalLabel"><i class="bi bi-cloud-gear me-2 text-primary"></i>Serveur Hub MELODI</h5>
+                <h5 class="modal-title fw-bold" id="hubConfigModalLabel"><img src="/static_base_icons?name=settings&fill=white" style="width: 20px; height: 20px;" class="me-2">Serveur Hub MELODI</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body p-4">
@@ -273,7 +360,7 @@ Gestion des modules
                     <div class="mb-3">
                         <label for="hubUrlInput" class="form-label fw-bold small">URL du Serveur Hub</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="bi bi-globe"></i></span>
+                            <span class="input-group-text bg-light"><img src="/static_base_icons?name=language" style="width: 16px; height: 16px;"></span>
                             <input type="text" id="hubUrlInput" class="form-control" placeholder="https://melodi.byt3lab.com" value="{{ hub_url|default('https://melodi.byt3lab.com') }}" required>
                         </div>
                     </div>
@@ -281,15 +368,55 @@ Gestion des modules
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
                         <button type="submit" id="btnSaveHubConfig" class="btn btn-primary rounded-pill px-4 fw-bold">
-                            <i class="bi bi-check-circle-fill me-1"></i> Enregistrer
+                            <img src="/static_base_icons?name=check_circle&fill=white" style="width: 16px; height: 16px;" class="me-1"> Enregistrer
                         </button>
                     </div>
                 </form>
             </div>
         </div>
+    </div>
+</div>
+
+<script type="module">
+    import PingSever from "/static/base/utils/ping_server.js";
+
+    const hubConfigForm = document.getElementById('hubConfigForm');
+    if (hubConfigForm) {
+        hubConfigForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSaveHubConfig');
+            const alertBox = document.getElementById('hubConfigAlert');
+            const urlInput = document.getElementById('hubUrlInput').value.trim();
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Enregistrement...`;
+            alertBox.className = "alert d-none mb-3";
+
+            try {
+                const res = await fetch('/api/admin/base/hub/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ hub_url: urlInput })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alertBox.className = "alert alert-success mb-3";
+                    alertBox.textContent = data.message || "URL du serveur Hub mise à jour avec succès !";
+                    document.getElementById('hubUrlLabel').textContent = urlInput;
+                    setTimeout(() => {
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('hubConfigModal'));
+                        if (modal) modal.hide();
+                    }, 1200);
+                } else {
+                    alertBox.className = "alert alert-danger mb-3";
+                    alertBox.textContent = data.error || data.message || "Erreur lors de la sauvegarde.";
+                }
+            } catch (err) {
+                alertBox.className = "alert alert-danger mb-3";
+                alertBox.textContent = "Erreur de connexion au serveur.";
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Enregistrer`;
+                btn.innerHTML = `<img src="/static_base_icons?name=check_circle&fill=white" style="width: 16px; height: 16px;" class="me-1"> Enregistrer`;
             }
         });
     }
@@ -320,14 +447,50 @@ Gestion des modules
         );
     }
 
+    // Layout switcher (Table vs Grid)
+    const btnModeTable = document.getElementById('btnModeTable');
+    const btnModeGrid = document.getElementById('btnModeGrid');
+    const tableView = document.getElementById('modulesTableView');
+    const gridView = document.getElementById('modulesGridView');
+
+    function setViewMode(mode) {
+        if (mode === 'grid') {
+            tableView.classList.add('d-none');
+            gridView.classList.remove('d-none');
+            btnModeGrid.classList.add('active');
+            btnModeGrid.classList.remove('text-muted');
+            btnModeTable.classList.remove('active');
+            btnModeTable.classList.add('text-muted');
+        } else {
+            gridView.classList.add('d-none');
+            tableView.classList.remove('d-none');
+            btnModeTable.classList.add('active');
+            btnModeTable.classList.remove('text-muted');
+            btnModeGrid.classList.remove('active');
+            btnModeGrid.classList.add('text-muted');
+        }
+        localStorage.setItem('melodi_admin_modules_mode', mode);
+    }
+
+    if (btnModeTable && btnModeGrid) {
+        btnModeTable.addEventListener('click', () => setViewMode('table'));
+        btnModeGrid.addEventListener('click', () => setViewMode('grid'));
+
+        const savedMode = localStorage.getItem('melodi_admin_modules_mode');
+        if (savedMode) {
+            setViewMode(savedMode);
+        }
+    }
+
+    // Search filter
     document.getElementById('moduleSearch').addEventListener('keyup', function (e) {
         const term = e.target.value.toLowerCase();
         const items = document.querySelectorAll('.module-item');
         let visibleCount = 0;
 
         items.forEach(item => {
-            const name = item.dataset.name;
-            const title = item.dataset.title;
+            const name = item.dataset.name || '';
+            const title = item.dataset.title || '';
 
             if (name.includes(term) || title.includes(term)) {
                 item.classList.remove('d-none');
@@ -345,7 +508,7 @@ Gestion des modules
         }
     });
 
-    // Multi-select management
+    // Multi-select management & Checkbox sync
     const selectAllCheckbox = document.getElementById('selectAllModules');
     const moduleCheckboxes = document.querySelectorAll('.module-checkbox');
     const bulkActionForm = document.getElementById('bulkActionForm');
@@ -359,19 +522,26 @@ Gestion des modules
         }
     }
 
-    selectAllCheckbox.addEventListener('change', function () {
-        moduleCheckboxes.forEach(cb => {
-            // Only check/uncheck checkboxes that are not hidden by search
-            const parentRow = cb.closest('tr');
-            if (parentRow && !parentRow.classList.contains('d-none')) {
-                cb.checked = selectAllCheckbox.checked;
-            }
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function () {
+            moduleCheckboxes.forEach(cb => {
+                const parentItem = cb.closest('.module-item');
+                if (parentItem && !parentItem.classList.contains('d-none')) {
+                    cb.checked = selectAllCheckbox.checked;
+                }
+            });
+            toggleBulkActionFormVisibility();
         });
-        toggleBulkActionFormVisibility();
-    });
+    }
 
     moduleCheckboxes.forEach(cb => {
-        cb.addEventListener('change', toggleBulkActionFormVisibility);
+        cb.addEventListener('change', function () {
+            const modName = cb.dataset.name || cb.value;
+            document.querySelectorAll(`.module-checkbox[data-name="${modName}"]`).forEach(sibling => {
+                sibling.checked = cb.checked;
+            });
+            toggleBulkActionFormVisibility();
+        });
     });
 
     async function handleBulkActionSubmit(event) {

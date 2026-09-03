@@ -7,29 +7,37 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
         --melodi-dark: #001f3b;
         --melodi-gradient: linear-gradient(135deg, #002a4e 0%, #0395D1 100%);
         --radius-lg: 1.25rem;
-        --radius-md: 0.75rem;
+        --radius-md: 0.85rem;
         --shadow-premium: 0 10px 30px rgba(0, 0, 0, 0.08);
         --terminal-bg: #0f172a;
         --terminal-text: #38bdf8;
     }
 
     body {
-        background-color: #f1f5f9;
+        background-color: #f8fafc;
         font-family: 'Inter', system-ui, sans-serif;
     }
 
     .container-modern {
-        max-width: 1100px;
+        max-width: 1140px;
         margin: 2rem auto;
         padding: 0 1.5rem;
     }
 
     .glass-card {
-        background: rgba(255, 255, 255, 0.9);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(12px);
+        border: 1px solid #e2e8f0;
         border-radius: var(--radius-lg);
         box-shadow: var(--shadow-premium);
+        transition: all 0.3s ease;
+    }
+
+    .hero-banner-card {
+        background: linear-gradient(135deg, #002a4e 0%, #001f3b 100%);
+        border-radius: var(--radius-lg);
+        color: white;
+        box-shadow: 0 15px 35px rgba(0, 42, 78, 0.25);
     }
 
     .status-badge-premium {
@@ -57,17 +65,17 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
 
     .form-label-modern {
         font-weight: 700;
-        font-size: 0.85rem;
+        font-size: 0.8rem;
         color: var(--melodi-primary);
         text-transform: uppercase;
-        letter-spacing: 0.025em;
+        letter-spacing: 0.04em;
         margin-bottom: 0.5rem;
         display: block;
     }
 
     .upload-box {
-        border: 2px dashed #e2e8f0;
-        padding: 2.5rem;
+        border: 2px dashed #cbd5e1;
+        padding: 2rem;
         text-align: center;
         border-radius: var(--radius-md);
         background: #f8fafc;
@@ -94,6 +102,7 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
 
     .checkbox-card:hover {
         border-color: var(--melodi-accent);
+        background: #ffffff;
     }
 
     .checkbox-card input {
@@ -122,19 +131,20 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
         padding: 1.5rem;
         font-family: 'Fira Code', monospace;
         font-size: 0.85rem;
-        height: 280px;
+        height: 300px;
         overflow-y: auto;
         color: var(--terminal-text);
+        line-height: 1.6;
     }
 
     .animate-fade-in {
-        animation: fadeIn 0.5s ease-out forwards;
+        animation: fadeIn 0.4s ease-out forwards;
     }
 
     @keyframes fadeIn {
         from {
             opacity: 0;
-            transform: translateY(15px);
+            transform: translateY(12px);
         }
         to {
             opacity: 1;
@@ -144,50 +154,69 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
 </style>
 
 <div class="container-modern">
-    <!-- Header -->
-    <div class="row align-items-center mb-4 animate-fade-in">
-        <div class="col-md-7">
-            <h1 class="h2 fw-bold text-melodi-primary mb-1">
-                <i class="bi bi-box-seam text-melodi-accent me-2"></i>
-                Module : {{ mod|capitalize }}
-            </h1>
-            <p class="text-muted small mb-0">Gestion, mises à jour et maintenance du module</p>
-        </div>
-        <div class="col-md-5 text-md-end d-flex flex-column align-items-md-end gap-2">
-            <div class="d-flex gap-2 align-items-center flex-wrap justify-content-end">
-                <a href="/admin/base/feedback?type=review&mod={{ mod }}" class="btn btn-outline-primary btn-sm rounded-pill shadow-sm">
-                    <i class="bi bi-star-fill text-warning me-1"></i> Donner un avis
-                </a>
-                <a href="/admin/base/feedback?type=bug&mod={{ mod }}" class="btn btn-outline-danger btn-sm rounded-pill shadow-sm">
-                    <i class="bi bi-bug-fill me-1"></i> Signaler un bug
-                </a>
-                <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#hubConfigModal">
-                    <i class="bi bi-gear-fill me-1 text-melodi-accent"></i> Serveur Hub (<span id="hubUrlHeaderLabel">{{ hub_url|default('https://melodi.byt3lab.com') }}</span>)
-                </button>
+    <!-- Navigation Back Link -->
+    <div class="mb-3">
+        <a href="/admin/base/modules" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold shadow-sm">
+            <img src="/static_base_icons?name=arrow_back" style="width: 16px; height: 16px;" class="me-1"> Retour aux modules
+        </a>
+    </div>
+
+    <!-- Header Banner -->
+    <div class="hero-banner-card p-4 p-md-5 mb-4 animate-fade-in position-relative overflow-hidden">
+        <div class="row align-items-center position-relative z-index-1">
+            <div class="col-md-7">
+                <div class="d-flex align-items-center gap-3 mb-2">
+                    <div class="bg-white p-2 rounded-4 shadow-sm border flex-shrink-0 d-flex align-items-center justify-content-center" style="width: 64px; height: 64px;">
+                        <img id="moduleHeroLogo" src="/static_module_img?name={{ mod }}&target=icon" class="img-fluid" style="max-height: 100%; object-fit: contain;" onerror="this.onerror=null; this.src='/static/base/melodi.png';">
+                    </div>
+                    <div>
+                        <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 x-small fw-bold mb-1">MELODI Module Manager</span>
+                        <h2 class="fw-bold mb-0 text-white">{{ mod|capitalize }}</h2>
+                    </div>
+                </div>
+                <p class="text-white-50 small mb-0 ms-1">Mises à jour à chaud, contrôle de version et maintenance du module</p>
             </div>
-            <div id="moduleStatusBadge" class="status-badge-premium badge-up-to-date">
-                <i class="bi bi-check-circle-fill"></i>
-                Version installée : {{ current_version|default('1.0.0') }}
+            <div class="col-md-5 text-md-end mt-3 mt-md-0 d-flex flex-column align-items-md-end gap-3">
+                <div id="moduleStatusBadge" class="status-badge-premium badge-up-to-date shadow">
+                    <img src="/static_base_icons?name=check_circle&fill=green" style="width: 16px; height: 16px;" class="me-1">
+                    Version installée : v{{ current_version|default('1.0.0') }}
+                </div>
+                <div class="d-flex gap-2 align-items-center flex-wrap justify-content-end">
+                    <a href="/admin/base/feedback?type=review&mod={{ mod }}" class="btn btn-light btn-sm rounded-pill px-3 fw-bold shadow-sm">
+                        <img src="/static_base_icons?name=rate_review" style="width: 16px; height: 16px;" class="me-1"> Avis
+                    </a>
+                    <a href="/admin/base/feedback?type=bug&mod={{ mod }}" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-bold">
+                        <img src="/static_base_icons?name=bug_report&fill=white" style="width: 16px; height: 16px;" class="me-1"> Signaler bug
+                    </a>
+                    <button type="button" class="btn btn-outline-light btn-sm px-3 rounded-pill" data-bs-toggle="modal" data-bs-target="#hubConfigModal">
+                        <img src="/static_base_icons?name=settings&fill=white" style="width: 16px; height: 16px;" class="me-1"> Hub Config
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Online Hub Module Update Banner Card -->
-    <div class="glass-card mb-4 p-4 border-start border-4 border-melodi-accent animate-fade-in" style="animation-delay: 0.1s;">
+    <div class="glass-card mb-4 p-4 border-start border-5 border-melodi-accent animate-fade-in" style="animation-delay: 0.1s;">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
             <div>
-                <span class="badge bg-melodi-accent text-white mb-2"><i class="bi bi-cloud-arrow-down-fill me-1"></i> MELODI Hub en ligne</span>
-                <h5 class="fw-bold mb-1" id="hubModuleStatusTitle">Vérification de la version sur le Hub...</h5>
-                <p class="text-muted small mb-0" id="hubModuleStatusDesc">Interrogation du serveur <code id="hubUrlLabelText">{{ hub_url|default('https://melodi.byt3lab.com') }}</code></p>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1"><img src="/static_base_icons?name=cloud_download&fill=white" style="width: 14px; height: 14px;" class="me-1"> MELODI Hub Store</span>
+                    <span class="x-small text-muted font-monospace"><img src="/static_base_icons?name=language" style="width: 14px; height: 14px;" class="me-1"><span id="hubUrlLabelText">{{ hub_url|default('https://melodi.byt3lab.com') }}</span></span>
+                </div>
+                <h5 class="fw-bold mb-1 text-melodi-primary" id="hubModuleStatusTitle">
+                    <span class="spinner-border spinner-border-sm me-2 text-melodi-accent"></span>Vérification des versions sur le Hub...
+                </h5>
+                <p class="text-muted small mb-0" id="hubModuleStatusDesc">Chargement des releases disponibles...</p>
             </div>
             <div id="hubModuleActionArea">
-                <button id="btnCheckModuleHub" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold">
-                    <i class="bi bi-arrow-clockwise me-1"></i> Vérifier le Hub
+                <button id="btnCheckModuleHub" class="btn btn-outline-primary btn-sm rounded-pill px-4 fw-bold shadow-sm">
+                    <img src="/static_base_icons?name=refresh" style="width: 14px; height: 14px;" class="me-1"> Vérifier le Hub
                 </button>
             </div>
         </div>
-        <div id="hubModuleNotesBox" class="mt-3 p-3 bg-light rounded-3 d-none">
-            <h6 class="fw-bold small mb-1">Notes de publication du Hub :</h6>
+        <div id="hubModuleNotesBox" class="mt-3 p-3 bg-light rounded-3 border d-none">
+            <h6 class="fw-bold x-small text-melodi-primary mb-1"><i class="bi bi-file-text me-1"></i>Notes de publication pour cette version :</h6>
             <div id="hubModuleNotesContent" class="x-small text-muted font-monospace"></div>
         </div>
     </div>
@@ -197,27 +226,31 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
         <div class="col-lg-6 mb-4 animate-fade-in" style="animation-delay: 0.2s;">
             <div class="glass-card h-100 p-4">
                 <div class="d-flex align-items-center mb-4">
-                    <div class="bg-melodi-gradient p-2 rounded-3 me-3">
-                        <i class="bi bi-file-earmark-zip text-white"></i>
+                    <div class="bg-melodi-gradient p-2 px-3 rounded-3 me-3 text-white shadow-sm">
+                        <i class="bi bi-file-earmark-zip fs-4"></i>
                     </div>
-                    <h5 class="fw-bold mb-0">Installation Locale par Archive (.ZIP)</h5>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-melodi-primary">Mise à jour par archive (.ZIP)</h5>
+                        <p class="text-muted x-small mb-0">Téléverser manuellement un paquet ZIP</p>
+                    </div>
                 </div>
 
                 <form id="moduleUploadForm">
                     <div class="mb-4">
                         <label class="form-label-modern">Archive du module (.ZIP)</label>
                         <div class="upload-box" onclick="document.getElementById('moduleFile').click()">
-                            <i class="bi bi-cloud-arrow-up display-6 mb-2 d-block text-melodi-accent"></i>
-                            <span class="small text-muted" id="fileHint">Parcourir et sélectionner un fichier .zip</span>
+                            <i class="bi bi-cloud-arrow-up display-5 mb-2 d-block text-melodi-accent"></i>
+                            <span class="small fw-bold text-melodi-primary d-block mb-1" id="fileHint">Sélectionner une archive .zip</span>
+                            <span class="x-small text-muted">Glissez-déposez le fichier ici ou cliquez pour parcourir</span>
                             <input type="file" id="moduleFile" name="file" accept=".zip" required class="d-none">
                         </div>
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label-modern">Hash SHA-256 (Optionnel)</label>
+                        <label class="form-label-modern">Hash SHA-256 de signature (Optionnel)</label>
                         <div class="input-group">
                             <span class="input-group-text bg-white border-end-0"><i class="bi bi-shield-check text-melodi-accent"></i></span>
-                            <input type="text" id="moduleHashFile" name="module_hash" class="form-control border-start-0 ps-0" placeholder="Hash SHA-256 pour vérifier l'intégrité...">
+                            <input type="text" id="moduleHashFile" name="module_hash" class="form-control border-start-0 font-monospace x-small" placeholder="Hash SHA-256 de vérification...">
                         </div>
                     </div>
 
@@ -225,8 +258,8 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                         <label class="checkbox-card" for="allowUpgrade">
                             <input type="checkbox" id="allowUpgrade" name="allow_upgrade">
                             <div class="small">
-                                <span class="fw-bold d-block">Autoriser le Downgrade / Upgrade forcé</span>
-                                <span class="text-muted">Autoriser l'installation si la version n'est pas strictement supérieure</span>
+                                <span class="fw-bold d-block text-melodi-primary">Autoriser le Downgrade / Replacement forcé</span>
+                                <span class="text-muted">Autorise le remplacement si la version est identique ou antérieure</span>
                             </div>
                         </label>
                     </div>
@@ -235,13 +268,13 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                         <label class="checkbox-card" for="allowBackup">
                             <input type="checkbox" id="allowBackup" name="allow_backup" checked>
                             <div class="small">
-                                <span class="fw-bold d-block">Sauvegarde préventive</span>
-                                <span class="text-muted">Archiver la version actuelle dans storage/backups/</span>
+                                <span class="fw-bold d-block text-melodi-primary">Sauvegarde préventive</span>
+                                <span class="text-muted">Archiver automatiquement la version actuelle dans storage/backups/</span>
                             </div>
                         </label>
                     </div>
 
-                    <button class="btn btn-melodi btn-primary w-100 py-3 shadow-sm rounded-pill mt-2 fw-bold" type="submit" id="uploadBtn">
+                    <button class="btn btn-melodi-primary w-100 py-3 shadow rounded-pill mt-2 fw-bold" type="submit" id="uploadBtn">
                         <i class="bi bi-lightning-fill me-2"></i>
                         <span>Installer l'archive ZIP sélectionnée</span>
                     </button>
@@ -252,9 +285,11 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
         <!-- Terminal section -->
         <div class="col-lg-6 mb-4 animate-fade-in" style="animation-delay: 0.3s;">
             <div class="h-100 d-flex flex-column">
-                <div class="mb-3">
-                    <h6 class="fw-bold text-melodi-primary mb-1">Journal de Maintenance & Hub</h6>
-                    <p class="text-muted x-small">Suivi en temps réel des requêtes et mises à jour</p>
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h6 class="fw-bold text-melodi-primary mb-0"><i class="bi bi-terminal me-2"></i>Journal des opérations</h6>
+                        <p class="text-muted x-small mb-0">Suivi des requêtes de mise à jour en temps réel</p>
+                    </div>
                 </div>
 
                 <div class="terminal-wrapper flex-grow-1">
@@ -265,7 +300,7 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                             <span class="bg-success rounded-circle" style="width: 10px; height: 10px;"></span>
                         </div>
                         <span class="text-white-50 x-small font-monospace">melodi@server: ~system/module/{{ mod }}</span>
-                        <button class="btn btn-sm btn-link text-white-50 p-0" onclick="document.getElementById('outputPane').textContent = '# Journal réinitialisé.'">
+                        <button class="btn btn-sm btn-link text-white-50 p-0" title="Effacer" onclick="document.getElementById('outputPane').textContent = '# Journal réinitialisé.'">
                             <i class="bi bi-trash"></i>
                         </button>
                     </div>
@@ -274,7 +309,6 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
 # Prêt pour interaction avec le Hub.</pre>
                 </div>
             </div>
-        </div>
     </div>
 </div>
 
@@ -356,41 +390,112 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                     return;
                 }
 
-                // Look for update in module_updates or find module in store_modules
-                const moduleUpdate = (data.module_updates || []).find(m => m.module_slug === targetModuleName);
-                const storeItem = (data.store_modules || []).find(m => m.slug === targetModuleName);
+                // Look for store item or fetch module details to get releases list
+                let storeItem = (data.store_modules || []).find(m => m.slug === targetModuleName || m.name === targetModuleName);
+                let releases = storeItem?.releases || [];
 
-                if (moduleUpdate) {
-                    statusTitle.innerHTML = `<i class="bi bi-arrow-up-circle-fill text-warning me-2"></i>Mise à jour disponible : v${moduleUpdate.latest_version}`;
-                    statusDesc.textContent = `Une version plus récente du module (${moduleUpdate.latest_version}) a été trouvée sur le Hub.`;
-                    
-                    if (badge) {
-                        badge.className = "status-badge-premium badge-update-ready";
-                        badge.innerHTML = `<i class="bi bi-arrow-up-circle-fill"></i> Update disponible (v${moduleUpdate.latest_version})`;
-                    }
+                if (storeItem && storeItem.logo_path) {
+                    const heroLogo = document.getElementById('moduleHeroLogo');
+                    if (heroLogo) heroLogo.src = storeItem.logo_path;
+                }
 
-                    if (moduleUpdate.release_notes) {
-                        notesContent.textContent = moduleUpdate.release_notes;
-                        notesBox.classList.remove('d-none');
-                    }
+                if (releases.length === 0) {
+                    try {
+                        const detailsRes = await fetch(`/api/admin/base/hub/module-details?slug=${targetModuleName}`);
+                        const detailsData = await detailsRes.json();
+                        if (detailsData.module) {
+                            if (detailsData.module.releases) releases = detailsData.module.releases;
+                            if (detailsData.module.logo_path) {
+                                const heroLogo = document.getElementById('moduleHeroLogo');
+                                if (heroLogo) heroLogo.src = detailsData.module.logo_path;
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                const currentInstalledVer = "{{ current_version|default('1.0.0') }}";
+
+                if (releases.length > 0) {
+                    const optionsHtml = releases.map((rel, idx) => {
+                        let tag = "";
+                        if (rel.version === currentInstalledVer) {
+                            tag = " (Actuelle)";
+                        } else if (idx === 0) {
+                            tag = " (Dernière)";
+                        }
+                        return `<option value="${rel.version}" data-url="${rel.download_url}" data-hash="${rel.signature_hash || ''}" data-notes="${(rel.description || '').replace(/"/g, '&quot;')}">
+                            v${rel.version}${tag}
+                        </option>`;
+                    }).join('');
 
                     actionArea.innerHTML = `
-                        <button id="btnRemoteUpdateModule" class="btn btn-warning text-dark rounded-pill px-4 fw-bold shadow-sm" data-url="${moduleUpdate.download_url}" data-hash="${moduleUpdate.signature_hash || ''}" data-ver="${moduleUpdate.latest_version}">
-                            <i class="bi bi-download me-1"></i> Mettre à jour v${moduleUpdate.latest_version} en 1-clic
-                        </button>`;
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-1">
+                                <label class="x-small fw-bold text-muted text-nowrap me-1">Version :</label>
+                                <select id="hubVersionSelect" class="form-select form-select-sm rounded-pill font-monospace fw-bold shadow-sm" style="min-width: 140px;">
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+                            <button id="btnRemoteUpdateModule" class="btn btn-warning text-dark rounded-pill px-4 fw-bold shadow-sm">
+                                <i class="bi bi-download me-1"></i> Appliquer la version
+                            </button>
+                        </div>`;
 
-                    logMsg(`Mise à jour trouvée sur le Hub : v${moduleUpdate.current_version} -> v${moduleUpdate.latest_version}`, 'success');
+                    const versionSelect = document.getElementById('hubVersionSelect');
+                    const btnRemote = document.getElementById('btnRemoteUpdateModule');
 
-                    document.getElementById('btnRemoteUpdateModule').addEventListener('click', async (e) => {
-                        const downloadUrl = e.currentTarget.dataset.url;
-                        const hash = e.currentTarget.dataset.hash;
-                        const ver = e.currentTarget.dataset.ver;
+                    function updateVersionUI() {
+                        const opt = versionSelect.options[versionSelect.selectedIndex];
+                        if (!opt) return;
+                        const selVer = opt.value;
+                        const notes = opt.dataset.notes;
 
-                        if (!confirm(`Confirmez-vous le téléchargement et la mise à jour du module '${targetModuleName}' vers la version v${ver} depuis le Hub ?`)) return;
+                        if (notes && notes.trim()) {
+                            notesContent.textContent = notes;
+                            notesBox.classList.remove('d-none');
+                        } else {
+                            notesBox.classList.add('d-none');
+                        }
+
+                        if (selVer === currentInstalledVer) {
+                            statusTitle.innerHTML = `<i class="bi bi-check-circle-fill text-success me-2"></i>Version v${selVer} (Actuellement installée)`;
+                            statusDesc.textContent = `Vous avez sélectionné la version déjà installée sur votre système.`;
+                            btnRemote.className = "btn btn-outline-success rounded-pill px-4 fw-bold shadow-sm";
+                            btnRemote.innerHTML = `<i class="bi bi-arrow-repeat me-1"></i> Réinstaller v${selVer}`;
+                        } else if (selVer > currentInstalledVer) {
+                            statusTitle.innerHTML = `<i class="bi bi-arrow-up-circle-fill text-warning me-2"></i>Mise à jour disponible : v${selVer}`;
+                            statusDesc.textContent = `Une version plus récente (${selVer}) est disponible sur le Hub (v${currentInstalledVer} -> v${selVer}).`;
+                            btnRemote.className = "btn btn-warning text-dark rounded-pill px-4 fw-bold shadow-sm";
+                            btnRemote.innerHTML = `<i class="bi bi-arrow-up-circle-fill me-1"></i> Mettre à jour vers v${selVer}`;
+                        } else {
+                            statusTitle.innerHTML = `<i class="bi bi-arrow-down-circle-fill text-danger me-2"></i>Downgrade vers la version v${selVer}`;
+                            statusDesc.textContent = `Attention: vous allez installer une version antérieure à la version actuelle (v${currentInstalledVer} -> v${selVer}).`;
+                            btnRemote.className = "btn btn-danger text-white rounded-pill px-4 fw-bold shadow-sm";
+                            btnRemote.innerHTML = `<i class="bi bi-arrow-down-circle-fill me-1"></i> Downgrader vers v${selVer}`;
+                        }
+                    }
+
+                    versionSelect.addEventListener('change', updateVersionUI);
+                    updateVersionUI();
+
+                    btnRemote.addEventListener('click', async () => {
+                        const opt = versionSelect.options[versionSelect.selectedIndex];
+                        if (!opt) return;
+
+                        const downloadUrl = opt.dataset.url;
+                        const hash = opt.dataset.hash;
+                        const ver = opt.value;
+
+                        if (!downloadUrl) {
+                            alert("URL de téléchargement introuvable pour cette version.");
+                            return;
+                        }
+
+                        if (!confirm(`Confirmez-vous l'installation de la version v${ver} du module '${targetModuleName}' depuis le Hub ?`)) return;
 
                         logMsg(`Téléchargement et installation du module '${targetModuleName}' v${ver}...`, 'process');
-                        e.currentTarget.disabled = true;
-                        e.currentTarget.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>En cours...`;
+                        btnRemote.disabled = true;
+                        btnRemote.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>En cours...`;
 
                         try {
                             const installRes = await fetch('/api/admin/base/hub/install-remote-module', {
@@ -400,7 +505,7 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                                     download_url: downloadUrl,
                                     module_hash: hash,
                                     allow_update: true,
-                                    allow_upgrade: document.getElementById('allowUpgrade').checked,
+                                    allow_upgrade: true,
                                     allow_backup: document.getElementById('allowBackup').checked
                                 })
                             });
@@ -410,26 +515,26 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                                 logMsg(`Succès ! ${result.message}`, 'success');
                                 logMsg("Redémarrage de l'application...", 'process');
 
-                                const pinger = new PingSever({ message: `Module ${targetModuleName} mis à jour. Redémarrage...` });
+                                const pinger = new PingSever({ message: `Module ${targetModuleName} v${ver} installé. Redémarrage...` });
                                 pinger.ping(
                                     () => window.location.href = '/admin/base/modules',
                                     () => window.location.href = '/admin/base/modules'
                                 );
                             } else {
-                                logMsg(`Échec de la mise à jour : ${result.error || result.message}`, 'error');
-                                e.currentTarget.disabled = false;
-                                e.currentTarget.innerHTML = `<i class="bi bi-download me-1"></i> Mettre à jour v${ver} en 1-clic`;
+                                logMsg(`Échec de l'installation : ${result.error || result.message}`, 'error');
+                                btnRemote.disabled = false;
+                                updateVersionUI();
                             }
                         } catch (err) {
                             logMsg(`Erreur système : ${err.message}`, 'error');
-                            e.currentTarget.disabled = false;
-                            e.currentTarget.innerHTML = `<i class="bi bi-download me-1"></i> Mettre à jour v${ver} en 1-clic`;
+                            btnRemote.disabled = false;
+                            updateVersionUI();
                         }
                     });
 
                 } else if (storeItem) {
                     statusTitle.innerHTML = `<i class="bi bi-check-circle-fill text-success me-2"></i>Le module '${targetModuleName}' est à jour !`;
-                    statusDesc.textContent = `La version installée (v${data.installed_modules?.[targetModuleName] || '{{ current_version }}'}) correspond à la version du Hub.`;
+                    statusDesc.textContent = `La version installée (v${currentInstalledVer}) correspond à la version du Hub.`;
                     notesBox.classList.add('d-none');
                     logMsg(`Module '${targetModuleName}' est à jour selon le Hub.`, 'success');
                 } else {
