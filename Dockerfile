@@ -28,5 +28,5 @@ EXPOSE 8080
 # Define environment variable
 ENV QUART_APP=main.py
 
-# Run app.py when the container launches
+# Run main app with hypercorn server
 CMD ["hypercorn", "-w", "4", "-b", "0.0.0.0:8080", "main:app"]
