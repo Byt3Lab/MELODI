@@ -185,7 +185,7 @@ Système de Mises à jour du Core | MELODI ERP
             <div class="col-md-5 text-md-end mt-3 mt-md-0 d-flex flex-column align-items-md-end gap-3">
                 <div class="bg-white bg-opacity-10 backdrop-blur px-3 py-2 rounded-pill border border-white border-opacity-20 d-inline-flex align-items-center gap-2">
                     <img src="/static_base_icons?name=check_circle&fill=green" style="width: 18px; height: 18px;">
-                    <span class="small fw-bold">Version Core installée : <code class="text-info">v{{ current_version|default('1.0.0') }}</code></span>
+                    <span class="small fw-bold">Version Core installée : <code class="text-info">v{{ current_version|default('0.1.0') }}</code></span>
                 </div>
                 <div class="d-flex gap-2 align-items-center flex-wrap justify-content-end">
                     <a href="/admin/base/feedback?type=review&mod=core" class="btn btn-light btn-sm rounded-pill px-3 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
@@ -214,7 +214,7 @@ Système de Mises à jour du Core | MELODI ERP
                 </div>
                 <div>
                     <div class="text-muted x-small fw-bold text-uppercase">Version du Core</div>
-                    <div class="fs-5 fw-bold text-dark">v{{ current_version|default('1.0.0') }}</div>
+                    <div class="fs-5 fw-bold text-dark">v{{ current_version|default('0.1.0') }}</div>
                 </div>
             </div>
         </div>
@@ -406,7 +406,15 @@ En attente d'instruction...</pre>
 
                 // Look for core releases
                 let releases = data.core_releases || [];
-                const currentVer = "{{ current_version|default('1.0.0') }}";
+                if (releases.length === 0 && data.core_update) {
+                    releases = [{
+                        version: data.core_update.version,
+                        download_url: data.core_update.download_url,
+                        signature_hash: data.core_update.signature_hash,
+                        description: data.core_update.release_notes
+                    }];
+                }
+                const currentVer = "{{ current_version|default('0.1.0') }}";
 
                 if (releases.length > 0) {
                     const optionsHtml = releases.map((rel, idx) => {
@@ -461,6 +469,10 @@ En attente d'instruction...</pre>
                         statusTitle.innerHTML = `<span class="text-primary fw-bold">Le Core est à jour (v${currentVer})</span>`;
                         statusDesc.textContent = `Vous utilisez la version la plus récente du noyau MELODI ERP.`;
                     }
+                } else {
+                    statusTitle.innerHTML = `<span class="text-primary fw-bold">Le Core est à jour (v${currentVer})</span>`;
+                    statusDesc.textContent = `Aucune nouvelle version du noyau n'a été trouvée sur le Hub.`;
+                }
 
                     // Online 1-click install button handler
                     btnRemote.addEventListener('click', async () => {

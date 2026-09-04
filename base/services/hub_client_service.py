@@ -153,7 +153,8 @@ class HubClientService(Service):
         hub_url = await self.get_hub_url()
         check_endpoint = f"{hub_url}/api/melodi_hub/v1/updates/check"
 
-        core_version = getattr(self.app.config, "APP_VERSION", "1.0.0")
+        base_infos = self.app.module_manager.get_module_infos("base") or {}
+        core_version = base_infos.get("version") or getattr(self.app.config, "APP_VERSION", "0.1.0")
         
         installed_modules_list = []
         raw_modules = self.app.module_manager.list_modules()

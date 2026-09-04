@@ -60,7 +60,8 @@ class ModulesWebController:
     async def update(request: Request, response: Response):
         hub_service = HubClientService(request.module)
         hub_url = await hub_service.get_hub_url()
-        current_version = getattr(request.app.config, "APP_VERSION", "1.0.0")
+        base_infos = request.app.module_manager.get_module_infos("base") or {}
+        current_version = base_infos.get("version") or getattr(request.app.config, "APP_VERSION", "0.1.0")
         content = Component(module_name="base", name="update", context={
             "hub_url": hub_url,
             "current_version": current_version

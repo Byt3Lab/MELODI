@@ -7,8 +7,19 @@ from core import PATH_DIR_RACINE, PATH_DIR_CONFIG, PATH_DIR_CORE, PATH_DIR_BASE_
 
 # load_dotenv()
 
+def _get_base_app_version():
+    try:
+        infos_path = join_paths(PATH_DIR_BASE_MODULE, "infos.json")
+        if path_exist(infos_path):
+            data = json.loads(read_file(path_file=infos_path))
+            if isinstance(data, dict) and "version" in data:
+                return data["version"]
+    except Exception:
+        pass
+    return "0.1.0"
+
 class Config:
-    APP_VERSION = "1.0.0"
+    APP_VERSION = _get_base_app_version()
     PATH_DIR_RACINE = PATH_DIR_RACINE
     PATH_DIR_CONFIG = PATH_DIR_CONFIG
     PATH_DIR_CORE = PATH_DIR_CORE
@@ -35,6 +46,16 @@ class Config:
     PORT = 5000
     ENV = "dev"
 
+    def load_app_version(self):
+        infos_path = join_paths(self.PATH_DIR_BASE_MODULE, "infos.json")
+        if path_exist(infos_path):
+            try:
+                data = json.loads(read_file(path_file=infos_path))
+                if isinstance(data, dict) and "version" in data:
+                    self.APP_VERSION = data["version"]
+            except Exception:
+                pass
+
     def load_env(self):
         path = join_paths(self.PATH_DIR_CONFIG, "env.txt")
         if path_exist(path):
@@ -52,6 +73,7 @@ class Config:
         self.ensure_storage_directories()
         self.ensure_config_directories()
         self.ensure_modules_directories()
+        self.load_app_version()
         self.load_db_config()  
         self.load_time_zone()
         self.load_infos_org()
