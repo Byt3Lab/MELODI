@@ -414,3 +414,40 @@ class SettingsWebController:
                 await session.commit()
                 
         return response.redirect("/admin/base/settings/currencies/rates")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_hub_settings(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.services.hub_client_service import HubClientService
+        
+        service = HubClientService(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            hub_url = (form.get("hub_url") or "").strip()
+            if not hub_url:
+                error = "L'URL du serveur Hub est obligatoire."
+            else:
+                updated_url = await service.set_hub_url(hub_url)
+                check_res = await service.check_updates()
+                if check_res.get("status") == "error":
+                    message = f"URL du serveur Hub enregistrée ({updated_url}), mais la connexion a échoué."
+                    error = check_res.get("error")
+                else:
+                    message = f"Serveur Hub mis à jour avec succès et connecté à {updated_url} !"
+
+        current_hub_url = await service.get_hub_url()
+        connection_info = await service.check_updates()
+
+        content = Component(module_name="base", name="admin_settings_hub", context={
+            "hub_url": current_hub_url,
+            "connection_info": connection_info,
+            "message": message,
+            "error": error
+        })
+        page = Page("Paramètres du Serveur Hub MELODI", admin_layout(content))
+        return await response.render_page(page)
+

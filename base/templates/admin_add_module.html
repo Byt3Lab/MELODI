@@ -14,11 +14,13 @@ Ajouter un Module | MELODI ERP
                 </nav>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#hubConfigModal">
-                    <i class="bi bi-gear-fill me-1 text-melodi-accent"></i> Serveur Hub (<span id="hubUrlHeaderLabel">{{ hub_url|default('https://melodi.byt3lab.com') }}</span>)
-                </button>
-                <a href="/admin/base/modules" class="btn btn-outline-melodi btn-sm px-3 rounded-pill shadow-sm">
-                    <i class="bi bi-arrow-left me-1"></i> Mes Modules
+                <a href="/admin/base/settings/hub" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm d-inline-flex align-items-center gap-1">
+                    <img src="/static_base_icons?name=settings&fill=%234f46e5" style="width: 15px; height: 15px;" alt="Config">
+                    <span>Configuration du Hub</span>
+                </a>
+                <a href="/admin/base/modules" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm d-inline-flex align-items-center gap-1">
+                    <img src="/static_base_icons?name=arrow_back&fill=%23475569" style="width: 15px; height: 15px;" alt="Back">
+                    <span>Mes Modules</span>
                 </a>
             </div>
         </div>
@@ -30,13 +32,13 @@ Ajouter un Module | MELODI ERP
             <ul class="nav nav-pills nav-fill bg-white p-2 rounded-4 shadow-sm border" id="addModuleTabs" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active rounded-3 fw-bold py-2 px-4 d-flex align-items-center justify-content-center gap-2" id="hub-store-tab" data-bs-toggle="tab" data-bs-target="#hub-store-pane" type="button" role="tab">
-                        <i class="bi bi-shop fs-5 text-melodi-accent"></i>
+                        <img src="/static_base_icons?name=store&fill=white" style="width: 18px; height: 18px;" alt="Store">
                         <span>Magasin en ligne (MELODI Hub)</span>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link rounded-3 fw-bold py-2 px-4 d-flex align-items-center justify-content-center gap-2" id="manual-upload-tab" data-bs-toggle="tab" data-bs-target="#manual-upload-pane" type="button" role="tab">
-                        <i class="bi bi-file-earmark-zip fs-5"></i>
+                        <img src="/static_base_icons?name=folder_zip&fill=%2364748b" style="width: 18px; height: 18px;" alt="Zip">
                         <span>Installation manuelle (.ZIP)</span>
                     </button>
                 </li>
@@ -179,37 +181,6 @@ Ajouter un Module | MELODI ERP
     </div>
 </div>
 
-<!-- Modal Configuration du Serveur Hub -->
-<div class="modal fade" id="hubConfigModal" tabindex="-1" aria-labelledby="hubConfigModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <div class="modal-header bg-melodi-primary text-white">
-                <h5 class="modal-title fw-bold" id="hubConfigModalLabel"><i class="bi bi-cloud-gear me-2"></i>Configuration du Serveur Hub</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
-            </div>
-            <div class="modal-body p-4">
-                <p class="text-muted small mb-3">Spécifiez l'URL du serveur Hub d'où votre instance MELODI télécharge ses releases et modules (Par défaut: <code>https://melodi.byt3lab.com</code>).</p>
-                <form id="hubConfigForm">
-                    <div class="mb-3">
-                        <label for="hubUrlInput" class="form-label fw-bold small text-melodi-primary">URL du Serveur Hub</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="bi bi-globe"></i></span>
-                            <input type="text" id="hubUrlInput" class="form-control" placeholder="https://melodi.byt3lab.com" value="{{ hub_url|default('https://melodi.byt3lab.com') }}" required>
-                        </div>
-                    </div>
-                    <div id="hubConfigAlert" class="alert alert-modern d-none mb-3"></div>
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
-                        <button type="submit" id="btnSaveHubConfig" class="btn btn-melodi-primary rounded-pill px-4 fw-bold">
-                            <i class="bi bi-check-circle-fill me-1"></i> Enregistrer & Tester
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
 <!-- Modal Details of Hub Module -->
 <div class="modal fade" id="hubModuleDetailsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -316,9 +287,11 @@ Ajouter un Module | MELODI ERP
 
     .text-melodi-primary { color: var(--melodi-primary); }
     .text-melodi-accent { color: var(--melodi-accent); }
+    .bg-melodi-accent { background-color: var(--melodi-accent) !important; }
     .bg-melodi-gradient { background: var(--melodi-gradient); }
     .bg-melodi-primary { background-color: var(--melodi-primary); }
     .bg-melodi-dark { background-color: var(--melodi-dark); }
+    .border-melodi-accent { border-color: var(--melodi-accent); }
     .x-small { font-size: 0.75rem; }
     .op-8 { opacity: 0.8; }
     .transition-all { transition: all 0.3s ease; }

@@ -236,6 +236,7 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/users/switch-branch", BranchesWebController.admin_switch_branch, methods=["POST"])
         
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
+        self.admin_router.add_route("/settings/hub", SettingsWebController.admin_hub_settings, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/org", SettingsWebController.admin_settings_org, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/smtp", SettingsWebController.admin_smtp_settings, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/smtp/save", SettingsWebController.admin_smtp_save, methods=["POST"])
@@ -806,6 +807,7 @@ class Base(ApplicationModule):
                     {"label": "Géographie", "icon": "name=public&fill=white", "url": "/admin/base/settings/geo"},
                     {"label": "Widgets", "icon": "name=widgets&fill=white", "url": "/admin/base/settings/widgets"},
                     {"label": "Sites web", "icon": "name=language&fill=white", "url": "/admin/base/settings/web_sites"},
+                    {"label": "Serveur Hub MELODI", "icon": "name=cloud_sync&fill=white", "url": "/admin/base/settings/hub"},
                 ]},
                 {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update"}
             ]

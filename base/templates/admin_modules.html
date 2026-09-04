@@ -41,9 +41,10 @@
                 </button>
             </div>
 
-            <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#hubConfigModal">
-                <img src="/static_base_icons?name=settings" style="width: 16px; height: 16px;" class="me-1"> Hub: <strong id="hubUrlLabel">{{ hub_url|default('https://melodi.byt3lab.com') }}</strong>
-            </button>
+            <a href="/admin/base/settings/hub" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm d-inline-flex align-items-center gap-1">
+                <img src="/static_base_icons?name=settings&fill=%234f46e5" style="width: 16px; height: 16px;" alt="Config">
+                <span>Configuration du Hub</span>
+            </a>
 
             <!-- Bulk Action Form -->
             <form action="/admin/base/modules/bulk-action" method="POST" id="bulkActionForm" class="d-none me-2">
@@ -346,80 +347,8 @@
     </div>
 </div>
 
-<!-- Modal Configuration du Serveur Hub -->
-<div class="modal fade" id="hubConfigModal" tabindex="-1" aria-labelledby="hubConfigModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title fw-bold" id="hubConfigModalLabel"><img src="/static_base_icons?name=settings&fill=white" style="width: 20px; height: 20px;" class="me-2">Serveur Hub MELODI</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
-            </div>
-            <div class="modal-body p-4">
-                <p class="text-muted small mb-3">Modifiez l'adresse du serveur Hub pour télécharger vos modules et releases (Par défaut: <code>https://melodi.byt3lab.com</code>).</p>
-                <form id="hubConfigForm">
-                    <div class="mb-3">
-                        <label for="hubUrlInput" class="form-label fw-bold small">URL du Serveur Hub</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light"><img src="/static_base_icons?name=language" style="width: 16px; height: 16px;"></span>
-                            <input type="text" id="hubUrlInput" class="form-control" placeholder="https://melodi.byt3lab.com" value="{{ hub_url|default('https://melodi.byt3lab.com') }}" required>
-                        </div>
-                    </div>
-                    <div id="hubConfigAlert" class="alert d-none mb-3"></div>
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
-                        <button type="submit" id="btnSaveHubConfig" class="btn btn-primary rounded-pill px-4 fw-bold">
-                            <img src="/static_base_icons?name=check_circle&fill=white" style="width: 16px; height: 16px;" class="me-1"> Enregistrer
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
 <script type="module">
     import PingSever from "/static/base/utils/ping_server.js";
-
-    const hubConfigForm = document.getElementById('hubConfigForm');
-    if (hubConfigForm) {
-        hubConfigForm.addEventListener('submit', async function (e) {
-            e.preventDefault();
-            const btn = document.getElementById('btnSaveHubConfig');
-            const alertBox = document.getElementById('hubConfigAlert');
-            const urlInput = document.getElementById('hubUrlInput').value.trim();
-
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Enregistrement...`;
-            alertBox.className = "alert d-none mb-3";
-
-            try {
-                const res = await fetch('/api/admin/base/hub/config', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ hub_url: urlInput })
-                });
-                const data = await res.json();
-                if (res.ok) {
-                    alertBox.className = "alert alert-success mb-3";
-                    alertBox.textContent = data.message || "URL du serveur Hub mise à jour avec succès !";
-                    document.getElementById('hubUrlLabel').textContent = urlInput;
-                    setTimeout(() => {
-                        const modal = bootstrap.Modal.getInstance(document.getElementById('hubConfigModal'));
-                        if (modal) modal.hide();
-                    }, 1200);
-                } else {
-                    alertBox.className = "alert alert-danger mb-3";
-                    alertBox.textContent = data.error || data.message || "Erreur lors de la sauvegarde.";
-                }
-            } catch (err) {
-                alertBox.className = "alert alert-danger mb-3";
-                alertBox.textContent = "Erreur de connexion au serveur.";
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = `<img src="/static_base_icons?name=check_circle&fill=white" style="width: 16px; height: 16px;" class="me-1"> Enregistrer`;
-            }
-        });
-    }
 
     async function handleModuleAction(actionUrl, actionType) {
         const pinger = new PingSever({

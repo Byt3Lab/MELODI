@@ -141,6 +141,14 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
         animation: fadeIn 0.4s ease-out forwards;
     }
 
+    .bg-melodi-accent { background-color: var(--melodi-accent) !important; }
+    .bg-melodi-primary { background-color: var(--melodi-primary) !important; }
+    .bg-melodi-dark { background-color: var(--melodi-dark) !important; }
+    .bg-melodi-gradient { background: var(--melodi-gradient) !important; }
+    .text-melodi-accent { color: var(--melodi-accent) !important; }
+    .text-melodi-primary { color: var(--melodi-primary) !important; }
+    .border-melodi-accent { border-color: var(--melodi-accent) !important; }
+
     @keyframes fadeIn {
         from {
             opacity: 0;
@@ -188,9 +196,10 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                     <a href="/admin/base/feedback?type=bug&mod={{ mod }}" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-bold">
                         <img src="/static_base_icons?name=bug_report&fill=white" style="width: 16px; height: 16px;" class="me-1"> Signaler bug
                     </a>
-                    <button type="button" class="btn btn-outline-light btn-sm px-3 rounded-pill" data-bs-toggle="modal" data-bs-target="#hubConfigModal">
-                        <img src="/static_base_icons?name=settings&fill=white" style="width: 16px; height: 16px;" class="me-1"> Hub Config
-                    </button>
+                    <a href="/admin/base/settings/hub" class="btn btn-outline-light btn-sm px-3 rounded-pill d-inline-flex align-items-center gap-1">
+                        <img src="/static_base_icons?name=settings&fill=white" style="width: 16px; height: 16px;" alt="Config">
+                        <span>Configuration du Hub</span>
+                    </a>
                 </div>
             </div>
         </div>
@@ -201,8 +210,14 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
             <div>
                 <div class="d-flex align-items-center gap-2 mb-2">
-                    <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1"><img src="/static_base_icons?name=cloud_download&fill=white" style="width: 14px; height: 14px;" class="me-1"> MELODI Hub Store</span>
-                    <span class="x-small text-muted font-monospace"><img src="/static_base_icons?name=language" style="width: 14px; height: 14px;" class="me-1"><span id="hubUrlLabelText">{{ hub_url|default('https://melodi.byt3lab.com') }}</span></span>
+                    <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
+                        <img src="/static_base_icons?name=cloud_download&fill=white" style="width: 14px; height: 14px;">
+                        <span>MELODI Hub Store</span>
+                    </span>
+                    <span class="x-small text-muted font-monospace d-inline-flex align-items-center gap-1">
+                        <img src="/static_base_icons?name=language" style="width: 14px; height: 14px;">
+                        <span id="hubUrlLabelText">{{ hub_url|default('https://melodi.byt3lab.com') }}</span>
+                    </span>
                 </div>
                 <h5 class="fw-bold mb-1 text-melodi-primary" id="hubModuleStatusTitle">
                     <span class="spinner-border spinner-border-sm me-2 text-melodi-accent"></span>Vérification des versions sur le Hub...
@@ -309,37 +324,6 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
 # Prêt pour interaction avec le Hub.</pre>
                 </div>
             </div>
-    </div>
-</div>
-
-<!-- Modal Configuration du Serveur Hub -->
-<div class="modal fade" id="hubConfigModal" tabindex="-1" aria-labelledby="hubConfigModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title fw-bold" id="hubConfigModalLabel"><i class="bi bi-cloud-gear me-2 text-primary"></i>Configuration du Serveur Hub</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
-            </div>
-            <div class="modal-body p-4">
-                <p class="text-muted small mb-3">Spécifiez l'URL du serveur Hub pour télécharger vos modules (Par défaut: <code>https://melodi.byt3lab.com</code>).</p>
-                <form id="hubConfigForm">
-                    <div class="mb-3">
-                        <label for="hubUrlInput" class="form-label fw-bold small">URL du Serveur Hub</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="bi bi-globe"></i></span>
-                            <input type="text" id="hubUrlInput" class="form-control" placeholder="https://melodi.byt3lab.com" value="{{ hub_url|default('https://melodi.byt3lab.com') }}" required>
-                        </div>
-                    </div>
-                    <div id="hubConfigAlert" class="alert d-none mb-3"></div>
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
-                        <button type="submit" id="btnSaveHubConfig" class="btn btn-primary rounded-pill px-4 fw-bold">
-                            <i class="bi bi-check-circle-fill me-1"></i> Enregistrer & Tester
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
     </div>
 </div>
 
@@ -556,55 +540,6 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
             btnCheck.addEventListener('click', checkHubModuleUpdate);
         }
         checkHubModuleUpdate();
-
-        // Hub Server Config Form
-        const hubConfigForm = document.getElementById('hubConfigForm');
-        if (hubConfigForm) {
-            hubConfigForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const hubUrlInput = document.getElementById('hubUrlInput');
-                const alertBox = document.getElementById('hubConfigAlert');
-                const btnSave = document.getElementById('btnSaveHubConfig');
-                
-                const newUrl = hubUrlInput.value.trim();
-                if (!newUrl) return;
-
-                btnSave.disabled = true;
-                btnSave.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Enregistrement...`;
-                alertBox.classList.add('d-none');
-
-                try {
-                    const res = await fetch('/api/admin/base/hub/config', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ hub_url: newUrl })
-                    });
-                    const data = await res.json();
-
-                    if (res.ok) {
-                        document.getElementById('hubUrlHeaderLabel').textContent = data.hub_url;
-                        const labelText = document.getElementById('hubUrlLabelText');
-                        if (labelText) labelText.textContent = data.hub_url;
-                        alertBox.className = "alert alert-success d-block";
-                        alertBox.textContent = data.message;
-                        setTimeout(() => {
-                            const modal = bootstrap.Modal.getInstance(document.getElementById('hubConfigModal'));
-                            if (modal) modal.hide();
-                            checkHubModuleUpdate();
-                        }, 1000);
-                    } else {
-                        alertBox.className = "alert alert-danger d-block";
-                        alertBox.textContent = data.error || "Erreur de configuration.";
-                    }
-                } catch (err) {
-                    alertBox.className = "alert alert-danger d-block";
-                    alertBox.textContent = "Erreur : " + err.message;
-                } finally {
-                    btnSave.disabled = false;
-                    btnSave.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Enregistrer & Tester`;
-                }
-            });
-        }
 
         // Manual zip upload handling
         fileInput.addEventListener('change', (e) => {
