@@ -161,11 +161,30 @@ class Base(ApplicationModule):
             except Exception as e:
                 print("Error executing migrations and population in base module load:", e)
 
+    async def ensure_instance_uuid(self):
+        """
+        Génère automatiquement un UUID unique dans la table base_settings s'il n'existe pas encore.
+        Cet UUID identifie l'instance ERP pour la lier à la licence de l'utilisateur.
+        """
+        try:
+            from base.repositories.setting_repository import SettingRepository
+            import uuid
+            repo = SettingRepository(self)
+            current_uuid = await repo.get_setting("instance_uuid")
+            if not current_uuid or not current_uuid.strip():
+                new_uuid = str(uuid.uuid4())
+                await repo.set_setting("instance_uuid", new_uuid)
+                print(f"[MELODI Base] Unique Instance UUID generated: {new_uuid}")
+        except Exception as e:
+            print("Error generating instance UUID in base module:", e)
+
     async def load(self):
         # En mode développement, on lance les migrations locales de développement.
         # En production, la migration se fait via notre système de migration mis en place.
         if self.app.server.app.debug:
             await self.run_dev_migrations()
+
+        await self.ensure_instance_uuid()
 
         self.init_load()
 
@@ -344,6 +363,7 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/hub/submit-testimonial", BaseHubAPIController.submit_testimonial_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/install-remote-module", BaseHubAPIController.install_remote_module_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/update-remote-core", BaseHubAPIController.update_remote_core_api, methods=["POST"])
+        self.api_admin_router.add_route("/hub/generate-token", BaseHubAPIController.generate_token_api, methods=["POST"])
 
     async def extend_configuration(self, payload: dict):
         updated_contact_categories = False

@@ -129,4 +129,20 @@ class BaseHubAPIController:
             return response.render_json({"message": message}, status_code=200)
         return response.render_json({"error": message}, status_code=400)
 
+    @staticmethod
+    async def generate_token_api(request: Request, response: Response):
+        json_body = request.json or {}
+        form = request.form or {}
+        api_key = json_body.get("api_key") or form.get("api_key")
+
+        if not api_key:
+            return response.render_json({"error": "La clé API est obligatoire."}, status_code=400)
+
+        service = HubClientService(request.module)
+        result = await service.generate_jwt_token(api_key)
+
+        if result.get("status") == "success":
+            return response.render_json(result, status_code=200)
+        return response.render_json(result, status_code=400)
+
 __all__ = ["BaseHubAPIController"]

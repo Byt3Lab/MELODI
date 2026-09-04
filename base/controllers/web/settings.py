@@ -427,23 +427,40 @@ class SettingsWebController:
 
         if quart_req.method == "POST":
             form = await quart_req.form
-            hub_url = (form.get("hub_url") or "").strip()
-            if not hub_url:
-                error = "L'URL du serveur Hub est obligatoire."
-            else:
-                updated_url = await service.set_hub_url(hub_url)
-                check_res = await service.check_updates()
-                if check_res.get("status") == "error":
-                    message = f"URL du serveur Hub enregistrée ({updated_url}), mais la connexion a échoué."
-                    error = check_res.get("error")
+            action = form.get("action")
+            
+            if action == "generate_token":
+                api_key = (form.get("api_key") or "").strip()
+                if not api_key:
+                    error = "La clé API est obligatoire pour générer un jeton JWT."
                 else:
-                    message = f"Serveur Hub mis à jour avec succès et connecté à {updated_url} !"
+                    token_res = await service.generate_jwt_token(api_key)
+                    if token_res.get("status") == "success":
+                        message = token_res.get("message")
+                    else:
+                        error = token_res.get("error")
+            else:
+                hub_url = (form.get("hub_url") or "").strip()
+                if not hub_url:
+                    error = "L'URL du serveur Hub est obligatoire."
+                else:
+                    updated_url = await service.set_hub_url(hub_url)
+                    check_res = await service.check_updates()
+                    if check_res.get("status") == "error":
+                        message = f"URL du serveur Hub enregistrée ({updated_url}), mais la connexion a échoué."
+                        error = check_res.get("error")
+                    else:
+                        message = f"Serveur Hub mis à jour avec succès et connecté à {updated_url} !"
 
         current_hub_url = await service.get_hub_url()
+        api_key = await service.get_api_key()
+        jwt_token = await service.get_jwt_token()
         connection_info = await service.check_updates()
 
         content = Component(module_name="base", name="admin_settings_hub", context={
             "hub_url": current_hub_url,
+            "api_key": api_key,
+            "jwt_token": jwt_token,
             "connection_info": connection_info,
             "message": message,
             "error": error

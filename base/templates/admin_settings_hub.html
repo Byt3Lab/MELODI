@@ -348,6 +348,96 @@
     </div>
 </div>
 
+<!-- Section Authentification JWT & Clé API Hub -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card hub-glass-card">
+            <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-2.5 bg-indigo-500 bg-opacity-10 text-indigo-600 rounded-3 border border-indigo-200 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: #e0e7ff;">
+                            <img src="/static_base_icons?name=key&fill=%234338ca" alt="Key" style="width: 24px; height: 24px;">
+                        </div>
+                        <div>
+                            <h5 class="fw-bold text-dark m-0">Authentification & Jeton JWT Hub</h5>
+                            <p class="text-muted small m-0 mt-0.5">
+                                Protection des requêtes contre les utilisations abusives. Obtenez votre clé API sur votre <a href="http://localhost:3000/account" target="_blank" class="fw-bold text-primary text-decoration-none">Compte Hub (<code class="text-primary">http://localhost:3000/account</code>)</a>.
+                            </p>
+                        </div>
+                    </div>
+                    <div>
+                        {% if jwt_token %}
+                            <span class="badge bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1.5" style="background: #dcfce7; color: #166534;">
+                                <img src="/static_base_icons?name=verified&fill=%23166534" alt="Verified" style="width: 16px; height: 16px;">
+                                <span class="fw-bold">Requêtes Authentifiées (JWT)</span>
+                            </span>
+                        {% else %}
+                            <span class="badge bg-amber-100 text-amber-800 border border-amber-300 rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1.5" style="background: #fef3c7; color: #92400e;">
+                                <img src="/static_base_icons?name=warning&fill=%2392400e" alt="Warning" style="width: 16px; height: 16px;">
+                                <span class="fw-bold">Non Authentifié (Requêtes Anonymes)</span>
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+                <form action="/admin/base/settings/hub" method="POST" id="jwtTokenForm">
+                    <input type="hidden" name="action" value="generate_token">
+
+                    <div class="row g-3 align-items-end mb-4">
+                        <div class="col-md-7">
+                            <label for="api_key" class="form-label fw-bold small text-dark d-flex justify-content-between align-items-center">
+                                <span>Clé API Hub</span>
+                                <span class="text-muted fw-normal" style="font-size: 0.75rem;">Récupérable via votre compte Hub</span>
+                            </label>
+                            <div class="input-group custom-input-group">
+                                <span class="input-group-text bg-white border-0 text-primary ps-3 pe-2">
+                                    <img src="/static_base_icons?name=vpn_key&fill=%234f46e5" alt="API Key" style="width: 18px; height: 18px;">
+                                </span>
+                                <input type="password" class="form-control bg-white text-dark py-2 ps-1 font-monospace" id="api_key" name="api_key" value="{{ api_key }}" placeholder="hub_api_sec_xxxxxxxxxxxx" required autocomplete="off">
+                                <button type="button" class="btn btn-light border-start text-secondary px-3 d-inline-flex align-items-center gap-1" onclick="toggleApiKeyVisibility()" title="Afficher/Masquer">
+                                    <img id="apiKeyToggleIcon" src="/static_base_icons?name=visibility&fill=%2364748b" alt="Toggle" style="width: 16px; height: 16px;">
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="col-md-5">
+                            <button type="submit" id="btnGenerateJwt" class="btn btn-gradient-primary w-100 py-2 rounded-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2">
+                                <img src="/static_base_icons?name=token&fill=white" alt="Token" style="width: 18px; height: 18px;">
+                                <span>Générer & Enregistrer le Jeton JWT</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {% if jwt_token %}
+                        <div class="p-3 bg-light rounded-3 border">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold x-small text-uppercase text-secondary d-inline-flex align-items-center gap-1">
+                                    <img src="/static_base_icons?name=lock&fill=%23475569" alt="Lock" style="width: 14px; height: 14px;">
+                                    Jeton JWT généré (Enregistré dans table <code>base_settings</code>)
+                                </span>
+                                <button type="button" class="btn btn-sm btn-link text-primary p-0 text-decoration-none fw-semibold x-small d-inline-flex align-items-center gap-1" onclick="copyJwtToken()">
+                                    <img src="/static_base_icons?name=content_copy&fill=%234f46e5" alt="Copy" style="width: 14px; height: 14px;">
+                                    Copier le jeton
+                                </button>
+                            </div>
+                            <input type="text" id="jwtTokenDisplay" class="form-control form-control-sm bg-white font-monospace text-muted x-small border" value="{{ jwt_token }}" readonly>
+                        </div>
+                    {% else %}
+                        <div class="p-3 bg-amber-50 rounded-3 border border-amber-200" style="background: #fffbeb; border-color: #fde68a !important;">
+                            <div class="d-flex align-items-center gap-2 text-amber-800 small" style="color: #92400e;">
+                                <img src="/static_base_icons?name=info&fill=%2392400e" alt="Info" style="width: 16px; height: 16px;">
+                                <span>Aucun jeton JWT actif. Saisissez votre clé API pour générer un jeton JWT d'authentification Hub.</span>
+                            </div>
+                        </div>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 function setHubUrl(url) {
     document.getElementById('hub_url').value = url;
@@ -359,6 +449,27 @@ function copyCurrentUrl() {
     navigator.clipboard.writeText(input.value);
     
     showToast("URL copiée dans le presse-papier !", "info");
+}
+
+function toggleApiKeyVisibility() {
+    const input = document.getElementById('api_key');
+    const icon = document.getElementById('apiKeyToggleIcon');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.src = '/static_base_icons?name=visibility_off&fill=%2364748b';
+    } else {
+        input.type = 'password';
+        icon.src = '/static_base_icons?name=visibility&fill=%2364748b';
+    }
+}
+
+function copyJwtToken() {
+    const input = document.getElementById('jwtTokenDisplay');
+    if (input) {
+        input.select();
+        navigator.clipboard.writeText(input.value);
+        showToast("Jeton JWT copié dans le presse-papier !", "info");
+    }
 }
 
 function showToast(message, type = "success") {
