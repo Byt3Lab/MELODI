@@ -469,10 +469,6 @@ En attente d'instruction...</pre>
                         statusTitle.innerHTML = `<span class="text-primary fw-bold">Le Core est à jour (v${currentVer})</span>`;
                         statusDesc.textContent = `Vous utilisez la version la plus récente du noyau MELODI ERP.`;
                     }
-                } else {
-                    statusTitle.innerHTML = `<span class="text-primary fw-bold">Le Core est à jour (v${currentVer})</span>`;
-                    statusDesc.textContent = `Aucune nouvelle version du noyau n'a été trouvée sur le Hub.`;
-                }
 
                     // Online 1-click install button handler
                     btnRemote.addEventListener('click', async () => {
@@ -531,7 +527,7 @@ En attente d'instruction...</pre>
                     });
 
                 } else {
-                    statusTitle.innerHTML = `<span>Le Core est à jour (v${currentVer})</span>`;
+                    statusTitle.innerHTML = `<span class="text-primary fw-bold">Le Core est à jour (v${currentVer})</span>`;
                     statusDesc.textContent = `Aucune nouvelle release n'a été publiée sur le Hub.`;
                 }
 
