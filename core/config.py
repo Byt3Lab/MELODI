@@ -32,7 +32,6 @@ class Config:
     PATH_DIR_STORAGE_CACHE = join_paths(PATH_DIR_STORAGE, "cache")
     PATH_DIR_STORAGE_BACKUPS = join_paths(PATH_DIR_STORAGE, "backups")
     PATH_DIR_STORAGE_APP_DATA = join_paths(PATH_DIR_STORAGE, "appData")
-    TYPE_DISTRIBUTION = "cloud"
     TYPE_STORAGE = "local"
     PREFIX_TABLE = "ml_"
     CURRENCY = "XAF"
@@ -79,7 +78,6 @@ class Config:
         self.load_infos_org()
         self.load_secret_key()
         self.load_jwt_secret_key()
-        self.load_type_distribution()
         self.load_prefix_table()
         self.load_currency()
         self.load_lang()
@@ -117,16 +115,6 @@ class Config:
         else:
             self.TIME_ZONE = "UTC"
             write_file(path_file=path, content=self.TIME_ZONE)
-
-    def load_type_distribution(self):
-        path = join_paths(self.PATH_DIR_CONFIG, "type_distribution.txt")
-        if path_exist(path):
-            self.TYPE_DISTRIBUTION = read_file(path_file=path).strip()
-            if self.TYPE_DISTRIBUTION not in ["cloud", "local"]:
-                self.TYPE_DISTRIBUTION = "cloud"
-        else:
-            self.TYPE_DISTRIBUTION = "cloud"
-            write_file(path_file=path, content=self.TYPE_DISTRIBUTION)
 
     def load_secret_key(self):
         path = join_paths(self.PATH_DIR_CONFIG, "secret_key.txt")

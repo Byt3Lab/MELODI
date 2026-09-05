@@ -97,7 +97,8 @@
                         <!-- Checkbox selection -->
                         <td class="ps-4">
                             <input class="form-check-input module-checkbox" type="checkbox" name="modules"
-                                value="{{ module.name }}" form="bulkActionForm" data-name="{{ module.name }}">
+                                value="{{ module.name }}" form="bulkActionForm" data-name="{{ module.name }}"
+                                {% if module.infos.type_distribution == 'local' and not module.enabled %}disabled{% endif %}>
                         </td>
 
                         <!-- Status Switch -->
@@ -109,8 +110,7 @@
                                     title="Désactiver">
                                 {% else %}
                                 <input class="form-check-input" type="checkbox" role="switch"
-                                    onclick="handleModuleAction('/admin/base/modules/on?mod={{module.name}}', 'activation')"
-                                    title="Activer">
+                                    {% if module.infos.type_distribution == 'local' %}disabled title="Les modules de type local ne peuvent pas être activés directement"{% else %}onclick="handleModuleAction('/admin/base/modules/on?mod={{module.name}}', 'activation')" title="Activer"{% endif %}>
                                 {% endif %}
                             </div>
                         </td>
@@ -135,6 +135,11 @@
                             <span class="badge bg-secondary-subtle text-secondary border rounded-pill px-2 py-1 small">
                                 v{{ module.infos.version }}
                             </span>
+                            {% if module.infos.type_distribution == 'local' %}
+                            <span class="badge bg-warning-subtle text-dark border rounded-pill px-2 py-1 small ms-1" title="Distribution locale uniquement">
+                                Locale
+                            </span>
+                            {% endif %}
                         </td>
 
                         <!-- Description -->
@@ -191,7 +196,7 @@
                 <!-- Card Header with Status & Switch -->
                 <div class="card-header bg-light border-0 p-3 d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center gap-2">
-                        <input class="form-check-input module-checkbox" type="checkbox" name="modules" value="{{ module.name }}" form="bulkActionForm" data-name="{{ module.name }}">
+                        <input class="form-check-input module-checkbox" type="checkbox" name="modules" value="{{ module.name }}" form="bulkActionForm" data-name="{{ module.name }}" {% if module.infos.type_distribution == 'local' and not module.enabled %}disabled{% endif %}>
                         <span class="badge {% if module.enabled %}bg-success-subtle text-success border-success-subtle{% else %}bg-secondary-subtle text-secondary border-secondary-subtle{% endif %} border rounded-pill x-small fw-bold">
                             {% if module.enabled %}<img src="/static_base_icons?name=check_circle&fill=green" style="width: 14px; height: 14px;" class="me-1">Actif{% else %}<img src="/static_base_icons?name=pause_circle&fill=gray" style="width: 14px; height: 14px;" class="me-1">Inactif{% endif %}
                         </span>
@@ -203,8 +208,7 @@
                             title="Désactiver">
                         {% else %}
                         <input class="form-check-input" type="checkbox" role="switch"
-                            onclick="handleModuleAction('/admin/base/modules/on?mod={{module.name}}', 'activation')"
-                            title="Activer">
+                            {% if module.infos.type_distribution == 'local' %}disabled title="Les modules de type local ne peuvent pas être activés directement"{% else %}onclick="handleModuleAction('/admin/base/modules/on?mod={{module.name}}', 'activation')" title="Activer"{% endif %}>
                         {% endif %}
                     </div>
                 </div>
@@ -220,6 +224,9 @@
                             <div class="d-flex align-items-center gap-2">
                                 <span class="text-muted small font-monospace text-truncate">{{ module.infos.name }}</span>
                                 <span class="badge bg-secondary-subtle text-secondary border rounded-pill x-small">v{{ module.infos.version }}</span>
+                                {% if module.infos.type_distribution == 'local' %}
+                                <span class="badge bg-warning-subtle text-dark border rounded-pill x-small" title="Distribution locale uniquement">Locale</span>
+                                {% endif %}
                             </div>
                         </div>
                     </div>

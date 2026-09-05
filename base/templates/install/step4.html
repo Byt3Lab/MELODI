@@ -167,18 +167,14 @@
                         <strong>Nom de la base:</strong> <span id="summary-name">melodi_db</span>
                     </div>
                     <div class="col-md-6 mb-2">
-                        <strong>Distribution:</strong> <span id="summary-dist">Centrale (Cloud)</span><br>
-                        <div id="summary-admin-block">
-                            <strong>Administrateur:</strong> <span id="summary-admin">admin</span> (<span
-                                id="summary-email">admin@example.com</span>)
-                        </div>
+                        <strong>Administrateur:</strong> <span id="summary-admin">admin</span> (<span id="summary-email">admin@example.com</span>)
                     </div>
                 </div>
             </div>
 
             <form id="step4-form">
-                <!-- Cloud Mode specific parameters -->
-                <div id="cloud-parameters" class="d-none">
+                <!-- Application Parameters -->
+                <div>
                     <div class="summary-card">
                         <h5 class="mb-3">Paramètres de l'application</h5>
                         <div class="form-grid">
@@ -205,14 +201,14 @@
                             <div class="form-group">
                                 <label class="form-label" for="hq_name">Nom Social <span
                                         class="text-danger">*</span></label>
-                                <input type="text" id="hq_name" class="form-control" placeholder="Ex : BYT3LAB SARL">
+                                <input type="text" id="hq_name" class="form-control" placeholder="Ex : BYT3LAB SARL" required>
                             </div>
 
                             <div class="form-group">
                                 <label class="form-label" for="hq_code">Code de l'agence <span
                                         class="text-danger">*</span></label>
                                 <input type="text" id="hq_code" class="form-control" placeholder="Ex : BT3L-SG"
-                                    style="text-transform: uppercase;">
+                                    style="text-transform: uppercase;" required>
                             </div>
 
                             <div class="form-group">
@@ -248,23 +244,23 @@
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_region">Région</label>
-                                <input type="text" id="hq_region" class="form-control" placeholder="Ex : Littoral">
+                                <label class="form-label" for="hq_region">Région <span class="text-danger">*</span></label>
+                                <input type="text" id="hq_region" class="form-control" placeholder="Ex : Littoral" required>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_region_code">Code Unique de la Région</label>
-                                <input type="text" id="hq_region_code" class="form-control" placeholder="Ex : LT" style="text-transform: uppercase;">
+                                <label class="form-label" for="hq_region_code">Code Unique de la Région <span class="text-danger">*</span></label>
+                                <input type="text" id="hq_region_code" class="form-control" placeholder="Ex : LT" style="text-transform: uppercase;" required>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_city">Ville</label>
-                                <input type="text" id="hq_city" class="form-control" placeholder="Ex : Douala">
+                                <label class="form-label" for="hq_city">Ville <span class="text-danger">*</span></label>
+                                <input type="text" id="hq_city" class="form-control" placeholder="Ex : Douala" required>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_city_code">Code Unique de la Ville</label>
-                                <input type="text" id="hq_city_code" class="form-control" placeholder="Ex : DLA" style="text-transform: uppercase;">
+                                <label class="form-label" for="hq_city_code">Code Unique de la Ville <span class="text-danger">*</span></label>
+                                <input type="text" id="hq_city_code" class="form-control" placeholder="Ex : DLA" style="text-transform: uppercase;" required>
                             </div>
 
                             <div class="form-group full-width">
@@ -278,37 +274,6 @@
                                 <input type="text" id="hq_zip_code" class="form-control" placeholder="Ex : 1234">
                             </div>
 
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Local Mode specific parameters -->
-                <div id="local-parameters" class="d-none">
-                    <div class="summary-card border-primary">
-                        <h5 class="mb-3 text-primary">Association de l'Agence Locale</h5>
-                        <p class="text-secondary small">Cette distribution locale doit être rattachée à une agence
-                            configurée sur le serveur central pour récupérer les paramètres géographiques et de devise.
-                        </p>
-
-                        <div id="central-connect-section" class="text-center py-4">
-                            <button type="button" id="btn-connect-central" class="btn btn-primary">
-                                Se connecter au serveur central
-                            </button>
-                        </div>
-
-                        <div id="central-branch-select-section" class="form-grid d-none">
-                            <div class="form-group full-width">
-                                <label class="form-label" for="selected_branch_id">Sélectionnez l'agence
-                                    rattachée</label>
-                                <select id="selected_branch_id" class="form-control">
-                                    <option value="">-- Choisir une agence --</option>
-                                </select>
-                            </div>
-                            <div class="form-group full-width">
-                                <label class="form-label" for="local_prefix_table">Préfixe des tables locales</label>
-                                <input type="text" id="local_prefix_table" class="form-control" placeholder="ml_"
-                                    value="ml_">
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -338,36 +303,18 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         const state = JSON.parse(sessionStorage.getItem('melodi_install_state')) || {};
-        const distribution = state.app_config?.type_distribution || 'cloud';
 
         // Summary elements
         document.getElementById('summary-db').textContent = state.db_config?.provider || 'PostgreSQL';
         document.getElementById('summary-host').textContent = `${state.db_config?.host || 'localhost'}:${state.db_config?.port || '5432'}`;
         document.getElementById('summary-name').textContent = state.db_config?.name || '';
-        document.getElementById('summary-dist').textContent = distribution === 'cloud' ? 'Centrale (Cloud / SaaS)' : 'Locale (Agence / Hors-ligne)';
-
-        if (distribution === 'local') {
-            document.getElementById('summary-admin-block').classList.add('d-none');
-        } else {
-            document.getElementById('summary-admin').textContent = state.admin_user?.username || '';
-            document.getElementById('summary-email').textContent = state.admin_user?.email || '';
-        }
-
-        // Toggle layout blocks
-        if (distribution === 'local') {
-            document.getElementById('local-parameters').classList.remove('d-none');
-        } else {
-            document.getElementById('cloud-parameters').classList.remove('d-none');
-        }
+        document.getElementById('summary-admin').textContent = state.admin_user?.username || '';
+        document.getElementById('summary-email').textContent = state.admin_user?.email || '';
 
         // Setup Back Button
         const btnBack = document.getElementById('btn-back');
         btnBack.addEventListener('click', () => {
-            if (distribution === 'local') {
-                window.location.href = '/install/step2';
-            } else {
-                window.location.href = '/install/step3';
-            }
+            window.location.href = '/install/step3';
         });
 
         // Dynamic Data
@@ -376,7 +323,7 @@
         let currencies = {};
         let languages = [];
 
-        // DOM elements for Cloud fields
+        // DOM elements
         const hqCountry = document.getElementById('hq_country');
         const hqCurrency = document.getElementById('hq_currency');
         const hqLang = document.getElementById('hq_lang');
@@ -393,23 +340,6 @@
         const hqZip = document.getElementById('hq_zip_code');
         const hqStreet = document.getElementById('hq_street');
         const prefixTable = document.getElementById('prefix_table');
-
-        // DOM elements for Local fields
-        const btnConnectCentral = document.getElementById('btn-connect-central');
-        const branchSelectSection = document.getElementById('central-branch-select-section');
-        const connectSection = document.getElementById('central-connect-section');
-        const branchSelect = document.getElementById('selected_branch_id');
-        const localPrefixTable = document.getElementById('local_prefix_table');
-
-        if (distribution === 'cloud') {
-            // Mark fields required
-            hqName.setAttribute('required', 'required');
-            hqCode.setAttribute('required', 'required');
-            hqRegion.setAttribute('required', 'required');
-            hqRegionCode.setAttribute('required', 'required');
-            hqCity.setAttribute('required', 'required');
-            hqCityCode.setAttribute('required', 'required');
-        }
 
         // Load dynamic countries/currencies/timezones/languages
         fetch('/api/base/install/init-data')
@@ -470,7 +400,6 @@
                     if (state.app_config.hq_street) hqStreet.value = state.app_config.hq_street;
                     if (state.app_config.prefix_table) {
                         prefixTable.value = state.app_config.prefix_table;
-                        if (localPrefixTable) localPrefixTable.value = state.app_config.prefix_table;
                     }
                 }
             })
@@ -512,30 +441,6 @@
 
         hqCountry.addEventListener('change', onCountryChange);
 
-        // Local mode connection simulation
-        btnConnectCentral.addEventListener('click', () => {
-            btnConnectCentral.textContent = "Connexion en cours...";
-            btnConnectCentral.disabled = true;
-
-            setTimeout(() => {
-                const mockBranches = [
-                    { id: "branch_douala", name: "Agence Littoral - Douala", city: "Douala" },
-                    { id: "branch_yaounde", name: "Agence Centre - Yaoundé", city: "Yaoundé" },
-                    { id: "branch_bafoussam", name: "Agence Ouest - Bafoussam", city: "Bafoussam" }
-                ];
-                branchSelect.innerHTML = '<option value="">-- Choisir une agence --</option>';
-                mockBranches.forEach(b => {
-                    const opt = document.createElement('option');
-                    opt.value = b.id;
-                    opt.textContent = `${b.name} (${b.city})`;
-                    branchSelect.appendChild(opt);
-                });
-
-                connectSection.classList.add('d-none');
-                branchSelectSection.classList.remove('d-none');
-            }, 1200);
-        });
-
         // Form Submit to API
         const form = document.getElementById('step4-form');
         const errorBox = document.getElementById('error-box');
@@ -546,49 +451,33 @@
             errorBox.classList.add('d-none');
             errorBox.textContent = '';
 
-            // validations
-            if (distribution === 'local' && !branchSelect.value) {
-                errorBox.textContent = "Veuillez vous connecter au serveur central et associer une agence.";
-                errorBox.classList.remove('d-none');
-                return;
-            }
-
             btnSubmit.disabled = true;
             btnSubmit.querySelector('span').textContent = "Installation en cours...";
 
             // Assemble application configuration
             const appConfig = {
-                type_distribution: distribution,
-                prefix_table: (distribution === 'local' ? localPrefixTable.value : prefixTable.value) || 'ml_',
-                lang: distribution === 'local' ? state.app_config?.lang : hqLang.value,
-                currency: distribution === 'local' ? state.app_config?.currency : hqCurrency.value,
-                time_zone: distribution === 'local' ? state.app_config?.time_zone : hqTimezone.value,
-                country: distribution === 'local' ? state.app_config?.country : hqCountry.value
+                prefix_table: prefixTable.value || 'ml_',
+                lang: hqLang.value,
+                currency: hqCurrency.value,
+                time_zone: hqTimezone.value,
+                country: hqCountry.value,
+                hq_name: hqName.value.trim(),
+                hq_code: hqCode.value.trim().toUpperCase(),
+                hq_email: hqEmail.value.trim() || null,
+                hq_phone: hqPhone.value.trim() || null,
+                hq_city: hqCity.value.trim() || null,
+                hq_region: hqRegion.value.trim() || null,
+                hq_city_code: hqCityCode.value.trim().toUpperCase() || null,
+                hq_region_code: hqRegionCode.value.trim().toUpperCase() || null,
+                hq_zip_code: hqZip.value.trim() || null,
+                hq_street: hqStreet.value.trim() || null
             };
-
-            if (distribution === 'local') {
-                appConfig.selected_branch_id = branchSelect.value;
-                appConfig.central_server_url = state.app_config?.central_server_url;
-                appConfig.central_server_username = state.app_config?.central_server_username;
-                appConfig.central_server_password = state.app_config?.central_server_password;
-            } else {
-                appConfig.hq_name = hqName.value.trim();
-                appConfig.hq_code = hqCode.value.trim().toUpperCase();
-                appConfig.hq_email = hqEmail.value.trim() || null;
-                appConfig.hq_phone = hqPhone.value.trim() || null;
-                appConfig.hq_city = hqCity.value.trim() || null;
-                appConfig.hq_region = hqRegion.value.trim() || null;
-                appConfig.hq_city_code = hqCityCode.value.trim().toUpperCase() || null;
-                appConfig.hq_region_code = hqRegionCode.value.trim().toUpperCase() || null;
-                appConfig.hq_zip_code = hqZip.value.trim() || null;
-                appConfig.hq_street = hqStreet.value.trim() || null;
-            }
 
             state.app_config = appConfig;
 
             const payload = {
                 db_config: state.db_config,
-                admin_user: distribution === 'local' ? {} : state.admin_user,
+                admin_user: state.admin_user,
                 app_config: state.app_config
             };
 
@@ -628,6 +517,12 @@
                 console.error("Installation API error", err);
                 errorBox.textContent = "Erreur de communication avec le serveur.";
                 errorBox.classList.remove('d-none');
+                btnSubmit.disabled = false;
+                btnSubmit.querySelector('span').textContent = "Terminer l'installation";
+            }
+        });
+    });
+</script>
                 btnSubmit.disabled = false;
                 btnSubmit.querySelector('span').textContent = "Terminer l'installation";
             }

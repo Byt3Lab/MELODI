@@ -193,7 +193,7 @@
 <div class="welcome-wrapper">
     <div class="welcome-glow"></div>
     <div class="welcome-card">
-        
+
         <!-- Logo -->
         <div class="logo-box">
             <img src="{{ org_logo_path|default('/static/base/icon.png') }}" alt="{{ org_name|default('MELODI') }}">
@@ -202,7 +202,9 @@
         <!-- Badge -->
         <div class="welcome-badge">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                <polygon
+                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                </polygon>
             </svg>
             Bienvenue sur MELODI ERP
         </div>
@@ -210,7 +212,8 @@
         <!-- Title & Subtitle -->
         <h1 class="welcome-title">Initialisation de votre ERP</h1>
         <p class="welcome-subtitle">
-            Votre environnement est prêt. Lancez l'installation guidée en 3 étapes simples pour configurer votre base de données et votre compte administrateur.
+            Votre environnement est prêt. Lancez l'installation guidée en 3 étapes simples pour configurer votre base de
+            données et votre compte administrateur.
         </p>
 
         <!-- Steps Summary -->
@@ -242,7 +245,8 @@
         <div>
             <a href="/install" class="btn-install">
                 Commencer l'installation
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                     <polyline points="12 5 19 12 12 19"></polyline>
                 </svg>
@@ -252,11 +256,15 @@
         <!-- Footer Meta -->
         <div class="welcome-footer-tags">
             <span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                Open Source & Auto-hébergeable
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Auto-hébergeable
             </span>
             <span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
                 Moteur Async Python
             </span>
         </div>

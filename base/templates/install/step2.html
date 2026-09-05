@@ -152,50 +152,11 @@
     <div class="install-container">
         <div class="install-header">
             <h1 class="install-title">Configuration Initiale</h1>
-            <p class="install-subtitle">Étape 2 sur 4 : Distribution et Base de Données</p>
+            <p class="install-subtitle">Étape 2 sur 4 : Base de Données</p>
         </div>
 
         <div class="install-body">
             <form id="step2-form">
-                <!-- Select Distribution Type -->
-                <div class="form-group">
-                    <label class="form-label">Type de distribution</label>
-                    <select id="type_distribution" class="form-control">
-                        <option value="cloud">Centrale (Cloud / SaaS)</option>
-                        <option value="local">Locale (Agence / Mode hors-ligne)</option>
-                    </select>
-                </div>
-
-                <!-- Notice explaining Local mode -->
-                <div id="local-warning" class="security-note mb-4 d-none" style="background: #fffbeb; border: 1px solid #fef3c7; color: #92400e;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;">
-                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"></path>
-                    </svg>
-                    <div>
-                        <strong>Notice importante - Mode Local</strong><br>
-                        Seuls les modules développés spécifiquement pour le fonctionnement hors-ligne peuvent être installés dans cette configuration. L'objectif est de pallier l'absence ou l'instabilité de la connexion internet dans certaines agences. Ces modules sont conçus pour synchroniser leurs données locales avec le serveur central afin de centraliser l'ensemble des opérations de l'entreprise.
-                    </div>
-                </div>
-
-                <!-- Conditional Central Server Connection details for local installations -->
-                <div id="central-server-details" class="mb-4 p-4 rounded bg-light border border-primary d-none">
-                    <h5 class="mb-3 text-primary">Connexion au Serveur Central</h5>
-                    <div class="form-grid">
-                        <div class="form-group full-width">
-                            <label class="form-label" for="central_server_url">Adresse du serveur central (URL)</label>
-                            <input type="url" id="central_server_url" class="form-control" placeholder="https://melodi-central.example.com">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="central_server_username">Nom d'utilisateur de connexion</label>
-                            <input type="text" id="central_server_username" class="form-control" placeholder="sync_user">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="central_server_password">Mot de passe de connexion</label>
-                            <input type="password" id="central_server_password" class="form-control">
-                        </div>
-                    </div>
-                </div>
-
                 <div class="form-group">
                     <label class="form-label">Type de base de données</label>
                     <select id="db_provider" class="form-control" disabled>
@@ -262,13 +223,6 @@
         const state = JSON.parse(sessionStorage.getItem('melodi_install_state')) || {};
 
         // DOM elements
-        const distSelect = document.getElementById('type_distribution');
-        const localWarning = document.getElementById('local-warning');
-        const centralDetails = document.getElementById('central-server-details');
-        const cUrl = document.getElementById('central_server_url');
-        const cUser = document.getElementById('central_server_username');
-        const cPass = document.getElementById('central_server_password');
-
         const dbHost = document.getElementById('db_host');
         const dbPort = document.getElementById('db_port');
         const dbUser = document.getElementById('db_user');
@@ -277,12 +231,6 @@
         const dbName = document.getElementById('db_name');
 
         // Populate fields from state
-        if (state.app_config) {
-            distSelect.value = state.app_config.type_distribution || 'cloud';
-            cUrl.value = state.app_config.central_server_url || '';
-            cUser.value = state.app_config.central_server_username || '';
-            cPass.value = state.app_config.central_server_password || '';
-        }
         if (state.db_config) {
             dbHost.value = state.db_config.host || 'localhost';
             dbPort.value = state.db_config.port || '5432';
@@ -291,27 +239,6 @@
             dbPassConfirm.value = state.db_config.password || '';
             dbName.value = state.db_config.name || '';
         }
-
-        // Toggle distribution specific sections
-        function toggleDistribution() {
-            const val = distSelect.value;
-            if (val === 'local') {
-                localWarning.classList.remove('d-none');
-                centralDetails.classList.remove('d-none');
-                cUrl.setAttribute('required', 'required');
-                cUser.setAttribute('required', 'required');
-                cPass.setAttribute('required', 'required');
-            } else {
-                localWarning.classList.add('d-none');
-                centralDetails.classList.add('d-none');
-                cUrl.removeAttribute('required');
-                cUser.removeAttribute('required');
-                cPass.removeAttribute('required');
-            }
-        }
-
-        distSelect.addEventListener('change', toggleDistribution);
-        toggleDistribution(); // initial call
 
         // Form submission logic
         const form = document.getElementById('step2-form');
@@ -336,14 +263,6 @@
                 name: dbName.value
             };
 
-            if (!state.app_config) state.app_config = {};
-            state.app_config.type_distribution = distSelect.value;
-            if (distSelect.value === 'local') {
-                state.app_config.central_server_url = cUrl.value;
-                state.app_config.central_server_username = cUser.value;
-                state.app_config.central_server_password = cPass.value;
-            }
-
             // Update UI state
             submitBtn.disabled = true;
             const originalText = submitBtnText.textContent;
@@ -362,7 +281,7 @@
                 if (data.status === 'ok') {
                     // Success
                     sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
-                    window.location.href = distSelect.value === 'local' ? '/install/step4' : '/install/step3';
+                    window.location.href = '/install/step3';
                 } else if (data.status === 'db_not_found') {
                     if (confirm(`La base de données "${state.db_config.name}" n'existe pas. Voulez-vous que MELODI la crée pour vous ?`)) {
                         submitBtnText.textContent = "Création de la base de données...";
@@ -374,7 +293,7 @@
                         const createData = await createRes.json();
                         if (createData.status === 'ok') {
                             sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
-                            window.location.href = distSelect.value === 'local' ? '/install/step4' : '/install/step3';
+                            window.location.href = '/install/step3';
                         } else {
                             alert("Erreur lors de la création de la base de données : " + createData.error);
                         }

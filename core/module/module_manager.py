@@ -140,11 +140,8 @@ class ModuleManager:
             return
 
         module_infos = self.get_module_infos(name_module)
-    
-        type_distribution = module_infos.get("type_distribution", "")
-
-        if type_distribution != "" and type_distribution != self.app.config.TYPE_DISTRIBUTION:
-            print(f"Le module {name_module} n'est pas compatible avec la distribution {self.app.config.TYPE_DISTRIBUTION}")
+        if module_infos and module_infos.get("type_distribution") == "local":
+            print(f"Le module {name_module} est de type de distribution 'local' et ne peut pas être chargé.")
             return
 
         try:
@@ -248,6 +245,9 @@ class ModuleManager:
             return False
         
         module_infos = self.get_module_infos(name_module)
+        if module_infos and module_infos.get("type_distribution") == "local":
+            print(f"Le module {name_module} est de type de distribution 'local' et ne peut pas être activé.")
+            return False
         
         try:
             depends = module_infos["depends"]["modules"]
