@@ -8,18 +8,23 @@ Ajouter un Module | MELODI ERP
                 <h1 class="h3 mb-1 fw-bold text-melodi-primary">Ajouter un Module</h1>
                 <nav aria-label="breadcrumb">
                     <ol class="breadcrumb mb-0 small">
-                        <li class="breadcrumb-item"><a href="/admin/base/modules" class="text-decoration-none text-melodi-accent">Modules</a></li>
+                        <li class="breadcrumb-item"><a href="/admin/base/modules"
+                                class="text-decoration-none text-melodi-accent">Modules</a></li>
                         <li class="breadcrumb-item active" aria-current="page">Magasin & Installation</li>
                     </ol>
                 </nav>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <a href="/admin/base/settings/hub" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm d-inline-flex align-items-center gap-1">
-                    <img src="/static_base_icons?name=settings&fill=%234f46e5" style="width: 15px; height: 15px;" alt="Config">
+                <a href="/admin/base/settings/hub"
+                    class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm d-inline-flex align-items-center gap-1">
+                    <img src="/static_base_icons?name=settings&fill=%234f46e5" style="width: 15px; height: 15px;"
+                        alt="Config">
                     <span>Configuration du Hub</span>
                 </a>
-                <a href="/admin/base/modules" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm d-inline-flex align-items-center gap-1">
-                    <img src="/static_base_icons?name=arrow_back&fill=%23475569" style="width: 15px; height: 15px;" alt="Back">
+                <a href="/admin/base/modules"
+                    class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm d-inline-flex align-items-center gap-1">
+                    <img src="/static_base_icons?name=arrow_back&fill=%23475569" style="width: 15px; height: 15px;"
+                        alt="Back">
                     <span>Mes Modules</span>
                 </a>
             </div>
@@ -29,16 +34,25 @@ Ajouter un Module | MELODI ERP
     <!-- Navigation Tabs (Store vs Local ZIP) -->
     <div class="row mb-4">
         <div class="col-12">
-            <ul class="nav nav-pills nav-fill bg-white p-2 rounded-4 shadow-sm border" id="addModuleTabs" role="tablist">
+            <ul class="nav nav-pills nav-fill bg-white p-2 rounded-4 shadow-sm border" id="addModuleTabs"
+                role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active rounded-3 fw-bold py-2 px-4 d-flex align-items-center justify-content-center gap-2" id="hub-store-tab" data-bs-toggle="tab" data-bs-target="#hub-store-pane" type="button" role="tab">
-                        <img src="/static_base_icons?name=store&fill=white" style="width: 18px; height: 18px;" alt="Store">
+                    <button
+                        class="nav-link active rounded-3 fw-bold py-2 px-4 d-flex align-items-center justify-content-center gap-2"
+                        id="hub-store-tab" data-bs-toggle="tab" data-bs-target="#hub-store-pane" type="button"
+                        role="tab">
+                        <img src="/static_base_icons?name=store&fill=white" style="width: 18px; height: 18px;"
+                            alt="Store">
                         <span>Magasin en ligne (MELODI Hub)</span>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link rounded-3 fw-bold py-2 px-4 d-flex align-items-center justify-content-center gap-2" id="manual-upload-tab" data-bs-toggle="tab" data-bs-target="#manual-upload-pane" type="button" role="tab">
-                        <img src="/static_base_icons?name=folder_zip&fill=%2364748b" style="width: 18px; height: 18px;" alt="Zip">
+                    <button
+                        class="nav-link rounded-3 fw-bold py-2 px-4 d-flex align-items-center justify-content-center gap-2"
+                        id="manual-upload-tab" data-bs-toggle="tab" data-bs-target="#manual-upload-pane" type="button"
+                        role="tab">
+                        <img src="/static_base_icons?name=folder_zip&fill=%2364748b" style="width: 18px; height: 18px;"
+                            alt="Zip">
                         <span>Installation manuelle (.ZIP)</span>
                     </button>
                 </li>
@@ -50,12 +64,16 @@ Ajouter un Module | MELODI ERP
         <!-- PANE 1: ONLINE HUB STORE -->
         <div class="tab-pane fade show active" id="hub-store-pane" role="tabpanel">
             <div class="card border-0 shadow-premium overflow-hidden glass-card mb-4">
-                <div class="p-4 bg-melodi-gradient text-white d-flex flex-wrap justify-content-between align-items-center gap-3 position-relative">
+                <div
+                    class="p-4 bg-melodi-gradient text-white d-flex flex-wrap justify-content-between align-items-center gap-3 position-relative">
                     <div>
-                        <h4 class="fw-bold mb-1"><i class="bi bi-cloud-arrow-down-fill me-2"></i>MELODI Store Officiel</h4>
-                        <p class="mb-0 text-white-50 small">Explorez et installez des modules certifiés directement en 1-clic</p>
+                        <h4 class="fw-bold mb-1"><i class="bi bi-cloud-arrow-down-fill me-2"></i>MELODI Store Officiel
+                        </h4>
+                        <p class="mb-0 text-white-50 small">Explorez et installez des modules certifiés directement en
+                            1-clic</p>
                     </div>
-                    <button id="btnRefreshHubStore" class="btn btn-sm btn-light rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center gap-2">
+                    <button id="btnRefreshHubStore"
+                        class="btn btn-sm btn-light rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center gap-2">
                         <i class="bi bi-arrow-clockwise"></i> Actualiser le catalogue
                     </button>
                 </div>
@@ -66,13 +84,16 @@ Ajouter un Module | MELODI ERP
                     <div class="row align-items-center mb-4 g-3">
                         <div class="col-md-5">
                             <div class="input-group input-group-modern shadow-sm">
-                                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-                                <input type="text" id="hubSearchInput" class="form-control border-start-0" placeholder="Rechercher un module par nom ou mot clé...">
+                                <span class="input-group-text bg-white border-end-0"><i
+                                        class="bi bi-search text-muted"></i></span>
+                                <input type="text" id="hubSearchInput" class="form-control border-start-0"
+                                    placeholder="Rechercher un module par nom ou mot clé...">
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="input-group input-group-modern shadow-sm">
-                                <span class="input-group-text bg-white border-end-0"><i class="bi bi-funnel text-muted"></i></span>
+                                <span class="input-group-text bg-white border-end-0"><i
+                                        class="bi bi-funnel text-muted"></i></span>
                                 <select id="hubTypeFilter" class="form-select border-start-0 fw-bold text-secondary">
                                     <option value="all">Tous les types de distribution</option>
                                     <option value="central">Centrale / Cloud</option>
@@ -83,10 +104,14 @@ Ajouter un Module | MELODI ERP
                         <div class="col-md-3 d-flex justify-content-md-end align-items-center gap-2">
                             <span class="x-small text-muted fw-bold">Affichage :</span>
                             <div class="btn-group btn-group-sm shadow-sm rounded-pill p-1 bg-light border" role="group">
-                                <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold btn-layout-toggle active" id="btnLayoutList" data-layout="list">
+                                <button type="button"
+                                    class="btn btn-sm rounded-pill px-3 fw-bold btn-layout-toggle active"
+                                    id="btnLayoutList" data-layout="list">
                                     <i class="bi bi-list-task me-1"></i> Liste
                                 </button>
-                                <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold btn-layout-toggle text-muted" id="btnLayoutGrid" data-layout="grid">
+                                <button type="button"
+                                    class="btn btn-sm rounded-pill px-3 fw-bold btn-layout-toggle text-muted"
+                                    id="btnLayoutGrid" data-layout="grid">
                                     <i class="bi bi-grid-3x3-gap-fill me-1"></i> Grille
                                 </button>
                             </div>
@@ -95,7 +120,8 @@ Ajouter un Module | MELODI ERP
 
                     <!-- Store Items Container -->
                     <div id="hubStoreSpinner" class="text-center py-5">
-                        <div class="spinner-border text-melodi-accent" role="status" style="width: 3rem; height: 3rem;"></div>
+                        <div class="spinner-border text-melodi-accent" role="status" style="width: 3rem; height: 3rem;">
+                        </div>
                         <p class="text-muted mt-3 small">Connexion au Hub MELODI et chargement des modules...</p>
                     </div>
 
@@ -113,7 +139,8 @@ Ajouter un Module | MELODI ERP
                             <!-- Progress / Banner Section -->
                             <div class="p-4 bg-melodi-dark text-white text-center position-relative overflow-hidden">
                                 <div class="position-relative z-index-1">
-                                    <i class="bi bi-file-earmark-zip display-4 mb-3 d-block op-8 text-melodi-accent"></i>
+                                    <i
+                                        class="bi bi-file-earmark-zip display-4 mb-3 d-block op-8 text-melodi-accent"></i>
                                     <h4 class="fw-bold mb-1">Installation locale par archive</h4>
                                     <p class="mb-0 text-white-50 small">Déployez vos archives .zip personnalisées</p>
                                 </div>
@@ -126,33 +153,44 @@ Ajouter un Module | MELODI ERP
                                         <div class="upload-area" id="dropZone">
                                             <div class="upload-content text-center py-5">
                                                 <div class="upload-icon-wrapper mb-3">
-                                                    <i class="bi bi-cloud-arrow-up display-5 text-melodi-accent" id="mainUploadIcon"></i>
+                                                    <i class="bi bi-cloud-arrow-up display-5 text-melodi-accent"
+                                                        id="mainUploadIcon"></i>
                                                     <div class="upload-spinner d-none" id="uploadProcessSpinner">
-                                                        <div class="spinner-border text-melodi-accent" role="status"></div>
+                                                        <div class="spinner-border text-melodi-accent" role="status">
+                                                        </div>
                                                     </div>
                                                 </div>
                                                 <h5 class="fw-bold">Glissez-déposez l'archive ZIP ici</h5>
-                                                <p class="text-muted small px-4 mb-4">L'archive doit contenir un module MELODI valide (<code>infos.json</code> et <code>module.py</code>)</p>
+                                                <p class="text-muted small px-4 mb-4">L'archive doit contenir un module
+                                                    MELODI valide (<code>infos.json</code> et <code>module.py</code>)
+                                                </p>
 
-                                                <label for="moduleZipInput" class="btn btn-melodi-primary px-5 rounded-pill shadow-sm transition-all hover-lift">
+                                                <label for="moduleZipInput"
+                                                    class="btn btn-melodi-primary px-5 rounded-pill shadow-sm transition-all hover-lift">
                                                     <i class="bi bi-folder2-open me-2"></i>Parcourir les fichiers
                                                 </label>
-                                                <input type="file" id="moduleZipInput" name="file" class="d-none" accept=".zip" required>
+                                                <input type="file" id="moduleZipInput" name="file" class="d-none"
+                                                    accept=".zip" required>
                                             </div>
 
                                             <!-- Selected File Feedback -->
                                             <div id="fileSelectedInfo" class="file-info-overlay d-none">
-                                                <div class="d-flex align-items-center justify-content-between p-3 bg-white border rounded shadow-sm w-100">
+                                                <div
+                                                    class="d-flex align-items-center justify-content-between p-3 bg-white border rounded shadow-sm w-100">
                                                     <div class="d-flex align-items-center">
                                                         <div class="file-icon bg-light rounded p-2 me-3">
-                                                            <i class="bi bi-file-earmark-zip-fill text-melodi-accent fs-4"></i>
+                                                            <i
+                                                                class="bi bi-file-earmark-zip-fill text-melodi-accent fs-4"></i>
                                                         </div>
                                                         <div>
-                                                            <div class="fw-bold text-melodi-primary small mb-0" id="fileNameDisplay">module.zip</div>
-                                                            <div class="text-muted x-small" id="fileSizeDisplay">-- KB</div>
+                                                            <div class="fw-bold text-melodi-primary small mb-0"
+                                                                id="fileNameDisplay">module.zip</div>
+                                                            <div class="text-muted x-small" id="fileSizeDisplay">-- KB
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                    <button type="button" class="btn-close small" id="clearFileBtn" aria-label="Supprimer"></button>
+                                                    <button type="button" class="btn-close small" id="clearFileBtn"
+                                                        aria-label="Supprimer"></button>
                                                 </div>
                                             </div>
                                         </div>
@@ -161,24 +199,33 @@ Ajouter un Module | MELODI ERP
                                     <!-- Hash Input Section -->
                                     <div class="mb-4">
                                         <div class="d-flex align-items-center mb-2">
-                                            <label for="moduleHashInput" class="form-label mb-0 small fw-bold text-melodi-primary">
+                                            <label for="moduleHashInput"
+                                                class="form-label mb-0 small fw-bold text-melodi-primary">
                                                 Signature SHA-256 (Optionnel)
                                             </label>
-                                            <span class="badge bg-light text-muted ms-2 fw-normal rounded-pill x-small">Optionnel</span>
+                                            <span
+                                                class="badge bg-light text-muted ms-2 fw-normal rounded-pill x-small">Optionnel</span>
                                         </div>
                                         <div class="input-group input-group-modern shadow-sm">
-                                            <span class="input-group-text border-end-0 bg-white"><i class="bi bi-shield-check text-melodi-accent"></i></span>
-                                            <input type="text" id="moduleHashInput" name="module_hash" class="form-control border-start-0 ps-0" placeholder="Coller le hash SHA-256 ici...">
+                                            <span class="input-group-text border-end-0 bg-white"><i
+                                                    class="bi bi-shield-check text-melodi-accent"></i></span>
+                                            <input type="text" id="moduleHashInput" name="module_hash"
+                                                class="form-control border-start-0 ps-0"
+                                                placeholder="Coller le hash SHA-256 ici...">
                                         </div>
                                     </div>
 
-                                    <div id="uploadAlert" class="alert alert-modern animate-shake d-none" role="alert"></div>
+                                    <div id="uploadAlert" class="alert alert-modern animate-shake d-none" role="alert">
+                                    </div>
 
                                     <div class="text-center pt-3 border-top mt-4">
-                                        <button type="submit" class="btn btn-melodi-dark w-100 py-3 rounded-pill fw-bold transition-all shadow hover-lift d-flex align-items-center justify-content-center" id="btnUploadSubmit" disabled>
+                                        <button type="submit"
+                                            class="btn btn-melodi-dark w-100 py-3 rounded-pill fw-bold transition-all shadow hover-lift d-flex align-items-center justify-content-center"
+                                            id="btnUploadSubmit" disabled>
                                             <i class="bi bi-lightning-fill me-2"></i>
                                             <span>Installer le module depuis le fichier ZIP</span>
-                                            <span class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+                                            <span class="spinner-border spinner-border-sm ms-2 d-none" role="status"
+                                                aria-hidden="true"></span>
                                         </button>
                                     </div>
                                 </form>
@@ -197,13 +244,16 @@ Ajouter un Module | MELODI ERP
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header bg-melodi-primary text-white p-4">
                 <div class="d-flex align-items-center gap-3">
-                    <img id="detailModLogo" src="/static/base/melodi.png" class="rounded-3 border border-white" style="width: 56px; height: 56px; object-fit: cover;">
+                    <img id="detailModLogo" src="/static/base/melodi.png" class="rounded-3 border border-white"
+                        style="width: 56px; height: 56px; object-fit: cover;">
                     <div>
                         <h4 class="modal-title fw-bold text-white mb-0" id="detailModName">Chargement...</h4>
-                        <span class="badge bg-melodi-accent text-white rounded-pill x-small" id="detailModVersion">v0.0.0</span>
+                        <span class="badge bg-melodi-accent text-white rounded-pill x-small"
+                            id="detailModVersion">v0.0.0</span>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Fermer"></button>
             </div>
             <div class="modal-body p-4">
                 <div id="detailModSpinner" class="text-center py-4">
@@ -212,26 +262,30 @@ Ajouter un Module | MELODI ERP
                 <div id="detailModContent" class="d-none">
                     <!-- Presentation Description -->
                     <div class="mb-4">
-                        <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-2"><i class="bi bi-file-text me-2"></i>Description Complète</h6>
+                        <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-2"><i
+                                class="bi bi-file-text me-2"></i>Description Complète</h6>
                         <div id="detailModDesc" class="text-muted small lh-base"></div>
                     </div>
 
                     <!-- Presentation Screenshots / Gallery -->
                     <div id="detailModImagesSection" class="mb-4 d-none">
-                        <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-3"><i class="bi bi-images me-2"></i>Captures d'écran & Présentation</h6>
+                        <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-3"><i
+                                class="bi bi-images me-2"></i>Captures d'écran & Présentation</h6>
                         <div id="detailModImagesGallery" class="row g-2"></div>
                     </div>
 
                     <!-- Video Link -->
                     <div id="detailModVideoSection" class="mb-4 d-none">
-                        <a id="detailModVideoLink" href="#" target="_blank" class="btn btn-outline-danger btn-sm rounded-pill">
+                        <a id="detailModVideoLink" href="#" target="_blank"
+                            class="btn btn-outline-danger btn-sm rounded-pill">
                             <i class="bi bi-youtube me-1"></i> Regarder la vidéo de démonstration
                         </a>
                     </div>
 
                     <!-- Reviews / Testimonials -->
                     <div class="mb-4">
-                        <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-3"><i class="bi bi-star-fill text-warning me-2"></i>Avis et Témoignages des utilisateurs</h6>
+                        <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-3"><i
+                                class="bi bi-star-fill text-warning me-2"></i>Avis et Témoignages des utilisateurs</h6>
                         <div id="detailModTestimonialsList" class="d-flex flex-column gap-3"></div>
                     </div>
                 </div>
@@ -249,13 +303,17 @@ Ajouter un Module | MELODI ERP
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header bg-melodi-primary text-white p-4">
                 <div class="d-flex align-items-center gap-3">
-                    <img id="installModLogo" src="/static/base/melodi.png" class="rounded-3 border border-white" style="width: 48px; height: 48px; object-fit: cover;" onerror="this.src='/static/base/melodi.png'">
+                    <img id="installModLogo" src="/static/base/melodi.png" class="rounded-3 border border-white"
+                        style="width: 48px; height: 48px; object-fit: cover;"
+                        onerror="this.src='/static/base/melodi.png'">
                     <div>
                         <h5 class="modal-title fw-bold text-white mb-0" id="installModTitle">Installation du module</h5>
-                        <span class="badge bg-melodi-accent text-white rounded-pill x-small" id="installModSlug">--</span>
+                        <span class="badge bg-melodi-accent text-white rounded-pill x-small"
+                            id="installModSlug">--</span>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Fermer"></button>
             </div>
             <div class="modal-body p-4">
                 <div id="installModSpinner" class="text-center py-4">
@@ -264,20 +322,24 @@ Ajouter un Module | MELODI ERP
                 </div>
                 <div id="installModContent" class="d-none">
                     <p class="text-muted small mb-3" id="installModDesc"></p>
-                    
+
                     <div class="mb-3 bg-light p-3 rounded-3 border">
-                        <label for="installModalVersionSelect" class="form-label fw-bold small text-melodi-primary mb-2">
+                        <label for="installModalVersionSelect"
+                            class="form-label fw-bold small text-melodi-primary mb-2">
                             <i class="bi bi-layers me-1 text-melodi-accent"></i> Sélectionner la version à installer :
                         </label>
-                        <select id="installModalVersionSelect" class="form-select font-monospace shadow-sm rounded-3 fw-bold">
+                        <select id="installModalVersionSelect"
+                            class="form-select font-monospace shadow-sm rounded-3 fw-bold">
                         </select>
-                        <div id="installVersionNotes" class="x-small text-muted font-monospace mt-2 p-2 bg-white rounded border d-none"></div>
+                        <div id="installVersionNotes"
+                            class="x-small text-muted font-monospace mt-2 p-2 bg-white rounded border d-none"></div>
                     </div>
                 </div>
             </div>
             <div class="modal-footer bg-light p-3 d-flex justify-content-between align-items-center">
                 <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
-                <button type="button" class="btn btn-melodi-primary rounded-pill px-4 fw-bold" id="btnConfirmInstallVersion">
+                <button type="button" class="btn btn-melodi-primary rounded-pill px-4 fw-bold"
+                    id="btnConfirmInstallVersion">
                     <i class="bi bi-download me-1"></i> Installer
                 </button>
             </div>
@@ -295,39 +357,152 @@ Ajouter un Module | MELODI ERP
         --radius-lg: 1.25rem;
     }
 
-    .text-melodi-primary { color: var(--melodi-primary); }
-    .text-melodi-accent { color: var(--melodi-accent); }
-    .bg-melodi-accent { background-color: var(--melodi-accent) !important; }
-    .bg-melodi-gradient { background: var(--melodi-gradient); }
-    .bg-melodi-primary { background-color: var(--melodi-primary); }
-    .bg-melodi-dark { background-color: var(--melodi-dark); }
-    .border-melodi-accent { border-color: var(--melodi-accent); }
-    .x-small { font-size: 0.75rem; }
-    .op-8 { opacity: 0.8; }
-    .transition-all { transition: all 0.3s ease; }
-    .hover-lift:hover { transform: translateY(-3px); }
-    .shadow-premium { box-shadow: var(--shadow-premium); }
-    .glass-card { border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+    .text-melodi-primary {
+        color: var(--melodi-primary);
+    }
 
-    .nav-pills .nav-link { color: var(--melodi-primary); background: transparent; transition: all 0.2s; }
-    .nav-pills .nav-link.active { background: var(--melodi-gradient); color: white; box-shadow: 0 4px 15px rgba(3, 149, 209, 0.3); }
+    .text-melodi-accent {
+        color: var(--melodi-accent);
+    }
 
-    .upload-area { border: 2px dashed #e2e8f0; border-radius: 1rem; transition: all 0.3s ease; position: relative; overflow: hidden; background-color: #f8fafc; }
-    .upload-area:hover, .upload-area.dragover { border-color: var(--melodi-accent); background-color: rgba(3, 149, 209, 0.03); }
+    .bg-melodi-accent {
+        background-color: var(--melodi-accent) !important;
+    }
 
-    .file-info-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.95); display: flex; align-items: center; justify-content: center; padding: 2rem; z-index: 5; }
+    .bg-melodi-gradient {
+        background: var(--melodi-gradient);
+    }
 
-    .btn-melodi-primary { background-color: var(--melodi-accent); color: white; border: none; }
-    .btn-melodi-primary:hover { background-color: #027db1; color: white; }
-    .btn-melodi-dark { background-color: var(--melodi-primary); color: white; border: none; }
-    .btn-outline-melodi { border-color: #e2e8f0; color: var(--melodi-primary); background-color: white; }
-    .btn-outline-melodi:hover { background-color: var(--melodi-primary); color: white; }
+    .bg-melodi-primary {
+        background-color: var(--melodi-primary);
+    }
 
-    .store-card { transition: all 0.3s ease; border: 1px solid #e2e8f0; }
-    .store-card:hover { transform: translateY(-4px); box-shadow: 0 12px 25px rgba(0,0,0,0.08); border-color: var(--melodi-accent); }
-    .store-card-logo { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; }
+    .bg-melodi-dark {
+        background-color: var(--melodi-dark);
+    }
 
-    .alert-modern { border: none; border-radius: 0.75rem; font-weight: 500; }
+    .border-melodi-accent {
+        border-color: var(--melodi-accent);
+    }
+
+    .x-small {
+        font-size: 0.75rem;
+    }
+
+    .op-8 {
+        opacity: 0.8;
+    }
+
+    .transition-all {
+        transition: all 0.3s ease;
+    }
+
+    .hover-lift:hover {
+        transform: translateY(-3px);
+    }
+
+    .shadow-premium {
+        box-shadow: var(--shadow-premium);
+    }
+
+    .glass-card {
+        border-radius: var(--radius-lg);
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+    }
+
+    .nav-pills .nav-link {
+        color: var(--melodi-primary);
+        background: transparent;
+        transition: all 0.2s;
+    }
+
+    .nav-pills .nav-link.active {
+        background: var(--melodi-gradient);
+        color: white;
+        box-shadow: 0 4px 15px rgba(3, 149, 209, 0.3);
+    }
+
+    .upload-area {
+        border: 2px dashed #e2e8f0;
+        border-radius: 1rem;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        background-color: #f8fafc;
+    }
+
+    .upload-area:hover,
+    .upload-area.dragover {
+        border-color: var(--melodi-accent);
+        background-color: rgba(3, 149, 209, 0.03);
+    }
+
+    .file-info-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        z-index: 5;
+    }
+
+    .btn-melodi-primary {
+        background-color: var(--melodi-accent);
+        color: white;
+        border: none;
+    }
+
+    .btn-melodi-primary:hover {
+        background-color: #027db1;
+        color: white;
+    }
+
+    .btn-melodi-dark {
+        background-color: var(--melodi-primary);
+        color: white;
+        border: none;
+    }
+
+    .btn-outline-melodi {
+        border-color: #e2e8f0;
+        color: var(--melodi-primary);
+        background-color: white;
+    }
+
+    .btn-outline-melodi:hover {
+        background-color: var(--melodi-primary);
+        color: white;
+    }
+
+    .store-card {
+        transition: all 0.3s ease;
+        border: 1px solid #e2e8f0;
+    }
+
+    .store-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 25px rgba(0, 0, 0, 0.08);
+        border-color: var(--melodi-accent);
+    }
+
+    .store-card-logo {
+        width: 64px;
+        height: 64px;
+        object-fit: cover;
+        border-radius: 12px;
+    }
+
+    .alert-modern {
+        border: none;
+        border-radius: 0.75rem;
+        font-weight: 500;
+    }
 </style>
 
 <script type="module">
@@ -579,7 +754,9 @@ Ajouter un Module | MELODI ERP
         // Dedicated Module Installation Modal logic
         async function openModuleInstallModal(slug) {
             const installModalEl = document.getElementById('hubModuleInstallModal');
-            const installModal = new bootstrap.Modal(installModalEl);
+            const installModal = (typeof bootstrap !== 'undefined' && bootstrap.Modal) 
+                ? (bootstrap.Modal.getOrCreateInstance ? bootstrap.Modal.getOrCreateInstance(installModalEl) : new bootstrap.Modal(installModalEl))
+                : null;
             const spinner = document.getElementById('installModSpinner');
             const content = document.getElementById('installModContent');
             const selectEl = document.getElementById('installModalVersionSelect');
@@ -602,8 +779,8 @@ Ajouter un Module | MELODI ERP
                     document.getElementById('installModSlug').textContent = mod.slug;
                     document.getElementById('installModDesc').textContent = mod.description || '';
 
-                    const releases = (mod.releases && mod.releases.length > 0) 
-                        ? mod.releases 
+                    const releases = (mod.releases && mod.releases.length > 0)
+                        ? mod.releases
                         : [{ version: mod.latest_version, download_url: mod.download_url, signature_hash: mod.signature_hash, min_melodi_version: mod.min_melodi_version, description: '' }];
 
                     selectEl.innerHTML = releases.map((rel, idx) => {
@@ -706,7 +883,10 @@ Ajouter un Module | MELODI ERP
 
         // Details Modal Function
         async function openModuleDetailsModal(slug) {
-            const detailsModal = new bootstrap.Modal(document.getElementById('hubModuleDetailsModal'));
+            const detailsModalEl = document.getElementById('hubModuleDetailsModal');
+            const detailsModal = (typeof bootstrap !== 'undefined' && bootstrap.Modal) 
+                ? (bootstrap.Modal.getOrCreateInstance ? bootstrap.Modal.getOrCreateInstance(detailsModalEl) : new bootstrap.Modal(detailsModalEl))
+                : null;
             const spinner = document.getElementById('detailModSpinner');
             const content = document.getElementById('detailModContent');
 
@@ -943,14 +1123,21 @@ Ajouter un Module | MELODI ERP
             dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
         });
 
+        dropZone.addEventListener('click', (e) => {
+            if (e.target !== fileInput && !e.target.closest('label') && !e.target.closest('button') && !e.target.closest('#clearFileBtn')) {
+                fileInput.click();
+            }
+        });
+
         dropZone.addEventListener('drop', (e) => handleFiles(e.dataTransfer.files));
         fileInput.addEventListener('change', function () { handleFiles(this.files); });
-        clearFileBtn.addEventListener('click', () => resetFileInput());
+        clearFileBtn.addEventListener('click', (e) => { e.stopPropagation(); resetFileInput(); });
 
         function handleFiles(files) {
             if (files.length > 0) {
                 const file = files[0];
-                if (file.name.endsWith('.zip') || file.type.includes('zip')) {
+                const fileNameLower = file.name.toLowerCase();
+                if (fileNameLower.endsWith('.zip') || file.type.includes('zip') || file.type.includes('compressed') || file.type === '') {
                     const dataTransfer = new DataTransfer();
                     dataTransfer.items.add(file);
                     fileInput.files = dataTransfer.files;

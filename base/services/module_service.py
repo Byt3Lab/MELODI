@@ -71,33 +71,40 @@ class ModuleService(Service):
             with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
                 zip_ref.extractall(extract_dir)
 
-            # Analyze the extracted content
-            # A valid melting module might be either at the root of the ZIP
-            # or wrapped in a single root folder.
-            items = os.listdir(extract_dir)
+            # Analyze the extracted content to locate the module source directory
+            module_source_dir = None
             
-            if len(items) == 1 and os.path.isdir(join_paths(extract_dir, items[0])):
-                # It's wrapped in a single folder
-                module_source_dir = join_paths(extract_dir, items[0])
+            # Case 1: infos.json and module.py are directly at the root of the ZIP
+            if path_exist(join_paths(extract_dir, "infos.json")) and path_exist(join_paths(extract_dir, "module.py")):
+                module_source_dir = extract_dir
             else:
-                raise Exception("L'archive n'est pas un module valide.")
+                # Case 2: Wrapped in a subfolder (e.g. melodi_crm/, melodi_crm_v1.0.0/, etc.)
+                subitems = [item for item in os.listdir(extract_dir) if os.path.isdir(join_paths(extract_dir, item))]
+                for sub in subitems:
+                    cand = join_paths(extract_dir, sub)
+                    if path_exist(join_paths(cand, "infos.json")) and path_exist(join_paths(cand, "module.py")):
+                        module_source_dir = cand
+                        break
 
-            # Validate presence of infos.json and module.py
-            infos_path = join_paths(module_source_dir, "infos.json")
-            module_py_path = join_paths(module_source_dir, "module.py")
-
-            if not os.path.exists(infos_path) or not os.path.exists(module_py_path):
+            if not module_source_dir:
                 return False, "L'archive ne contient pas un module valide (infos.json ou module.py manquant)."
 
-            # Parse infos.json to get the module name
+            infos_path = join_paths(module_source_dir, "infos.json")
             try:
                 infos_data = json.loads(read_file(infos_path))
-                dirname = os.path.basename(module_source_dir)
-                module_name = dirname
-                if not module_name:
-                    return False, "Le champ 'name' est manquant dans infos.json."
             except Exception as e:
                 return False, f"Impossible de lire infos.json: {str(e)}"
+
+            # Determine official module name (slug) and strip version suffixes (ex: nomdumodule_v1.0.0 -> nomdumodule)
+            import re
+            raw_name = options.get('module_name') or infos_data.get("name") or infos_data.get("slug")
+            if not raw_name:
+                dirname = os.path.basename(module_source_dir) if module_source_dir != extract_dir else filename.replace('.zip', '')
+                raw_name = dirname
+
+            module_name = re.sub(r'[-_]v?\d+(\.\d+)*$', '', str(raw_name).strip(), flags=re.IGNORECASE)
+            if not module_name:
+                return False, "Impossible de déterminer le nom du module."
 
             print(f"Installing module '{module_name}' from archive...")
             # Basic validation of module name (letters and underscores only)
@@ -228,13 +235,29 @@ class ModuleService(Service):
             with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
                 zip_ref.extractall(extract_dir)
 
-            # Structure verification
-            melodi_erp_dir = join_paths(extract_dir, "melodi_erp")
-            if not path_exist(melodi_erp_dir) or not os.path.isdir(melodi_erp_dir):
-                return False, "L'archive doit contenir un dossier 'melodi_erp'."
-            
-            if not path_exist(join_paths(melodi_erp_dir, "core")) or not path_exist(join_paths(melodi_erp_dir, "base")):
-                return False, "L'archive doit contenir les dossiers 'core' et 'base' dans 'melodi_erp'."
+            # Structure verification: Supports 'melodi_erp', root level, or any versioned folder (e.g. melodi_core_v1.0.0)
+            melodi_erp_dir = None
+
+            # Case 1: Direct 'melodi_erp' subfolder
+            cand_melodi_erp = join_paths(extract_dir, "melodi_erp")
+            if path_exist(cand_melodi_erp) and os.path.isdir(cand_melodi_erp) and path_exist(join_paths(cand_melodi_erp, "core")) and path_exist(join_paths(cand_melodi_erp, "base")):
+                melodi_erp_dir = cand_melodi_erp
+            # Case 2: 'core' and 'base' are directly at the root of the ZIP (e.g. melodi_core_v1.0.0.zip)
+            elif path_exist(join_paths(extract_dir, "core")) and path_exist(join_paths(extract_dir, "base")):
+                melodi_erp_dir = extract_dir
+            # Case 3: Wrapped in any top-level folder (e.g. melodi_core_v1.0.0/, melodi_v1.1.0/, MELODI-main/)
+            else:
+                subitems = [item for item in os.listdir(extract_dir) if os.path.isdir(join_paths(extract_dir, item))]
+                for sub in subitems:
+                    if sub == "__MACOSX":
+                        continue
+                    cand_dir = join_paths(extract_dir, sub)
+                    if path_exist(join_paths(cand_dir, "core")) and path_exist(join_paths(cand_dir, "base")):
+                        melodi_erp_dir = cand_dir
+                        break
+
+            if not melodi_erp_dir:
+                return False, "L'archive doit contenir les dossiers 'core' et 'base' (à la racine de l'archive, dans 'melodi_erp', ou dans un dossier de version)."
 
             # Version check
             new_infos_path = join_paths(melodi_erp_dir, "base", "infos.json")
