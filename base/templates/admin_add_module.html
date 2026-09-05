@@ -337,6 +337,22 @@ Ajouter un Module | MELODI ERP
     document.addEventListener('DOMContentLoaded', () => {
         let storeModulesData = [];
         let installedModulesMap = {};
+        let currentCoreVersion = "0.1.0";
+
+        function compareSemVer(v1, v2) {
+            if (!v1) v1 = "0.0.0";
+            if (!v2) v2 = "0.0.0";
+            const p1 = v1.replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+            const p2 = v2.replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+            const len = Math.max(p1.length, p2.length);
+            for (let i = 0; i < len; i++) {
+                const n1 = p1[i] || 0;
+                const n2 = p2[i] || 0;
+                if (n1 > n2) return 1;
+                if (n1 < n2) return -1;
+            }
+            return 0;
+        }
 
         const hubStoreSpinner = document.getElementById('hubStoreSpinner');
         const hubStoreContainer = document.getElementById('hubStoreContainer');
@@ -360,6 +376,7 @@ Ajouter un Module | MELODI ERP
                     return;
                 }
 
+                currentCoreVersion = data.core_version || "0.1.0";
                 installedModulesMap = data.installed_modules || {};
                 storeModulesData = data.store_modules || [];
                 renderStoreModules(storeModulesData);
@@ -395,13 +412,50 @@ Ajouter un Module | MELODI ERP
                 const installedVer = installedModulesMap[mod.slug] || installedModulesMap[mod.name];
                 const isInstalled = Boolean(installedVer);
                 const distType = mod.type_distribution || 'central';
+                const minMelodiVer = mod.min_melodi_version || '1.0.0';
+                const isIncompatible = compareSemVer(currentCoreVersion, minMelodiVer) < 0;
+
                 const distBadgeHtml = (distType === 'local')
                     ? `<span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill x-small fw-bold me-1"><i class="bi bi-pc-display me-1"></i>Locale</span>`
                     : `<span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill x-small fw-bold me-1"><i class="bi bi-cloud-fill me-1"></i>Centrale</span>`;
 
+                const compatBadgeHtml = isIncompatible
+                    ? `<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill x-small fw-bold me-1" title="Incompatible : MELODI ERP v${minMelodiVer} minimum requis"><i class="bi bi-exclamation-triangle-fill me-1"></i>Incompatible (v${minMelodiVer}+)</span>`
+                    : `<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill x-small fw-bold me-1" title="Compatible avec MELODI ERP v${minMelodiVer}+"><i class="bi bi-check-circle me-1"></i>v${minMelodiVer}+</span>`;
+
                 const col = document.createElement('div');
                 col.dataset.name = (mod.name + " " + mod.slug + " " + (mod.description || "")).toLowerCase();
                 col.dataset.type = distType;
+
+                let actionButtonsList = '';
+                if (isInstalled) {
+                    actionButtonsList = `
+                        <div class="x-small fw-bold text-success bg-success-subtle px-3 py-2 rounded-pill border border-success-subtle me-2">
+                            <i class="bi bi-check-circle-fill me-1"></i> v${installedVer} installée
+                        </div>
+                        <button class="btn btn-outline-secondary rounded-pill py-2 px-3 fw-bold btn-view-details" data-slug="${mod.slug}">
+                            <i class="bi bi-info-circle me-1"></i> Détails
+                        </button>
+                        <a href="/admin/base/update/module?mod=${mod.slug}" class="btn btn-outline-primary rounded-pill py-2 px-3 fw-bold d-flex align-items-center gap-1">
+                            <i class="bi bi-gear-fill me-1"></i> Mise à jour
+                        </a>`;
+                } else if (isIncompatible) {
+                    actionButtonsList = `
+                        <button class="btn btn-outline-secondary rounded-pill py-2 px-3 fw-bold btn-view-details" data-slug="${mod.slug}">
+                            <i class="bi bi-info-circle me-1"></i> Détails
+                        </button>
+                        <button class="btn btn-secondary rounded-pill py-2 px-3 fw-bold opacity-75" disabled title="Incompatible avec votre version MELODI ERP (v${currentCoreVersion}). Version v${minMelodiVer} minimum requise.">
+                            <i class="bi bi-slash-circle me-1"></i> Incompatible (v${minMelodiVer}+)
+                        </button>`;
+                } else {
+                    actionButtonsList = `
+                        <button class="btn btn-outline-secondary rounded-pill py-2 px-3 fw-bold btn-view-details" data-slug="${mod.slug}">
+                            <i class="bi bi-info-circle me-1"></i> Détails
+                        </button>
+                        <button class="btn btn-melodi-primary rounded-pill py-2 px-4 fw-bold d-flex align-items-center gap-2 btn-trigger-install-modal" data-slug="${mod.slug}">
+                            <i class="bi bi-download"></i> <span>Installer</span>
+                        </button>`;
+                }
 
                 if (currentLayout === 'list') {
                     col.className = 'col-12 store-item-col';
@@ -415,6 +469,7 @@ Ajouter un Module | MELODI ERP
                                             <h5 class="fw-bold text-melodi-primary mb-0">${mod.name}</h5>
                                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill x-small fw-bold">v${mod.latest_version}</span>
                                             ${distBadgeHtml}
+                                            ${compatBadgeHtml}
                                         </div>
                                         <span class="text-muted font-monospace x-small"><i class="bi bi-code-square me-1"></i>${mod.slug}</span>
                                     </div>
@@ -430,49 +485,50 @@ Ajouter un Module | MELODI ERP
                                 </div>
 
                                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                                    ${isInstalled ? `
-                                        <div class="x-small fw-bold text-success bg-success-subtle px-3 py-2 rounded-pill border border-success-subtle me-2">
-                                            <i class="bi bi-check-circle-fill me-1"></i> v${installedVer} installée
-                                        </div>
-                                        <button class="btn btn-outline-secondary rounded-pill py-2 px-3 fw-bold btn-view-details" data-slug="${mod.slug}">
-                                            <i class="bi bi-info-circle me-1"></i> Détails
-                                        </button>
-                                        <a href="/admin/base/update/module?mod=${mod.slug}" class="btn btn-outline-primary rounded-pill py-2 px-3 fw-bold d-flex align-items-center gap-1">
-                                            <i class="bi bi-gear-fill me-1"></i> Mise à jour
-                                        </a>
-                                    ` : `
-                                        <button class="btn btn-outline-secondary rounded-pill py-2 px-3 fw-bold btn-view-details" data-slug="${mod.slug}">
-                                            <i class="bi bi-info-circle me-1"></i> Détails
-                                        </button>
-                                        <button class="btn btn-melodi-primary rounded-pill py-2 px-4 fw-bold d-flex align-items-center gap-2 btn-trigger-install-modal" data-slug="${mod.slug}">
-                                            <i class="bi bi-download"></i> <span>Installer</span>
-                                        </button>
-                                    `}
+                                    ${actionButtonsList}
                                 </div>
                             </div>
                         </div>`;
                 } else {
                     col.className = 'col-lg-4 col-md-6 store-item-col';
-                    let actionButtonsHtml = isInstalled ? `
-                        <div class="mb-3 x-small fw-bold text-success bg-success-subtle p-2 rounded border border-success-subtle d-flex align-items-center">
-                            <i class="bi bi-check-circle-fill me-1"></i> Module déjà installé (v${installedVer})
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button class="btn btn-outline-secondary rounded-pill py-2 px-3 fw-bold btn-view-details" data-slug="${mod.slug}">
-                                <i class="bi bi-info-circle me-1"></i> Détails
-                            </button>
-                            <a href="/admin/base/update/module?mod=${mod.slug}" class="btn btn-outline-primary flex-grow-1 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-1">
-                                <i class="bi bi-gear-fill me-1"></i> Aller à la mise à jour
-                            </a>
-                        </div>` : `
-                        <div class="d-flex gap-2">
-                            <button class="btn btn-outline-secondary rounded-pill py-2 px-3 fw-bold btn-view-details" data-slug="${mod.slug}">
-                                <i class="bi bi-info-circle me-1"></i> Détails
-                            </button>
-                            <button class="btn btn-melodi-primary flex-grow-1 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2 btn-trigger-install-modal" data-slug="${mod.slug}">
-                                <i class="bi bi-download"></i> <span>Installer</span>
-                            </button>
-                        </div>`;
+                    let actionButtonsGrid = '';
+                    if (isInstalled) {
+                        actionButtonsGrid = `
+                            <div class="mb-3 x-small fw-bold text-success bg-success-subtle p-2 rounded border border-success-subtle d-flex align-items-center">
+                                <i class="bi bi-check-circle-fill me-1"></i> Module déjà installé (v${installedVer})
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-secondary rounded-pill py-2 px-3 fw-bold btn-view-details" data-slug="${mod.slug}">
+                                    <i class="bi bi-info-circle me-1"></i> Détails
+                                </button>
+                                <a href="/admin/base/update/module?mod=${mod.slug}" class="btn btn-outline-primary flex-grow-1 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-1">
+                                    <i class="bi bi-gear-fill me-1"></i> Aller à la mise à jour
+                                </a>
+                            </div>`;
+                    } else if (isIncompatible) {
+                        actionButtonsGrid = `
+                            <div class="mb-3 x-small fw-bold text-danger bg-danger-subtle p-2 rounded border border-danger-subtle d-flex align-items-center">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> Incompatible (v${minMelodiVer}+ requis)
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-secondary rounded-pill py-2 px-3 fw-bold btn-view-details" data-slug="${mod.slug}">
+                                    <i class="bi bi-info-circle me-1"></i> Détails
+                                </button>
+                                <button class="btn btn-secondary flex-grow-1 rounded-pill py-2 fw-bold opacity-75" disabled title="MELODI ERP v${minMelodiVer} minimum requis">
+                                    <i class="bi bi-slash-circle me-1"></i> Incompatible
+                                </button>
+                            </div>`;
+                    } else {
+                        actionButtonsGrid = `
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-secondary rounded-pill py-2 px-3 fw-bold btn-view-details" data-slug="${mod.slug}">
+                                    <i class="bi bi-info-circle me-1"></i> Détails
+                                </button>
+                                <button class="btn btn-melodi-primary flex-grow-1 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2 btn-trigger-install-modal" data-slug="${mod.slug}">
+                                    <i class="bi bi-download"></i> <span>Installer</span>
+                                </button>
+                            </div>`;
+                    }
 
                     col.innerHTML = `
                         <div class="card h-100 rounded-4 overflow-hidden store-card bg-white shadow-sm">
@@ -484,6 +540,7 @@ Ajouter un Module | MELODI ERP
                                             <h5 class="fw-bold text-melodi-primary mb-0">${mod.name}</h5>
                                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill x-small fw-bold">v${mod.latest_version}</span>
                                             ${distBadgeHtml}
+                                            ${compatBadgeHtml}
                                         </div>
                                     </div>
                                 </div>
@@ -493,7 +550,7 @@ Ajouter un Module | MELODI ERP
                                         <i class="bi bi-diagram-3 me-1"></i> Dépendances : ${mod.dependencies.length} module(s)
                                     </div>
                                 ` : ''}
-                                ${actionButtonsHtml}
+                                ${actionButtonsGrid}
                             </div>
                         </div>`;
                 }
@@ -547,19 +604,24 @@ Ajouter un Module | MELODI ERP
 
                     const releases = (mod.releases && mod.releases.length > 0) 
                         ? mod.releases 
-                        : [{ version: mod.latest_version, download_url: mod.download_url, signature_hash: mod.signature_hash, description: '' }];
+                        : [{ version: mod.latest_version, download_url: mod.download_url, signature_hash: mod.signature_hash, min_melodi_version: mod.min_melodi_version, description: '' }];
 
-                    selectEl.innerHTML = releases.map((rel, idx) => `
-                        <option value="${rel.version}" data-url="${rel.download_url}" data-hash="${rel.signature_hash || ''}" data-notes="${(rel.description || '').replace(/"/g, '&quot;')}">
-                            v${rel.version} ${idx === 0 ? '(Dernière version par défaut)' : ''}
-                        </option>
-                    `).join('');
+                    selectEl.innerHTML = releases.map((rel, idx) => {
+                        const minVer = rel.min_melodi_version || mod.min_melodi_version || '1.0.0';
+                        const relIncompat = compareSemVer(currentCoreVersion, minVer) < 0;
+                        const labelSuffix = relIncompat ? ` (INCOMPATIBLE - MELODI v${minVer}+ requis)` : (idx === 0 ? ' (Dernière version)' : '');
+                        return `<option value="${rel.version}" data-url="${rel.download_url}" data-hash="${rel.signature_hash || ''}" data-minver="${minVer}" data-incompat="${relIncompat}" data-notes="${(rel.description || '').replace(/"/g, '&quot;')}">
+                            v${rel.version}${labelSuffix}
+                        </option>`;
+                    }).join('');
 
                     function updateVersionSelection() {
                         const opt = selectEl.options[selectEl.selectedIndex];
                         if (!opt) return;
                         const ver = opt.value;
                         const notes = opt.dataset.notes;
+                        const isIncompat = opt.dataset.incompat === "true";
+                        const reqMinVer = opt.dataset.minver || "1.0.0";
 
                         if (notes && notes.trim()) {
                             notesEl.textContent = notes;
@@ -568,7 +630,15 @@ Ajouter un Module | MELODI ERP
                             notesEl.classList.add('d-none');
                         }
 
-                        confirmBtn.innerHTML = `<i class="bi bi-download me-1"></i> Installer v${ver}`;
+                        if (isIncompat) {
+                            confirmBtn.disabled = true;
+                            confirmBtn.className = "btn btn-danger rounded-pill px-4 fw-bold opacity-75";
+                            confirmBtn.innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i> Incompatible (v${reqMinVer}+ requis)`;
+                        } else {
+                            confirmBtn.disabled = false;
+                            confirmBtn.className = "btn btn-melodi-primary rounded-pill px-4 fw-bold";
+                            confirmBtn.innerHTML = `<i class="bi bi-download me-1"></i> Installer v${ver}`;
+                        }
                     }
 
                     selectEl.onchange = updateVersionSelection;
@@ -576,7 +646,7 @@ Ajouter un Module | MELODI ERP
 
                     confirmBtn.onclick = async () => {
                         const opt = selectEl.options[selectEl.selectedIndex];
-                        if (!opt) return;
+                        if (!opt || opt.dataset.incompat === "true") return;
 
                         const downloadUrl = opt.dataset.url;
                         const hash = opt.dataset.hash;
@@ -650,6 +720,8 @@ Ajouter un Module | MELODI ERP
 
                 if (res.ok && data.module) {
                     const mod = data.module;
+                    const minMelodiVer = mod.min_melodi_version || '1.0.0';
+                    const isIncompatible = compareSemVer(currentCoreVersion, minMelodiVer) < 0;
 
                     document.getElementById('detailModLogo').src = mod.logo_path || '/static/base/melodi.png';
                     document.getElementById('detailModName').textContent = mod.name;
@@ -716,6 +788,15 @@ Ajouter un Module | MELODI ERP
                             <a href="/admin/base/update/module?mod=${mod.slug}" class="btn btn-melodi-primary rounded-pill px-4 fw-bold">
                                 <i class="bi bi-gear-fill me-1"></i> Aller à la page de mise à jour
                             </a>`;
+                    } else if (isIncompatible) {
+                        modalFooter.innerHTML = `
+                            <div class="small fw-bold text-danger me-auto">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> Incompatible (MELODI v${minMelodiVer}+ requis)
+                            </div>
+                            <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Fermer</button>
+                            <button type="button" class="btn btn-secondary rounded-pill px-4 fw-bold opacity-75" disabled>
+                                <i class="bi bi-slash-circle me-1"></i> Incompatible
+                            </button>`;
                     } else {
                         modalFooter.innerHTML = `
                             <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Fermer</button>

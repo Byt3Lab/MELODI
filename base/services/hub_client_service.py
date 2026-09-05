@@ -179,6 +179,7 @@ class HubClientService(Service):
                 if res.status_code == 200:
                     data = res.json()
                     data["hub_url"] = hub_url
+                    data["core_version"] = core_version
                     data["installed_modules"] = installed_modules_dict
                     return data
                 else:
@@ -215,6 +216,8 @@ class HubClientService(Service):
                 if res.status_code == 200:
                     data = res.json()
                     data["hub_url"] = hub_url
+                    base_infos = self.app.module_manager.get_module_infos("base") or {}
+                    data["core_version"] = base_infos.get("version") or getattr(self.app.config, "APP_VERSION", "0.1.0")
                     return data
                 else:
                     return {"status": "error", "error": f"Statut HTTP {res.status_code}", "hub_url": hub_url, "modules": []}
