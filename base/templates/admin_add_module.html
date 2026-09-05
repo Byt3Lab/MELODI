@@ -64,13 +64,23 @@ Ajouter un Module | MELODI ERP
 
                     <!-- Filter / Search bar & View Layout Toggle inside store -->
                     <div class="row align-items-center mb-4 g-3">
-                        <div class="col-md-7">
+                        <div class="col-md-5">
                             <div class="input-group input-group-modern shadow-sm">
                                 <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
                                 <input type="text" id="hubSearchInput" class="form-control border-start-0" placeholder="Rechercher un module par nom ou mot clé...">
                             </div>
                         </div>
-                        <div class="col-md-5 d-flex justify-content-md-end align-items-center gap-2">
+                        <div class="col-md-4">
+                            <div class="input-group input-group-modern shadow-sm">
+                                <span class="input-group-text bg-white border-end-0"><i class="bi bi-funnel text-muted"></i></span>
+                                <select id="hubTypeFilter" class="form-select border-start-0 fw-bold text-secondary">
+                                    <option value="all">Tous les types de distribution</option>
+                                    <option value="central">Centrale / Cloud</option>
+                                    <option value="local">Locale</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3 d-flex justify-content-md-end align-items-center gap-2">
                             <span class="x-small text-muted fw-bold">Affichage :</span>
                             <div class="btn-group btn-group-sm shadow-sm rounded-pill p-1 bg-light border" role="group">
                                 <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold btn-layout-toggle active" id="btnLayoutList" data-layout="list">
@@ -384,8 +394,14 @@ Ajouter un Module | MELODI ERP
                 const logo = mod.logo_path || '/static/base/melodi.png';
                 const installedVer = installedModulesMap[mod.slug] || installedModulesMap[mod.name];
                 const isInstalled = Boolean(installedVer);
+                const distType = mod.type_distribution || 'central';
+                const distBadgeHtml = (distType === 'local')
+                    ? `<span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill x-small fw-bold me-1"><i class="bi bi-pc-display me-1"></i>Locale</span>`
+                    : `<span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill x-small fw-bold me-1"><i class="bi bi-cloud-fill me-1"></i>Centrale</span>`;
+
                 const col = document.createElement('div');
                 col.dataset.name = (mod.name + " " + mod.slug + " " + (mod.description || "")).toLowerCase();
+                col.dataset.type = distType;
 
                 if (currentLayout === 'list') {
                     col.className = 'col-12 store-item-col';
@@ -395,9 +411,10 @@ Ajouter un Module | MELODI ERP
                                 <div class="d-flex align-items-center gap-3" style="min-width: 250px;">
                                     <img src="${logo}" alt="${mod.name}" class="store-card-logo border flex-shrink-0" onerror="this.src='/static/base/melodi.png'">
                                     <div>
-                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                        <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
                                             <h5 class="fw-bold text-melodi-primary mb-0">${mod.name}</h5>
                                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill x-small fw-bold">v${mod.latest_version}</span>
+                                            ${distBadgeHtml}
                                         </div>
                                         <span class="text-muted font-monospace x-small"><i class="bi bi-code-square me-1"></i>${mod.slug}</span>
                                     </div>
@@ -463,8 +480,11 @@ Ajouter un Module | MELODI ERP
                                 <div class="d-flex align-items-center gap-3 mb-3">
                                     <img src="${logo}" alt="${mod.name}" class="store-card-logo border" onerror="this.src='/static/base/melodi.png'">
                                     <div>
-                                        <h5 class="fw-bold text-melodi-primary mb-1">${mod.name}</h5>
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill x-small fw-bold">v${mod.latest_version}</span>
+                                        <div class="d-flex align-items-center gap-1 mb-1 flex-wrap">
+                                            <h5 class="fw-bold text-melodi-primary mb-0">${mod.name}</h5>
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill x-small fw-bold">v${mod.latest_version}</span>
+                                            ${distBadgeHtml}
+                                        </div>
                                     </div>
                                 </div>
                                 <p class="text-muted small flex-grow-1 mb-3">${mod.description || 'Aucune description disponible.'}</p>
@@ -480,6 +500,7 @@ Ajouter un Module | MELODI ERP
 
                 hubStoreContainer.appendChild(col);
             });
+            applyStoreFilters();
 
             // Attach event listeners to details buttons
             document.querySelectorAll('.btn-view-details').forEach(btn => {
@@ -721,18 +742,29 @@ Ajouter un Module | MELODI ERP
             }
         }
 
-        // Search Filter
-        if (hubSearchInput) {
-            hubSearchInput.addEventListener('input', (e) => {
-                const query = e.target.value.toLowerCase().trim();
-                document.querySelectorAll('.store-item-col').forEach(col => {
-                    if (!query || col.dataset.name.includes(query)) {
-                        col.style.display = 'block';
-                    } else {
-                        col.style.display = 'none';
-                    }
-                });
+        const hubTypeFilter = document.getElementById('hubTypeFilter');
+
+        function applyStoreFilters() {
+            const query = hubSearchInput ? hubSearchInput.value.toLowerCase().trim() : '';
+            const selectedType = hubTypeFilter ? hubTypeFilter.value : 'all';
+
+            document.querySelectorAll('.store-item-col').forEach(col => {
+                const matchesQuery = !query || (col.dataset.name && col.dataset.name.includes(query));
+                const matchesType = selectedType === 'all' || col.dataset.type === selectedType;
+
+                if (matchesQuery && matchesType) {
+                    col.style.display = 'block';
+                } else {
+                    col.style.display = 'none';
+                }
             });
+        }
+
+        if (hubSearchInput) {
+            hubSearchInput.addEventListener('input', applyStoreFilters);
+        }
+        if (hubTypeFilter) {
+            hubTypeFilter.addEventListener('change', applyStoreFilters);
         }
 
         // Layout view toggle
