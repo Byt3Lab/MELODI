@@ -1052,50 +1052,66 @@ Ajouter un Module | MELODI ERP
         btnRefreshHubStore.addEventListener('click', loadHubStore);
         loadHubStore();
 
-        // Hub Server Config Form Submission
+        // Hub Server Config Form Submission (if modal form present)
         const hubConfigForm = document.getElementById('hubConfigForm');
         const hubConfigAlert = document.getElementById('hubConfigAlert');
         const hubUrlInput = document.getElementById('hubUrlInput');
 
-        hubConfigForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const newUrl = hubUrlInput.value.trim();
-            if (!newUrl) return;
+        if (hubConfigForm) {
+            hubConfigForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const newUrl = hubUrlInput ? hubUrlInput.value.trim() : '';
+                if (!newUrl) return;
 
-            const btn = document.getElementById('btnSaveHubConfig');
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Test & Enregistrement...`;
-            hubConfigAlert.classList.add('d-none');
-
-            try {
-                const res = await fetch('/api/admin/base/hub/config', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ hub_url: newUrl })
-                });
-                const data = await res.json();
-
-                if (res.ok) {
-                    document.getElementById('hubUrlHeaderLabel').textContent = data.hub_url;
-                    hubConfigAlert.className = "alert alert-success alert-modern d-block";
-                    hubConfigAlert.textContent = data.message;
-                    setTimeout(() => {
-                        const modal = bootstrap.Modal.getInstance(document.getElementById('hubConfigModal'));
-                        if (modal) modal.hide();
-                        loadHubStore();
-                    }, 1200);
-                } else {
-                    hubConfigAlert.className = "alert alert-danger alert-modern d-block";
-                    hubConfigAlert.textContent = data.error || "Erreur de configuration.";
+                const btn = document.getElementById('btnSaveHubConfig');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Test & Enregistrement...`;
                 }
-            } catch (err) {
-                hubConfigAlert.className = "alert alert-danger alert-modern d-block";
-                hubConfigAlert.textContent = "Erreur : " + err.message;
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Enregistrer & Tester`;
-            }
-        });
+                if (hubConfigAlert) hubConfigAlert.classList.add('d-none');
+
+                try {
+                    const res = await fetch('/api/admin/base/hub/config', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ hub_url: newUrl })
+                    });
+                    const data = await res.json();
+
+                    if (res.ok) {
+                        const headerLabel = document.getElementById('hubUrlHeaderLabel');
+                        if (headerLabel) headerLabel.textContent = data.hub_url;
+                        if (hubConfigAlert) {
+                            hubConfigAlert.className = "alert alert-success alert-modern d-block";
+                            hubConfigAlert.textContent = data.message;
+                        }
+                        setTimeout(() => {
+                            const modalEl = document.getElementById('hubConfigModal');
+                            if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                                const modal = bootstrap.Modal.getInstance(modalEl);
+                                if (modal) modal.hide();
+                            }
+                            loadHubStore();
+                        }, 1200);
+                    } else {
+                        if (hubConfigAlert) {
+                            hubConfigAlert.className = "alert alert-danger alert-modern d-block";
+                            hubConfigAlert.textContent = data.error || "Erreur de configuration.";
+                        }
+                    }
+                } catch (err) {
+                    if (hubConfigAlert) {
+                        hubConfigAlert.className = "alert alert-danger alert-modern d-block";
+                        hubConfigAlert.textContent = "Erreur : " + err.message;
+                    }
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Enregistrer & Tester`;
+                    }
+                }
+            });
+        }
 
         // --- Local ZIP Upload Form JS ---
         const dropZone = document.getElementById('dropZone');
@@ -1166,56 +1182,58 @@ Ajouter un Module | MELODI ERP
             alertBox.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i> ${msg}`;
         }
 
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!fileInput.files.length) return;
+        if (form) {
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!fileInput.files.length) return;
 
-            const file = fileInput.files[0];
-            const providedHash = moduleHashInput.value.trim();
-            const formData = new FormData();
-            formData.append('file', file);
+                const file = fileInput.files[0];
+                const providedHash = moduleHashInput.value.trim();
+                const formData = new FormData();
+                formData.append('file', file);
 
-            btnSubmit.disabled = true;
-            mainUploadIcon.classList.add('d-none');
-            uploadProcessSpinner.classList.remove('d-none');
-            showAlert();
+                btnSubmit.disabled = true;
+                mainUploadIcon.classList.add('d-none');
+                uploadProcessSpinner.classList.remove('d-none');
+                showAlert();
 
-            if (providedHash) {
-                try {
-                    const calculatedHash = await calculateSHA256(file);
-                    if (calculatedHash.toLowerCase() !== providedHash.toLowerCase()) {
-                        showAlert(`Le hash ne correspond pas. Calculé: ${calculatedHash.substring(0, 16)}...`, 'danger');
+                if (providedHash) {
+                    try {
+                        const calculatedHash = await calculateSHA256(file);
+                        if (calculatedHash.toLowerCase() !== providedHash.toLowerCase()) {
+                            showAlert(`Le hash ne correspond pas. Calculé: ${calculatedHash.substring(0, 16)}...`, 'danger');
+                            resetLoadingState();
+                            return;
+                        }
+                        formData.append('module_hash', providedHash);
+                    } catch (err) {
+                        showAlert('Erreur lors du calcul du hash.', 'danger');
                         resetLoadingState();
                         return;
                     }
-                    formData.append('module_hash', providedHash);
-                } catch (err) {
-                    showAlert('Erreur lors du calcul du hash.', 'danger');
-                    resetLoadingState();
-                    return;
                 }
-            }
 
-            try {
-                const fetchResponse = await fetch('/api/admin/base/install-module', {
-                    method: 'POST',
-                    body: formData
-                });
-                const response = await fetchResponse.json();
+                try {
+                    const fetchResponse = await fetch('/api/admin/base/install-module', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const response = await fetchResponse.json();
 
-                if (!fetchResponse.ok) throw new Error(response.error || 'Échec de l\'installation.');
+                    if (!fetchResponse.ok) throw new Error(response.error || 'Échec de l\'installation.');
 
-                showAlert(response.message || 'Module installé ! Redémarrage...', 'success');
-                const pinger = new PingSever({ message: "Installation du module réussie. Redémarrage..." });
-                pinger.ping(
-                    () => window.location.href = '/admin/base/modules',
-                    () => window.location.href = '/admin/base/modules'
-                );
-            } catch (error) {
-                showAlert(error.message, 'danger');
-                resetLoadingState();
-            }
-        });
+                    showAlert(response.message || 'Module installé ! Redémarrage...', 'success');
+                    const pinger = new PingSever({ message: "Installation du module réussie. Redémarrage..." });
+                    pinger.ping(
+                        () => window.location.href = '/admin/base/modules',
+                        () => window.location.href = '/admin/base/modules'
+                    );
+                } catch (error) {
+                    showAlert(error.message, 'danger');
+                    resetLoadingState();
+                }
+            });
+        }
 
         function resetLoadingState() {
             btnSubmit.disabled = false;

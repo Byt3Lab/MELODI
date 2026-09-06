@@ -72,21 +72,25 @@ class ModuleService(Service):
                 zip_ref.extractall(extract_dir)
 
             # Analyze the extracted content to locate the module source directory
+            ignored_items = {"__MACOSX", ".DS_Store", ".git", "__pycache__"}
+            items = [item for item in os.listdir(extract_dir) if item not in ignored_items and not item.startswith("._")]
+
             module_source_dir = None
-            
-            # Case 1: infos.json and module.py are directly at the root of the ZIP
-            if path_exist(join_paths(extract_dir, "infos.json")) and path_exist(join_paths(extract_dir, "module.py")):
-                module_source_dir = extract_dir
+
+            # Si l'archive contient un seul élément qui est un dossier, le code source se trouve à l'intérieur
+            if len(items) == 1 and os.path.isdir(join_paths(extract_dir, items[0])):
+                module_source_dir = join_paths(extract_dir, items[0])
             else:
-                # Case 2: Wrapped in a subfolder (e.g. melodi_crm/, melodi_crm_v1.0.0/, etc.)
-                subitems = [item for item in os.listdir(extract_dir) if os.path.isdir(join_paths(extract_dir, item))]
-                for sub in subitems:
-                    cand = join_paths(extract_dir, sub)
-                    if path_exist(join_paths(cand, "infos.json")) and path_exist(join_paths(cand, "module.py")):
-                        module_source_dir = cand
+                module_source_dir = extract_dir
+
+            # Si infos.json et module.py ne sont pas trouvés directement, chercher le dossier les contenant
+            if not (path_exist(join_paths(module_source_dir, "infos.json")) and path_exist(join_paths(module_source_dir, "module.py"))):
+                for root, dirs, files in os.walk(extract_dir):
+                    if "infos.json" in files and "module.py" in files:
+                        module_source_dir = root
                         break
 
-            if not module_source_dir:
+            if not module_source_dir or not (path_exist(join_paths(module_source_dir, "infos.json")) and path_exist(join_paths(module_source_dir, "module.py"))):
                 return False, "L'archive ne contient pas un module valide (infos.json ou module.py manquant)."
 
             infos_path = join_paths(module_source_dir, "infos.json")

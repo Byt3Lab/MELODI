@@ -36,8 +36,13 @@ class BaseHubAPIController:
 
     @staticmethod
     async def check_updates_api(request: Request, response: Response):
+        target_platform = request.query.get("target_platform") or request.query.get("platform")
+        if request.method == "POST":
+            json_body = request.json or {}
+            target_platform = json_body.get("target_platform") or json_body.get("platform") or target_platform
+
         service = HubClientService(request.module)
-        updates_data = await service.check_updates()
+        updates_data = await service.check_updates(target_platform=target_platform)
         return response.render_json(updates_data)
 
     @staticmethod

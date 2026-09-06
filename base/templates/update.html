@@ -15,28 +15,30 @@ Système de Mises à jour du Core | MELODI ERP
 
     body {
         background-color: #f8fafc;
-        font-family: 'Inter', system-ui, sans-serif;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
 
     .container-modern {
-        max-width: 1200px;
+        max-width: 1240px;
         margin: 2rem auto;
         padding: 0 1.25rem;
     }
 
     .hero-banner-card {
-        background: linear-gradient(135deg, #001f3b 0%, #002a4e 100%);
+        background: linear-gradient(135deg, #001f3b 0%, #002a4e 60%, #0284c7 100%);
         border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-premium);
+        box-shadow: 0 20px 40px rgba(0, 42, 78, 0.15);
         color: white;
+        border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .glass-card {
         background: rgba(255, 255, 255, 0.98);
         backdrop-filter: blur(12px);
-        border: 1px solid rgba(226, 232, 240, 0.9);
+        border: 1px solid #e2e8f0;
         border-radius: var(--radius-lg);
         box-shadow: var(--shadow-premium);
+        transition: box-shadow 0.25s ease;
     }
 
     .stat-card {
@@ -47,13 +49,13 @@ Système de Mises à jour du Core | MELODI ERP
         border-radius: var(--radius-lg);
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .stat-card:hover {
         transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.07);
     }
 
     .stat-icon {
@@ -67,9 +69,22 @@ Système de Mises à jour du Core | MELODI ERP
         flex-shrink: 0;
     }
 
+    .platform-badge-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        color: #ffffff;
+    }
+
     .upload-box {
         border: 2px dashed #cbd5e1;
-        padding: 2rem;
+        padding: 2.25rem 1.5rem;
         text-align: center;
         border-radius: var(--radius-md);
         background: #f8fafc;
@@ -104,7 +119,7 @@ Système de Mises à jour du Core | MELODI ERP
         border-radius: var(--radius-lg);
         overflow: hidden;
         border: 1px solid #1e293b;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
     }
 
     .terminal-head {
@@ -117,9 +132,9 @@ Système de Mises à jour du Core | MELODI ERP
 
     .terminal-body {
         padding: 1.5rem;
-        font-family: 'Fira Code', monospace;
+        font-family: 'Fira Code', 'Courier New', monospace;
         font-size: 0.85rem;
-        height: 320px;
+        height: 380px;
         overflow-y: auto;
         color: var(--terminal-text);
         line-height: 1.6;
@@ -149,20 +164,12 @@ Système de Mises à jour du Core | MELODI ERP
     .bg-melodi-accent { background-color: var(--melodi-accent) !important; }
     .bg-melodi-primary { background-color: var(--melodi-primary) !important; }
     .bg-melodi-dark { background-color: var(--melodi-dark) !important; }
-    .bg-melodi-gradient { background: var(--melodi-gradient) !important; }
     .text-melodi-accent { color: var(--melodi-accent) !important; }
     .text-melodi-primary { color: var(--melodi-primary) !important; }
-    .border-melodi-accent { border-color: var(--melodi-accent) !important; }
 
     @keyframes fadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(12px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
     }
 </style>
 
@@ -171,21 +178,33 @@ Système de Mises à jour du Core | MELODI ERP
     <div class="hero-banner-card p-4 p-md-5 mb-4 animate-fade-in position-relative overflow-hidden">
         <div class="row align-items-center position-relative z-index-1">
             <div class="col-md-7">
-                <div class="d-flex align-items-center gap-3 mb-2">
-                    <div class="bg-white p-2 rounded-4 shadow-sm border flex-shrink-0 d-flex align-items-center justify-content-center" style="width: 58px; height: 58px;">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="bg-white p-2 rounded-4 shadow-sm border flex-shrink-0 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
                         <img src="/static/base/melodi.png" class="img-fluid" style="max-height: 100%; object-fit: contain;">
                     </div>
                     <div>
-                        <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 x-small fw-bold mb-1">Moteur Principal Core</span>
-                        <h2 class="fw-bold mb-0 text-white">Système de Mises à jour</h2>
+                        <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                            <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 x-small fw-bold">Moteur Principal Core</span>
+                            <span class="platform-badge-pill">
+                                {% if target_platform == 'windows' %}
+                                  🪟 Windows
+                                {% elif target_platform == 'mac' %}
+                                  🍎 macOS
+                                {% else %}
+                                  🐧 Linux
+                                {% endif %}
+                                <span class="opacity-75">({{ platform_info.arch|default('x86_64') }})</span>
+                            </span>
+                        </div>
+                        <h2 class="fw-bold mb-0 text-white">Système de Mises à jour du Core</h2>
                     </div>
                 </div>
-                <p class="text-white-50 small mb-0 ms-1">Maintenance, déploiement à chaud et contrôle de version du noyau MELODI ERP</p>
+                <p class="text-white-50 small mb-0 ms-1">Maintenance du noyau MELODI ERP — Déploiement à chaud et vérification d'intégrité multi-plateformes</p>
             </div>
             <div class="col-md-5 text-md-end mt-3 mt-md-0 d-flex flex-column align-items-md-end gap-3">
                 <div class="bg-white bg-opacity-10 backdrop-blur px-3 py-2 rounded-pill border border-white border-opacity-20 d-inline-flex align-items-center gap-2">
-                    <img src="/static_base_icons?name=check_circle&fill=green" style="width: 18px; height: 18px;">
-                    <span class="small fw-bold">Version Core installée : <code class="text-info">v{{ current_version|default('0.1.0') }}</code></span>
+                    <img src="/static_base_icons?name=check_circle&fill=%2322c55e" style="width: 18px; height: 18px;">
+                    <span class="small fw-bold">Version installée : <code class="text-info">v{{ current_version|default('0.1.0') }}</code></span>
                 </div>
                 <div class="d-flex gap-2 align-items-center flex-wrap justify-content-end">
                     <a href="/admin/base/feedback?type=review&mod=core" class="btn btn-light btn-sm rounded-pill px-3 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
@@ -198,7 +217,7 @@ Système de Mises à jour du Core | MELODI ERP
                     </a>
                     <a href="/admin/base/settings/hub" class="btn btn-outline-light btn-sm px-3 rounded-pill d-inline-flex align-items-center gap-1">
                         <img src="/static_base_icons?name=settings&fill=white" style="width: 16px; height: 16px;">
-                        <span>Configuration du Hub</span>
+                        <span>Serveur Hub</span>
                     </a>
                 </div>
             </div>
@@ -207,7 +226,7 @@ Système de Mises à jour du Core | MELODI ERP
 
     <!-- Status Overview Cards -->
     <div class="row g-3 mb-4 animate-fade-in">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="stat-card">
                 <div class="stat-icon">
                     <img src="/static_base_icons?name=memory&fill=%230395D1" style="width: 28px; height: 28px;">
@@ -218,25 +237,40 @@ Système de Mises à jour du Core | MELODI ERP
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(99, 102, 241, 0.1);">
+                    <img src="/static_base_icons?name=computer&fill=%236366f1" style="width: 28px; height: 28px;">
+                </div>
+                <div>
+                    <div class="text-muted x-small fw-bold text-uppercase">Plateforme OS</div>
+                    <div class="fs-6 fw-bold text-dark text-truncate" style="max-width: 150px;">
+                        {% if target_platform == 'windows' %}🪟 Windows
+                        {% elif target_platform == 'mac' %}🍎 macOS
+                        {% else %}🐧 Linux{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
             <div class="stat-card">
                 <div class="stat-icon" style="background: rgba(34, 197, 94, 0.1);">
                     <img src="/static_base_icons?name=verified&fill=%2322c55e" style="width: 28px; height: 28px;">
                 </div>
                 <div>
                     <div class="text-muted x-small fw-bold text-uppercase">État du Système</div>
-                    <div class="fs-5 fw-bold text-success">MELODI Sain & Actif</div>
+                    <div class="fs-6 fw-bold text-success">MELODI Sain & Actif</div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="stat-card">
-                <div class="stat-icon" style="background: rgba(99, 102, 241, 0.1);">
-                    <img src="/static_base_icons?name=cloud_done&fill=%236366f1" style="width: 28px; height: 28px;">
+                <div class="stat-icon" style="background: rgba(14, 165, 233, 0.1);">
+                    <img src="/static_base_icons?name=cloud_done&fill=%230ea5e9" style="width: 28px; height: 28px;">
                 </div>
                 <div>
                     <div class="text-muted x-small fw-bold text-uppercase">Serveur Hub</div>
-                    <div class="small fw-bold text-truncate text-primary" style="max-width: 180px;" id="statHubUrlLabel">{{ hub_url|default('https://melodi.byt3lab.com') }}</div>
+                    <div class="small fw-bold text-truncate text-primary" style="max-width: 160px;" id="statHubUrlLabel">{{ hub_url|default('https://melodi.byt3lab.com') }}</div>
                 </div>
             </div>
         </div>
@@ -246,7 +280,7 @@ Système de Mises à jour du Core | MELODI ERP
     <div class="glass-card mb-4 p-4 border-start border-5 border-melodi-accent animate-fade-in">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
             <div>
-                <div class="d-flex align-items-center gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
                     <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
                         <img src="/static_base_icons?name=cloud_download&fill=white" style="width: 14px; height: 14px;">
                         MELODI Hub Core Store
@@ -259,12 +293,19 @@ Système de Mises à jour du Core | MELODI ERP
                 <h5 class="fw-bold mb-1 text-melodi-primary" id="hubCoreStatusTitle">
                     <span class="spinner-border spinner-border-sm me-2 text-melodi-accent"></span>Vérification des mises à jour du Core sur le Hub...
                 </h5>
-                <p class="text-muted small mb-0" id="hubCoreStatusDesc">Connexion en cours...</p>
+                <p class="text-muted small mb-0" id="hubCoreStatusDesc">Recherche des releases compatibles avec la plateforme active...</p>
             </div>
-            <div id="hubCoreActionArea">
+            <div id="hubCoreActionArea" class="d-flex align-items-center gap-2">
+                <select id="hubPlatformFilter" class="form-select form-select-sm rounded-pill fw-bold" style="width: auto;">
+                    <option value="all">Toutes plateformes</option>
+                    <option value="{{ target_platform|default('linux') }}" selected>Ma plateforme ({{ system_platform|default('Linux') }})</option>
+                    <option value="windows">🪟 Windows</option>
+                    <option value="linux">🐧 Linux</option>
+                    <option value="mac">🍎 macOS</option>
+                </select>
                 <button id="btnCheckCoreHub" class="btn btn-outline-primary btn-sm rounded-pill px-4 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
                     <img src="/static_base_icons?name=refresh" style="width: 14px; height: 14px;">
-                    <span>Vérifier le Hub</span>
+                    <span>Vérifier</span>
                 </button>
             </div>
         </div>
@@ -273,7 +314,7 @@ Système de Mises à jour du Core | MELODI ERP
                 <img src="/static_base_icons?name=description" style="width: 14px; height: 14px;">
                 <span>Notes de version Hub Core :</span>
             </h6>
-            <div id="hubCoreNotesContent" class="x-small text-muted font-monospace"></div>
+            <div id="hubCoreNotesContent" class="x-small text-muted font-monospace" style="white-space: pre-wrap;"></div>
         </div>
     </div>
 
@@ -293,7 +334,7 @@ Système de Mises à jour du Core | MELODI ERP
                         <div class="mb-4">
                             <label class="form-label fw-bold small text-primary uppercase">Archive de Mise à Jour</label>
                             <div class="upload-box" onclick="document.getElementById('updateFile').click()">
-                                <img src="/static_base_icons?name=folder_zip" style="width: 40px; height: 40px; opacity: 0.7;" class="mb-2">
+                                <img src="/static_base_icons?name=folder_zip" style="width: 42px; height: 42px; opacity: 0.7;" class="mb-2">
                                 <div class="fw-bold text-dark small" id="fileNameHint">Sélectionner un fichier .zip</div>
                                 <div class="text-muted x-small">Cliquez ou glissez-déposez le fichier ici</div>
                                 <input type="file" id="updateFile" name="file" accept=".zip" required class="d-none" />
@@ -320,7 +361,7 @@ Système de Mises à jour du Core | MELODI ERP
                                 <input type="checkbox" id="upgradeCheckbox" name="allow_upgrade" class="form-check-input">
                                 <div>
                                     <div class="fw-bold small text-warning">Forcer la version</div>
-                                    <div class="text-muted x-small">Autoriser le réinstallation ou le downgrade du Core</div>
+                                    <div class="text-muted x-small">Autoriser la réinstallation ou le downgrade du Core</div>
                                 </div>
                             </label>
                         </div>
@@ -346,12 +387,18 @@ Système de Mises à jour du Core | MELODI ERP
                         </div>
                         <span class="text-white-50 small font-monospace fw-bold">melodi@server: ~core/updater</span>
                     </div>
-                    <button type="button" class="btn btn-sm btn-link text-white-50 p-0 text-decoration-none d-flex align-items-center gap-1" onclick="document.getElementById('outputPane').textContent = '[Console nettoyée]';">
-                        <img src="/static_base_icons?name=delete&fill=white" style="width: 16px; height: 16px; opacity: 0.6;">
-                        <span class="x-small">Effacer</span>
-                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-link text-white-50 p-0 text-decoration-none d-flex align-items-center gap-1" onclick="navigator.clipboard.writeText(document.getElementById('outputPane').textContent); alert('Logs copiés dans le presse-papier !');">
+                            <img src="/static_base_icons?name=content_copy&fill=white" style="width: 14px; height: 14px; opacity: 0.7;">
+                            <span class="x-small">Copier</span>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-link text-white-50 p-0 text-decoration-none d-flex align-items-center gap-1" onclick="document.getElementById('outputPane').textContent = '[Console nettoyée]';">
+                            <img src="/static_base_icons?name=delete&fill=white" style="width: 14px; height: 14px; opacity: 0.7;">
+                            <span class="x-small">Effacer</span>
+                        </button>
+                    </div>
                 </div>
-                <pre class="terminal-body flex-grow-1 mb-0" id="outputPane">[{{ current_time|default('00:00:00') }}] Console de mise à jour initialisée.
+                <pre class="terminal-body flex-grow-1 mb-0" id="outputPane">[{{ current_time|default('00:00:00') }}] Console de mise à jour initialisée ({{ system_platform|default('Linux') }}).
 En attente d'instruction...</pre>
             </div>
         </div>
@@ -368,6 +415,7 @@ En attente d'instruction...</pre>
         const fileInput = document.getElementById('updateFile');
         const fileNameHint = document.getElementById('fileNameHint');
         const btn = document.getElementById('uploadBtn');
+        const platformFilter = document.getElementById('hubPlatformFilter');
 
         function logMsg(msg, status = 'info') {
             const time = new Date().toLocaleTimeString();
@@ -390,11 +438,13 @@ En attente d'instruction...</pre>
 
             if (!statusTitle) return;
 
-            statusTitle.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Vérification du Core sur le Hub...`;
-            logMsg("Interrogation du Hub pour les releases du Core MELODI...", 'process');
+            const selectedPlat = platformFilter ? platformFilter.value : "all";
+            statusTitle.innerHTML = `<span class="spinner-border spinner-border-sm me-2 text-melodi-accent"></span>Vérification du Core sur le Hub (${selectedPlat})...`;
+            logMsg(`Interrogation du Hub pour les releases Core MELODI (${selectedPlat})...`, 'process');
 
             try {
-                const res = await fetch('/api/admin/base/hub/check-updates');
+                const url = '/api/admin/base/hub/check-updates?target_platform=' + encodeURIComponent(selectedPlat);
+                const res = await fetch(url);
                 const data = await res.json();
 
                 if (data.status === "error" || data.error) {
@@ -409,6 +459,7 @@ En attente d'instruction...</pre>
                 if (releases.length === 0 && data.core_update) {
                     releases = [{
                         version: data.core_update.version,
+                        target_platform: data.core_update.target_platform || "all",
                         download_url: data.core_update.download_url,
                         signature_hash: data.core_update.signature_hash,
                         description: data.core_update.release_notes
@@ -424,15 +475,22 @@ En attente d'instruction...</pre>
                         } else if (idx === 0) {
                             tag = " (Dernière)";
                         }
+                        const platTag = (rel.target_platform && rel.target_platform !== 'all') ? ` [${rel.target_platform.toUpperCase()}]` : '';
                         return `<option value="${rel.version}" data-url="${rel.download_url}" data-hash="${rel.signature_hash || ''}" data-notes="${(rel.description || '').replace(/"/g, '&quot;')}">
-                            v${rel.version}${tag}
+                            v${rel.version}${platTag}${tag}
                         </option>`;
                     }).join('');
 
                     actionArea.innerHTML = `
                         <div class="d-flex flex-wrap align-items-center gap-2">
+                            <select id="hubPlatformFilter" class="form-select form-select-sm rounded-pill fw-bold" style="width: auto;">
+                                <option value="all" ${selectedPlat === 'all' ? 'selected' : ''}>Toutes plateformes</option>
+                                <option value="{{ target_platform|default('linux') }}" ${selectedPlat === '{{ target_platform|default("linux") }}' ? 'selected' : ''}>Ma plateforme ({{ system_platform|default('Linux') }})</option>
+                                <option value="windows" ${selectedPlat === 'windows' ? 'selected' : ''}>🪟 Windows</option>
+                                <option value="linux" ${selectedPlat === 'linux' ? 'selected' : ''}>🐧 Linux</option>
+                                <option value="mac" ${selectedPlat === 'mac' ? 'selected' : ''}>🍎 macOS</option>
+                            </select>
                             <div class="d-flex align-items-center gap-1">
-                                <label class="x-small fw-bold text-muted text-nowrap me-1">Version Core :</label>
                                 <select id="hubCoreVersionSelect" class="form-select form-select-sm rounded-pill font-monospace fw-bold shadow-sm" style="min-width: 140px;">
                                     ${optionsHtml}
                                 </select>
@@ -442,6 +500,11 @@ En attente d'instruction...</pre>
                                 <span>Appliquer cette version</span>
                             </button>
                         </div>`;
+
+                    const newPlatFilter = document.getElementById('hubPlatformFilter');
+                    if (newPlatFilter) {
+                        newPlatFilter.addEventListener('change', checkHubCoreUpdate);
+                    }
 
                     const versionSelect = document.getElementById('hubCoreVersionSelect');
                     const btnRemote = document.getElementById('btnRemoteUpdateCore');
@@ -464,10 +527,10 @@ En attente d'instruction...</pre>
                     const latestVer = releases[0].version;
                     if (latestVer !== currentVer) {
                         statusTitle.innerHTML = `<span class="text-success fw-bold">Mise à jour v${latestVer} disponible !</span>`;
-                        statusDesc.textContent = `Une version plus récente du Core MELODI est prête à être installée.`;
+                        statusDesc.textContent = `Une version compatible du Core MELODI est disponible sur le Hub.`;
                     } else {
                         statusTitle.innerHTML = `<span class="text-primary fw-bold">Le Core est à jour (v${currentVer})</span>`;
-                        statusDesc.textContent = `Vous utilisez la version la plus récente du noyau MELODI ERP.`;
+                        statusDesc.textContent = `Vous utilisez la version la plus récente du noyau MELODI ERP pour cette plateforme.`;
                     }
 
                     // Online 1-click install button handler
@@ -528,7 +591,7 @@ En attente d'instruction...</pre>
 
                 } else {
                     statusTitle.innerHTML = `<span class="text-primary fw-bold">Le Core est à jour (v${currentVer})</span>`;
-                    statusDesc.textContent = `Aucune nouvelle release n'a été publiée sur le Hub.`;
+                    statusDesc.textContent = `Aucune nouvelle release n'a été publiée pour cette plateforme.`;
                 }
 
             } catch (err) {
@@ -542,6 +605,9 @@ En attente d'instruction...</pre>
         if (btnCheckCore) {
             btnCheckCore.addEventListener('click', checkHubCoreUpdate);
         }
+        if (platformFilter) {
+            platformFilter.addEventListener('change', checkHubCoreUpdate);
+        }
 
         // Auto trigger Hub check on load
         checkHubCoreUpdate();
@@ -553,8 +619,6 @@ En attente d'instruction...</pre>
                 fileNameHint.classList.add('text-primary', 'fw-bold');
             }
         });
-
-
 
         // Manual zip upload submit
         document.getElementById('uploadForm').addEventListener('submit', async (e) => {

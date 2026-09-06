@@ -146,12 +146,43 @@ class HubClientService(Service):
             target_url = "/" + target_url
         return f"{hub_url}{target_url}"
 
-    async def check_updates(self) -> dict:
+    @staticmethod
+    def get_system_platform_info() -> dict:
         """
-        Queries the configured Hub server for available core & module updates.
+        Detects current operating system and architecture.
+        """
+        import platform
+
+        sys_os = platform.system().lower()
+        if "win" in sys_os:
+            target_platform = "windows"
+            os_display = f"Windows {platform.release()}"
+        elif "darwin" in sys_os or "mac" in sys_os:
+            target_platform = "mac"
+            mac_v = platform.mac_ver()[0] if hasattr(platform, 'mac_ver') else ''
+            os_display = f"macOS {mac_v}".strip()
+        else:
+            target_platform = "linux"
+            os_display = f"Linux"
+
+        arch = platform.machine() or "x86_64"
+
+        return {
+            "target_platform": target_platform,
+            "os_display": os_display,
+            "arch": arch,
+            "full_name": f"{os_display} ({arch})"
+        }
+
+    async def check_updates(self, target_platform: str | None = None) -> dict:
+        """
+        Queries the configured Hub server for available core & module updates matching current or requested platform.
         """
         hub_url = await self.get_hub_url()
         check_endpoint = f"{hub_url}/api/melodi_hub/v1/updates/check"
+
+        platform_info = self.get_system_platform_info()
+        selected_platform = target_platform or platform_info["target_platform"]
 
         base_infos = self.app.module_manager.get_module_infos("base") or {}
         core_version = base_infos.get("version") or getattr(self.app.config, "APP_VERSION", "0.1.0")
@@ -169,7 +200,9 @@ class HubClientService(Service):
 
         payload = {
             "core_version": core_version,
-            "installed_modules": installed_modules_list
+            "installed_modules": installed_modules_list,
+            "target_platform": selected_platform,
+            "platform_info": platform_info
         }
 
         headers = await self.get_auth_headers()
@@ -181,6 +214,7 @@ class HubClientService(Service):
                     data["hub_url"] = hub_url
                     data["core_version"] = core_version
                     data["installed_modules"] = installed_modules_dict
+                    data["platform_info"] = platform_info
                     return data
                 else:
                     return {
@@ -188,6 +222,7 @@ class HubClientService(Service):
                         "error": f"Hub renvoie le statut HTTP {res.status_code}",
                         "hub_url": hub_url,
                         "installed_modules": installed_modules_dict,
+                        "platform_info": platform_info,
                         "core_update": None,
                         "module_updates": [],
                         "store_modules": []
@@ -198,6 +233,7 @@ class HubClientService(Service):
                 "error": f"Impossible de contacter le Hub ({hub_url}) : {str(e)}",
                 "hub_url": hub_url,
                 "installed_modules": installed_modules_dict,
+                "platform_info": platform_info,
                 "core_update": None,
                 "module_updates": [],
                 "store_modules": []

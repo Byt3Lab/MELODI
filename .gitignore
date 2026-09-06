@@ -11,6 +11,8 @@ launcher.exe
 launcher
 melodi_launcher.log
 launcher_dev_mode.txt
+melodi_launcher
+melodi_launcher_installer.log
 
 install.lock
 sqlite

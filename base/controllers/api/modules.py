@@ -64,7 +64,13 @@ class ModulesAPIController:
         module_service = ModuleService(module=request.module)
         success, message = await module_service.extract_and_install_zip(
             file_storage,
-            {"allow_update": True, "allow_upgrade": allow_upgrade, "allow_backup": allow_backup, "module_hash": module_hash},
+            {
+                "module_name": module_name,
+                "allow_update": True,
+                "allow_upgrade": allow_upgrade,
+                "allow_backup": allow_backup,
+                "module_hash": module_hash
+            },
         )
         if success:
             request.app.reload()

@@ -62,9 +62,13 @@ class ModulesWebController:
         hub_url = await hub_service.get_hub_url()
         base_infos = request.app.module_manager.get_module_infos("base") or {}
         current_version = base_infos.get("version") or getattr(request.app.config, "APP_VERSION", "0.1.0")
+        platform_info = hub_service.get_system_platform_info()
         content = Component(module_name="base", name="update", context={
             "hub_url": hub_url,
-            "current_version": current_version
+            "current_version": current_version,
+            "platform_info": platform_info,
+            "system_platform": platform_info["full_name"],
+            "target_platform": platform_info["target_platform"]
         })
         page = Page("Mise à jour de l'application", admin_layout(content))
         return await response.render_page(page)
