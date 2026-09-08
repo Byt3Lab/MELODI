@@ -83,6 +83,22 @@ class Config:
         self.load_lang()
         self.load_time_zone()
         self.load_port()
+        self.generate_requirements_hash()
+
+    def generate_requirements_hash(self):
+        try:
+            req_path = join_paths(self.PATH_DIR_RACINE, "requirements.txt")
+            if path_exist(req_path):
+                import hashlib
+                sha256 = hashlib.sha256()
+                with open(req_path, 'rb') as f:
+                    for chunk in iter(lambda: f.read(8192), b''):
+                        sha256.update(chunk)
+                current_hash = sha256.hexdigest().strip()
+                hash_file = join_paths(self.PATH_DIR_CONFIG, "requirements.hash")
+                write_file(path_file=hash_file, content=current_hash)
+        except Exception as e:
+            print(f"[Melodi] Warning: Could not generate requirements.hash: {e}")
 
     def load_prefix_table(self):
         path = join_paths(self.PATH_DIR_CONFIG, "prefix_table.txt")

@@ -27,7 +27,9 @@ class Application:
     def init(self):
         self.config = Config()
         self.prefix_table = PrefixTable()
+        self._init_components()
 
+    def _init_components(self):
         try:
             self.db = DataBase(self)
             self.migration = Migration(self)

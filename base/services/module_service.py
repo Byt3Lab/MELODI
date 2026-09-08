@@ -290,6 +290,15 @@ class ModuleService(Service):
             backup_melodi_erp = join_paths(backup_root, "melodi_erp")
             create_dir_if_not_exist(backup_melodi_erp, permissions={"read":True,"write":True,"execute":True})
 
+            # Read previous requirements.hash if present
+            hash_file_path = join_paths(self.app.config.PATH_DIR_CONFIG, "requirements.hash")
+            old_req_hash = None
+            if path_exist(hash_file_path):
+                try:
+                    old_req_hash = read_file(hash_file_path).strip()
+                except Exception:
+                    old_req_hash = None
+
             backed_items = [] # (backup_path, original_path, type)
 
             try:
@@ -332,6 +341,36 @@ class ModuleService(Service):
                     if path_exist(src):
                         dest = join_paths(racine_dir, filename)
                         shutil.copy2(src, dest)
+
+                # 4. Check if requirements.txt hash changed and execute install.py
+                req_file_path = join_paths(racine_dir, "requirements.txt")
+                if path_exist(req_file_path):
+                    new_req_hash = await calculateSHA256(req_file_path)
+                    new_req_hash = new_req_hash.strip() if new_req_hash else ""
+
+                    if not old_req_hash or old_req_hash.lower() != new_req_hash.lower():
+                        print("[Melodi] requirements.txt hash changed. Executing install.py...")
+                        install_py_path = None
+                        if path_exist(join_paths(racine_dir, "install.py")):
+                            install_py_path = join_paths(racine_dir, "install.py")
+                        elif path_exist(join_paths(racine_dir, "scripts", "install.py")):
+                            install_py_path = join_paths(racine_dir, "scripts", "install.py")
+
+                        if install_py_path:
+                            import subprocess
+                            import sys
+                            try:
+                                subprocess.run([sys.executable, install_py_path], cwd=racine_dir, check=True)
+                                print("[Melodi] install.py executed successfully.")
+                            except Exception as e:
+                                print(f"[Melodi] Error executing install.py: {e}")
+
+                    create_dir_if_not_exist(self.app.config.PATH_DIR_CONFIG, permissions={"read":True,"write":True,"execute":True})
+                    try:
+                        with open(hash_file_path, "w") as f:
+                            f.write(new_req_hash)
+                    except Exception as e:
+                        print(f"[Melodi] Error writing requirements.hash: {e}")
 
                 # Post-installation
                 if "base" not in self.app.module_manager.list_modules_installs:
