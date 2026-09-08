@@ -239,18 +239,37 @@ class ModuleService(Service):
             with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
                 zip_ref.extractall(extract_dir)
 
-            # Analyze the extracted content to locate the core source directory
+            print(f"[Melodi Core Update Debug] Archive extraite dans : {extract_dir}")
+            raw_contents = os.listdir(extract_dir)
+            print(f"[Melodi Core Update Debug] Contenu brut de extract_dir : {raw_contents}")
+
+            # Étape 1 : Vérifier si on a un seul élément et que c'est un dossier.
+            # Si oui -> pointer vers ce dossier, sinon -> pointer vers la racine décompressée.
             ignored_items = {"__MACOSX", ".DS_Store", ".git", "__pycache__"}
             items = [item for item in os.listdir(extract_dir) if item not in ignored_items and not item.startswith("._")]
+            print(f"[Melodi Core Update Debug] Eléments filtrés ({len(items)}) : {items}")
 
-            # Si l'archive décompressée ne contient qu'un seul dossier, le code source se trouve à l'intérieur
             if len(items) == 1 and os.path.isdir(join_paths(extract_dir, items[0])):
                 melodi_erp_dir = join_paths(extract_dir, items[0])
+                print(f"[Melodi Core Update Debug] Un seul dossier trouvé -> melodi_erp_dir = {melodi_erp_dir}")
             else:
                 melodi_erp_dir = extract_dir
+                print(f"[Melodi Core Update Debug] Pointe vers la racine -> melodi_erp_dir = {melodi_erp_dir}")
 
-            # Vérification directe que core et base existent dans melodi_erp_dir
+            # Si core et base ne sont pas directement trouvés dans melodi_erp_dir, chercher le sous-dossier les contenant
             if not (path_exist(join_paths(melodi_erp_dir, "core")) and path_exist(join_paths(melodi_erp_dir, "base"))):
+                for root, dirs, files in os.walk(extract_dir):
+                    if "core" in dirs and "base" in dirs:
+                        melodi_erp_dir = root
+                        print(f"[Melodi Core Update Debug] Dossier contenant core et base localisé -> {melodi_erp_dir}")
+                        break
+
+            has_core = path_exist(join_paths(melodi_erp_dir, "core"))
+            has_base = path_exist(join_paths(melodi_erp_dir, "base"))
+            print(f"[Melodi Core Update Debug] Vérification dans {melodi_erp_dir} : core_exists={has_core}, base_exists={has_base}")
+
+            # Étape 2 : Continuer normalement (vérifier la présence des dossiers core et base dans melodi_erp_dir)
+            if not (has_core and has_base):
                 return False, "L'archive doit contenir les dossiers 'core' et 'base'."
 
             # Version check
