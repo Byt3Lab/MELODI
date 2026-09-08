@@ -239,26 +239,32 @@ class ModuleService(Service):
             with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
                 zip_ref.extractall(extract_dir)
 
-            # Structure verification: Supports 'melodi_erp', root level, or any versioned folder (e.g. melodi_core_v1.0.0)
+            # Structure verification
+            ignored_items = {"__MACOSX", ".DS_Store", ".git", "__pycache__"}
+            items = [item for item in os.listdir(extract_dir) if item not in ignored_items and not item.startswith("._")]
+
             melodi_erp_dir = None
 
-            # Case 1: Direct 'melodi_erp' subfolder
-            cand_melodi_erp = join_paths(extract_dir, "melodi_erp")
-            if path_exist(cand_melodi_erp) and os.path.isdir(cand_melodi_erp) and path_exist(join_paths(cand_melodi_erp, "core")) and path_exist(join_paths(cand_melodi_erp, "base")):
-                melodi_erp_dir = cand_melodi_erp
-            # Case 2: 'core' and 'base' are directly at the root of the ZIP (e.g. melodi_core_v1.0.0.zip)
-            elif path_exist(join_paths(extract_dir, "core")) and path_exist(join_paths(extract_dir, "base")):
-                melodi_erp_dir = extract_dir
-            # Case 3: Wrapped in any top-level folder (e.g. melodi_core_v1.0.0/, melodi_v1.1.0/, MELODI-main/)
-            else:
-                subitems = [item for item in os.listdir(extract_dir) if os.path.isdir(join_paths(extract_dir, item))]
-                for sub in subitems:
-                    if sub == "__MACOSX":
-                        continue
-                    cand_dir = join_paths(extract_dir, sub)
-                    if path_exist(join_paths(cand_dir, "core")) and path_exist(join_paths(cand_dir, "base")):
-                        melodi_erp_dir = cand_dir
-                        break
+            # Si l'archive ne contient qu'un seul dossier à l'intérieur, ce dossier contient le code source (core/ et base/)
+            if len(items) == 1 and os.path.isdir(join_paths(extract_dir, items[0])):
+                cand_dir = join_paths(extract_dir, items[0])
+                if path_exist(join_paths(cand_dir, "core")) and path_exist(join_paths(cand_dir, "base")):
+                    melodi_erp_dir = cand_dir
+
+            # Si non trouvé dans le seul dossier ou si l'archive a une autre structure, procéder au processus normal
+            if not melodi_erp_dir:
+                cand_melodi_erp = join_paths(extract_dir, "melodi_erp")
+                if path_exist(cand_melodi_erp) and os.path.isdir(cand_melodi_erp) and path_exist(join_paths(cand_melodi_erp, "core")) and path_exist(join_paths(cand_melodi_erp, "base")):
+                    melodi_erp_dir = cand_melodi_erp
+                elif path_exist(join_paths(extract_dir, "core")) and path_exist(join_paths(extract_dir, "base")):
+                    melodi_erp_dir = extract_dir
+                else:
+                    subitems = [item for item in os.listdir(extract_dir) if os.path.isdir(join_paths(extract_dir, item)) and item not in ignored_items and not item.startswith("._")]
+                    for sub in subitems:
+                        cand_dir = join_paths(extract_dir, sub)
+                        if path_exist(join_paths(cand_dir, "core")) and path_exist(join_paths(cand_dir, "base")):
+                            melodi_erp_dir = cand_dir
+                            break
 
             if not melodi_erp_dir:
                 return False, "L'archive doit contenir les dossiers 'core' et 'base' (à la racine de l'archive, dans 'melodi_erp', ou dans un dossier de version)."
