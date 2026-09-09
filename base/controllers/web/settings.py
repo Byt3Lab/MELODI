@@ -468,3 +468,86 @@ class SettingsWebController:
         page = Page("Paramètres du Serveur Hub MELODI", admin_layout(content))
         return await response.render_page(page)
 
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_license(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.hub_client_service import HubClientService
+
+        repo = SettingRepository(request.module)
+        hub_service = HubClientService(request.module)
+        
+        message = None
+        error = None
+        sync_info = None
+
+        instance_uuid = await repo.get_setting("instance_uuid")
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            action = form.get("action")
+
+            if action == "sync_hub":
+                sync_info = await hub_service.check_hub_license(instance_uuid=instance_uuid)
+                if sync_info.get("status") == "success":
+                    message = sync_info.get("message")
+                elif sync_info.get("status") == "warning":
+                    error = sync_info.get("message")
+                else:
+                    error = sync_info.get("error")
+            else:
+                license_key = (form.get("license_key") or "").strip()
+                if not license_key:
+                    error = "Veuillez saisir une clé de licence valide."
+                else:
+                    sync_info = await hub_service.check_hub_license(instance_uuid=instance_uuid, license_key=license_key)
+                    if sync_info.get("status") == "success":
+                        message = sync_info.get("message")
+                    else:
+                        err_msg = sync_info.get("error") or sync_info.get("message") or "Clé de licence invalide."
+                        if "Impossible de contacter" in str(err_msg):
+                            # Offline activation fallback
+                            cat_name = "vip" if "VIP" in license_key.upper() else ("premium" if "PREMIUM" in license_key.upper() or "PRO" in license_key.upper() else "free")
+                            await repo.set_setting("license_key", license_key)
+                            await repo.set_setting("license_status", "active")
+                            await repo.set_setting("license_category", cat_name)
+                            await repo.set_setting("license_plan", cat_name.upper())
+                            await repo.set_setting("license_max_modules", "10" if cat_name == "vip" else ("5" if cat_name == "premium" else "0"))
+                            message = f"Licence '{license_key}' activée en mode hors-ligne !"
+                        else:
+                            error = err_msg
+
+        license_key = await repo.get_setting("license_key") or ""
+        license_status = await repo.get_setting("license_status") or "trial"
+        license_category = await repo.get_setting("license_category") or ("free" if license_status != "active" else "premium")
+        license_plan = await repo.get_setting("license_plan") or license_category.upper()
+        license_max_modules = await repo.get_setting("license_max_modules") or ("0" if license_category == "free" else "5")
+        license_last_synced_at = await repo.get_setting("license_last_synced_at") or "Jamais"
+        hub_url = await hub_service.get_hub_url()
+
+        # Retrieve unlinked available licenses from Hub if instance is searching for a license
+        available_hub_licenses = []
+        try:
+            avail_res = await hub_service.fetch_available_licenses()
+            if avail_res.get("status") == "success":
+                available_hub_licenses = avail_res.get("licenses", [])
+        except Exception as e:
+            print(f"Erreur lors de la récupération des licences disponibles depuis le Hub : {e}")
+
+        content = Component(module_name="base", name="admin_license", context={
+            "instance_uuid": instance_uuid,
+            "license_key": license_key,
+            "license_status": license_status,
+            "license_category": license_category,
+            "license_plan": license_plan,
+            "license_max_modules": license_max_modules,
+            "license_last_synced_at": license_last_synced_at,
+            "hub_url": hub_url,
+            "available_hub_licenses": available_hub_licenses,
+            "message": message,
+            "error": error
+        })
+        page = Page("Gestion de la Licence ERP", admin_layout(content))
+        return await response.render_page(page)
+

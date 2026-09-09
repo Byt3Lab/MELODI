@@ -1,0 +1,209 @@
+<div class="container-fluid py-4">
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="mb-1 text-dark fw-bold d-flex align-items-center gap-2">
+        <span class="rounded-circle bg-success bg-opacity-10 text-success p-2 d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+          <i class="fas fa-shield-alt"></i>
+        </span>
+        Gestion de la Licence & Activation ERP
+      </h4>
+      <p class="text-muted mb-0 small">Consultez vos droits d'installation de modules (Free, Premium, VIP) ou activez une clé de licence.</p>
+    </div>
+    <a href="/admin/base/settings" class="btn btn-outline-secondary rounded-pill px-3">
+      <i class="fas fa-arrow-left me-2"></i>Paramètres
+    </a>
+  </div>
+
+  {% if message %}
+  <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4" role="alert">
+    <i class="fas fa-check-circle me-2"></i>{{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endif %}
+
+  {% if error %}
+  <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i>{{ error }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <!-- Left Column: Instance Identity & Current Status -->
+    <div class="col-12 col-lg-5">
+      <!-- Instance Identity Card -->
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+        <h6 class="fw-bold text-dark mb-3"><i class="fas fa-fingerprint me-2 text-primary"></i>Identité Unique de l'Instance</h6>
+        <p class="text-muted small mb-3">Identifiant unique (UUID) généré pour cette installation ERP :</p>
+        <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between mb-2">
+          <code class="user-select-all fw-bold text-dark fs-6">{{ instance_uuid or 'En cours d\'initialisation...' }}</code>
+          <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="navigator.clipboard.writeText('{{ instance_uuid }}'); alert('UUID copié !');">
+            <i class="fas fa-copy me-1"></i>Copier
+          </button>
+        </div>
+        <span class="text-muted opacity-75 small"><i class="fas fa-lock me-1"></i>Utilisé pour lier votre serveur aux licences officielles du MELODI Hub.</span>
+      </div>
+
+      <!-- Current Status Card -->
+      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <h6 class="fw-bold text-dark mb-3"><i class="fas fa-certificate me-2 text-success"></i>Statut Actuel de la Licence</h6>
+        
+        <div class="d-flex align-items-center justify-content-between p-3 rounded-4 mb-3" style="background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);">
+          <div>
+            <div class="text-success small fw-semibold text-uppercase">Catégorie Autorisée</div>
+            <div class="fs-4 fw-bold text-dark">{{ license_plan }}</div>
+          </div>
+          {% if license_status == 'active' %}
+            <span class="badge bg-success text-white rounded-pill px-3 py-2 fs-6"><i class="fas fa-check-circle me-1"></i>Active</span>
+          {% else %}
+            <span class="badge bg-secondary text-white rounded-pill px-3 py-2 fs-6"><i class="fas fa-gift me-1"></i>Catégorie Free</span>
+          {% endif %}
+        </div>
+
+        <div class="row g-2 text-center mb-3">
+          <div class="col-12">
+            <div class="p-3 bg-light rounded-3 border">
+              <div class="text-muted small">Modules Non-Free Autorisés</div>
+              <div class="fs-4 fw-bold text-primary mt-1"><i class="fas fa-cubes me-2"></i>{{ license_max_modules }} module(s) max</div>
+              <div class="text-muted small opacity-75 mt-1"><i class="fas fa-check-circle text-success me-1"></i>Les modules de catégorie Free s'installent sans licence.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hub Connection & Verification Status -->
+        <div class="p-3 bg-light rounded-4 border">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="text-muted small fw-semibold"><i class="fas fa-cloud-sync me-1 text-primary"></i>Serveur Hub :</span>
+            <code class="small text-dark fw-bold">{{ hub_url }}</code>
+          </div>
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <span class="text-muted small">Dernière vérification :</span>
+            <span class="badge bg-secondary-subtle text-secondary font-monospace">{{ license_last_synced_at }}</span>
+          </div>
+
+          <form action="/admin/base/settings/license" method="POST">
+            <input type="hidden" name="action" value="sync_hub">
+            <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill w-100 fw-semibold">
+              <i class="fas fa-sync me-1"></i>Vérifier la licence auprès du Hub
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: License Key Activation Form & Feature Tiers -->
+    <div class="col-12 col-lg-7">
+      <!-- Available Unlinked Hub Licenses Card -->
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+            <i class="fas fa-cloud-download-alt text-info"></i>
+            Licences Disponibles sur le Hub (Non Attribuées)
+          </h6>
+          <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-3 py-1 fw-semibold">
+            {{ available_hub_licenses|length }} disponible(s)
+          </span>
+        </div>
+        <p class="text-muted small mb-3">Si une licence a été générée pour votre entreprise sur le Hub mais n'est pas encore liée, vous pouvez la lier directement à cette instance :</p>
+
+        {% if available_hub_licenses %}
+          <div class="list-group list-group-flush rounded-3 border overflow-hidden mb-2">
+            {% for lic in available_hub_licenses %}
+            <div class="list-group-item p-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 bg-light bg-opacity-50">
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="fw-bold text-dark">{{ lic.client_name }}</span>
+                  {% if lic.category == 'vip' or lic.plan_type == 'VIP' %}
+                    <span class="badge bg-warning text-dark rounded-pill px-2 py-1 small"><i class="fas fa-crown me-1"></i>VIP</span>
+                  {% elif lic.category == 'premium' or lic.plan_type == 'PREMIUM' %}
+                    <span class="badge bg-info text-white rounded-pill px-2 py-1 small"><i class="fas fa-star me-1"></i>Premium</span>
+                  {% else %}
+                    <span class="badge bg-secondary rounded-pill px-2 py-1 small">Free</span>
+                  {% endif %}
+                </div>
+                <div class="small text-muted mb-1">
+                  <code class="user-select-all text-primary fw-bold">{{ lic.license_key }}</code>
+                </div>
+                <div class="small text-muted opacity-75">
+                  <i class="fas fa-cubes me-1 text-primary"></i>Quota : <strong>{{ lic.max_modules }}</strong> module(s) non-free
+                </div>
+              </div>
+              <div>
+                <form action="/admin/base/settings/license" method="POST" class="m-0">
+                  <input type="hidden" name="action" value="link_license">
+                  <input type="hidden" name="license_key" value="{{ lic.license_key }}">
+                  <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm d-flex align-items-center gap-1">
+                    <i class="fas fa-link"></i> Lier à cette instance
+                  </button>
+                </form>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="p-3 bg-light rounded-3 text-muted small d-flex align-items-center gap-2">
+            <i class="fas fa-info-circle text-primary fs-5"></i>
+            <span>Aucune licence non attribuée n'a été détectée sur le Hub pour le moment. Vous pouvez générer une licence depuis l'admin Hub ou saisir directement une clé ci-dessous.</span>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+        <h6 class="fw-bold text-dark mb-3"><i class="fas fa-key me-2 text-warning"></i>Activer ou Saisir Manuellement une Clé</h6>
+        <p class="text-muted small mb-3">Saisissez ci-dessous la clé de licence délivrée par le MELODI Hub pour autoriser l'installation des modules Premium ou VIP.</p>
+
+        <form action="/admin/base/settings/license" method="POST">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-muted">Clé d'Activation</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0"><i class="fas fa-shield-alt text-muted"></i></span>
+              <input type="text" name="license_key" class="form-control border-start-0 py-2" placeholder="Ex: MELODI-PREMIUM-ABCD-1234-EFGH" value="{{ license_key }}" required>
+              <button type="submit" class="btn btn-primary rounded-end-3 px-4 shadow-sm">
+                <i class="fas fa-check-circle me-1"></i>Activer la Licence
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Feature Comparison Matrix by Module Category -->
+      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <h6 class="fw-bold text-dark mb-3"><i class="fas fa-th-list me-2 text-primary"></i>Règles des Catégories de Modules</h6>
+        
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr class="text-muted small">
+                <th>Catégorie de Module</th>
+                <th class="text-center">Licence Requise ?</th>
+                <th class="text-center text-primary fw-bold">Limites d'Installation</th>
+                <th class="text-center text-warning fw-bold">Accès au Store</th>
+              </tr>
+            </thead>
+            <tbody class="small">
+              <tr>
+                <td class="fw-bold"><span class="badge bg-secondary rounded-pill px-2 py-1">Free</span> Modules Gratuits</td>
+                <td class="text-center text-success"><i class="fas fa-check-circle me-1"></i>Non (Accès libre)</td>
+                <td class="text-center text-success fw-bold">Illimité</td>
+                <td class="text-center text-muted">Modules de base</td>
+              </tr>
+              <tr>
+                <td class="fw-bold"><span class="badge bg-info text-white rounded-pill px-2 py-1">Premium</span> Modules Métier</td>
+                <td class="text-center text-info"><i class="fas fa-key me-1"></i>Licence Premium / VIP</td>
+                <td class="text-center fw-bold text-primary">Selon quota licence (ex: 5, 10, 20)</td>
+                <td class="text-center text-primary">Modules standards & métier</td>
+              </tr>
+              <tr>
+                <td class="fw-bold"><span class="badge bg-warning text-dark rounded-pill px-2 py-1">VIP</span> Modules Avancés</td>
+                <td class="text-center text-warning"><i class="fas fa-crown me-1"></i>Licence VIP exclusive</td>
+                <td class="text-center fw-bold text-warning">Selon quota licence VIP</td>
+                <td class="text-center text-warning">Tous les modules VIP & Haute Performance</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

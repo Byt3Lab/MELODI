@@ -398,4 +398,124 @@ class HubClientService(Service):
             if os.path.exists(temp_dir):
                 shutil.rmtree(temp_dir, ignore_errors=True)
 
+    async def check_hub_license(self, instance_uuid: str = None, license_key: str = None) -> dict:
+        """
+        Connects to the Hub API endpoint /api/melodi_hub/v1/license/check
+        to verify if a license is linked to the instance UUID or license key.
+        Updates the local settings repository with synced license parameters.
+        """
+        repo = SettingRepository(self.module)
+        if not instance_uuid:
+            instance_uuid = await repo.get_setting("instance_uuid")
+        if not license_key:
+            license_key = await repo.get_setting("license_key")
+
+        hub_url = await self.get_hub_url()
+        endpoint = f"{hub_url}/api/melodi_hub/v1/license/check"
+        headers = await self.get_auth_headers()
+
+        params = {}
+        if instance_uuid:
+            params["instance_uuid"] = instance_uuid.strip()
+        if license_key:
+            params["license_key"] = license_key.strip()
+
+        try:
+            async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
+                res = await client.get(endpoint, params=params, headers=headers)
+                if res.status_code == 200:
+                    data = res.json()
+                    if data.get("has_license") and data.get("status") == "found":
+                        lic_key = data.get("license_key")
+                        lic_status = data.get("license_status", "active")
+                        lic_category = (data.get("category") or data.get("plan_type") or "premium").lower()
+                        max_modules = str(data.get("max_modules", 5))
+                        client_name = data.get("client_name")
+
+                        await repo.set_setting("license_key", lic_key)
+                        await repo.set_setting("license_status", lic_status)
+                        await repo.set_setting("license_category", lic_category)
+                        await repo.set_setting("license_plan", lic_category.upper())
+                        await repo.set_setting("license_max_modules", max_modules)
+                        if client_name:
+                            await repo.set_setting("license_client_name", client_name)
+
+                        import datetime
+                        now_str = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+                        await repo.set_setting("license_last_synced_at", now_str)
+
+                        return {
+                            "status": "success",
+                            "has_license": True,
+                            "license": data,
+                            "message": f"Licence '{lic_key}' (Catégorie {lic_category.upper()}, max {max_modules} modules) synchronisée depuis le Hub !",
+                            "last_synced_at": now_str
+                        }
+                    else:
+                        import datetime
+                        now_str = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+                        await repo.set_setting("license_last_synced_at", now_str)
+
+                        if data.get("license_status") == "suspended":
+                            await repo.set_setting("license_status", "suspended")
+
+                        err_msg = data.get("error") or data.get("message") or f"Aucune licence valide liée à cet UUID ({instance_uuid}) sur le Hub."
+                        ret_status = "error" if data.get("status") == "error" else "warning"
+
+                        return {
+                            "status": ret_status,
+                            "has_license": False,
+                            "error": err_msg,
+                            "message": err_msg,
+                            "last_synced_at": now_str
+                        }
+                else:
+                    return {
+                        "status": "error",
+                        "has_license": False,
+                        "error": f"Le serveur Hub a répondu avec le code HTTP {res.status_code}."
+                    }
+        except Exception as e:
+            return {
+                "status": "error",
+                "has_license": False,
+                "error": f"Impossible de contacter le serveur Hub à l'adresse {hub_url} : {str(e)}"
+            }
+
+    async def fetch_available_licenses(self, search_query: str = None) -> dict:
+        """
+        Queries the Hub endpoint /api/melodi_hub/v1/license/available
+        to retrieve unlinked active licenses that can be bound to an instance.
+        """
+        hub_url = await self.get_hub_url()
+        endpoint = f"{hub_url}/api/melodi_hub/v1/license/available"
+        headers = await self.get_auth_headers()
+
+        params = {}
+        if search_query:
+            params["email"] = search_query.strip()
+
+        try:
+            async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
+                res = await client.get(endpoint, params=params, headers=headers)
+                if res.status_code == 200:
+                    data = res.json()
+                    return {
+                        "status": "success",
+                        "licenses": data.get("licenses", []),
+                        "count": data.get("count", 0)
+                    }
+                else:
+                    return {
+                        "status": "error",
+                        "licenses": [],
+                        "error": f"Statut HTTP {res.status_code} renvoyé par le Hub."
+                    }
+        except Exception as e:
+            return {
+                "status": "error",
+                "licenses": [],
+                "error": f"Impossible de contacter le Hub ({hub_url}) : {str(e)}"
+            }
+
 __all__ = ["HubClientService", "DEFAULT_HUB_URL"]
