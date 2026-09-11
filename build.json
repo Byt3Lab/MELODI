@@ -25,5 +25,9 @@
         "install_postgresql.ps1",
         "stop_sidecar.sh",
         "stop_sidecar.ps1"
-    ]
+    ],
+    "obfuscate": {
+        "url_api": "http://localhost:4000",
+        "method": "python-obfuscator"
+    }
 }

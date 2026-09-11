@@ -2,9 +2,11 @@
 import os
 import sys
 import json
+import time
 import argparse
 import zipfile
 from pathlib import Path
+import requests
 
 # Base exclusions (file or folder names)
 EXCLUDED_NAMES = {
@@ -88,6 +90,97 @@ def load_build_json(root_dir: Path) -> dict:
     return {}
 
 
+def obfuscate_zip_file(zip_path: Path, obfuscate_config: dict) -> bool:
+    if not isinstance(obfuscate_config, dict):
+        return False
+
+    url_api = obfuscate_config.get("url_api", "http://localhost:4000").rstrip("/")
+    method = obfuscate_config.get("method", "pyarmor")
+    options = obfuscate_config.get("options")
+
+    if not zip_path.exists():
+        print(f"[OBFUSCATE ERROR] Fichier ZIP introuvable: {zip_path}")
+        return False
+
+    print(f"[OBFUSCATE] Envoi de '{zip_path.name}' vers l'API d'obfuscation ({url_api}/api/v1/obfuscate) [Méthode: {method}]...")
+
+    try:
+        with open(zip_path, "rb") as f:
+            files = {"file": (zip_path.name, f, "application/zip")}
+            data = {"method": method}
+            if options:
+                if isinstance(options, (list, dict)):
+                    data["options"] = json.dumps(options)
+                else:
+                    data["options"] = str(options)
+
+            response = requests.post(f"{url_api}/api/v1/obfuscate", files=files, data=data, timeout=30)
+
+        if response.status_code != 202:
+            try:
+                err_msg = response.json().get("error", response.text)
+            except Exception:
+                err_msg = response.text
+            print(f"[OBFUSCATE ERROR] Échec de la soumission ({response.status_code}): {err_msg}")
+            return False
+
+        res_data = response.json()
+        tracking_code = res_data.get("tracking_code")
+        if not tracking_code:
+            print("[OBFUSCATE ERROR] Aucun tracking_code retourné par l'API.")
+            return False
+
+        print(f"[OBFUSCATE] Demande acceptée. Code de suivi: {tracking_code}. Traitement en cours...")
+
+        status_url = f"{url_api}/api/v1/status/{tracking_code}"
+        max_attempts = 150
+        for _ in range(max_attempts):
+            time.sleep(2)
+            try:
+                st_res = requests.get(status_url, timeout=15)
+                if st_res.status_code == 200:
+                    st_data = st_res.json()
+                    current_status = st_data.get("status")
+
+                    if current_status == "completed":
+                        download_path = st_data.get("download_url")
+                        if not download_path:
+                            print("[OBFUSCATE ERROR] Statut 'completed' sans 'download_url'.")
+                            return False
+
+                        download_url = f"{url_api}{download_path}" if download_path.startswith("/") else download_path
+                        print(f"[OBFUSCATE] Traitement terminé ! Téléchargement de l'archive obfusquée depuis {download_url}...")
+
+                        dl_res = requests.get(download_url, timeout=60)
+                        if dl_res.status_code == 200:
+                            with open(zip_path, "wb") as f_out:
+                                f_out.write(dl_res.content)
+                            print(f"[OBFUSCATE SUCCESS] Archive obfusquée enregistrée avec succès: {zip_path}")
+                            return True
+                        else:
+                            print(f"[OBFUSCATE ERROR] Échec du téléchargement ({dl_res.status_code})")
+                            return False
+
+                    elif current_status == "failed":
+                        err_detail = st_data.get("error", "Erreur inconnue")
+                        print(f"[OBFUSCATE ERROR] L'obfuscation a échoué: {err_detail}")
+                        return False
+                    else:
+                        print(f"[OBFUSCATE] Statut actuel: {current_status}...")
+                else:
+                    print(f"[OBFUSCATE WARNING] Réponse statut inattendue ({st_res.status_code})")
+            except Exception as poll_err:
+                print(f"[OBFUSCATE WARNING] Erreur réseau lors du polling: {poll_err}")
+
+        print("[OBFUSCATE ERROR] Timeout atteint lors du suivi de l'obfuscation.")
+        return False
+
+    except Exception as e:
+        print(f"[OBFUSCATE ERROR] Exception lors de la communication avec l'API d'obfuscation: {e}")
+        return False
+
+
+
 def get_module_version(module_dir: Path) -> str:
     infos_file = module_dir / "infos.json"
     if infos_file.exists():
@@ -114,7 +207,7 @@ def get_core_version(root_dir: Path) -> str:
     return "0.1.0"
 
 
-def build_module(module_name: str, root_dir: Path, dist_dir: Path):
+def build_module(module_name: str, root_dir: Path, dist_dir: Path, skip_obfuscate: bool = False):
     # Search module inside modules/ or root level if module_name == 'base'
     if (root_dir / "modules" / module_name).is_dir():
         module_dir = root_dir / "modules" / module_name
@@ -174,8 +267,11 @@ def build_module(module_name: str, root_dir: Path, dist_dir: Path):
 
     print(f"[BUILD SUCCESS] Archive module créée avec succès: {zip_path} ({file_count} fichiers)")
 
+    if not skip_obfuscate and module_config and "obfuscate" in module_config:
+        obfuscate_zip_file(zip_path, module_config["obfuscate"])
 
-def build_core(root_dir: Path, dist_dir: Path):
+
+def build_core(root_dir: Path, dist_dir: Path, skip_obfuscate: bool = False):
     version = get_core_version(root_dir)
     zip_filename = f"melodi_{version}.zip"
     zip_path = dist_dir / zip_filename
@@ -248,12 +344,16 @@ def build_core(root_dir: Path, dist_dir: Path):
 
     print(f"[BUILD SUCCESS] Archive Core ERP créée avec succès: {zip_path} ({file_count} fichiers)")
 
+    if not skip_obfuscate and build_config and "obfuscate" in build_config:
+        obfuscate_zip_file(zip_path, build_config["obfuscate"])
+
 
 def main():
     parser = argparse.ArgumentParser(description="Outil de build de MELODI ERP et de ses modules")
     parser.add_argument("--mod", "-m", type=str, help="Nom du module à compiler (ex: melodi_treasury)")
     parser.add_argument("--core", "-c", action="store_true", help="Compiler le paquet MELODI Core ERP")
     parser.add_argument("--outdir", "-o", type=str, default=None, help="Dossier de sortie (par défaut: dist)")
+    parser.add_argument("--no-obfuscate", action="store_true", help="Ignorer l'obfuscation automatique du code généré")
 
     args = parser.parse_args()
 
@@ -267,10 +367,11 @@ def main():
     dist_dir.mkdir(parents=True, exist_ok=True)
 
     if args.mod:
-        build_module(args.mod, root_dir, dist_dir)
+        build_module(args.mod, root_dir, dist_dir, skip_obfuscate=args.no_obfuscate)
     elif args.core:
-        build_core(root_dir, dist_dir)
+        build_core(root_dir, dist_dir, skip_obfuscate=args.no_obfuscate)
 
 
 if __name__ == "__main__":
     main()
+
