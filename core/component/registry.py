@@ -44,6 +44,16 @@ class Registry:
         
         if module_name not in self.zones[zone]:
             self.zones[zone][module_name] = []
+
+        if isinstance(item, dict):
+            item_key = item.get("id") or item.get("title") or item.get("label")
+            if item_key:
+                for idx, existing in enumerate(self.zones[zone][module_name]):
+                    if isinstance(existing, dict):
+                        existing_key = existing.get("id") or existing.get("title") or existing.get("label")
+                        if existing_key == item_key:
+                            self.zones[zone][module_name][idx] = item
+                            return
             
         self.zones[zone][module_name].append(item)
 

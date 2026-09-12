@@ -44,13 +44,20 @@ def start_on_windows(port, env, service_name):
     from scripts.start_server import start_server
     start_server(port)
         
-def start(port, env, service_name):
+def start(port=None, env=None, service_name=None):
+    if port is None:
+        port = 3000
+    if env is None:
+        env = "dev"
+    if service_name is None:
+        service_name = get_service_name()
     if os_type == "linux":
         start_on_linux(port, env, service_name)
     elif os_type == "windows":
         start_on_windows(port, env, service_name)
     else:
         print(f"OS not supported: {os_type}")
+
 
 if __name__ == "__main__":
     import argparse

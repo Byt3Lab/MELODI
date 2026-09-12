@@ -1,0 +1,180 @@
+<div class="p-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Sidecar & WebSocket</li>
+                </ol>
+            </nav>
+            <h3 class="fw-bold mb-0">Services Sidecar & WebSocket</h3>
+            <p class="text-muted small mb-0">Gérez le processus d'arrière-plan Sidecar et le serveur de temps réel WebSocket.</p>
+        </div>
+        <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux paramètres
+        </a>
+    </div>
+
+    {% if message %}
+    <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=check_circle&fill=%2315803d" alt="Succès" style="width: 20px; height: 20px;">
+        <div>{{ message }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=error&fill=%23b91c1c" alt="Erreur" style="width: 20px; height: 20px;">
+        <div>{{ error }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/admin/base/settings/services">
+        <div class="row g-4">
+            <!-- Processus Sidecar -->
+            <div class="col-12 col-lg-6">
+                <div class="card h-100 shadow-sm border-0 rounded-3" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+                                    <img src="/static_base_icons?name=developer_board&fill=%234f46e5" alt="Sidecar" style="width: 24px; height: 24px;">
+                                </div>
+                                <div>
+                                    <h5 class="card-title fw-bold mb-0">Processus Sidecar</h5>
+                                    <span class="text-muted small">Supervision et tâches en tâche de fond</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="text-muted small mb-4">
+                            Le processus Sidecar s'exécute en tâche de fond pour l'exécution asynchrone des traitements lourds, la surveillance système et le rechargement.
+                        </p>
+
+                        <div class="form-check form-switch p-3 bg-light rounded-3 d-flex align-items-center justify-content-between mb-3 me-0">
+                            <label class="form-check-label fw-semibold text-dark mb-0 ms-2" for="sidecar_enabled">
+                                Activer le processus Sidecar automatique
+                            </label>
+                            <input class="form-check-input ms-auto" type="checkbox" role="switch" id="sidecar_enabled" name="sidecar_enabled" {% if settings.get('sidecar_enabled', 'true') == 'true' %}checked{% endif %}>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Serveur WebSocket -->
+            <div class="col-12 col-lg-6">
+                <div class="card h-100 shadow-sm border-0 rounded-3" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="p-2 rounded-3 bg-info bg-opacity-10 text-info d-inline-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+                                    <img src="/static_base_icons?name=lan&fill=%230284c7" alt="WebSocket" style="width: 24px; height: 24px;">
+                                </div>
+                                <div>
+                                    <h5 class="card-title fw-bold mb-0">Serveur WebSocket</h5>
+                                    <span class="text-muted small">Notifications et événements en temps réel</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold text-dark">Mode de fonctionnement WebSocket</label>
+                            <div class="d-flex gap-3">
+                                <div class="form-check card p-3 flex-fill mb-0 cursor-pointer border ws-mode-card {% if settings.get('websocket_mode', 'native') == 'native' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectWsMode('native')">
+                                    <input class="form-check-input" type="radio" name="websocket_mode" id="ws_native" value="native" {% if settings.get('websocket_mode', 'native') == 'native' %}checked{% endif %}>
+                                    <label class="form-check-label fw-semibold ms-2 cursor-pointer" for="ws_native">
+                                        Natif / Interne (melodi_websocket)
+                                    </label>
+                                </div>
+                                <div class="form-check card p-3 flex-fill mb-0 cursor-pointer border ws-mode-card {% if settings.get('websocket_mode') == 'custom_module' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectWsMode('custom_module')">
+                                    <input class="form-check-input" type="radio" name="websocket_mode" id="ws_custom" value="custom_module" {% if settings.get('websocket_mode') == 'custom_module' %}checked{% endif %}>
+                                    <label class="form-check-label fw-semibold ms-2 cursor-pointer" for="ws_custom">
+                                        Module Personnalisé
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Configuration Mode Natif -->
+                        <div id="ws_native_fields" class="{% if settings.get('websocket_mode') == 'custom_module' %}d-none{% endif %}">
+                            <div class="mb-3">
+                                <label class="form-label text-muted small fw-semibold">Hôte du serveur WebSocket</label>
+                                <input type="text" class="form-control" name="websocket_host" value="{{ settings.get('websocket_host', '127.0.0.1') }}" placeholder="127.0.0.1">
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label text-muted small fw-semibold">Port WebSocket</label>
+                                    <input type="number" class="form-control" name="websocket_port" value="{{ settings.get('websocket_port', '8002') }}" placeholder="8002">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label text-muted small fw-semibold">Clé secrète interne</label>
+                                    <input type="password" class="form-control" name="websocket_secret" value="{{ settings.get('websocket_secret', 'melodi_ws_secret_456') }}" placeholder="Clé secrète">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Configuration Mode Module Personnalisé -->
+                        <div id="ws_custom_fields" class="{% if settings.get('websocket_mode') != 'custom_module' %}d-none{% endif %}">
+                            <div class="mb-3">
+                                <label class="form-label text-muted small fw-semibold">Module WebSocket cible</label>
+                                <select class="form-select" name="custom_websocket_module">
+                                    <option value="">-- Sélectionner un module --</option>
+                                    {% for mod in modules %}
+                                    <option value="{{ mod }}" {% if settings.get('custom_websocket_module') == mod %}selected{% endif %}>{{ mod }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text small">
+                                    Le module sélectionné doit déclarer les actions <code>websocket_emit</code> et <code>websocket_broadcast</code> via <code>self.add_action(...)</code>.
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-muted small fw-semibold">Adresse du serveur WebSocket (URL ou Hôte:Port)</label>
+                                <input type="text" class="form-control" name="custom_websocket_url" value="{{ settings.get('custom_websocket_url', '') }}" placeholder="ws://127.0.0.1:8080 ou http://127.0.0.1:8080">
+                                <div class="form-text small">
+                                    Spécifiez l'adresse ou l'URL du serveur WebSocket distant/personnalisé auquel le module va communiquer.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end mt-4">
+            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-2">
+                <img src="/static_base_icons?name=check_circle&fill=white" alt="Save" style="width: 18px; height: 18px;"> Enregistrer les paramètres
+            </button>
+        </div>
+    </form>
+
+    <script>
+        function selectWsMode(mode) {
+            document.querySelectorAll('.ws-mode-card').forEach(card => {
+                card.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
+            });
+            const nativeFields = document.getElementById('ws_native_fields');
+            const customFields = document.getElementById('ws_custom_fields');
+
+            if (mode === 'native') {
+                const radio = document.getElementById('ws_native');
+                if (radio) {
+                    radio.checked = true;
+                    radio.closest('.ws-mode-card').classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
+                }
+                nativeFields.classList.remove('d-none');
+                customFields.classList.add('d-none');
+            } else {
+                const radio = document.getElementById('ws_custom');
+                if (radio) {
+                    radio.checked = true;
+                    radio.closest('.ws-mode-card').classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
+                }
+                nativeFields.classList.add('d-none');
+                customFields.classList.remove('d-none');
+            }
+        }
+    </script>
+</div>

@@ -1,0 +1,155 @@
+<div class="p-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Système de Cache</li>
+                </ol>
+            </nav>
+            <h3 class="fw-bold mb-0">Configuration du Cache</h3>
+            <p class="text-muted small mb-0">Configurez le backend de mise en cache du système (Mémoire interne, serveur Redis, ou Module Personnalisé).</p>
+        </div>
+        <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux paramètres
+        </a>
+    </div>
+
+    {% if message %}
+    <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=check_circle&fill=%2315803d" alt="Succès" style="width: 20px; height: 20px;">
+        <div>{{ message }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=error&fill=%23b91c1c" alt="Erreur" style="width: 20px; height: 20px;">
+        <div>{{ error }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/admin/base/settings/cache">
+        {% set current_mode = settings.get('mode_cache', 'local_memory') %}
+
+        <!-- Sélection du Mode de Cache -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-4">
+                <div class="card h-100 cursor-pointer border text-center p-3 cache-card {% if current_mode in ['memory', 'local_memory'] %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectCacheMode('local_memory')">
+                    <input class="form-check-input d-none" type="radio" name="mode_cache" id="cache_local_memory" value="local_memory" {% if current_mode in ['memory', 'local_memory'] %}checked{% endif %}>
+                    <div class="mb-2"><img src="/static_base_icons?name=memory&fill=%234f46e5" alt="Mémoire" style="width: 32px; height: 32px;"></div>
+                    <h6 class="fw-bold mb-1">Mémoire Locale</h6>
+                    <span class="text-muted small">RAM interne du processus</span>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="card h-100 cursor-pointer border text-center p-3 cache-card {% if current_mode == 'redis' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectCacheMode('redis')">
+                    <input class="form-check-input d-none" type="radio" name="mode_cache" id="cache_redis" value="redis" {% if current_mode == 'redis' %}checked{% endif %}>
+                    <div class="mb-2"><img src="/static_base_icons?name=tune&fill=%23dc2626" alt="Redis" style="width: 32px; height: 32px;"></div>
+                    <h6 class="fw-bold mb-1">Serveur Redis</h6>
+                    <span class="text-muted small">Cache in-memory distribué</span>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="card h-100 cursor-pointer border text-center p-3 cache-card {% if current_mode == 'custom_module' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectCacheMode('custom_module')">
+                    <input class="form-check-input d-none" type="radio" name="mode_cache" id="cache_custom" value="custom_module" {% if current_mode == 'custom_module' %}checked{% endif %}>
+                    <div class="mb-2"><img src="/static_base_icons?name=extension&fill=%230284c7" alt="Module" style="width: 32px; height: 32px;"></div>
+                    <h6 class="fw-bold mb-1">Module Personnalisé</h6>
+                    <span class="text-muted small">Délégation via ActionManager</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulaires de Configuration -->
+        <div class="card shadow-sm border-0 rounded-3 p-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+
+            <!-- Mémoire Locale -->
+            <div id="section_local_memory" class="cache-section {% if current_mode not in ['memory', 'local_memory'] %}d-none{% endif %}">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img src="/static_base_icons?name=memory&fill=%234f46e5" alt="Mémoire" style="width: 24px; height: 24px;">
+                    <h5 class="fw-bold mb-0">Cache en Mémoire Locale</h5>
+                </div>
+                <p class="text-muted small mb-0">
+                    Les valeurs du cache sont stockées dans la mémoire vive locale du serveur.
+                    Idéal pour les déploiements simples mono-instance.
+                </p>
+            </div>
+
+            <!-- Redis -->
+            <div id="section_redis" class="cache-section {% if current_mode != 'redis' %}d-none{% endif %}">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img src="/static_base_icons?name=tune&fill=%23dc2626" alt="Redis" style="width: 24px; height: 24px;">
+                    <h5 class="fw-bold mb-0">Configuration Serveur Redis</h5>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">Hôte Redis</label>
+                        <input type="text" class="form-control" name="redis_host" value="{{ settings.get('redis_host', 'localhost') }}" placeholder="127.0.0.1">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">Port Redis</label>
+                        <input type="number" class="form-control" name="redis_port" value="{{ settings.get('redis_port', '6379') }}" placeholder="6379">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">Mot de passe (Optionnel)</label>
+                        <input type="password" class="form-control" name="redis_password" value="{{ settings.get('redis_password', '') }}" placeholder="Mot de passe Redis">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">Index DB Redis</label>
+                        <input type="number" class="form-control" name="redis_db" value="{{ settings.get('redis_db', '0') }}" placeholder="0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Module Personnalisé -->
+            <div id="section_custom_module" class="cache-section {% if current_mode != 'custom_module' %}d-none{% endif %}">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img src="/static_base_icons?name=extension&fill=%230284c7" alt="Module" style="width: 24px; height: 24px;">
+                    <h5 class="fw-bold mb-0">Module de Cache Personnalisé</h5>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-semibold">Module de cache cible</label>
+                    <select class="form-select" name="custom_cache_module">
+                        <option value="">-- Sélectionner un module --</option>
+                        {% for mod in modules %}
+                        <option value="{{ mod }}" {% if settings.get('custom_cache_module') == mod %}selected{% endif %}>{{ mod }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text small">
+                        Le module sélectionné doit enregistrer ses handlers d'actions via <code>self.add_action(...)</code> :
+                        <code>cache_get</code>, <code>cache_set</code>, <code>cache_delete</code>, <code>cache_clear</code>.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="d-flex justify-content-end mt-4">
+            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-2">
+                <img src="/static_base_icons?name=check_circle&fill=white" alt="Save" style="width: 18px; height: 18px;"> Enregistrer le cache
+            </button>
+        </div>
+    </form>
+
+    <script>
+        function selectCacheMode(mode) {
+            document.querySelectorAll('.cache-card').forEach(card => {
+                card.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
+            });
+            document.querySelectorAll('.cache-section').forEach(sec => sec.classList.add('d-none'));
+
+            const radio = document.getElementById('cache_' + mode);
+            if (radio) {
+                radio.checked = true;
+                radio.closest('.cache-card').classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
+            }
+
+            const targetSec = document.getElementById('section_' + mode);
+            if (targetSec) {
+                targetSec.classList.remove('d-none');
+            }
+        }
+    </script>
+</div>

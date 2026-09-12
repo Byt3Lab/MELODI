@@ -1,0 +1,127 @@
+<div class="p-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Envoi d'Email</li>
+                </ol>
+            </nav>
+            <h3 class="fw-bold mb-0">Configuration d'Envoi d'Email</h3>
+            <p class="text-muted small mb-0">Définissez le transport pour l'envoi d'emails (Serveurs SMTP multi-comptes ou Module Personnalisé).</p>
+        </div>
+        <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux paramètres
+        </a>
+    </div>
+
+    {% if message %}
+    <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=check_circle&fill=%2315803d" alt="Succès" style="width: 20px; height: 20px;">
+        <div>{{ message }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=error&fill=%23b91c1c" alt="Erreur" style="width: 20px; height: 20px;">
+        <div>{{ error }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/admin/base/settings/email">
+        {% set current_mode = settings.get('mode_email', 'smtp') %}
+
+        <!-- Sélection du Mode Email -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6">
+                <div class="card h-100 cursor-pointer border text-center p-3 email-card {% if current_mode == 'smtp' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectEmailMode('smtp')">
+                    <input class="form-check-input d-none" type="radio" name="mode_email" id="email_smtp" value="smtp" {% if current_mode == 'smtp' %}checked{% endif %}>
+                    <div class="mb-2"><img src="/static_base_icons?name=email&fill=%234f46e5" alt="SMTP" style="width: 32px; height: 32px;"></div>
+                    <h6 class="fw-bold mb-1">Serveurs SMTP Multi-comptes</h6>
+                    <span class="text-muted small">Transport SMTP natif avec quotas d'envoi</span>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="card h-100 cursor-pointer border text-center p-3 email-card {% if current_mode == 'custom_module' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectEmailMode('custom_module')">
+                    <input class="form-check-input d-none" type="radio" name="mode_email" id="email_custom" value="custom_module" {% if current_mode == 'custom_module' %}checked{% endif %}>
+                    <div class="mb-2"><img src="/static_base_icons?name=extension&fill=%230284c7" alt="Module" style="width: 32px; height: 32px;"></div>
+                    <h6 class="fw-bold mb-1">Module Personnalisé</h6>
+                    <span class="text-muted small">Délégation via ActionManager</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sections de configuration -->
+        <div class="card shadow-sm border-0 rounded-3 p-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+
+            <!-- Serveurs SMTP -->
+            <div id="section_email_smtp" class="email-section {% if current_mode != 'smtp' %}d-none{% endif %}">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <img src="/static_base_icons?name=email&fill=%234f46e5" alt="SMTP" style="width: 24px; height: 24px;">
+                        <div>
+                            <h5 class="fw-bold mb-0">Transport SMTP Natif</h5>
+                            <span class="text-muted small">{{ smtp_count }} compte(s) SMTP configuré(s)</span>
+                        </div>
+                    </div>
+                    <a href="/admin/base/settings/smtp" class="btn btn-outline-primary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
+                        <img src="/static_base_icons?name=settings&fill=%234f46e5" alt="Config" style="width: 16px; height: 16px;"> Gérer les comptes SMTP
+                    </a>
+                </div>
+                <p class="text-muted small mb-0">
+                    Les emails sont envoyés à travers les serveurs SMTP configurés dans l'application avec répartition de charge et suivi des quotas mensuels.
+                </p>
+            </div>
+
+            <!-- Module Personnalisé -->
+            <div id="section_email_custom_module" class="email-section {% if current_mode != 'custom_module' %}d-none{% endif %}">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img src="/static_base_icons?name=extension&fill=%230284c7" alt="Module" style="width: 24px; height: 24px;">
+                    <h5 class="fw-bold mb-0">Module d'Email Personnalisé</h5>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-semibold">Module d'envoi d'email cible</label>
+                    <select class="form-select" name="custom_email_module">
+                        <option value="">-- Sélectionner un module --</option>
+                        {% for mod in modules %}
+                        <option value="{{ mod }}" {% if settings.get('custom_email_module') == mod %}selected{% endif %}>{{ mod }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text small">
+                        Le module sélectionné doit déclarer l'action <code>email_send</code> via <code>self.add_action("email_send", handler)</code> pour traiter les envois.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="d-flex justify-content-end mt-4">
+            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-2">
+                <img src="/static_base_icons?name=check_circle&fill=white" alt="Save" style="width: 18px; height: 18px;"> Enregistrer le mode d'email
+            </button>
+        </div>
+    </form>
+
+    <script>
+        function selectEmailMode(mode) {
+            document.querySelectorAll('.email-card').forEach(card => {
+                card.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
+            });
+            document.querySelectorAll('.email-section').forEach(sec => sec.classList.add('d-none'));
+
+            const radio = document.getElementById('email_' + mode);
+            if (radio) {
+                radio.checked = true;
+                radio.closest('.email-card').classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
+            }
+
+            const targetSec = document.getElementById('section_email_' + mode);
+            if (targetSec) {
+                targetSec.classList.remove('d-none');
+            }
+        }
+    </script>
+</div>

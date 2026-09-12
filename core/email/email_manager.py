@@ -39,7 +39,20 @@ class EmailManager:
             return None
 
     async def send_message(self, to: str | list[str], subject: str, body: str, options: dict | None = None):
-        """Send an email using one of the available SMTP accounts."""
+        """Send an email using configured SMTP accounts or custom module delegation."""
+        email_mode = getattr(self.app.config, "EMAIL_MODE", "smtp")
+        if email_mode == "custom_module":
+            target_module = getattr(self.app.config, "CUSTOM_EMAIL_MODULE", "")
+            if not target_module:
+                raise ValueError("Aucun module personnalisé n'est configuré pour l'envoi d'email.")
+            payload = {
+                "to": to,
+                "subject": subject,
+                "body": body,
+                "options": options or {}
+            }
+            return await self.app.hook_manager.action.execute(target_module, "email_send", payload)
+
         from base.models.smtp_model import SmtpAccountModel
         from sqlalchemy import select
         

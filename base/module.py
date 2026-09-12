@@ -255,6 +255,10 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/users/switch-branch", BranchesWebController.admin_switch_branch, methods=["POST"])
         
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
+        self.admin_router.add_route("/settings/services", SettingsWebController.admin_settings_services, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/storage", SettingsWebController.admin_settings_storage, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/cache", SettingsWebController.admin_settings_cache, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/email", SettingsWebController.admin_settings_email, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/license", SettingsWebController.admin_license, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/hub", SettingsWebController.admin_hub_settings, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/org", SettingsWebController.admin_settings_org, methods=["GET", "POST"])
@@ -786,10 +790,10 @@ class Base(ApplicationModule):
         
     def add_widgets(self):
         self.register_dashboard_widget(
-            title="Base Widget",
+            title="Aperçu général du système",
             component=self.render_widget_template("dashboard"),
             dimensions={"w": 4, "h": 2},
-            priority=10
+            priority=100
         )
         self.register_statusbar_item(component=self.render_widget_template("ws_status"), priority=100)
 

@@ -4,26 +4,37 @@ from typing import Any, Optional, TYPE_CHECKING
 from .memory_cache import MemoryCache
 from .file_cache import FileCache
 from .redis_cache import RedisCache
+from .custom_module_cache import CustomModuleCache
 
 if TYPE_CHECKING:
    from .cache_interface import CacheInterface
+   from core import Application
 
 class Cache:
     """
     Main Cache service class that delegates to a configured backend.
     """
     
-    def __init__(self, type: str = "memory", **kwargs):
-        self.backend: CacheInterface
-        
-        if type == "memory":
-            self.backend = MemoryCache()
+    def __init__(self, type: str = "memory", app: Application | None = None, **kwargs):
+        self.app = app
+        self.backend: CacheInterface = self._create_backend(type, **kwargs)
+
+    def _create_backend(self, type: str = "memory", **kwargs) -> CacheInterface:
+        if type in ["memory", "local_memory"]:
+            return MemoryCache()
         elif type == "file":
-            self.backend = FileCache(**kwargs)
+            return FileCache(**kwargs)
         elif type == "redis":
-            self.backend = RedisCache(**kwargs)
+            return RedisCache(**kwargs)
+        elif type == "custom_module":
+            target_module = kwargs.get("target_module") or (getattr(self.app.config, "CUSTOM_CACHE_MODULE", "") if self.app else "")
+            return CustomModuleCache(app=self.app, target_module=target_module)
         else:
-            raise ValueError(f"Unsupported cache type: {type}")
+            return MemoryCache()
+
+    def reload_backend(self, type: str = "memory", **kwargs):
+        self.backend = self._create_backend(type, **kwargs)
+
 
     def get(self, key: str) -> Any:
         return self.backend.get(key)

@@ -17,7 +17,12 @@ os_type = get_os_type()
 
 def stop_on_linux(port, env, service_name):
     try:
-        subprocess.run(["fuser", "-k", f"{port}/tcp"]) 
+        if port:
+            subprocess.run(["fuser", "-k", f"{port}/tcp"]) 
+        else:
+            import os
+            import signal
+            os.kill(os.getpid(), signal.SIGTERM)
     except Exception:
         import os
         import signal
@@ -28,7 +33,10 @@ def stop_on_linux(port, env, service_name):
 
 def stop_on_windows(port, env, service_name):
     print(f"Arrêt du processus sur le port {port}...")
-    cmd = f'FOR /F "tokens=5" %T IN (\'netstat -a -n -o ^| findstr :{port}\') DO taskkill /F /PID %T'
+    if port:
+        cmd = f'FOR /F "tokens=5" %T IN (\'netstat -a -n -o ^| findstr :{port}\') DO taskkill /F /PID %T'
+    else:
+        cmd = 'taskkill /F /IM python.exe'
     try:
         subprocess.run(cmd, shell=True)
     except Exception:
@@ -40,13 +48,16 @@ def stop_on_windows(port, env, service_name):
             pass
     print("Application stopped")
 
-def stop(port, env, service_name):
+def stop(port=None, env=None, service_name=None):
+    if service_name is None:
+        service_name = get_service_name()
     if os_type == "linux":
         stop_on_linux(port, env, service_name)
     elif os_type == "windows":
         stop_on_windows(port, env, service_name)
     else:
         print(f"OS not supported: {os_type}")
+
 
 if __name__ == "__main__":
     import argparse

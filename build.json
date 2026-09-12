@@ -24,7 +24,8 @@
         "install_postgresql.sh",
         "install_postgresql.ps1",
         "stop_sidecar.sh",
-        "stop_sidecar.ps1"
+        "stop_sidecar.ps1",
+        "install_nginx.sh"
     ],
     "obfuscate": {
         "url_api": "http://localhost:4000",

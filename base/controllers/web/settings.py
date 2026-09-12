@@ -7,8 +7,10 @@ class SettingsWebController:
     @staticmethod
     async def admin_settings(request: Request, response: Response):
         is_dev = request.app.server.app.debug
+        sidecar_enabled = str(getattr(request.app.config, "SIDECAR_ENABLED", "true")).lower() not in ["false", "0", "off", "disabled"]
         content = Component(module_name="base", name="admin_settings", context={
-            "is_dev": is_dev
+            "is_dev": is_dev,
+            "sidecar_enabled": sidecar_enabled
         })
         page = Page("Paramètres", admin_layout(content))
         return await response.render_page(page)
@@ -550,4 +552,230 @@ class SettingsWebController:
         })
         page = Page("Gestion de la Licence ERP", admin_layout(content))
         return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_services(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            sidecar_enabled = "true" if form.get("sidecar_enabled") == "on" else "false"
+            websocket_mode = form.get("websocket_mode") or "native"
+            websocket_host = (form.get("websocket_host") or "127.0.0.1").strip()
+            websocket_port = (form.get("websocket_port") or "8002").strip()
+            websocket_secret = (form.get("websocket_secret") or "melodi_ws_secret_456").strip()
+            custom_websocket_module = (form.get("custom_websocket_module") or "").strip()
+            custom_websocket_url = (form.get("custom_websocket_url") or "").strip()
+
+            await repo.set_setting("sidecar_enabled", sidecar_enabled)
+            await repo.set_setting("websocket_mode", websocket_mode)
+            await repo.set_setting("websocket_host", websocket_host)
+            await repo.set_setting("websocket_port", websocket_port)
+            await repo.set_setting("websocket_secret", websocket_secret)
+            await repo.set_setting("custom_websocket_module", custom_websocket_module)
+            await repo.set_setting("custom_websocket_url", custom_websocket_url)
+
+            request.app.config.SIDECAR_ENABLED = sidecar_enabled
+            request.app.config.WEBSOCKET_MODE = websocket_mode
+            request.app.config.WEBSOCKET_HOST = websocket_host
+            if websocket_port.isdigit():
+                request.app.websocket_port = int(websocket_port)
+            request.app.websocket_secret = websocket_secret
+            request.app.config.CUSTOM_WEBSOCKET_MODULE = custom_websocket_module
+            request.app.config.CUSTOM_WEBSOCKET_URL = custom_websocket_url
+
+            if sidecar_enabled == "false":
+                await request.app.stop_sidecar()
+            else:
+                await request.app.check_and_start_sidecar()
+
+            if websocket_mode in ["custom_module", "disabled", "none"]:
+                await request.app.stop_websocket_service()
+            else:
+                await request.app.check_and_start_websocket_service()
+
+            message = "Paramètres du Sidecar et du WebSocket enregistrés avec succès."
+
+        settings = await repo.get_all_settings()
+        installed_mods = getattr(request.app.module_manager, "list_modules_installs", [])
+        loaded_mods = list(request.app.module_manager.modules.keys())
+        modules = [m for m in dict.fromkeys(list(installed_mods) + loaded_mods) if m != "base"]
+
+        content = Component(module_name="base", name="admin_settings_services", context={
+            "settings": settings,
+            "modules": modules,
+            "message": message,
+            "error": error
+        })
+        page = Page("Paramètres Sidecar & WebSocket", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_storage(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            mode_storage = form.get("mode_storage") or "local"
+            aws_access_key_id = (form.get("aws_access_key_id") or "").strip()
+            aws_secret_access_key = (form.get("aws_secret_access_key") or "").strip()
+            aws_bucket_name = (form.get("aws_bucket_name") or "").strip()
+            aws_region = (form.get("aws_region") or "us-east-1").strip()
+            aws_endpoint_url = (form.get("aws_endpoint_url") or "").strip()
+            gcs_bucket_name = (form.get("gcs_bucket_name") or "").strip()
+            gcs_credentials_path = (form.get("gcs_credentials_path") or "").strip()
+            custom_storage_module = (form.get("custom_storage_module") or "").strip()
+
+            await repo.set_setting("mode_storage", mode_storage)
+            await repo.set_setting("aws_access_key_id", aws_access_key_id)
+            await repo.set_setting("aws_secret_access_key", aws_secret_access_key)
+            await repo.set_setting("aws_bucket_name", aws_bucket_name)
+            await repo.set_setting("aws_region", aws_region)
+            await repo.set_setting("aws_endpoint_url", aws_endpoint_url)
+            await repo.set_setting("gcs_bucket_name", gcs_bucket_name)
+            await repo.set_setting("gcs_credentials_path", gcs_credentials_path)
+            await repo.set_setting("custom_storage_module", custom_storage_module)
+
+            request.app.config.TYPE_STORAGE = mode_storage
+            request.app.config.AWS_ACCESS_KEY_ID = aws_access_key_id
+            request.app.config.AWS_SECRET_ACCESS_KEY = aws_secret_access_key
+            request.app.config.AWS_BUCKET_NAME = aws_bucket_name
+            request.app.config.AWS_REGION = aws_region
+            request.app.config.AWS_ENDPOINT_URL = aws_endpoint_url
+            request.app.config.GCS_BUCKET_NAME = gcs_bucket_name
+            request.app.config.GOOGLE_APPLICATION_CREDENTIALS = gcs_credentials_path
+            request.app.config.CUSTOM_STORAGE_MODULE = custom_storage_module
+
+            if hasattr(request.app.storage, "reload_backend"):
+                request.app.storage.reload_backend()
+
+            message = "Mode de stockage des fichiers mis à jour avec succès."
+
+        settings = await repo.get_all_settings()
+        installed_mods = getattr(request.app.module_manager, "list_modules_installs", [])
+        loaded_mods = list(request.app.module_manager.modules.keys())
+        modules = [m for m in dict.fromkeys(list(installed_mods) + loaded_mods) if m != "base"]
+
+        content = Component(module_name="base", name="admin_settings_storage", context={
+            "settings": settings,
+            "modules": modules,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration du Stockage", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_cache(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            mode_cache = form.get("mode_cache") or "local_memory"
+            redis_host = (form.get("redis_host") or "localhost").strip()
+            redis_port = (form.get("redis_port") or "6379").strip()
+            redis_password = (form.get("redis_password") or "").strip()
+            redis_db = (form.get("redis_db") or "0").strip()
+            custom_cache_module = (form.get("custom_cache_module") or "").strip()
+
+            await repo.set_setting("mode_cache", mode_cache)
+            await repo.set_setting("redis_host", redis_host)
+            await repo.set_setting("redis_port", redis_port)
+            await repo.set_setting("redis_password", redis_password)
+            await repo.set_setting("redis_db", redis_db)
+            await repo.set_setting("custom_cache_module", custom_cache_module)
+
+            request.app.config.MODE_CACHE = mode_cache
+            request.app.config.REDIS_HOST = redis_host
+            request.app.config.REDIS_PORT = redis_port
+            request.app.config.REDIS_PASSWORD = redis_password
+            request.app.config.REDIS_DB = redis_db
+            request.app.config.CUSTOM_CACHE_MODULE = custom_cache_module
+
+            if hasattr(request.app.cache, "reload_backend"):
+                request.app.cache.reload_backend(
+                    type=mode_cache,
+                    host=redis_host,
+                    port=int(redis_port) if redis_port.isdigit() else 6379,
+                    password=redis_password or None,
+                    db=int(redis_db) if redis_db.isdigit() else 0,
+                    target_module=custom_cache_module
+                )
+
+            message = "Système de cache configuré avec succès."
+
+        settings = await repo.get_all_settings()
+        installed_mods = getattr(request.app.module_manager, "list_modules_installs", [])
+        loaded_mods = list(request.app.module_manager.modules.keys())
+        modules = [m for m in dict.fromkeys(list(installed_mods) + loaded_mods) if m != "base"]
+
+        content = Component(module_name="base", name="admin_settings_cache", context={
+            "settings": settings,
+            "modules": modules,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration du Cache", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_email(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+        from base.repositories.smtp_repository import SmtpRepository
+
+        repo = SettingRepository(request.module)
+        smtp_repo = SmtpRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            mode_email = form.get("mode_email") or "smtp"
+            custom_email_module = (form.get("custom_email_module") or "").strip()
+
+            await repo.set_setting("mode_email", mode_email)
+            await repo.set_setting("custom_email_module", custom_email_module)
+
+            request.app.config.EMAIL_MODE = mode_email
+            request.app.config.CUSTOM_EMAIL_MODULE = custom_email_module
+
+            message = "Configuration d'envoi d'email enregistrée."
+
+        settings = await repo.get_all_settings()
+        smtp_accounts = await smtp_repo.get_all_accounts()
+        installed_mods = getattr(request.app.module_manager, "list_modules_installs", [])
+        loaded_mods = list(request.app.module_manager.modules.keys())
+        modules = [m for m in dict.fromkeys(list(installed_mods) + loaded_mods) if m != "base"]
+
+        content = Component(module_name="base", name="admin_settings_email", context={
+            "settings": settings,
+            "smtp_accounts": smtp_accounts,
+            "smtp_count": len(smtp_accounts),
+            "modules": modules,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration Transport Email", admin_layout(content))
+        return await response.render_page(page)
+
 

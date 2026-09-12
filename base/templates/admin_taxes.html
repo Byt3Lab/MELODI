@@ -1,40 +1,47 @@
 
-
-Taxes & Zones fiscales - MELODI
-
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h4 class="mb-1">Taxes & Zones fiscales</h4>
-    <p class="text-muted small mb-0">Configurez les pays de facturation, les taux de taxe et appliquez des règles de conformité fiscale.</p>
-  </div>
-  <div>
-    {% if active_tab == 'zones' %}
-      <button class="btn btn-dark btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#zoneModalAdd">
-        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;" class="me-1"> Ajouter une zone
-      </button>
-    {% elif active_tab == 'taxes' %}
-      <button class="btn btn-dark btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#taxModalAdd">
-        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;" class="me-1"> Ajouter une taxe
-      </button>
-    {% elif active_tab == 'rules' %}
-      <button class="btn btn-dark btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#ruleModalAdd">
-        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;" class="me-1"> Ajouter une règle
-      </button>
-    {% endif %}
+<!-- Header & Navigation -->
+<div class="mb-4">
+  <a href="/admin/base/settings" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1 mb-2">
+    <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> Retour aux paramètres
+  </a>
+  <div class="d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-3">
+      <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: rgba(33, 37, 41, 0.05); border: 1px solid rgba(0,0,0,0.08);">
+        <img src="/static_base_icons?name=percent&fill=212529" style="width: 24px; height: 24px;">
+      </div>
+      <div>
+        <h4 class="mb-0 fw-bold">Taxes &amp; Zones fiscales</h4>
+        <p class="text-muted small mb-0">Configurez les pays de facturation, les taux de taxe et appliquez des règles de conformité fiscale.</p>
+      </div>
+    </div>
+    <div>
+      {% if active_tab == 'zones' %}
+        <button class="btn btn-dark btn-sm shadow-sm px-3 rounded-2 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#zoneModalAdd">
+          <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;"> Ajouter une zone
+        </button>
+      {% elif active_tab == 'taxes' %}
+        <button class="btn btn-dark btn-sm shadow-sm px-3 rounded-2 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#taxModalAdd">
+          <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;"> Ajouter une taxe
+        </button>
+      {% elif active_tab == 'rules' %}
+        <button class="btn btn-dark btn-sm shadow-sm px-3 rounded-2 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#ruleModalAdd">
+          <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;"> Ajouter une règle
+        </button>
+      {% endif %}
+    </div>
   </div>
 </div>
 
 {% if error %}
-  <div class="alert alert-danger border-0 shadow-sm mb-4 small d-flex align-items-center gap-2">
-    <span>⚠️</span>
+  <div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4 small d-flex align-items-center gap-2">
+    <img src="/static_base_icons?name=warning&fill=dc3545" style="width: 18px; height: 18px;">
     <span>{{ error }}</span>
   </div>
 {% endif %}
 
 {% if success %}
-  <div class="alert alert-success border-0 shadow-sm mb-4 small d-flex align-items-center gap-2">
-    <span>✅</span>
+  <div class="alert alert-success border-0 shadow-sm rounded-3 mb-4 small d-flex align-items-center gap-2">
+    <img src="/static_base_icons?name=check_circle&fill=198754" style="width: 18px; height: 18px;">
     <span>{{ success }}</span>
   </div>
 {% endif %}
@@ -85,7 +92,7 @@ Taxes & Zones fiscales - MELODI
 <!-- Tab Content -->
 {% if active_tab == 'zones' %}
   <!-- ZONES FISCALES -->
-  <div class="card shadow-sm border-0 mb-4">
+  <div class="card shadow-sm border-0 rounded-3 mb-4">
     <div class="card-body p-0">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -105,7 +112,7 @@ Taxes & Zones fiscales - MELODI
                 <tr>
                   <td class="ps-4">
                     <div class="fw-bold">{{ z.name }}</div>
-                    <span class="badge bg-light text-dark border font-monospace small">{{ z.code }}</span>
+                    <span class="badge bg-light text-dark border font-monospace small mt-0.5">{{ z.code }}</span>
                   </td>
                   <td>
                     {% set matched_country = None %}
@@ -143,13 +150,13 @@ Taxes & Zones fiscales - MELODI
                   </td>
                   <td class="text-end pe-4">
                     <div class="d-flex justify-content-end align-items-center gap-1">
-                      <button class="btn btn-sm btn-light border" title="Modifier" data-bs-toggle="modal" data-bs-target="#zoneModalEdit{{ z.tax_zone_id }}">
+                      <button class="btn btn-sm btn-light border rounded-2" title="Modifier" data-bs-toggle="modal" data-bs-target="#zoneModalEdit{{ z.tax_zone_id }}">
                         <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 16px; height: 16px;">
                       </button>
                       <form action="/admin/base/settings/taxes/zone/delete" method="POST" class="d-inline m-0" onsubmit="return confirm('Confirmer la suppression de cette zone fiscale ?');">
                         <input type="hidden" name="tax_zone_id" value="{{ z.tax_zone_id }}">
-                        <button type="submit" class="btn btn-sm btn-light border text-danger" title="Supprimer">
-                          <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 16px; height: 16px;">
+                        <button type="submit" class="btn btn-sm btn-light border rounded-2 text-danger" title="Supprimer">
+                          <img src="/static_base_icons?name=delete&fill=dc3545" alt="Supprimer" style="width: 16px; height: 16px;">
                         </button>
                       </form>
                     </div>
@@ -159,10 +166,10 @@ Taxes & Zones fiscales - MELODI
                 <!-- Modal Modifier Zone -->
                 <div class="modal fade" id="zoneModalEdit{{ z.tax_zone_id }}" tabindex="-1" aria-hidden="true">
                   <div class="modal-dialog">
-                    <div class="modal-content">
+                    <div class="modal-content rounded-3 border-0 shadow">
                       <form action="/admin/base/settings/taxes/zone/save" method="POST">
                         <input type="hidden" name="tax_zone_id" value="{{ z.tax_zone_id }}">
-                        <div class="modal-header">
+                        <div class="modal-header border-bottom">
                           <h6 class="modal-title fw-bold">Modifier la zone fiscale : {{ z.name }}</h6>
                           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
@@ -214,9 +221,9 @@ Taxes & Zones fiscales - MELODI
                             </div>
                           </div>
                         </div>
-                        <div class="modal-footer">
+                        <div class="modal-footer border-top">
                           <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-                          <button type="submit" class="btn btn-dark btn-sm shadow-sm">Enregistrer</button>
+                          <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Enregistrer</button>
                         </div>
                       </form>
                     </div>
@@ -226,6 +233,7 @@ Taxes & Zones fiscales - MELODI
             {% else %}
               <tr>
                 <td colspan="6" class="text-center py-5 text-muted">
+                  <img src="/static_base_icons?name=public&fill=6c757d" style="width: 36px; height: 36px;" class="d-block mx-auto mb-2 opacity-50">
                   Aucune zone fiscale configurée.
                 </td>
               </tr>
@@ -239,9 +247,9 @@ Taxes & Zones fiscales - MELODI
   <!-- Modal Ajouter Zone -->
   <div class="modal fade" id="zoneModalAdd" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-      <div class="modal-content">
+      <div class="modal-content rounded-3 border-0 shadow">
         <form action="/admin/base/settings/taxes/zone/save" method="POST">
-          <div class="modal-header">
+          <div class="modal-header border-bottom">
             <h6 class="modal-title fw-bold">Ajouter une zone fiscale</h6>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
@@ -292,9 +300,9 @@ Taxes & Zones fiscales - MELODI
               </div>
             </div>
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer border-top">
             <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-            <button type="submit" class="btn btn-dark btn-sm shadow-sm">Créer la zone</button>
+            <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Créer la zone</button>
           </div>
         </form>
       </div>
@@ -303,7 +311,7 @@ Taxes & Zones fiscales - MELODI
 
 {% elif active_tab == 'taxes' %}
   <!-- TAXES -->
-  <div class="card shadow-sm border-0 mb-4">
+  <div class="card shadow-sm border-0 rounded-3 mb-4">
     <div class="card-body p-0">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -322,9 +330,9 @@ Taxes & Zones fiscales - MELODI
                 <tr>
                   <td class="ps-4">
                     <div class="fw-bold">{{ t.name }}</div>
-                    <span class="badge bg-light text-dark border font-monospace small">{{ t.code }}</span>
+                    <span class="badge bg-light text-dark border font-monospace small mt-0.5">{{ t.code }}</span>
                   </td>
-                  <td class="fw-semibold text-primary">{{ t.rate }} %</td>
+                  <td class="fw-bold text-primary">{{ t.rate }} %</td>
                   <td class="font-monospace small">{{ t.account_id or '-' }}</td>
                   <td>
                     {% if t.is_active %}
@@ -335,13 +343,13 @@ Taxes & Zones fiscales - MELODI
                   </td>
                   <td class="text-end pe-4">
                     <div class="d-flex justify-content-end align-items-center gap-1">
-                      <button class="btn btn-sm btn-light border" title="Modifier" data-bs-toggle="modal" data-bs-target="#taxModalEdit{{ t.tax_id }}">
+                      <button class="btn btn-sm btn-light border rounded-2" title="Modifier" data-bs-toggle="modal" data-bs-target="#taxModalEdit{{ t.tax_id }}">
                         <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 16px; height: 16px;">
                       </button>
                       <form action="/admin/base/settings/taxes/tax/delete" method="POST" class="d-inline m-0" onsubmit="return confirm('Confirmer la suppression de cette taxe ?');">
                         <input type="hidden" name="tax_id" value="{{ t.tax_id }}">
-                        <button type="submit" class="btn btn-sm btn-light border text-danger" title="Supprimer">
-                          <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 16px; height: 16px;">
+                        <button type="submit" class="btn btn-sm btn-light border rounded-2 text-danger" title="Supprimer">
+                          <img src="/static_base_icons?name=delete&fill=dc3545" alt="Supprimer" style="width: 16px; height: 16px;">
                         </button>
                       </form>
                     </div>
@@ -351,10 +359,10 @@ Taxes & Zones fiscales - MELODI
                 <!-- Modal Modifier Taxe -->
                 <div class="modal fade" id="taxModalEdit{{ t.tax_id }}" tabindex="-1" aria-hidden="true">
                   <div class="modal-dialog">
-                    <div class="modal-content">
+                    <div class="modal-content rounded-3 border-0 shadow">
                       <form action="/admin/base/settings/taxes/tax/save" method="POST">
                         <input type="hidden" name="tax_id" value="{{ t.tax_id }}">
-                        <div class="modal-header">
+                        <div class="modal-header border-bottom">
                           <h6 class="modal-title fw-bold">Modifier la taxe : {{ t.name }}</h6>
                           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
@@ -384,9 +392,9 @@ Taxes & Zones fiscales - MELODI
                             </div>
                           </div>
                         </div>
-                        <div class="modal-footer">
+                        <div class="modal-footer border-top">
                           <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-                          <button type="submit" class="btn btn-dark btn-sm shadow-sm">Enregistrer</button>
+                          <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Enregistrer</button>
                         </div>
                       </form>
                     </div>
@@ -396,6 +404,7 @@ Taxes & Zones fiscales - MELODI
             {% else %}
               <tr>
                 <td colspan="5" class="text-center py-5 text-muted">
+                  <img src="/static_base_icons?name=percent&fill=6c757d" style="width: 36px; height: 36px;" class="d-block mx-auto mb-2 opacity-50">
                   Aucune taxe configurée.
                 </td>
               </tr>
@@ -409,9 +418,9 @@ Taxes & Zones fiscales - MELODI
   <!-- Modal Ajouter Taxe -->
   <div class="modal fade" id="taxModalAdd" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-      <div class="modal-content">
+      <div class="modal-content rounded-3 border-0 shadow">
         <form action="/admin/base/settings/taxes/tax/save" method="POST">
-          <div class="modal-header">
+          <div class="modal-header border-bottom">
             <h6 class="modal-title fw-bold">Ajouter une taxe</h6>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
@@ -441,9 +450,9 @@ Taxes & Zones fiscales - MELODI
               </div>
             </div>
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer border-top">
             <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-            <button type="submit" class="btn btn-dark btn-sm shadow-sm">Créer la taxe</button>
+            <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Créer la taxe</button>
           </div>
         </form>
       </div>
@@ -452,7 +461,7 @@ Taxes & Zones fiscales - MELODI
 
 {% elif active_tab == 'rules' %}
   <!-- REGLES FISCALES -->
-  <div class="card shadow-sm border-0 mb-4">
+  <div class="card shadow-sm border-0 rounded-3 mb-4">
     <div class="card-body p-0">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -479,13 +488,13 @@ Taxes & Zones fiscales - MELODI
                   </td>
                   <td class="text-end pe-4">
                     <div class="d-flex justify-content-end align-items-center gap-1">
-                      <button class="btn btn-sm btn-light border" title="Modifier" data-bs-toggle="modal" data-bs-target="#ruleModalEdit{{ r.tax_rule_id }}">
+                      <button class="btn btn-sm btn-light border rounded-2" title="Modifier" data-bs-toggle="modal" data-bs-target="#ruleModalEdit{{ r.tax_rule_id }}">
                         <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 16px; height: 16px;">
                       </button>
                       <form action="/admin/base/settings/taxes/rule/delete" method="POST" class="d-inline m-0" onsubmit="return confirm('Confirmer la suppression de cette règle ?');">
                         <input type="hidden" name="tax_rule_id" value="{{ r.tax_rule_id }}">
-                        <button type="submit" class="btn btn-sm btn-light border text-danger" title="Supprimer">
-                          <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 16px; height: 16px;">
+                        <button type="submit" class="btn btn-sm btn-light border rounded-2 text-danger" title="Supprimer">
+                          <img src="/static_base_icons?name=delete&fill=dc3545" alt="Supprimer" style="width: 16px; height: 16px;">
                         </button>
                       </form>
                     </div>
@@ -495,10 +504,10 @@ Taxes & Zones fiscales - MELODI
                 <!-- Modal Modifier Règle -->
                 <div class="modal fade" id="ruleModalEdit{{ r.tax_rule_id }}" tabindex="-1" aria-hidden="true">
                   <div class="modal-dialog">
-                    <div class="modal-content">
+                    <div class="modal-content rounded-3 border-0 shadow">
                       <form action="/admin/base/settings/taxes/rule/save" method="POST">
                         <input type="hidden" name="tax_rule_id" value="{{ r.tax_rule_id }}">
-                        <div class="modal-header">
+                        <div class="modal-header border-bottom">
                           <h6 class="modal-title fw-bold">Modifier la règle fiscale</h6>
                           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
@@ -531,9 +540,9 @@ Taxes & Zones fiscales - MELODI
                             </div>
                           </div>
                         </div>
-                        <div class="modal-footer">
+                        <div class="modal-footer border-top">
                           <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-                          <button type="submit" class="btn btn-dark btn-sm shadow-sm">Enregistrer</button>
+                          <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Enregistrer</button>
                         </div>
                       </form>
                     </div>
@@ -543,6 +552,7 @@ Taxes & Zones fiscales - MELODI
             {% else %}
               <tr>
                 <td colspan="4" class="text-center py-5 text-muted">
+                  <img src="/static_base_icons?name=gavel&fill=6c757d" style="width: 36px; height: 36px;" class="d-block mx-auto mb-2 opacity-50">
                   Aucune règle fiscale configurée.
                 </td>
               </tr>
@@ -556,9 +566,9 @@ Taxes & Zones fiscales - MELODI
   <!-- Modal Ajouter Règle -->
   <div class="modal fade" id="ruleModalAdd" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-      <div class="modal-content">
+      <div class="modal-content rounded-3 border-0 shadow">
         <form action="/admin/base/settings/taxes/rule/save" method="POST">
-          <div class="modal-header">
+          <div class="modal-header border-bottom">
             <h6 class="modal-title fw-bold">Ajouter une règle fiscale</h6>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
@@ -593,13 +603,14 @@ Taxes & Zones fiscales - MELODI
               </div>
             </div>
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer border-top">
             <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-            <button type="submit" class="btn btn-dark btn-sm shadow-sm">Créer la règle</button>
+            <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Créer la règle</button>
           </div>
         </form>
       </div>
     </div>
   </div>
 {% endif %}
+
 

@@ -12,6 +12,7 @@ class Component:
         
     async def render(self) -> tuple[str, dict]:
         template = await self._get_template()
+        collected_context = {**self.context}
         
         # 1. Rendu récursif des sous-composants enfants
         for slot, components in self.children.items():
@@ -21,7 +22,9 @@ class Component:
                 merged_child_context = {**self.context, **comp.context}
                 comp.update_context(merged_child_context)
 
-                c_template, _ = await comp.render()
+                c_template, child_context = await comp.render()
+                if isinstance(child_context, dict):
+                    collected_context.update(child_context)
                 rendered_templates.append(c_template)
 
             children_html = "".join(rendered_templates)
@@ -36,12 +39,12 @@ class Component:
         # 2. Pré-compilation Jinja isolée du composant avec son propre dictionnaire de contexte
         if template and ("{%" in template or "{{" in template):
             try:
-                template = jinja2.Template(template).render(**self.context)
+                template = jinja2.Template(template).render(**collected_context)
             except Exception:
                 # En cas de dépendance globale complexe à la racine de la page, la compilation finale de Page la gérera
                 pass
 
-        return template, self.context
+        return template, collected_context
 
     
     def set_context(self, context: dict) -> None:

@@ -1,4 +1,308 @@
-<div>
-    <h3>Base Widget</h3>
-    <p>This is a sample widget from the Base module.</p>
+{% set stats = stats if (stats is defined and stats is not none) else {} %}
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white position-relative"
+    style="border: 1px solid #e2e8f0 !important;">
+    <!-- Widget Header Bar -->
+    <div
+        class="card-header bg-white border-bottom border-light py-4 px-4 px-md-5 d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="p-3 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
+                style="width: 48px; height: 48px; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);">
+                <img src="/static_base_icons?name=dashboard&fill=0b5ed7" style="width: 24px; height: 24px;"
+                    alt="Dashboard">
+            </div>
+            <div>
+                <h6 class="mb-1 fw-bold text-dark fs-6 tracking-tight">Aperçu Général du Système</h6>
+                <span class="text-muted small">Vue d'ensemble et métriques clé de votre instance ERP</span>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2.5">
+            <span
+                class="badge bg-primary-subtle text-primary fw-semibold px-3.5 py-2.5 rounded-pill d-inline-flex align-items-center gap-2"
+                style="font-size: 0.8rem;">
+                <img src="/static_base_icons?name=apartment&fill=0b5ed7" style="width: 15px; height: 15px;" alt="Org">
+                {{ stats.org_name or 'MELODI ERP' }}
+            </span>
+            <span
+                class="badge bg-success-subtle text-success fw-bold px-3.5 py-2.5 rounded-pill d-inline-flex align-items-center gap-2"
+                style="font-size: 0.8rem;">
+                <img src="/static_base_icons?name=verified&fill=10b981" style="width: 15px; height: 15px;"
+                    alt="License">
+                LICENCE {{ stats.license_category or 'FREE' }}
+            </span>
+        </div>
+    </div>
+
+    <div class="card-body p-4 p-md-5">
+        <!-- Key Metrics Cards Row -->
+        <div class="row g-4 mb-4 pb-2">
+            <!-- Users KPI -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
+                    style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #e2e8f0;">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Utilisateurs</span>
+                        <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
+                            style="width: 42px; height: 42px; background: #e0e7ff;">
+                            <img src="/static_base_icons?name=groups&fill=3730a3" style="width: 22px; height: 22px;"
+                                alt="Users">
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-baseline gap-2 mb-3">
+                        <h3 class="mb-0 fw-extrabold text-dark tracking-tight fs-2">{{ stats.users_count if
+                            stats.users_count is not none else 0 }}</h3>
+                        <span class="badge rounded-pill small fw-semibold px-2.5 py-1"
+                            style="background: #e0e7ff; color: #3730a3;">
+                            {{ stats.sudo_users_count if stats.sudo_users_count is not none else 0 }} Admins
+                        </span>
+                    </div>
+                    <a href="/admin/base/users"
+                        class="text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1.5 pt-1"
+                        style="color: #4338ca;">
+                        Gérer les utilisateurs
+                        <img src="/static_base_icons?name=chevron_right&fill=4338ca" style="width: 14px; height: 14px;"
+                            alt="Go">
+                    </a>
+                </div>
+            </div>
+
+            <!-- Contacts KPI -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
+                    style="background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); border: 1px solid #bbf7d0;">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Contacts & Tiers</span>
+                        <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
+                            style="width: 42px; height: 42px; background: #dcfce7;">
+                            <img src="/static_base_icons?name=contact_page&fill=15803d"
+                                style="width: 22px; height: 22px;" alt="Contacts">
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-baseline gap-2 mb-3">
+                        <h3 class="mb-0 fw-extrabold text-dark tracking-tight fs-2">{{ stats.contacts_count if
+                            stats.contacts_count is not none else 0 }}</h3>
+                        <span class="badge bg-success-subtle text-success rounded-pill small fw-semibold px-2.5 py-1">
+                            {{ stats.clients_count if stats.clients_count is not none else 0 }} Clients
+                        </span>
+                    </div>
+                    <a href="/admin/base/contacts"
+                        class="text-decoration-none small fw-semibold text-success d-inline-flex align-items-center gap-1.5 pt-1">
+                        Voir le répertoire
+                        <img src="/static_base_icons?name=chevron_right&fill=15803d" style="width: 14px; height: 14px;"
+                            alt="Go">
+                    </a>
+                </div>
+            </div>
+
+            <!-- Branches KPI -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
+                    style="background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); border: 1px solid #bfdbfe;">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Agences</span>
+                        <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
+                            style="width: 42px; height: 42px; background: #dbeafe;">
+                            <img src="/static_base_icons?name=corporate_fare&fill=1d4ed8"
+                                style="width: 22px; height: 22px;" alt="Branches">
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-baseline gap-2 mb-3">
+                        <h3 class="mb-0 fw-extrabold text-dark tracking-tight fs-2">{{ stats.branches_count if
+                            stats.branches_count is not none else 0 }}</h3>
+                        <span
+                            class="badge bg-primary-subtle text-primary rounded-pill small fw-semibold font-monospace px-2.5 py-1">
+                            {{ stats.currency or 'XAF' }}
+                        </span>
+                    </div>
+                    <a href="/admin/base/branches"
+                        class="text-decoration-none small fw-semibold text-primary d-inline-flex align-items-center gap-1.5 pt-1">
+                        Gérer les agences
+                        <img src="/static_base_icons?name=chevron_right&fill=1d4ed8" style="width: 14px; height: 14px;"
+                            alt="Go">
+                    </a>
+                </div>
+            </div>
+
+            <!-- Modules KPI -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
+                    style="background: linear-gradient(135deg, #ffffff 0%, #faf5ff 100%); border: 1px solid #e9d5ff;">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Modules Métier</span>
+                        <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
+                            style="width: 42px; height: 42px; background: #f3e8ff;">
+                            <img src="/static_base_icons?name=extension&fill=6b21a8" style="width: 22px; height: 22px;"
+                                alt="Modules">
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-baseline gap-2 mb-3">
+                        <h3 class="mb-0 fw-extrabold text-dark tracking-tight fs-2">{{ stats.modules_count if
+                            stats.modules_count is not none else 0 }}</h3>
+                        <span class="badge rounded-pill small fw-semibold px-2.5 py-1"
+                            style="background: #f3e8ff; color: #6b21a8;">
+                            Hot-Plug
+                        </span>
+                    </div>
+                    <a href="/admin/base/modules"
+                        class="text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1.5 pt-1"
+                        style="color: #7e22ce;">
+                        Explorer le Hub
+                        <img src="/static_base_icons?name=chevron_right&fill=7e22ce" style="width: 14px; height: 14px;"
+                            alt="Go">
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Infrastructure & Quick Actions Grid -->
+        <div class="row g-4">
+            <!-- Infrastructure & System Health -->
+            <div class="col-12 col-lg-7">
+                <div class="p-4 rounded-4 bg-light bg-opacity-50 border h-100"
+                    style="border-color: #e2e8f0 !important;">
+                    <div class="d-flex align-items-center justify-content-between mb-3.5 pb-1">
+                        <h6
+                            class="mb-0 fw-bold text-dark small text-uppercase tracking-wider d-flex align-items-center gap-2">
+                            <img src="/static_base_icons?name=dns&fill=0b5ed7" style="width: 20px; height: 20px;"
+                                alt="Infrastructure">
+                            Services Cœur & Infrastructure
+                        </h6>
+                        <a href="/admin/base/settings/services"
+                            class="text-decoration-none small text-muted hover-primary d-inline-flex align-items-center gap-1.5">
+                            <img src="/static_base_icons?name=settings&fill=64748b" style="width: 15px; height: 15px;"
+                                alt="Config">
+                            Configurer
+                        </a>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-6 col-sm-3">
+                            <div class="p-3 rounded-3 bg-white border text-center shadow-xs h-100 d-flex flex-column justify-content-center align-items-center"
+                                style="border-color: #f1f5f9 !important;">
+                                <img src="/static_base_icons?name=code&fill=64748b" style="width: 20px; height: 20px;"
+                                    class="mb-1.5" alt="Sidecar">
+                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">Sidecar
+                                    Process</span>
+                                {% if stats.sidecar_enabled %}
+                                <span class="badge bg-success-subtle text-success fw-semibold px-2.5 py-1"><i
+                                        class="bi bi-check-circle-fill me-1"></i>Activé</span>
+                                {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary fw-semibold px-2.5 py-1"><i
+                                        class="bi bi-slash-circle me-1"></i>Désactivé</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="col-6 col-sm-3">
+                            <div class="p-3 rounded-3 bg-white border text-center shadow-xs h-100 d-flex flex-column justify-content-center align-items-center"
+                                style="border-color: #f1f5f9 !important;">
+                                <img src="/static_base_icons?name=hub&fill=06b6d4" style="width: 20px; height: 20px;"
+                                    class="mb-1.5" alt="WebSocket">
+                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">WebSocket</span>
+                                <span class="badge bg-info-subtle text-info fw-semibold text-capitalize px-2.5 py-1">{{
+                                    stats.websocket_mode or 'Natif' }}</span>
+                            </div>
+                        </div>
+
+                        <div class="col-6 col-sm-3">
+                            <div class="p-3 rounded-3 bg-white border text-center shadow-xs h-100 d-flex flex-column justify-content-center align-items-center"
+                                style="border-color: #f1f5f9 !important;">
+                                <img src="/static_base_icons?name=folder&fill=f59e0b" style="width: 20px; height: 20px;"
+                                    class="mb-1.5" alt="Storage">
+                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">Stockage</span>
+                                <span
+                                    class="badge bg-warning-subtle text-warning fw-semibold text-uppercase px-2.5 py-1">{{
+                                    stats.storage_type or 'Local' }}</span>
+                            </div>
+                        </div>
+
+                        <div class="col-6 col-sm-3">
+                            <div class="p-3 rounded-3 bg-white border text-center shadow-xs h-100 d-flex flex-column justify-content-center align-items-center"
+                                style="border-color: #f1f5f9 !important;">
+                                <img src="/static_base_icons?name=bolt&fill=ef4444" style="width: 20px; height: 20px;"
+                                    class="mb-1.5" alt="Cache">
+                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">Cache
+                                    Engine</span>
+                                <span
+                                    class="badge bg-danger-subtle text-danger fw-semibold text-uppercase px-2.5 py-1">{{
+                                    stats.cache_mode or 'Local' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions Hub -->
+            <div class="col-12 col-lg-5">
+                <div class="p-4 rounded-4 bg-light bg-opacity-50 border h-100"
+                    style="border-color: #e2e8f0 !important;">
+                    <h6
+                        class="mb-3.5 pb-1 fw-bold text-dark small text-uppercase tracking-wider d-flex align-items-center gap-2">
+                        <img src="/static_base_icons?name=auto_awesome&fill=f59e0b" style="width: 20px; height: 20px;"
+                            alt="Actions">
+                        Raccourcis Rapides
+                    </h6>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <a href="/admin/base/contacts/add"
+                                class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
+                                <img src="/static_base_icons?name=add&fill=10b981" style="width: 18px; height: 18px;"
+                                    alt="+">
+                                <span class="small fw-semibold text-dark text-truncate">+ Contact</span>
+                            </a>
+                        </div>
+
+                        <div class="col-6">
+                            <a href="/admin/base/users/add"
+                                class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
+                                <img src="/static_base_icons?name=person_add&fill=0b5ed7"
+                                    style="width: 18px; height: 18px;" alt="+">
+                                <span class="small fw-semibold text-dark text-truncate">+ Utilisateur</span>
+                            </a>
+                        </div>
+
+                        <div class="col-6">
+                            <a href="/admin/base/branches/add"
+                                class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
+                                <img src="/static_base_icons?name=add_business&fill=6366f1"
+                                    style="width: 18px; height: 18px;" alt="+">
+                                <span class="small fw-semibold text-dark text-truncate">+ Agence</span>
+                            </a>
+                        </div>
+
+                        <div class="col-6">
+                            <a href="/admin/base/settings"
+                                class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
+                                <img src="/static_base_icons?name=settings&fill=64748b"
+                                    style="width: 18px; height: 18px;" alt="Settings">
+                                <span class="small fw-semibold text-dark text-truncate">Paramètres</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<style>
+    .widget-stat-card {
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .widget-stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.06), 0 4px 8px -4px rgba(0, 0, 0, 0.02) !important;
+    }
+
+    .hover-card {
+        background-color: #ffffff !important;
+        border-color: #e2e8f0 !important;
+        transition: all 0.2s ease;
+    }
+
+    .hover-card:hover {
+        border-color: #cbd5e1 !important;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04) !important;
+    }
+</style>

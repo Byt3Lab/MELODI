@@ -11,6 +11,14 @@ def stop_sidecar(port):
             subprocess.run(["fuser", "-k", f"{port}/tcp"], stderr=subprocess.DEVNULL)
         except Exception:
             pass
+        try:
+            res = subprocess.run(["lsof", "-t", f"-i:{port}"], capture_output=True, text=True)
+            pids = res.stdout.strip().split()
+            for pid in pids:
+                if pid and pid.isdigit():
+                    subprocess.run(["kill", "-9", pid], stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
     elif os_type == "windows":
         cmd = f'FOR /F "tokens=5" %T IN (\'netstat -a -n -o ^| findstr :{port}\') DO taskkill /F /PID %T'
         try:

@@ -23,13 +23,14 @@ class WebSocketManager:
 
     def _get_target_url(self, path: str = "/internal/broadcast") -> tuple[str, str]:
         """Resolves target service URL and secret key."""
+        host = getattr(self.app.config, "WEBSOCKET_HOST", "127.0.0.1") or "127.0.0.1"
         port = getattr(self.app, "websocket_port", None)
         if not port and getattr(self.app, "running_port", None):
             port = self.app.running_port + 2
         port = port or 8002
 
         secret = getattr(self.app, "websocket_secret", None) or "melodi_ws_secret_456"
-        return f"http://127.0.0.1:{port}{path}", secret
+        return f"http://{host}:{port}{path}", secret
 
     async def emit(
         self,
@@ -52,6 +53,24 @@ class WebSocketManager:
         channels:
             Optional list of target channel names.
         """
+        ws_mode = getattr(self.app.config, "WEBSOCKET_MODE", "native")
+        if ws_mode == "custom_module":
+            target_module = getattr(self.app.config, "CUSTOM_WEBSOCKET_MODULE", "")
+            if target_module:
+                payload = {
+                    "event": event,
+                    "data": data or {},
+                    "user_ids": [str(u) for u in user_ids] if user_ids else None,
+                    "channels": channels,
+                    "server_url": getattr(self.app.config, "CUSTOM_WEBSOCKET_URL", "")
+                }
+                try:
+                    res = await self.app.hook_manager.action.execute(target_module, "websocket_emit", payload)
+                    return bool(res)
+                except Exception as exc:
+                    logger.warning("[WebSocketManager] Error executing custom websocket_emit on %s: %s", target_module, exc)
+                    return False
+
         url, secret = self._get_target_url("/internal/broadcast")
 
         payload = {

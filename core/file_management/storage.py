@@ -11,6 +11,7 @@ from .aws_s3_storage import S3Storage
 from .local_storage import LocalStorage
 from .custom_api_storage import CustomAPIStorage
 from .gc_storage import GoogleCloudStorage
+from .custom_module_storage import CustomModuleStorage
 
 class Storage:
     """
@@ -22,32 +23,38 @@ class Storage:
 
     def _initialize_backend(self) -> StorageInterface:
         if not self.app:
-            # Default to local if no app context (e.g. testing without config)
-            # Or raise error. For now, assuming local default.
             return LocalStorage(base_path="./storage")
 
-        storage_type = self.app.config.TYPE_STORAGE
+        storage_type = getattr(self.app.config, "TYPE_STORAGE", "local")
 
-        if storage_type == 's3':
+        if storage_type in ['s3', 'aws']:
             return S3Storage(
-                aws_access_key_id=self.app.config.AWS_ACCESS_KEY_ID,
-                aws_secret_access_key=self.app.config.AWS_SECRET_ACCESS_KEY,
-                bucket_name=self.app.config.AWS_BUCKET_NAME,
-                region_name=self.app.config.AWS_REGION
+                aws_access_key_id=getattr(self.app.config, "AWS_ACCESS_KEY_ID", ""),
+                aws_secret_access_key=getattr(self.app.config, "AWS_SECRET_ACCESS_KEY", ""),
+                bucket_name=getattr(self.app.config, "AWS_BUCKET_NAME", ""),
+                region_name=getattr(self.app.config, "AWS_REGION", "us-east-1"),
+                endpoint_url=getattr(self.app.config, "AWS_ENDPOINT_URL", None)
             )
-        elif storage_type == 'gcs':
+        elif storage_type in ['gcs', 'gcstorage']:
             return GoogleCloudStorage(
-                bucket_name=self.app.config.GCS_BUCKET_NAME,
-                credentials_path=self.app.config.GOOGLE_APPLICATION_CREDENTIALS
+                bucket_name=getattr(self.app.config, "GCS_BUCKET_NAME", ""),
+                credentials_path=getattr(self.app.config, "GOOGLE_APPLICATION_CREDENTIALS", "")
             )
         elif storage_type == 'custom_api':
             return CustomAPIStorage(
-                api_url=self.app.config.CUSTOM_STORAGE_API_URL,
-                api_key=self.app.config.CUSTOM_STORAGE_API_KEY
+                api_url=getattr(self.app.config, "CUSTOM_STORAGE_API_URL", ""),
+                api_key=getattr(self.app.config, "CUSTOM_STORAGE_API_KEY", "")
             )
+        elif storage_type == 'custom_module':
+            target_module = getattr(self.app.config, "CUSTOM_STORAGE_MODULE", "")
+            return CustomModuleStorage(app=self.app, target_module=target_module)
         else:
-            # Default to local
-            return LocalStorage(base_path=self.app.config.PATH_DIR_STORAGE)
+            return LocalStorage(base_path=getattr(self.app.config, "PATH_DIR_STORAGE", "./storage"))
+
+    def reload_backend(self):
+        """Re-initializes the storage backend using updated app.config settings."""
+        self.backend = self._initialize_backend()
+
 
     async def save(self, file, path_dir: Union[str, List[str]] = "", access_rights="rw", visibility="private", custom_filename: str = None):
         """

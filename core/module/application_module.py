@@ -6,6 +6,7 @@ class ApplicationModule(Module):
 
     def render_widget_template(self, template_name:str, **context):
         from os.path import join, exists
+        import jinja2
 
         """Render un template de widget."""
         PATH_DIR_RACINE = self.app.config.PATH_DIR_RACINE
@@ -16,8 +17,16 @@ class ApplicationModule(Module):
             PATH_DIR_TEMPLATE = join(PATH_DIR_RACINE, self.dirname, 'widgets', template_name+".html")
 
         if exists(PATH_DIR_TEMPLATE):
-            read_file = open(PATH_DIR_TEMPLATE, "r")
-            return read_file.read()
+            with open(PATH_DIR_TEMPLATE, "r", encoding="utf-8") as f:
+                template_str = f.read()
+
+            def _render(**kwargs):
+                ctx = {**context, **kwargs}
+                if "stats" not in ctx or ctx["stats"] is None:
+                    ctx["stats"] = {}
+                return jinja2.Template(template_str).render(**ctx)
+
+            return _render
         else:
             return None
   

@@ -5,7 +5,68 @@ from base.components import admin_layout
 class AdminWebController:
     @staticmethod
     async def admin_dashboard(request: Request, response: Response):
-        content = Component(module_name="base", name="admin_dashboard")
+        from base.repositories.user_repository import UserRepository
+        from base.repositories.contact_repository import ContactRepository
+        from base.repositories.branch_repository import BranchRepository
+        from base.repositories.setting_repository import SettingRepository
+
+        base_mod = request.app.module_manager.get_module("base")
+        user_repo = UserRepository(base_mod or request.module)
+        contact_repo = ContactRepository(base_mod or request.module)
+        branch_repo = BranchRepository(base_mod or request.module)
+        setting_repo = SettingRepository(base_mod or request.module)
+
+        try:
+            users = await user_repo.get_all_users()
+            contacts = await contact_repo.get_all_contacts()
+            branches = await branch_repo.get_all_branches()
+            settings = await setting_repo.get_all_settings()
+        except Exception:
+            users, contacts, branches, settings = [], [], [], {}
+
+        users_count = len(users)
+        sudo_users_count = sum(1 for u in users if getattr(u, "is_sudo", False))
+        contacts_count = len(contacts)
+        branches_count = len(branches)
+
+        clients_count = sum(1 for c in contacts if hasattr(c, "categories") and any(getattr(cat, "slug", "") == 'client' for cat in c.categories))
+        fournisseurs_count = sum(1 for c in contacts if hasattr(c, "categories") and any(getattr(cat, "slug", "") == 'fournisseur' for cat in c.categories))
+        prospects_count = sum(1 for c in contacts if hasattr(c, "categories") and any(getattr(cat, "slug", "") == 'prospect' for cat in c.categories))
+
+        loaded_modules = list(request.app.module_manager.modules.keys())
+        modules_count = len(loaded_modules)
+
+        sidecar_enabled = str(getattr(request.app.config, "SIDECAR_ENABLED", "true")).lower() not in ["false", "0", "off", "disabled"]
+        websocket_mode = getattr(request.app.config, "WEBSOCKET_MODE", "native")
+        storage_type = getattr(request.app.config, "TYPE_STORAGE", "local")
+        cache_mode = getattr(request.app.config, "MODE_CACHE", "local")
+        currency = getattr(request.app.config, "CURRENCY", "XAF")
+
+        license_category = str(settings.get("license_category", "free")).upper()
+        license_status = settings.get("license_status", "active")
+
+        stats = {
+            "users_count": users_count,
+            "sudo_users_count": sudo_users_count,
+            "contacts_count": contacts_count,
+            "branches_count": branches_count,
+            "modules_count": modules_count,
+            "clients_count": clients_count,
+            "fournisseurs_count": fournisseurs_count,
+            "prospects_count": prospects_count,
+            "sidecar_enabled": sidecar_enabled,
+            "websocket_mode": websocket_mode,
+            "storage_type": storage_type,
+            "cache_mode": cache_mode,
+            "currency": currency,
+            "license_category": license_category,
+            "license_status": license_status,
+            "org_name": request.app.default_global_template_context.get("org_name", "MELODI ERP")
+        }
+
+        content = Component(module_name="base", name="admin_dashboard", context={
+            "stats": stats
+        })
         page = Page("Tableau de Bord Admin", admin_layout(content))
         return await response.render_page(page)
 

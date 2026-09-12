@@ -74,19 +74,64 @@ class Application:
 
     def restart(self):
         import scripts.stop
-        scripts.stop.stop()
+        from core.utils import get_service_name
+        port = getattr(self, "running_port", 3000)
+        env = getattr(self, "env", "dev")
+        scripts.stop.stop(port=port, env=env, service_name=get_service_name())
         import scripts.start
-        scripts.start.start()
+        scripts.start.start(port=port, env=env, service_name=get_service_name())
 
     def stop(self):
+        sidecar_enabled = getattr(self.config, "SIDECAR_ENABLED", "true")
+        if str(sidecar_enabled).lower() in ["false", "0", "off", "disabled"]:
+            print("[Melodi] Sidecar is disabled. Server stop from dashboard/API is prevented. Access server directly.")
+            return False
         import scripts.stop
-        scripts.stop.stop()
+        from core.utils import get_service_name
+        port = getattr(self, "running_port", 3000)
+        env = getattr(self, "env", "dev")
+        scripts.stop.stop(port=port, env=env, service_name=get_service_name())
+        return True
+
 
     def reload(self):
+        sidecar_enabled = getattr(self.config, "SIDECAR_ENABLED", "true")
+        if str(sidecar_enabled).lower() in ["false", "0", "off", "disabled"]:
+            print("[Melodi] Sidecar is disabled. Reloading from dashboard is prevented.")
+            return {
+                "status": "error",
+                "message": "Le Sidecar est désactivé. Le rechargement et l'arrêt depuis le tableau de bord ne sont plus disponibles. Veuillez accéder directement au serveur."
+            }
         from scripts.reload import reload
         return reload(self.sidecar_port, self.sidecar_token)
 
+    async def stop_sidecar(self):
+        import asyncio
+        import scripts.stop_sidecar
+        port = self.sidecar_port or ((self.running_port + 1) if self.running_port else 8001)
+        try:
+            await asyncio.to_thread(scripts.stop_sidecar.stop_sidecar, port)
+            print(f"[Melodi] Sidecar process on port {port} stopped.")
+        except Exception as e:
+            print(f"[Melodi] Error stopping sidecar on port {port}: {e}")
+
+    async def stop_websocket_service(self):
+        import asyncio
+        import scripts.stop_sidecar
+        port = self.websocket_port or ((self.running_port + 2) if self.running_port else 8002)
+        try:
+            await asyncio.to_thread(scripts.stop_sidecar.stop_sidecar, port)
+            print(f"[Melodi] Native WebSocket process on port {port} stopped.")
+        except Exception as e:
+            print(f"[Melodi] Error stopping WebSocket process on port {port}: {e}")
+
     async def check_and_start_sidecar(self):
+        sidecar_enabled = getattr(self.config, "SIDECAR_ENABLED", "true")
+        if str(sidecar_enabled).lower() in ["false", "0", "off", "disabled"]:
+            print("[Melodi] Sidecar is disabled in settings. Ensuring sidecar process is stopped...")
+            await self.stop_sidecar()
+            return
+
         import os
         import sys
         import asyncio
@@ -125,13 +170,19 @@ class Application:
             print(f"[Melodi] Sidecar is online at {url}")
 
     async def check_and_start_websocket_service(self):
+        ws_mode = getattr(self.config, "WEBSOCKET_MODE", "native")
+        if str(ws_mode).lower() in ["custom_module", "disabled", "none", "off", "0"]:
+            print(f"[Melodi] WebSocket mode is set to '{ws_mode}'. Ensuring native WebSocket process is stopped...")
+            await self.stop_websocket_service()
+            return
+
         import os
         import sys
         import asyncio
         import httpx
 
         melodi_port = self.running_port
-        host = "127.0.0.1"
+        host = getattr(self.config, "WEBSOCKET_HOST", "127.0.0.1") or "127.0.0.1"
         port = self.websocket_port or (melodi_port + 2 if melodi_port else 8002)
 
         url = f"http://{host}:{port}/internal/health"
@@ -176,6 +227,55 @@ class Application:
                 branch_repo = BranchRepository(base_module)
                 
                 settings = await repo.get_all_settings()
+
+                # Sync advanced settings to app.config
+                if "sidecar_enabled" in settings:
+                    self.config.SIDECAR_ENABLED = settings["sidecar_enabled"]
+                if "websocket_mode" in settings:
+                    self.config.WEBSOCKET_MODE = settings["websocket_mode"]
+                if "websocket_host" in settings:
+                    self.config.WEBSOCKET_HOST = settings["websocket_host"]
+                if "websocket_port" in settings and settings["websocket_port"].isdigit():
+                    self.websocket_port = int(settings["websocket_port"])
+                if "custom_websocket_module" in settings:
+                    self.config.CUSTOM_WEBSOCKET_MODULE = settings["custom_websocket_module"]
+                if "custom_websocket_url" in settings:
+                    self.config.CUSTOM_WEBSOCKET_URL = settings["custom_websocket_url"]
+                if "mode_storage" in settings:
+                    self.config.TYPE_STORAGE = settings["mode_storage"]
+                if "aws_access_key_id" in settings:
+                    self.config.AWS_ACCESS_KEY_ID = settings["aws_access_key_id"]
+                if "aws_secret_access_key" in settings:
+                    self.config.AWS_SECRET_ACCESS_KEY = settings["aws_secret_access_key"]
+                if "aws_bucket_name" in settings:
+                    self.config.AWS_BUCKET_NAME = settings["aws_bucket_name"]
+                if "aws_region" in settings:
+                    self.config.AWS_REGION = settings["aws_region"]
+                if "aws_endpoint_url" in settings:
+                    self.config.AWS_ENDPOINT_URL = settings["aws_endpoint_url"]
+                if "gcs_bucket_name" in settings:
+                    self.config.GCS_BUCKET_NAME = settings["gcs_bucket_name"]
+                if "gcs_credentials_path" in settings:
+                    self.config.GOOGLE_APPLICATION_CREDENTIALS = settings["gcs_credentials_path"]
+                if "custom_storage_module" in settings:
+                    self.config.CUSTOM_STORAGE_MODULE = settings["custom_storage_module"]
+                if "mode_cache" in settings:
+                    self.config.MODE_CACHE = settings["mode_cache"]
+                if "redis_host" in settings:
+                    self.config.REDIS_HOST = settings["redis_host"]
+                if "redis_port" in settings:
+                    self.config.REDIS_PORT = settings["redis_port"]
+                if "redis_password" in settings:
+                    self.config.REDIS_PASSWORD = settings["redis_password"]
+                if "redis_db" in settings:
+                    self.config.REDIS_DB = settings["redis_db"]
+                if "custom_cache_module" in settings:
+                    self.config.CUSTOM_CACHE_MODULE = settings["custom_cache_module"]
+                if "mode_email" in settings:
+                    self.config.EMAIL_MODE = settings["mode_email"]
+                if "custom_email_module" in settings:
+                    self.config.CUSTOM_EMAIL_MODULE = settings["custom_email_module"]
+
                 if settings.get("org_logo_url") or settings.get("org_logo_path"):
                     logo_path = settings.get("org_logo_url") or settings.get("org_logo_path")
                 

@@ -1,0 +1,185 @@
+<div class="p-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Stockage des Fichiers</li>
+                </ol>
+            </nav>
+            <h3 class="fw-bold mb-0">Configuration du Stockage</h3>
+            <p class="text-muted small mb-0">Choisissez le backend de stockage pour les médias et documents (Local, AWS S3, Google Cloud, ou Module Personnalisé).</p>
+        </div>
+        <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux paramètres
+        </a>
+    </div>
+
+    {% if message %}
+    <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=check_circle&fill=%2315803d" alt="Succès" style="width: 20px; height: 20px;">
+        <div>{{ message }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=error&fill=%23b91c1c" alt="Erreur" style="width: 20px; height: 20px;">
+        <div>{{ error }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/admin/base/settings/storage">
+        {% set current_mode = settings.get('mode_storage', 'local') %}
+
+        <!-- Sélection du Mode de Stockage -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="card h-100 cursor-pointer border text-center p-3 mode-card {% if current_mode == 'local' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectStorageMode('local')">
+                    <input class="form-check-input d-none" type="radio" name="mode_storage" id="mode_local" value="local" {% if current_mode == 'local' %}checked{% endif %}>
+                    <div class="mb-2"><img src="/static_base_icons?name=folder_open&fill=%234f46e5" alt="Local" style="width: 32px; height: 32px;"></div>
+                    <h6 class="fw-bold mb-1">Local</h6>
+                    <span class="text-muted small">Disque local du serveur</span>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card h-100 cursor-pointer border text-center p-3 mode-card {% if current_mode == 'aws' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectStorageMode('aws')">
+                    <input class="form-check-input d-none" type="radio" name="mode_storage" id="mode_aws" value="aws" {% if current_mode == 'aws' %}checked{% endif %}>
+                    <div class="mb-2"><img src="/static_base_icons?name=cloud_upload&fill=%23d97706" alt="AWS S3" style="width: 32px; height: 32px;"></div>
+                    <h6 class="fw-bold mb-1">AWS S3</h6>
+                    <span class="text-muted small">Amazon Simple Storage</span>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card h-100 cursor-pointer border text-center p-3 mode-card {% if current_mode == 'gcstorage' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectStorageMode('gcstorage')">
+                    <input class="form-check-input d-none" type="radio" name="mode_storage" id="mode_gcstorage" value="gcstorage" {% if current_mode == 'gcstorage' %}checked{% endif %}>
+                    <div class="mb-2"><img src="/static_base_icons?name=cloud&fill=%23dc2626" alt="GCStorage" style="width: 32px; height: 32px;"></div>
+                    <h6 class="fw-bold mb-1">GCStorage</h6>
+                    <span class="text-muted small">Google Cloud Storage</span>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card h-100 cursor-pointer border text-center p-3 mode-card {% if current_mode == 'custom_module' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectStorageMode('custom_module')">
+                    <input class="form-check-input d-none" type="radio" name="mode_storage" id="mode_custom" value="custom_module" {% if current_mode == 'custom_module' %}checked{% endif %}>
+                    <div class="mb-2"><img src="/static_base_icons?name=extension&fill=%230284c7" alt="Module" style="width: 32px; height: 32px;"></div>
+                    <h6 class="fw-bold mb-1">Module Personnalisé</h6>
+                    <span class="text-muted small">Délégation via ActionManager</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulaires de Configuration selon le mode -->
+        <div class="card shadow-sm border-0 rounded-3 p-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+
+            <!-- Stockage Local -->
+            <div id="section_local" class="storage-section {% if current_mode != 'local' %}d-none{% endif %}">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img src="/static_base_icons?name=folder_open&fill=%234f46e5" alt="Local" style="width: 24px; height: 24px;">
+                    <h5 class="fw-bold mb-0">Stockage Local</h5>
+                </div>
+                <p class="text-muted small">
+                    Les fichiers sont enregistrés directement dans le répertoire local du serveur <code>./storage/uploads</code>.
+                    Aucune configuration supplémentaire requise.
+                </p>
+            </div>
+
+            <!-- AWS S3 -->
+            <div id="section_aws" class="storage-section {% if current_mode != 'aws' %}d-none{% endif %}">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img src="/static_base_icons?name=cloud_upload&fill=%23d97706" alt="AWS S3" style="width: 24px; height: 24px;">
+                    <h5 class="fw-bold mb-0">Configuration AWS S3</h5>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">AWS Access Key ID</label>
+                        <input type="text" class="form-control" name="aws_access_key_id" value="{{ settings.get('aws_access_key_id', '') }}" placeholder="AKIAIOSFODNN7EXAMPLE">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">AWS Secret Access Key</label>
+                        <input type="password" class="form-control" name="aws_secret_access_key" value="{{ settings.get('aws_secret_access_key', '') }}" placeholder="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-semibold">Nom du Bucket S3</label>
+                        <input type="text" class="form-control" name="aws_bucket_name" value="{{ settings.get('aws_bucket_name', '') }}" placeholder="mon-bucket-melodi">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-semibold">Région AWS</label>
+                        <input type="text" class="form-control" name="aws_region" value="{{ settings.get('aws_region', 'us-east-1') }}" placeholder="eu-west-3">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-semibold">Endpoint personnalisée (Optionnel)</label>
+                        <input type="text" class="form-control" name="aws_endpoint_url" value="{{ settings.get('aws_endpoint_url', '') }}" placeholder="https://s3.custom-domain.com">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Google Cloud Storage -->
+            <div id="section_gcstorage" class="storage-section {% if current_mode != 'gcstorage' %}d-none{% endif %}">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img src="/static_base_icons?name=cloud&fill=%23dc2626" alt="GCS" style="width: 24px; height: 24px;">
+                    <h5 class="fw-bold mb-0">Configuration Google Cloud Storage</h5>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">Nom du Bucket GCS</label>
+                        <input type="text" class="form-control" name="gcs_bucket_name" value="{{ settings.get('gcs_bucket_name', '') }}" placeholder="melodi-gcs-bucket">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">Chemin des identifiants JSON (Google Credentials)</label>
+                        <input type="text" class="form-control" name="gcs_credentials_path" value="{{ settings.get('gcs_credentials_path', '') }}" placeholder="/chemin/vers/gcp-credentials.json">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Module Personnalisé -->
+            <div id="section_custom_module" class="storage-section {% if current_mode != 'custom_module' %}d-none{% endif %}">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img src="/static_base_icons?name=extension&fill=%230284c7" alt="Module" style="width: 24px; height: 24px;">
+                    <h5 class="fw-bold mb-0">Configuration Module de Stockage Personnalisé</h5>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-semibold">Module de stockage cible</label>
+                    <select class="form-select" name="custom_storage_module">
+                        <option value="">-- Sélectionner un module --</option>
+                        {% for mod in modules %}
+                        <option value="{{ mod }}" {% if settings.get('custom_storage_module') == mod %}selected{% endif %}>{{ mod }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text small">
+                        Le module sélectionné doit déclarer les actions de stockage via <code>self.add_action(...)</code> :
+                        <code>storage_save</code>, <code>storage_get_url</code>, <code>storage_read</code>, <code>storage_delete</code>.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="d-flex justify-content-end mt-4">
+            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-2">
+                <img src="/static_base_icons?name=check_circle&fill=white" alt="Save" style="width: 18px; height: 18px;"> Enregistrer le mode de stockage
+            </button>
+        </div>
+    </form>
+
+    <script>
+        function selectStorageMode(mode) {
+            document.querySelectorAll('.mode-card').forEach(card => {
+                card.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
+            });
+            document.querySelectorAll('.storage-section').forEach(sec => sec.classList.add('d-none'));
+
+            const radio = document.getElementById('mode_' + mode);
+            if (radio) {
+                radio.checked = true;
+                radio.closest('.mode-card').classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
+            }
+
+            const targetSec = document.getElementById('section_' + mode);
+            if (targetSec) {
+                targetSec.classList.remove('d-none');
+            }
+        }
+    </script>
+</div>

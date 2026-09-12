@@ -1,37 +1,45 @@
-
-
-Paramètres SMTP - MELODI
-
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h4 class="mb-1">Comptes SMTP d'envoi d'emails</h4>
-    <p class="text-muted small mb-0">Configurez et limitez jusqu'à 10 serveurs SMTP pour l'expédition des courriels.</p>
+<!-- Header & Navigation -->
+<div class="mb-4">
+  <a href="/admin/base/settings" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1 mb-2">
+    <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> Retour aux paramètres
+  </a>
+  <div class="d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-3">
+      <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: rgba(33, 37, 41, 0.05); border: 1px solid rgba(0,0,0,0.08);">
+        <img src="/static_base_icons?name=email&fill=212529" style="width: 24px; height: 24px;">
+      </div>
+      <div>
+        <h4 class="mb-0 fw-bold">Comptes SMTP d'envoi d'emails</h4>
+        <p class="text-muted small mb-0">Configurez et limitez jusqu'à 10 serveurs SMTP pour l'expédition des courriels.</p>
+      </div>
+    </div>
+    {% if accounts|length < 10 %}
+      <button class="btn btn-dark btn-sm shadow-sm px-3 rounded-2 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#smtpModalAdd">
+        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;"> Ajouter un compte
+      </button>
+    {% else %}
+      <span class="badge bg-warning-subtle text-warning border border-warning-subtle py-2 px-3 d-inline-flex align-items-center gap-1">
+        <img src="/static_base_icons?name=info&fill=ffc107" style="width: 14px; height: 14px;"> Limite de 10 serveurs SMTP atteinte
+      </span>
+    {% endif %}
   </div>
-  {% if accounts|length < 10 %}
-    <button class="btn btn-dark btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#smtpModalAdd">
-      <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;" class="me-1"> Ajouter un compte
-    </button>
-  {% else %}
-    <span class="badge bg-warning-subtle text-warning border border-warning-subtle py-2 px-3"><i class="bi bi-info-circle me-1"></i>Limite de 10 serveurs SMTP atteinte</span>
-  {% endif %}
 </div>
 
 {% if error %}
-  <div class="alert alert-danger border-0 shadow-sm mb-4 small d-flex align-items-center gap-2">
-    <span>⚠️</span>
+  <div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4 small d-flex align-items-center gap-2">
+    <img src="/static_base_icons?name=warning&fill=dc3545" style="width: 18px; height: 18px;">
     <span>{{ error }}</span>
   </div>
 {% endif %}
 
-<div class="card shadow-sm border-0 mb-4">
+<div class="card shadow-sm border-0 rounded-3 mb-4">
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
             <th class="ps-4">Serveur (Nom)</th>
-            <th>Hôte & Port</th>
+            <th>Hôte &amp; Port</th>
             <th>Email Expéditeur</th>
             <th>Sécurité</th>
             <th>Quota Mensuel</th>
@@ -52,21 +60,21 @@ Paramètres SMTP - MELODI
                   {% endif %}
                 </td>
                 <td>
-                  <span class="badge bg-light text-dark border">{{ acc.host }}:{{ acc.port }}</span>
+                  <span class="badge bg-light text-dark border font-monospace">{{ acc.host }}:{{ acc.port }}</span>
                 </td>
                 <td class="font-monospace small">{{ acc.from_email }}</td>
                 <td>
-                  <span class="badge bg-dark-subtle text-dark border border-dark-subtle uppercase">{{ acc.encryption }}</span>
+                  <span class="badge bg-dark-subtle text-dark border text-uppercase">{{ acc.encryption }}</span>
                 </td>
                 <td>
                   <div class="small fw-semibold">{{ acc.sent_this_month }} / {{ acc.max_per_month }}</div>
                   {% set pct = (acc.sent_this_month / acc.max_per_month * 100) | int %}
-                  {% set progress_color = 'success' %}
-                  {% if pct >= 90 %}{% set progress_color = 'danger' %}
-                  {% elif pct >= 75 %}{% set progress_color = 'warning' %}
+                  {% set progress_color = 'bg-success' %}
+                  {% if pct >= 90 %}{% set progress_color = 'bg-danger' %}
+                  {% elif pct >= 75 %}{% set progress_color = 'bg-warning' %}
                   {% endif %}
-                  <div class="progress mt-1" style="height: 4px; width: 120px;">
-                    <div class="progress-bar bg-{{ progress_color }}" role="progressbar" style="width: {{ pct if pct <= 100 else 100 }}%"></div>
+                  <div class="progress mt-1 rounded-pill" style="height: 5px; width: 120px;">
+                    <div class="progress-bar {{ progress_color }}" role="progressbar" style="width: {{ pct if pct <= 100 else 100 }}%"></div>
                   </div>
                 </td>
                 <td>
@@ -78,13 +86,13 @@ Paramètres SMTP - MELODI
                 </td>
                 <td class="text-end pe-4">
                   <div class="d-flex justify-content-end align-items-center gap-1">
-                    <button class="btn btn-sm btn-light border-0" title="Modifier" data-bs-toggle="modal" data-bs-target="#smtpModalEdit{{ acc.smtp_id }}">
-                      <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 18px; height: 18px;">
+                    <button class="btn btn-sm btn-light border rounded-2" title="Modifier" data-bs-toggle="modal" data-bs-target="#smtpModalEdit{{ acc.smtp_id }}">
+                      <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 16px; height: 16px;">
                     </button>
                     <form action="/admin/base/settings/smtp/delete" method="POST" class="d-inline m-0" onsubmit="return confirm('Confirmer la suppression de ce compte SMTP ?');">
                       <input type="hidden" name="smtp_id" value="{{ acc.smtp_id }}">
-                      <button type="submit" class="btn btn-sm btn-light border-0" title="Supprimer">
-                        <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 18px; height: 18px;">
+                      <button type="submit" class="btn btn-sm btn-light border rounded-2 text-danger" title="Supprimer">
+                        <img src="/static_base_icons?name=delete&fill=dc3545" alt="Supprimer" style="width: 16px; height: 16px;">
                       </button>
                     </form>
                   </div>
@@ -94,10 +102,10 @@ Paramètres SMTP - MELODI
               <!-- Modal pour modifier le compte SMTP -->
               <div class="modal fade" id="smtpModalEdit{{ acc.smtp_id }}" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog">
-                  <div class="modal-content">
+                  <div class="modal-content rounded-3 border-0 shadow">
                     <form action="/admin/base/settings/smtp/save" method="POST">
                       <input type="hidden" name="smtp_id" value="{{ acc.smtp_id }}">
-                      <div class="modal-header">
+                      <div class="modal-header border-bottom">
                         <h6 class="modal-title fw-bold">Modifier le compte SMTP : {{ acc.name }}</h6>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                       </div>
@@ -109,11 +117,11 @@ Paramètres SMTP - MELODI
                           </div>
                           <div class="col-md-8">
                             <label class="form-label fw-bold small">Hôte (Serveur SMTP)</label>
-                            <input type="text" name="host" class="form-control form-control-sm" required placeholder="smtp.domain.com" value="{{ acc.host }}">
+                            <input type="text" name="host" class="form-control form-control-sm font-monospace" required placeholder="smtp.domain.com" value="{{ acc.host }}">
                           </div>
                           <div class="col-md-4">
                             <label class="form-label fw-bold small">Port</label>
-                            <input type="number" name="port" class="form-control form-control-sm" required placeholder="587" value="{{ acc.port }}">
+                            <input type="number" name="port" class="form-control form-control-sm font-monospace" required placeholder="587" value="{{ acc.port }}">
                           </div>
                           <div class="col-md-6">
                             <label class="form-label fw-bold small">Email Expéditeur</label>
@@ -147,9 +155,9 @@ Paramètres SMTP - MELODI
                           </div>
                         </div>
                       </div>
-                      <div class="modal-footer">
+                      <div class="modal-footer border-top">
                         <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-                        <button type="submit" class="btn btn-dark btn-sm shadow-sm">Sauvegarder</button>
+                        <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Sauvegarder</button>
                       </div>
                     </form>
                   </div>
@@ -159,6 +167,7 @@ Paramètres SMTP - MELODI
           {% else %}
             <tr>
               <td colspan="7" class="text-center py-5 text-muted">
+                <img src="/static_base_icons?name=email&fill=6c757d" style="width: 36px; height: 36px;" class="d-block mx-auto mb-2 opacity-50">
                 Aucun serveur SMTP configuré.
               </td>
             </tr>
@@ -172,9 +181,9 @@ Paramètres SMTP - MELODI
 <!-- Modal pour ajouter un compte SMTP -->
 <div class="modal fade" id="smtpModalAdd" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <div class="modal-content rounded-3 border-0 shadow">
       <form action="/admin/base/settings/smtp/save" method="POST">
-        <div class="modal-header">
+        <div class="modal-header border-bottom">
           <h6 class="modal-title fw-bold">Ajouter un compte SMTP</h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
@@ -186,11 +195,11 @@ Paramètres SMTP - MELODI
             </div>
             <div class="col-md-8">
               <label class="form-label fw-bold small">Hôte (Serveur SMTP)</label>
-              <input type="text" name="host" class="form-control form-control-sm" required placeholder="smtp.domain.com">
+              <input type="text" name="host" class="form-control form-control-sm font-monospace" required placeholder="smtp.domain.com">
             </div>
             <div class="col-md-4">
               <label class="form-label fw-bold small">Port</label>
-              <input type="number" name="port" class="form-control form-control-sm" required placeholder="587" value="587">
+              <input type="number" name="port" class="form-control form-control-sm font-monospace" required placeholder="587" value="587">
             </div>
             <div class="col-md-6">
               <label class="form-label fw-bold small">Email Expéditeur</label>
@@ -224,12 +233,13 @@ Paramètres SMTP - MELODI
             </div>
           </div>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer border-top">
           <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-          <button type="submit" class="btn btn-dark btn-sm shadow-sm">Créer le compte</button>
+          <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Créer le compte</button>
         </div>
       </form>
     </div>
   </div>
 </div>
+
 
