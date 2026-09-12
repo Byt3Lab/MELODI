@@ -86,10 +86,17 @@ class Registry:
                         continue
                         
                     # Callbacks can return a single dict or a list of dicts
-                    if isinstance(evaluated_item, list):
-                        all_items.extend(evaluated_item)
-                    elif isinstance(evaluated_item, dict):
-                        all_items.append(evaluated_item)
+                    raw_list = evaluated_item if isinstance(evaluated_item, list) else ([evaluated_item] if isinstance(evaluated_item, dict) else [])
+                    for dict_item in raw_list:
+                        if isinstance(dict_item, dict):
+                            item_copy = dict(dict_item)
+                            comp = item_copy.get("component")
+                            if callable(comp):
+                                try:
+                                    item_copy["component"] = comp(**context)
+                                except TypeError:
+                                    item_copy["component"] = comp()
+                            all_items.append(item_copy)
                 except Exception as e:
                     print(f"Error evaluating registry item in module {module_name} for zone {zone}: {e}")
 

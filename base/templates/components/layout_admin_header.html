@@ -57,7 +57,11 @@ Inclus depuis layout_admin.html uniquement.
 
         {# Contributions dynamiques (StatusBar) #}
         {% for item in registry.get_zone('statusbar') %}
+        {% if item.component is callable %}
+        {{ item.component() | safe }}
+        {% else %}
         {{ item.component | safe }}
+        {% endif %}
         {% endfor %}
 
         {# Cloche de notifications #}
