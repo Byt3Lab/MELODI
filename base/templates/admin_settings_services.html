@@ -53,11 +53,67 @@
                             Le processus Sidecar s'exécute en tâche de fond pour l'exécution asynchrone des traitements lourds, la surveillance système et le rechargement.
                         </p>
 
-                        <div class="form-check form-switch p-3 bg-light rounded-3 d-flex align-items-center justify-content-between mb-3 me-0">
-                            <label class="form-check-label fw-semibold text-dark mb-0 ms-2" for="sidecar_enabled">
-                                Activer le processus Sidecar automatique
-                            </label>
-                            <input class="form-check-input ms-auto" type="checkbox" role="switch" id="sidecar_enabled" name="sidecar_enabled" {% if settings.get('sidecar_enabled', 'true') == 'true' %}checked{% endif %}>
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold text-dark">Mode de fonctionnement Sidecar</label>
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <div class="form-check card p-2 cursor-pointer border sidecar-mode-card {% if settings.get('sidecar_mode', 'native') == 'native' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectSidecarMode('native')">
+                                        <input class="form-check-input ms-1" type="radio" name="sidecar_mode" id="sidecar_native" value="native" {% if settings.get('sidecar_mode', 'native') == 'native' %}checked{% endif %}>
+                                        <label class="form-check-label small fw-semibold ms-1 cursor-pointer" for="sidecar_native">
+                                            Natif / Interne
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="form-check card p-2 cursor-pointer border sidecar-mode-card {% if settings.get('sidecar_mode') == 'custom_module' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectSidecarMode('custom_module')">
+                                        <input class="form-check-input ms-1" type="radio" name="sidecar_mode" id="sidecar_custom" value="custom_module" {% if settings.get('sidecar_mode') == 'custom_module' %}checked{% endif %}>
+                                        <label class="form-check-label small fw-semibold ms-1 cursor-pointer" for="sidecar_custom">
+                                            Module Personnalisé
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="form-check card p-2 cursor-pointer border sidecar-mode-card {% if settings.get('sidecar_mode') == 'disabled' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectSidecarMode('disabled')">
+                                        <input class="form-check-input ms-1" type="radio" name="sidecar_mode" id="sidecar_disabled" value="disabled" {% if settings.get('sidecar_mode') == 'disabled' %}checked{% endif %}>
+                                        <label class="form-check-label small fw-semibold ms-1 cursor-pointer" for="sidecar_disabled">
+                                            Désactivé
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Configuration Mode Natif -->
+                        <div id="sidecar_native_fields" class="{% if settings.get('sidecar_mode', 'native') != 'native' %}d-none{% endif %}">
+                            <div class="form-check form-switch p-3 bg-light rounded-3 d-flex align-items-center justify-content-between mb-3 me-0">
+                                <label class="form-check-label fw-semibold text-dark mb-0 ms-2" for="sidecar_enabled">
+                                    Activer le processus Sidecar automatique
+                                </label>
+                                <input class="form-check-input ms-auto" type="checkbox" role="switch" id="sidecar_enabled" name="sidecar_enabled" {% if settings.get('sidecar_enabled', 'true') == 'true' %}checked{% endif %}>
+                            </div>
+                        </div>
+
+                        <!-- Configuration Mode Module Personnalisé -->
+                        <div id="sidecar_custom_fields" class="{% if settings.get('sidecar_mode') != 'custom_module' %}d-none{% endif %}">
+                            <div class="mb-3">
+                                <label class="form-label text-muted small fw-semibold">Module Sidecar cible</label>
+                                <select class="form-select" name="custom_sidecar_module">
+                                    <option value="">-- Sélectionner un module --</option>
+                                    {% for mod in modules %}
+                                    <option value="{{ mod }}" {% if settings.get('custom_sidecar_module') == mod %}selected{% endif %}>{{ mod }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text small">
+                                    Le module sélectionné prend en charge la gestion des tâches de fond ou la connexion au sidecar externe.
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-muted small fw-semibold">URL / Hôte du service Sidecar personnalisé</label>
+                                <input type="text" class="form-control" name="custom_sidecar_url" value="{{ settings.get('custom_sidecar_url', '') }}" placeholder="http://127.0.0.1:8001 ou http://custom-sidecar-host:8001">
+                                <div class="form-text small">
+                                    Adresse du service sidecar externe/personnalisé auquel le module communique.
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -151,6 +207,40 @@
     </form>
 
     <script>
+        function selectSidecarMode(mode) {
+            document.querySelectorAll('.sidecar-mode-card').forEach(card => {
+                card.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
+            });
+            const nativeFields = document.getElementById('sidecar_native_fields');
+            const customFields = document.getElementById('sidecar_custom_fields');
+
+            if (mode === 'native') {
+                const radio = document.getElementById('sidecar_native');
+                if (radio) {
+                    radio.checked = true;
+                    radio.closest('.sidecar-mode-card').classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
+                }
+                nativeFields.classList.remove('d-none');
+                customFields.classList.add('d-none');
+            } else if (mode === 'custom_module') {
+                const radio = document.getElementById('sidecar_custom');
+                if (radio) {
+                    radio.checked = true;
+                    radio.closest('.sidecar-mode-card').classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
+                }
+                nativeFields.classList.add('d-none');
+                customFields.classList.remove('d-none');
+            } else {
+                const radio = document.getElementById('sidecar_disabled');
+                if (radio) {
+                    radio.checked = true;
+                    radio.closest('.sidecar-mode-card').classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
+                }
+                nativeFields.classList.add('d-none');
+                customFields.classList.add('d-none');
+            }
+        }
+
         function selectWsMode(mode) {
             document.querySelectorAll('.ws-mode-card').forEach(card => {
                 card.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');

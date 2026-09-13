@@ -126,10 +126,16 @@ class Application:
             print(f"[Melodi] Error stopping WebSocket process on port {port}: {e}")
 
     async def check_and_start_sidecar(self):
+        sidecar_mode = getattr(self.config, "SIDECAR_MODE", "native")
         sidecar_enabled = getattr(self.config, "SIDECAR_ENABLED", "true")
-        if str(sidecar_enabled).lower() in ["false", "0", "off", "disabled"]:
-            print("[Melodi] Sidecar is disabled in settings. Ensuring sidecar process is stopped...")
+
+        if str(sidecar_mode).lower() in ["custom_module", "disabled", "none", "off", "0"] or str(sidecar_enabled).lower() in ["false", "0", "off", "disabled"]:
+            print(f"[Melodi] Sidecar mode is '{sidecar_mode}' (enabled={sidecar_enabled}). Ensuring native sidecar process is stopped...")
             await self.stop_sidecar()
+            if sidecar_mode == "custom_module":
+                custom_mod = getattr(self.config, "CUSTOM_SIDECAR_MODULE", "")
+                custom_url = getattr(self.config, "CUSTOM_SIDECAR_URL", "")
+                print(f"[Melodi] Sidecar management is delegated to custom module '{custom_mod}' ({custom_url}).")
             return
 
         import os
@@ -229,8 +235,14 @@ class Application:
                 settings = await repo.get_all_settings()
 
                 # Sync advanced settings to app.config
+                if "sidecar_mode" in settings:
+                    self.config.SIDECAR_MODE = settings["sidecar_mode"]
                 if "sidecar_enabled" in settings:
                     self.config.SIDECAR_ENABLED = settings["sidecar_enabled"]
+                if "custom_sidecar_module" in settings:
+                    self.config.CUSTOM_SIDECAR_MODULE = settings["custom_sidecar_module"]
+                if "custom_sidecar_url" in settings:
+                    self.config.CUSTOM_SIDECAR_URL = settings["custom_sidecar_url"]
                 if "websocket_mode" in settings:
                     self.config.WEBSOCKET_MODE = settings["websocket_mode"]
                 if "websocket_host" in settings:

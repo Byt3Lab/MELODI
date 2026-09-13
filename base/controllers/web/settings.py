@@ -565,7 +565,10 @@ class SettingsWebController:
 
         if quart_req.method == "POST":
             form = await quart_req.form
+            sidecar_mode = form.get("sidecar_mode") or "native"
             sidecar_enabled = "true" if form.get("sidecar_enabled") == "on" else "false"
+            custom_sidecar_module = (form.get("custom_sidecar_module") or "").strip()
+            custom_sidecar_url = (form.get("custom_sidecar_url") or "").strip()
             websocket_mode = form.get("websocket_mode") or "native"
             websocket_host = (form.get("websocket_host") or "127.0.0.1").strip()
             websocket_port = (form.get("websocket_port") or "8002").strip()
@@ -573,7 +576,10 @@ class SettingsWebController:
             custom_websocket_module = (form.get("custom_websocket_module") or "").strip()
             custom_websocket_url = (form.get("custom_websocket_url") or "").strip()
 
+            await repo.set_setting("sidecar_mode", sidecar_mode)
             await repo.set_setting("sidecar_enabled", sidecar_enabled)
+            await repo.set_setting("custom_sidecar_module", custom_sidecar_module)
+            await repo.set_setting("custom_sidecar_url", custom_sidecar_url)
             await repo.set_setting("websocket_mode", websocket_mode)
             await repo.set_setting("websocket_host", websocket_host)
             await repo.set_setting("websocket_port", websocket_port)
@@ -581,7 +587,10 @@ class SettingsWebController:
             await repo.set_setting("custom_websocket_module", custom_websocket_module)
             await repo.set_setting("custom_websocket_url", custom_websocket_url)
 
+            request.app.config.SIDECAR_MODE = sidecar_mode
             request.app.config.SIDECAR_ENABLED = sidecar_enabled
+            request.app.config.CUSTOM_SIDECAR_MODULE = custom_sidecar_module
+            request.app.config.CUSTOM_SIDECAR_URL = custom_sidecar_url
             request.app.config.WEBSOCKET_MODE = websocket_mode
             request.app.config.WEBSOCKET_HOST = websocket_host
             if websocket_port.isdigit():
@@ -590,7 +599,7 @@ class SettingsWebController:
             request.app.config.CUSTOM_WEBSOCKET_MODULE = custom_websocket_module
             request.app.config.CUSTOM_WEBSOCKET_URL = custom_websocket_url
 
-            if sidecar_enabled == "false":
+            if sidecar_mode in ["custom_module", "disabled", "none"] or sidecar_enabled == "false":
                 await request.app.stop_sidecar()
             else:
                 await request.app.check_and_start_sidecar()
