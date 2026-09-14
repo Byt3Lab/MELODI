@@ -787,4 +787,126 @@ class SettingsWebController:
         page = Page("Configuration Transport Email", admin_layout(content))
         return await response.render_page(page)
 
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_test_connection(request: Request, response: Response):
+        from quart import request as quart_req, jsonify
+        from core.cache import Cache
+        from core.file_management import Storage
+        import httpx
+
+        data = await quart_req.get_json(silent=True) or {}
+        if not data:
+            form = await quart_req.form
+            data = form.to_dict()
+
+        target_type = data.get("type", "cache")
+
+        if target_type == "cache":
+            mode_cache = data.get("mode_cache") or "local_memory"
+            redis_host = (data.get("redis_host") or "localhost").strip()
+            redis_port = data.get("redis_port") or "6379"
+            redis_password = (data.get("redis_password") or "").strip()
+            redis_db = data.get("redis_db") or "0"
+            custom_cache_module = (data.get("custom_cache_module") or "").strip()
+
+            result = await Cache.test_backend(
+                type=mode_cache,
+                app=request.app,
+                host=redis_host,
+                port=int(redis_port) if str(redis_port).isdigit() else 6379,
+                password=redis_password or None,
+                db=int(redis_db) if str(redis_db).isdigit() else 0,
+                target_module=custom_cache_module
+            )
+            return jsonify(result)
+
+        elif target_type == "storage":
+            mode_storage = data.get("mode_storage") or "local"
+            aws_access_key_id = (data.get("aws_access_key_id") or "").strip()
+            aws_secret_access_key = (data.get("aws_secret_access_key") or "").strip()
+            aws_bucket_name = (data.get("aws_bucket_name") or "").strip()
+            aws_region = (data.get("aws_region") or "us-east-1").strip()
+            aws_endpoint_url = (data.get("aws_endpoint_url") or "").strip()
+            gcs_bucket_name = (data.get("gcs_bucket_name") or "").strip()
+            gcs_credentials_path = (data.get("gcs_credentials_path") or "").strip()
+            custom_storage_module = (data.get("custom_storage_module") or "").strip()
+
+            result = await Storage.test_connection(
+                type=mode_storage,
+                app=request.app,
+                aws_access_key_id=aws_access_key_id,
+                aws_secret_access_key=aws_secret_access_key,
+                aws_bucket_name=aws_bucket_name,
+                aws_region=aws_region,
+                aws_endpoint_url=aws_endpoint_url,
+                gcs_bucket_name=gcs_bucket_name,
+                gcs_credentials_path=gcs_credentials_path,
+                target_module=custom_storage_module
+            )
+            return jsonify(result)
+
+        elif target_type == "sidecar":
+            import time
+            start = time.perf_counter()
+            sidecar_mode = data.get("sidecar_mode") or "native"
+            if sidecar_mode in ["disabled", "none", "off"]:
+                return jsonify({"success": True, "message": "Le Sidecar est désactivé.", "ping_ms": 0})
+            elif sidecar_mode == "custom_module":
+                mod = data.get("custom_sidecar_module") or ""
+                return jsonify({"success": bool(mod), "message": f"Sidecar délégué au module '{mod}'." if mod else "Aucun module Sidecar spécifié.", "ping_ms": 0})
+            
+            port = request.app.sidecar_port or ((request.app.running_port + 1) if getattr(request.app, "running_port", None) else 8001)
+            url = f"http://127.0.0.1:{port}/internal/health"
+            try:
+                async with httpx.AsyncClient(timeout=3.0) as client:
+                    res = await client.get(url)
+                    elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+                    if res.status_code == 200:
+                        return jsonify({"success": True, "message": f"Service Sidecar en ligne sur le port {port}.", "ping_ms": elapsed_ms})
+                    else:
+                        return jsonify({"success": False, "message": f"Code HTTP {res.status_code} reçu du Sidecar sur le port {port}.", "ping_ms": elapsed_ms})
+            except Exception as exc:
+                elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+                return jsonify({"success": False, "message": f"Impossible de contacter le Sidecar ({port}): {exc}", "ping_ms": elapsed_ms})
+
+        elif target_type == "websocket":
+            import time
+            start = time.perf_counter()
+            ws_mode = data.get("websocket_mode") or "native"
+            if ws_mode in ["disabled", "none", "off"]:
+                return jsonify({"success": True, "message": "Le WebSocket est désactivé.", "ping_ms": 0})
+            elif ws_mode == "custom_module":
+                mod = data.get("custom_websocket_module") or ""
+                return jsonify({"success": bool(mod), "message": f"WebSocket délégué au module '{mod}'." if mod else "Aucun module WebSocket spécifié.", "ping_ms": 0})
+            
+            if hasattr(request.app, "websocket_manager"):
+                health = await request.app.websocket_manager.check_health()
+                elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+                if health:
+                    return jsonify({"success": True, "message": f"Service WebSocket opérationnel (Statut: {health.get('status', 'ok')}).", "ping_ms": elapsed_ms})
+                else:
+                    return jsonify({"success": False, "message": "Le service melodi_websocket est injoignable.", "ping_ms": elapsed_ms})
+            return jsonify({"success": False, "message": "WebSocketManager non initialisé.", "ping_ms": 0})
+
+        elif target_type == "email":
+            import time
+            start = time.perf_counter()
+            mode_email = data.get("mode_email") or "smtp"
+            if mode_email == "custom_module":
+                mod = data.get("custom_email_module") or ""
+                return jsonify({"success": bool(mod), "message": f"Transport Email délégué au module '{mod}'." if mod else "Aucun module Email spécifié.", "ping_ms": 0})
+            else:
+                from base.repositories.smtp_repository import SmtpRepository
+                smtp_repo = SmtpRepository(request.module)
+                accounts = await smtp_repo.get_all_accounts()
+                elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+                if accounts:
+                    return jsonify({"success": True, "message": f"{len(accounts)} compte(s) SMTP configuré(s) et prêt(s).", "ping_ms": elapsed_ms})
+                else:
+                    return jsonify({"success": False, "message": "Aucun compte SMTP actif configuré.", "ping_ms": elapsed_ms})
+
+        return jsonify({"success": False, "message": "Type de test non pris en charge.", "ping_ms": 0})
+
+
 

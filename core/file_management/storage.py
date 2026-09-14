@@ -97,3 +97,51 @@ class Storage:
         Supprime un fichier et son fichier de métadonnées.
         """
         return self.backend.delete(filename, path_dir)
+
+    @staticmethod
+    async def test_connection(type: str = "local", app: Application | None = None, **kwargs) -> dict:
+        """
+        Tests configuration and access for a target storage backend.
+        Returns dict: success (bool), message (str), ping_ms (float).
+        """
+        import time
+        start = time.perf_counter()
+        try:
+            if type == "local":
+                base_path = kwargs.get("base_path") or "./storage"
+                LocalStorage(base_path=base_path)
+            elif type in ["s3", "aws"]:
+                S3Storage(
+                    aws_access_key_id=kwargs.get("aws_access_key_id", ""),
+                    aws_secret_access_key=kwargs.get("aws_secret_access_key", ""),
+                    bucket_name=kwargs.get("aws_bucket_name", ""),
+                    region_name=kwargs.get("aws_region", "us-east-1"),
+                    endpoint_url=kwargs.get("aws_endpoint_url") or None
+                )
+            elif type in ["gcs", "gcstorage"]:
+                GoogleCloudStorage(
+                    bucket_name=kwargs.get("gcs_bucket_name", ""),
+                    credentials_path=kwargs.get("gcs_credentials_path", "")
+                )
+            elif type == "custom_api":
+                CustomAPIStorage(
+                    api_url=kwargs.get("api_url", ""),
+                    api_key=kwargs.get("api_key", "")
+                )
+            elif type == "custom_module":
+                target_module = kwargs.get("target_module")
+                if not target_module:
+                    return {"success": False, "message": "Aucun module de stockage cible n'a été spécifié.", "ping_ms": 0}
+                if app and hasattr(app, "module_manager"):
+                    if target_module not in getattr(app.module_manager, "modules", {}):
+                        return {"success": False, "message": f"Le module '{target_module}' n'est pas actif.", "ping_ms": 0}
+                CustomModuleStorage(app=app, target_module=target_module)
+            else:
+                return {"success": False, "message": f"Type de stockage inconnu: {type}", "ping_ms": 0}
+
+            elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+            return {"success": True, "message": f"Backend de stockage ({type}) valide et opérationnel !", "ping_ms": elapsed_ms}
+        except Exception as exc:
+            elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+            return {"success": False, "message": f"Erreur de connexion au stockage ({type}): {str(exc)}", "ping_ms": elapsed_ms}
+

@@ -115,6 +115,12 @@
                                 </div>
                             </div>
                         </div>
+                        <div id="sidecar_test_result" class="mt-3 d-none"></div>
+                        <div class="mt-3 text-end">
+                            <button type="button" onclick="testServiceConnection('sidecar')" id="btn_test_sidecar" class="btn btn-sm btn-outline-primary fw-semibold rounded-2 d-inline-flex align-items-center gap-1">
+                                <img src="/static_base_icons?name=developer_board&fill=%232563eb" style="width: 16px; height: 16px;"> Tester le Sidecar
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -194,6 +200,13 @@
                             </div>
                         </div>
 
+                        <div id="websocket_test_result" class="mt-3 d-none"></div>
+                        <div class="mt-3 text-end">
+                            <button type="button" onclick="testServiceConnection('websocket')" id="btn_test_websocket" class="btn btn-sm btn-outline-info fw-semibold rounded-2 d-inline-flex align-items-center gap-1">
+                                <img src="/static_base_icons?name=lan&fill=%230284c7" style="width: 16px; height: 16px;"> Tester le WebSocket
+                            </button>
+                        </div>
+
                     </div>
                 </div>
             </div>
@@ -266,5 +279,66 @@
                 customFields.classList.remove('d-none');
             }
         }
+
+        async function testServiceConnection(serviceType) {
+            const btn = document.getElementById('btn_test_' + serviceType);
+            const resDiv = document.getElementById(serviceType + '_test_result');
+            
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>...`;
+            resDiv.classList.add('d-none');
+
+            const payload = { type: serviceType };
+
+            if (serviceType === 'sidecar') {
+                payload.sidecar_mode = document.querySelector('input[name="sidecar_mode"]:checked')?.value || 'native';
+                payload.custom_sidecar_module = document.querySelector('select[name="custom_sidecar_module"]')?.value || '';
+            } else if (serviceType === 'websocket') {
+                payload.websocket_mode = document.querySelector('input[name="websocket_mode"]:checked')?.value || 'native';
+                payload.websocket_host = document.querySelector('input[name="websocket_host"]')?.value || '127.0.0.1';
+                payload.websocket_port = document.querySelector('input[name="websocket_port"]')?.value || '8002';
+                payload.custom_websocket_module = document.querySelector('select[name="custom_websocket_module"]')?.value || '';
+            }
+
+            try {
+                const response = await fetch('/admin/base/settings/test_connection', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                
+                resDiv.classList.remove('d-none', 'alert-success', 'alert-danger');
+                if (data.success) {
+                    resDiv.className = 'alert alert-success mt-2 mb-0 rounded-3 shadow-sm d-flex align-items-center justify-content-between p-2 small';
+                    resDiv.innerHTML = `
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="/static_base_icons?name=check_circle&fill=%2315803d" style="width: 16px; height: 16px;">
+                            <span>${data.message}</span>
+                        </div>
+                        <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1">${data.ping_ms} ms</span>
+                    `;
+                } else {
+                    resDiv.className = 'alert alert-danger mt-2 mb-0 rounded-3 shadow-sm d-flex align-items-center justify-content-between p-2 small';
+                    resDiv.innerHTML = `
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="/static_base_icons?name=error&fill=%23b91c1c" style="width: 16px; height: 16px;">
+                            <span>${data.message}</span>
+                        </div>
+                        <span class="badge bg-danger bg-opacity-10 text-danger fw-bold px-2 py-1">Échec</span>
+                    `;
+                }
+            } catch (err) {
+                resDiv.classList.remove('d-none');
+                resDiv.className = 'alert alert-danger mt-2 mb-0 rounded-3 p-2 small';
+                resDiv.innerText = "Erreur de communication lors du test.";
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = serviceType === 'sidecar' ? 
+                    `<img src="/static_base_icons?name=developer_board&fill=%232563eb" style="width: 16px; height: 16px;"> Tester le Sidecar` :
+                    `<img src="/static_base_icons?name=lan&fill=%230284c7" style="width: 16px; height: 16px;"> Tester le WebSocket`;
+            }
+        }
     </script>
 </div>
+

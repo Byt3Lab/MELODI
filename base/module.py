@@ -259,6 +259,8 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/settings/storage", SettingsWebController.admin_settings_storage, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/cache", SettingsWebController.admin_settings_cache, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/email", SettingsWebController.admin_settings_email, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/test_connection", SettingsWebController.admin_settings_test_connection, methods=["POST"])
+
         self.admin_router.add_route("/settings/license", SettingsWebController.admin_license, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/hub", SettingsWebController.admin_hub_settings, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/org", SettingsWebController.admin_settings_org, methods=["GET", "POST"])
