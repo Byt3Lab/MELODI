@@ -612,13 +612,23 @@ class SettingsWebController:
             message = "Paramètres du Sidecar et du WebSocket enregistrés avec succès."
 
         settings = await repo.get_all_settings()
-        installed_mods = getattr(request.app.module_manager, "list_modules_installs", [])
-        loaded_mods = list(request.app.module_manager.modules.keys())
-        modules = [m for m in dict.fromkeys(list(installed_mods) + loaded_mods) if m != "base"]
+        sidecar_modules = request.app.module_manager.get_modules_providing_service("sidecar")
+        websocket_modules = request.app.module_manager.get_modules_providing_service("websocket")
+        
+        # Ensure currently saved custom module is included if set
+        curr_sidecar = settings.get("custom_sidecar_module")
+        if curr_sidecar and curr_sidecar not in sidecar_modules and curr_sidecar != "base":
+            sidecar_modules.append(curr_sidecar)
+            
+        curr_ws = settings.get("custom_websocket_module")
+        if curr_ws and curr_ws not in websocket_modules and curr_ws != "base":
+            websocket_modules.append(curr_ws)
 
         content = Component(module_name="base", name="admin_settings_services", context={
             "settings": settings,
-            "modules": modules,
+            "modules": sidecar_modules,
+            "sidecar_modules": sidecar_modules,
+            "websocket_modules": websocket_modules,
             "message": message,
             "error": error
         })
@@ -673,9 +683,10 @@ class SettingsWebController:
             message = "Mode de stockage des fichiers mis à jour avec succès."
 
         settings = await repo.get_all_settings()
-        installed_mods = getattr(request.app.module_manager, "list_modules_installs", [])
-        loaded_mods = list(request.app.module_manager.modules.keys())
-        modules = [m for m in dict.fromkeys(list(installed_mods) + loaded_mods) if m != "base"]
+        modules = request.app.module_manager.get_modules_providing_service("storage")
+        curr_storage = settings.get("custom_storage_module")
+        if curr_storage and curr_storage not in modules and curr_storage != "base":
+            modules.append(curr_storage)
 
         content = Component(module_name="base", name="admin_settings_storage", context={
             "settings": settings,
@@ -732,9 +743,10 @@ class SettingsWebController:
             message = "Système de cache configuré avec succès."
 
         settings = await repo.get_all_settings()
-        installed_mods = getattr(request.app.module_manager, "list_modules_installs", [])
-        loaded_mods = list(request.app.module_manager.modules.keys())
-        modules = [m for m in dict.fromkeys(list(installed_mods) + loaded_mods) if m != "base"]
+        modules = request.app.module_manager.get_modules_providing_service("cache")
+        curr_cache = settings.get("custom_cache_module")
+        if curr_cache and curr_cache not in modules and curr_cache != "base":
+            modules.append(curr_cache)
 
         content = Component(module_name="base", name="admin_settings_cache", context={
             "settings": settings,
@@ -794,9 +806,10 @@ class SettingsWebController:
             message = "Configuration du moteur de tâches mise à jour avec succès."
 
         settings = await repo.get_all_settings()
-        installed_mods = getattr(request.app.module_manager, "list_modules_installs", [])
-        loaded_mods = list(request.app.module_manager.modules.keys())
-        modules = [m for m in dict.fromkeys(list(installed_mods) + loaded_mods) if m != "base"]
+        modules = request.app.module_manager.get_modules_providing_service("tasks")
+        curr_task = settings.get("custom_task_module")
+        if curr_task and curr_task not in modules and curr_task != "base":
+            modules.append(curr_task)
 
         content = Component(module_name="base", name="admin_settings_tasks", context={
             "settings": settings,
@@ -834,9 +847,10 @@ class SettingsWebController:
 
         settings = await repo.get_all_settings()
         smtp_accounts = await smtp_repo.get_all_accounts()
-        installed_mods = getattr(request.app.module_manager, "list_modules_installs", [])
-        loaded_mods = list(request.app.module_manager.modules.keys())
-        modules = [m for m in dict.fromkeys(list(installed_mods) + loaded_mods) if m != "base"]
+        modules = request.app.module_manager.get_modules_providing_service("email")
+        curr_email = settings.get("custom_email_module")
+        if curr_email and curr_email not in modules and curr_email != "base":
+            modules.append(curr_email)
 
         content = Component(module_name="base", name="admin_settings_email", context={
             "settings": settings,

@@ -396,6 +396,51 @@ class ModuleManager:
                 "enabled": module_name in self.modules_on
             })
         return modules
+
+    def get_modules_providing_service(self, service_name: str) -> list[str]:
+        """
+        Retourne la liste des noms de modules installés qui déclarent fournir le service spécifié.
+        Déclarations supportées :
+        - Dans infos.json : "services": ["storage"] ou "provides": ["storage"]
+        - Dans la classe Module : attribut .services = ["storage"] ou .provides = ["storage"]
+        - Détection via HookManager : si le module a enregistré des actions avec le préfixe {service_name}_
+        """
+        matching_modules = []
+        installed_and_loaded = list(dict.fromkeys(self.list_modules_installs + list(self.modules.keys())))
+
+        for mod_name in installed_and_loaded:
+            if mod_name == "base":
+                continue
+
+            # 1. Vérification déclarative dans infos.json
+            infos = self.get_module_infos(mod_name) or {}
+            declared_services = infos.get("services") or infos.get("provides") or []
+            if isinstance(declared_services, str):
+                declared_services = [declared_services]
+
+            if service_name in declared_services:
+                matching_modules.append(mod_name)
+                continue
+
+            # 2. Vérification sur l'instance Module chargée
+            mod_obj = self.modules.get(mod_name)
+            if mod_obj:
+                mod_services = getattr(mod_obj, "services", None) or getattr(mod_obj, "provides", None) or []
+                if isinstance(mod_services, str):
+                    mod_services = [mod_services]
+                if service_name in mod_services:
+                    matching_modules.append(mod_name)
+                    continue
+
+            # 3. Détection de repli via ActionManager dans HookManager
+            if self.app and hasattr(self.app, "hook_manager") and hasattr(self.app.hook_manager, "action"):
+                action_registry = getattr(self.app.hook_manager.action, "actions", {})
+                prefix = f"{service_name}_"
+                mod_actions = action_registry.get(mod_name, {})
+                if any(action_name.startswith(prefix) for action_name in mod_actions.keys()):
+                    matching_modules.append(mod_name)
+
+        return matching_modules
     
     def check_modules_on(self):
         modules_on = [] 

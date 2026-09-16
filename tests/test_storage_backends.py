@@ -43,5 +43,19 @@ class TestStorageBackends(unittest.TestCase):
         storage = Storage(self.mock_app)
         self.assertIsInstance(storage.backend, GoogleCloudStorage)
 
+    def test_get_modules_providing_service(self):
+        from core.module.module_manager import ModuleManager
+        config_mock = MagicMock()
+        config_mock.PATH_DIR_MODULES = "./modules"
+        config_mock.PATH_DIR_CONFIG = "./config"
+        self.mock_app.config = config_mock
+        mgr = ModuleManager(self.mock_app)
+        mgr.list_modules_installs = ['mod_a', 'mod_b']
+        mgr.get_module_infos = lambda name: {'services': ['storage']} if name == 'mod_a' else {}
+        
+        storage_mods = mgr.get_modules_providing_service('storage')
+        self.assertIn('mod_a', storage_mods)
+        self.assertNotIn('mod_b', storage_mods)
+
 if __name__ == '__main__':
     unittest.main()

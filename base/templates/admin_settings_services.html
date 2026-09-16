@@ -97,14 +97,23 @@
                         <div id="sidecar_custom_fields" class="{% if settings.get('sidecar_mode') != 'custom_module' %}d-none{% endif %}">
                             <div class="mb-3">
                                 <label class="form-label text-muted small fw-semibold">Module Sidecar cible</label>
+                                {% if sidecar_modules %}
                                 <select class="form-select" name="custom_sidecar_module">
                                     <option value="">-- Sélectionner un module --</option>
-                                    {% for mod in modules %}
+                                    {% for mod in sidecar_modules %}
                                     <option value="{{ mod }}" {% if settings.get('custom_sidecar_module') == mod %}selected{% endif %}>{{ mod }}</option>
                                     {% endfor %}
                                 </select>
-                                <div class="form-text small">
-                                    Le module sélectionné prend en charge la gestion des tâches de fond ou la connexion au sidecar externe.
+                                {% else %}
+                                <div class="alert alert-warning border-0 rounded-3 p-3 small mb-2 d-flex align-items-center gap-2">
+                                    <img src="/static_base_icons?name=warning&fill=%23d97706" style="width: 20px; height: 20px;">
+                                    <div>
+                                        <strong>Aucun module compatible :</strong> Aucun module installé ne déclare la prise en charge du service Sidecar (<code>"services": ["sidecar"]</code> dans <code>infos.json</code>).
+                                    </div>
+                                </div>
+                                {% endif %}
+                                <div class="form-text small mt-2">
+                                    Seuls les modules déclarant la prise en charge du service <code>"sidecar"</code> sont listés.
                                 </div>
                             </div>
                             <div class="mb-3">
@@ -181,14 +190,23 @@
                         <div id="ws_custom_fields" class="{% if settings.get('websocket_mode') != 'custom_module' %}d-none{% endif %}">
                             <div class="mb-3">
                                 <label class="form-label text-muted small fw-semibold">Module WebSocket cible</label>
+                                {% if websocket_modules %}
                                 <select class="form-select" name="custom_websocket_module">
                                     <option value="">-- Sélectionner un module --</option>
-                                    {% for mod in modules %}
+                                    {% for mod in websocket_modules %}
                                     <option value="{{ mod }}" {% if settings.get('custom_websocket_module') == mod %}selected{% endif %}>{{ mod }}</option>
                                     {% endfor %}
                                 </select>
-                                <div class="form-text small">
-                                    Le module sélectionné doit déclarer les actions <code>websocket_emit</code> et <code>websocket_broadcast</code> via <code>self.add_action(...)</code>.
+                                {% else %}
+                                <div class="alert alert-warning border-0 rounded-3 p-3 small mb-2 d-flex align-items-center gap-2">
+                                    <img src="/static_base_icons?name=warning&fill=%23d97706" style="width: 20px; height: 20px;">
+                                    <div>
+                                        <strong>Aucun module compatible :</strong> Aucun module installé ne déclare la prise en charge du service WebSocket (<code>"services": ["websocket"]</code> dans <code>infos.json</code>).
+                                    </div>
+                                </div>
+                                {% endif %}
+                                <div class="form-text small mt-2">
+                                    Seuls les modules déclarant le service <code>"websocket"</code> (ou avec actions <code>websocket_*</code>) sont listés.
                                 </div>
                             </div>
                             <div class="mb-3">

@@ -121,12 +121,24 @@
                 </p>
                 <div class="mb-3">
                     <label class="form-label fw-medium small">Module cible</label>
+                    {% if modules %}
                     <select class="form-select" name="custom_task_module">
                         <option value="">-- Sélectionner un module métier --</option>
                         {% for mod in modules %}
                         <option value="{{ mod }}" {% if settings.get('custom_task_module') == mod %}selected{% endif %}>{{ mod }}</option>
                         {% endfor %}
                     </select>
+                    {% else %}
+                    <div class="alert alert-warning border-0 rounded-3 p-3 small mb-2 d-flex align-items-center gap-2">
+                        <img src="/static_base_icons?name=warning&fill=%23d97706" style="width: 20px; height: 20px;">
+                        <div>
+                            <strong>Aucun module compatible trouvé :</strong> Aucun module installé ne déclare la prise en charge du service de tâches. Pour déclarer ce service, ajoutez <code>"services": ["tasks"]</code> dans le fichier <code>infos.json</code> de votre module.
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="form-text small mt-2">
+                        Seuls les modules déclarant la prise en charge du service <code>"tasks"</code> (dans <code>infos.json</code> ou via <code>tasks_*</code>) sont listés.
+                    </div>
                 </div>
             </div>
         </div>

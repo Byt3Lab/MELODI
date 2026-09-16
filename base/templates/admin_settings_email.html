@@ -84,14 +84,23 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label text-muted small fw-semibold">Module d'envoi d'email cible</label>
+                    {% if modules %}
                     <select class="form-select" name="custom_email_module">
                         <option value="">-- Sélectionner un module --</option>
                         {% for mod in modules %}
                         <option value="{{ mod }}" {% if settings.get('custom_email_module') == mod %}selected{% endif %}>{{ mod }}</option>
                         {% endfor %}
                     </select>
-                    <div class="form-text small">
-                        Le module sélectionné doit déclarer l'action <code>email_send</code> via <code>self.add_action("email_send", handler)</code> pour traiter les envois.
+                    {% else %}
+                    <div class="alert alert-warning border-0 rounded-3 p-3 small mb-2 d-flex align-items-center gap-2">
+                        <img src="/static_base_icons?name=warning&fill=%23d97706" style="width: 20px; height: 20px;">
+                        <div>
+                            <strong>Aucun module compatible trouvé :</strong> Aucun module installé ne déclare la prise en charge du service de transport d'email. Pour déclarer ce service, ajoutez <code>"services": ["email"]</code> dans le fichier <code>infos.json</code> de votre module.
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="form-text small mt-2">
+                        Seuls les modules déclarant la prise en charge du service <code>"email"</code> (dans <code>infos.json</code> ou via <code>email_send</code>) sont listés.
                     </div>
                 </div>
             </div>
