@@ -876,7 +876,7 @@ class SettingsWebController:
             form = await quart_req.form
             data = form.to_dict()
 
-        target_type = data.get("type", "cache")
+        target_type = data.get("type") or data.get("target") or "cache"
 
         if target_type == "cache":
             mode_cache = data.get("mode_cache") or "local_memory"

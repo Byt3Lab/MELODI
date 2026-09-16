@@ -210,6 +210,7 @@ async function testTaskEngineConnection() {
 
     const activeMode = document.querySelector('input[name="task_backend"]:checked')?.value || 'internal';
     const payload = {
+        type: 'tasks',
         target: 'tasks',
         task_backend: activeMode,
         redis_host: document.querySelector('input[name="redis_host"]')?.value || 'localhost',
