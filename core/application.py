@@ -13,6 +13,8 @@ from core.db.migration import Migration
 from core.prefix_table import PrefixTable
 from core.page_builder import ComponentRegistry
 
+from core.tasks import TaskManager
+
 class Application:
     def __init__(self):
         self.env = "dev"
@@ -54,6 +56,7 @@ class Application:
         self.email_manager = EmailManager(self)
         self.registry = Registry(app=self)
         self.storage = Storage(app=self)
+        self.task_manager = TaskManager(active_backend_name=self.config.TASK_BACKEND, app=self)
         self.app_is_installed = self.config.is_installed()
         self.app_is_installing = self.config.is_installing()
         self.user_sudo_exist = False
@@ -287,6 +290,16 @@ class Application:
                     self.config.EMAIL_MODE = settings["mode_email"]
                 if "custom_email_module" in settings:
                     self.config.CUSTOM_EMAIL_MODULE = settings["custom_email_module"]
+                if "task_backend" in settings:
+                    self.config.TASK_BACKEND = settings["task_backend"]
+                if "celery_broker_url" in settings:
+                    self.config.CELERY_BROKER_URL = settings["celery_broker_url"]
+                if "celery_result_backend" in settings:
+                    self.config.CELERY_RESULT_BACKEND = settings["celery_result_backend"]
+                if "custom_task_module" in settings:
+                    self.config.CUSTOM_TASK_MODULE = settings["custom_task_module"]
+
+                self.task_manager.reload_backend(self.config.TASK_BACKEND)
 
                 if settings.get("org_logo_url") or settings.get("org_logo_path"):
                     logo_path = settings.get("org_logo_url") or settings.get("org_logo_path")

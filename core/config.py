@@ -33,6 +33,10 @@ class Config:
     PATH_DIR_STORAGE_BACKUPS = join_paths(PATH_DIR_STORAGE, "backups")
     PATH_DIR_STORAGE_APP_DATA = join_paths(PATH_DIR_STORAGE, "appData")
     TYPE_STORAGE = "local"
+    TASK_BACKEND = "internal"
+    CELERY_BROKER_URL = ""
+    CELERY_RESULT_BACKEND = ""
+    CUSTOM_TASK_MODULE = ""
     PREFIX_TABLE = "ml_"
     CURRENCY = "XAF"
     TIME_ZONE = "UTC"
@@ -68,6 +72,14 @@ class Config:
             self.PORT = 5000
             write_file(path_file=path, content=str(self.PORT))
 
+    def load_task_backend(self):
+        path = join_paths(self.PATH_DIR_CONFIG, "task_backend.txt")
+        if path_exist(path):
+            self.TASK_BACKEND = read_file(path_file=path).strip()
+        else:
+            self.TASK_BACKEND = os.environ.get("TASK_BACKEND", "internal").strip()
+            write_file(path_file=path, content=self.TASK_BACKEND)
+
     def __init__(self):
         self.ensure_storage_directories()
         self.ensure_config_directories()
@@ -83,6 +95,7 @@ class Config:
         self.load_lang()
         self.load_time_zone()
         self.load_port()
+        self.load_task_backend()
         self.generate_requirements_hash()
 
     def generate_requirements_hash(self):

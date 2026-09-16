@@ -747,6 +747,68 @@ class SettingsWebController:
 
     @staticmethod
     @require_permission("base.settings:write")
+    async def admin_settings_tasks(request: Request, response: Response):
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            task_backend = (form.get("task_backend") or "internal").strip()
+            redis_host = (form.get("redis_host") or "localhost").strip()
+            redis_port = (form.get("redis_port") or "6379").strip()
+            redis_password = (form.get("redis_password") or "").strip()
+            redis_db = (form.get("redis_db") or "0").strip()
+            celery_broker_url = (form.get("celery_broker_url") or "").strip()
+            custom_task_module = (form.get("custom_task_module") or "").strip()
+
+            await repo.set_setting("task_backend", task_backend)
+            await repo.set_setting("redis_host", redis_host)
+            await repo.set_setting("redis_port", redis_port)
+            await repo.set_setting("redis_password", redis_password)
+            await repo.set_setting("redis_db", redis_db)
+            await repo.set_setting("celery_broker_url", celery_broker_url)
+            await repo.set_setting("custom_task_module", custom_task_module)
+
+            request.app.config.TASK_BACKEND = task_backend
+            request.app.config.REDIS_HOST = redis_host
+            request.app.config.REDIS_PORT = redis_port
+            request.app.config.REDIS_PASSWORD = redis_password
+            request.app.config.REDIS_DB = redis_db
+            request.app.config.CELERY_BROKER_URL = celery_broker_url
+            request.app.config.CUSTOM_TASK_MODULE = custom_task_module
+
+            if hasattr(request.app, "task_manager"):
+                request.app.task_manager.reload_backend(
+                    name=task_backend,
+                    redis_host=redis_host,
+                    redis_port=redis_port,
+                    redis_password=redis_password,
+                    redis_db=redis_db,
+                    broker_url=celery_broker_url
+                )
+
+            message = "Configuration du moteur de tâches mise à jour avec succès."
+
+        settings = await repo.get_all_settings()
+        installed_mods = getattr(request.app.module_manager, "list_modules_installs", [])
+        loaded_mods = list(request.app.module_manager.modules.keys())
+        modules = [m for m in dict.fromkeys(list(installed_mods) + loaded_mods) if m != "base"]
+
+        content = Component(module_name="base", name="admin_settings_tasks", context={
+            "settings": settings,
+            "modules": modules,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration du Moteur de Tâches", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
     async def admin_settings_email(request: Request, response: Response):
         from quart import request as quart_req
         from base.repositories.setting_repository import SettingRepository
@@ -905,6 +967,26 @@ class SettingsWebController:
                     return jsonify({"success": True, "message": f"{len(accounts)} compte(s) SMTP configuré(s) et prêt(s).", "ping_ms": elapsed_ms})
                 else:
                     return jsonify({"success": False, "message": "Aucun compte SMTP actif configuré.", "ping_ms": elapsed_ms})
+
+        elif target_type in ["tasks", "task"]:
+            task_backend = data.get("task_backend") or "internal"
+            redis_host = (data.get("redis_host") or "localhost").strip()
+            redis_port = int(data.get("redis_port", 6379)) if str(data.get("redis_port")).isdigit() else 6379
+            redis_password = (data.get("redis_password") or "").strip()
+            redis_db = int(data.get("redis_db", 0)) if str(data.get("redis_db")).isdigit() else 0
+            custom_task_module = (data.get("custom_task_module") or "").strip()
+
+            if hasattr(request.app, "task_manager"):
+                result = await request.app.task_manager.test_backend(
+                    name=task_backend,
+                    redis_host=redis_host,
+                    redis_port=redis_port,
+                    redis_password=redis_password,
+                    redis_db=redis_db,
+                    custom_task_module=custom_task_module
+                )
+                return jsonify(result)
+            return jsonify({"success": False, "message": "TaskManager non initialisé.", "ping_ms": 0})
 
         return jsonify({"success": False, "message": "Type de test non pris en charge.", "ping_ms": 0})
 

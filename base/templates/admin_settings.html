@@ -1,96 +1,120 @@
-Gestion des paramètres
-
-
-
 <div class="p-4">
 
-    <h3 class="mb-4">Paramètres globaux</h3>
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1">Paramètres globaux</h3>
+        <p class="text-muted small mb-0">Gérez la configuration générale de votre organisation, vos devises, taxes et licences.</p>
+    </div>
 
-    <div class="row g-3">
+    <!-- Section Paramètres Généraux -->
+    <div class="row g-3 mb-5">
 
         <!-- Widgets -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title">Widgets</h5>
-                    <p class="text-muted">Gérez les widgets disponibles</p>
-                    <a href="/admin/base/settings/widgets" class="btn btn-primary mt-auto">
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-0 rounded-3" style="border: 1px solid #e2e8f0 !important;">
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+                            <img src="/static_base_icons?name=widgets&fill=%234f46e5" alt="Widgets" style="width: 24px; height: 24px;">
+                        </div>
+                    </div>
+                    <h5 class="card-title fw-bold text-dark mb-1">Widgets</h5>
+                    <p class="text-muted small mb-4">Gérez les widgets disponibles sur le tableau de bord.</p>
+                    <a href="/admin/base/settings/widgets" class="btn btn-outline-primary btn-sm rounded-2 mt-auto fw-semibold">
                         Gérer les widgets
                     </a>
                 </div>
             </div>
         </div>
 
-
         <!-- Sites Web -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title">Sites Web</h5>
-                    <p class="text-muted">Gérez les sites enregistrés et définissez le site actif</p>
-                    <a href="/admin/base/settings/web_sites" class="btn btn-primary mt-auto">
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-0 rounded-3" style="border: 1px solid #e2e8f0 !important;">
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+                            <img src="/static_base_icons?name=language&fill=%234f46e5" alt="Sites Web" style="width: 24px; height: 24px;">
+                        </div>
+                    </div>
+                    <h5 class="card-title fw-bold text-dark mb-1">Sites Web</h5>
+                    <p class="text-muted small mb-4">Gérez les sites enregistrés et définissez le site actif.</p>
+                    <a href="/admin/base/settings/web_sites" class="btn btn-outline-primary btn-sm rounded-2 mt-auto fw-semibold">
                         Gérer les sites web
                     </a>
                 </div>
             </div>
         </div>
 
-
         <!-- Serveurs SMTP -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title">Serveurs de messagerie (SMTP)</h5>
-                    <p class="text-muted">Configurez et gérez vos comptes d'envoi d'emails (jusqu'à 10 comptes avec
-                        quotas).</p>
-                    <a href="/admin/base/settings/smtp" class="btn btn-primary mt-auto">
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-0 rounded-3" style="border: 1px solid #e2e8f0 !important;">
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+                            <img src="/static_base_icons?name=email&fill=%234f46e5" alt="SMTP" style="width: 24px; height: 24px;">
+                        </div>
+                    </div>
+                    <h5 class="card-title fw-bold text-dark mb-1">Serveurs de messagerie (SMTP)</h5>
+                    <p class="text-muted small mb-4">Configurez vos comptes d'envoi d'emails (jusqu'à 10 comptes avec quotas).</p>
+                    <a href="/admin/base/settings/smtp" class="btn btn-outline-primary btn-sm rounded-2 mt-auto fw-semibold">
                         Gérer les serveurs SMTP
                     </a>
                 </div>
             </div>
         </div>
 
-
-        <!-- À propos de l'organisation -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title">À propos de l'entreprise</h5>
-                    <p class="text-muted">Paramétrer les informations de l'organisation.</p>
-                    <a href="/admin/base/settings/org" class="btn btn-primary mt-auto">
-                        Paramétrer
+        <!-- À propos de l'entreprise -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-0 rounded-3" style="border: 1px solid #e2e8f0 !important;">
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+                            <img src="/static_base_icons?name=business&fill=%234f46e5" alt="Entreprise" style="width: 24px; height: 24px;">
+                        </div>
+                    </div>
+                    <h5 class="card-title fw-bold text-dark mb-1">À propos de l'entreprise</h5>
+                    <p class="text-muted small mb-4">Paramétrez la raison sociale, logo, agence et langue par défaut.</p>
+                    <a href="/admin/base/settings/org" class="btn btn-outline-primary btn-sm rounded-2 mt-auto fw-semibold">
+                        Paramétrer l'entreprise
                     </a>
                 </div>
             </div>
         </div>
 
         <!-- Taxes & Zones Fiscales -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title">Taxes & Zones fiscales</h5>
-                    <p class="text-muted">Configurez vos pays de facturation, les taux de taxe applicables et les règles
-                        fiscales.</p>
-                    <a href="/admin/base/settings/taxes" class="btn btn-primary mt-auto">
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-0 rounded-3" style="border: 1px solid #e2e8f0 !important;">
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+                            <img src="/static_base_icons?name=receipt_long&fill=%234f46e5" alt="Taxes" style="width: 24px; height: 24px;">
+                        </div>
+                    </div>
+                    <h5 class="card-title fw-bold text-dark mb-1">Taxes & Zones fiscales</h5>
+                    <p class="text-muted small mb-4">Configurez les pays de facturation, les taux de taxe et règles fiscales.</p>
+                    <a href="/admin/base/settings/taxes" class="btn btn-outline-primary btn-sm rounded-2 mt-auto fw-semibold">
                         Gérer les taxes
                     </a>
                 </div>
             </div>
         </div>
 
-        <!-- Devises -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title">Devises & Taux de change</h5>
-                    <p class="text-muted">Gérez les devises prises en charge par votre organisation et configurez les
-                        taux de conversion.</p>
+        <!-- Devises & Taux de change -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-0 rounded-3" style="border: 1px solid #e2e8f0 !important;">
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+                            <img src="/static_base_icons?name=attach_money&fill=%234f46e5" alt="Devises" style="width: 24px; height: 24px;">
+                        </div>
+                    </div>
+                    <h5 class="card-title fw-bold text-dark mb-1">Devises & Taux de change</h5>
+                    <p class="text-muted small mb-4">Gérez les devises acceptées et ajustez les taux de conversion.</p>
                     <div class="d-flex gap-2 mt-auto">
-                        <a href="/admin/base/settings/currencies" class="btn btn-primary flex-fill">
-                            Gérer les devises
+                        <a href="/admin/base/settings/currencies" class="btn btn-outline-primary btn-sm flex-fill rounded-2 fw-semibold">
+                            Devises
                         </a>
-                        <a href="/admin/base/settings/currencies/rates" class="btn btn-outline-primary flex-fill">
-                            Taux de change
+                        <a href="/admin/base/settings/currencies/rates" class="btn btn-outline-secondary btn-sm flex-fill rounded-2 fw-semibold">
+                            Taux
                         </a>
                     </div>
                 </div>
@@ -98,26 +122,20 @@ Gestion des paramètres
         </div>
 
         <!-- Licence ERP -->
-        <div class="col-md-6">
+        <div class="col-md-6 col-lg-4">
             <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
                 style="background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); border: 1px solid #d1fae5 !important;">
                 <div class="card-body d-flex flex-column p-4">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="p-2 rounded-3 bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center"
-                            style="width: 42px; height: 42px;">
-                            <img src="/static_base_icons?name=key&fill=%2310b981" alt="Licence"
-                                style="width: 24px; height: 24px;">
+                        <div class="p-2 rounded-3 bg-success bg-opacity-10 text-success">
+                            <img src="/static_base_icons?name=key&fill=%2310b981" alt="Licence" style="width: 24px; height: 24px;">
                         </div>
-                        <span class="badge bg-success-subtle text-success font-monospace"
-                            style="font-size: 0.7rem;">Enregistrement</span>
+                        <span class="badge bg-success-subtle text-success font-monospace" style="font-size: 0.7rem;">Enregistrement</span>
                     </div>
-                    <h5 class="card-title fw-bold text-dark mb-2">Licence & Activation ERP</h5>
-                    <p class="text-muted small mb-4">Consultez l'état de votre formule, vos quotas ou activez une clé de
-                        licence.</p>
-                    <a href="/admin/base/settings/license"
-                        class="btn btn-success btn-sm px-3 py-2 rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
-                        <img src="/static_base_icons?name=key&fill=white" alt="Licence"
-                            style="width: 16px; height: 16px;">
+                    <h5 class="card-title fw-bold text-dark mb-1">Licence & Activation ERP</h5>
+                    <p class="text-muted small mb-4">Consultez l'état de votre formule, vos quotas ou activez une clé.</p>
+                    <a href="/admin/base/settings/license" class="btn btn-success btn-sm px-3 py-2 rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
+                        <img src="/static_base_icons?name=key&fill=white" alt="Licence" style="width: 16px; height: 16px;">
                         Gérer la licence
                     </a>
                 </div>
@@ -125,173 +143,231 @@ Gestion des paramètres
         </div>
 
         <!-- Serveur Hub MELODI -->
-        <div class="col-md-6">
+        <div class="col-md-6 col-lg-4">
             <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
                 style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #e2e8f0 !important;">
                 <div class="card-body d-flex flex-column p-4">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center"
-                            style="width: 42px; height: 42px;">
-                            <img src="/static_base_icons?name=cloud_sync&fill=%234f46e5" alt="Hub"
-                                style="width: 24px; height: 24px;">
+                        <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+                            <img src="/static_base_icons?name=cloud_sync&fill=%234f46e5" alt="Hub" style="width: 24px; height: 24px;">
                         </div>
-                        <span class="badge font-monospace"
-                            style="background: #e0e7ff; color: #3730a3; font-size: 0.7rem;">Hot-Plug Hub</span>
+                        <span class="badge font-monospace" style="background: #e0e7ff; color: #3730a3; font-size: 0.7rem;">Hot-Plug Hub</span>
                     </div>
-                    <h5 class="card-title fw-bold text-dark mb-2">Serveur Hub MELODI</h5>
-                    <p class="text-muted small mb-4">Configurez l'adresse du serveur Hub central pour le téléchargement
-                        et la mise à jour des modules et du cœur.</p>
-                    <a href="/admin/base/settings/hub"
-                        class="btn btn-primary btn-sm px-3 py-2 rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
-                        <img src="/static_base_icons?name=settings&fill=white" alt="Settings"
-                            style="width: 16px; height: 16px;">
+                    <h5 class="card-title fw-bold text-dark mb-1">Serveur Hub MELODI</h5>
+                    <p class="text-muted small mb-4">Configurez le serveur Hub pour le téléchargement et la mise à jour des modules.</p>
+                    <a href="/admin/base/settings/hub" class="btn btn-primary btn-sm px-3 py-2 rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
+                        <img src="/static_base_icons?name=settings&fill=white" alt="Settings" style="width: 16px; height: 16px;">
                         Configurer le Hub
                     </a>
                 </div>
             </div>
         </div>
 
-        <!-- Services Sidecar & WebSocket -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
-                style="background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%); border: 1px solid #bae6fd !important;">
-                <div class="card-body d-flex flex-column p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="p-2 rounded-3 bg-info bg-opacity-10 text-info d-inline-flex align-items-center justify-content-center"
-                            style="width: 42px; height: 42px;">
-                            <img src="/static_base_icons?name=lan&fill=%230284c7" alt="Services"
-                                style="width: 24px; height: 24px;">
-                        </div>
-                        <span class="badge bg-info-subtle text-info font-monospace" style="font-size: 0.7rem;">Services
-                            Cœur</span>
-                    </div>
-                    <h5 class="card-title fw-bold text-dark mb-2">Sidecar & WebSocket</h5>
-                    <p class="text-muted small mb-4">Gérez le processus Sidecar d'arrière-plan et le serveur WebSocket
-                        temps réel (Natif ou Module Personnalisé).</p>
-                    <a href="/admin/base/settings/services"
-                        class="btn btn-info btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
-                        <img src="/static_base_icons?name=settings&fill=white" alt="Config"
-                            style="width: 16px; height: 16px;">
-                        Configurer les services
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Stockage des Fichiers -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
-                style="background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%); border: 1px solid #fde68a !important;">
-                <div class="card-body d-flex flex-column p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="p-2 rounded-3 bg-warning bg-opacity-10 text-warning d-inline-flex align-items-center justify-content-center"
-                            style="width: 42px; height: 42px;">
-                            <img src="/static_base_icons?name=folder_open&fill=%23d97706" alt="Stockage"
-                                style="width: 24px; height: 24px;">
-                        </div>
-                        <span class="badge bg-warning-subtle text-warning font-monospace"
-                            style="font-size: 0.7rem;">Stockage Multi-Backend</span>
-                    </div>
-                    <h5 class="card-title fw-bold text-dark mb-2">Mode de Stockage</h5>
-                    <p class="text-muted small mb-4">Choisissez entre le stockage local, AWS S3, Google Cloud Storage,
-                        ou un Module Personnalisé.</p>
-                    <a href="/admin/base/settings/storage"
-                        class="btn btn-warning btn-sm px-3 py-2 text-dark rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
-                        <img src="/static_base_icons?name=cloud_upload&fill=%2378350f" alt="Stockage"
-                            style="width: 16px; height: 16px;">
-                        Configurer le stockage
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Système de Cache -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
-                style="background: linear-gradient(135deg, #ffffff 0%, #fef2f2 100%); border: 1px solid #fecaca !important;">
-                <div class="card-body d-flex flex-column p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="p-2 rounded-3 bg-danger bg-opacity-10 text-danger d-inline-flex align-items-center justify-content-center"
-                            style="width: 42px; height: 42px;">
-                            <img src="/static_base_icons?name=memory&fill=%23dc2626" alt="Cache"
-                                style="width: 24px; height: 24px;">
-                        </div>
-                        <span class="badge bg-danger-subtle text-danger font-monospace" style="font-size: 0.7rem;">Cache
-                            système</span>
-                    </div>
-                    <h5 class="card-title fw-bold text-dark mb-2">Système de Cache</h5>
-                    <p class="text-muted small mb-4">Mise en cache rapide via la mémoire vive locale, un serveur Redis,
-                        ou un Module Personnalisé.</p>
-                    <a href="/admin/base/settings/cache"
-                        class="btn btn-danger btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
-                        <img src="/static_base_icons?name=tune&fill=white" alt="Cache"
-                            style="width: 16px; height: 16px;">
-                        Gérer le cache
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Configuration Transport Email -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
-                style="background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%); border: 1px solid #ddd6fe !important;">
-                <div class="card-body d-flex flex-column p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="p-2 rounded-3 bg-secondary bg-opacity-10 text-dark d-inline-flex align-items-center justify-content-center"
-                            style="width: 42px; height: 42px;">
-                            <img src="/static_base_icons?name=email&fill=%234f46e5" alt="Email"
-                                style="width: 24px; height: 24px;">
-                        </div>
-                        <span class="badge bg-primary-subtle text-primary font-monospace"
-                            style="font-size: 0.7rem;">Messagerie</span>
-                    </div>
-                    <h5 class="card-title fw-bold text-dark mb-2">Transport Email</h5>
-                    <p class="text-muted small mb-4">Basculez entre le mode SMTP multi-comptes natif et un Module
-                        Personnalisé pour l'envoi d'emails.</p>
-                    <a href="/admin/base/settings/email"
-                        class="btn btn-primary btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
-                        <img src="/static_base_icons?name=mail&fill=white" alt="Email"
-                            style="width: 16px; height: 16px;">
-                        Configurer l'email
-                    </a>
-                </div>
-            </div>
-        </div>
     </div>
 
-    <div class="row g-3 mt-4">
-        <!-- Server Actions -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm border-danger">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title text-danger">Actions Serveur</h5>
-                    <p class="text-muted small mb-3">Actions critiques sur l'instance MELODI.</p>
-                    
-                    {% if not sidecar_enabled %}
-                    <div class="alert alert-warning border-0 bg-warning bg-opacity-10 text-dark d-flex align-items-start gap-2 py-2.5 px-3 small rounded-3 mb-3" role="alert">
-                        <img src="/static_base_icons?name=info&fill=%23d97706" alt="Info" style="width: 18px; height: 18px;" class="mt-0.5 flex-shrink-0">
-                        <div>
-                            <strong>Sidecar désactivé :</strong> L'arrêt et le redémarrage à distance depuis le tableau de bord sont désactivés. Veuillez exécuter ces opérations directement sur la machine / le terminal du serveur.
-                        </div>
-                    </div>
-                    {% endif %}
+    <!-- Section Paramètres Avancés & Infrastructure -->
+    <div class="card shadow-sm border-0 rounded-4 p-4 position-relative overflow-hidden mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+        
+        <!-- En-tête de Section -->
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4 pb-3 border-bottom">
+            <div class="d-flex align-items-center gap-3">
+                <div class="p-3 rounded-3 bg-warning bg-opacity-10 text-warning d-inline-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <img src="/static_base_icons?name=tune&fill=%23d97706" alt="Paramètres Avancés" style="width: 28px; height: 28px;">
+                </div>
+                <div>
+                    <h4 class="fw-bold mb-1 text-dark">Paramètres Avancés & Infrastructure</h4>
+                    <p class="text-muted small mb-0">Services d'arrière-plan, clustering, moteurs de stockage, cache et scalabilité.</p>
+                </div>
+            </div>
+            <div>
+                <span class="badge bg-warning bg-opacity-10 text-dark border border-warning border-opacity-20 font-monospace px-3 py-2 rounded-pill fw-bold" style="font-size: 0.75rem;">
+                    ⚙️ Scalabilité & Performance
+                </span>
+            </div>
+        </div>
 
-                    <div class="d-flex gap-2 mt-auto">
-                        <button id="restartServerBtn" class="btn btn-outline-danger flex-fill" {% if not sidecar_enabled %}disabled title="Le Sidecar doit être activé pour redémarrer depuis l'interface"{% endif %}>
-                            <i class="bi bi-arrow-clockwise me-2"></i>Redémarrer le serveur
-                        </button>
-                        {% if is_dev %}
-                        <button id="stopServerBtn" class="btn btn-danger flex-fill" {% if not sidecar_enabled %}disabled title="Le Sidecar doit être activé pour arrêter depuis l'interface"{% endif %}>
-                            <i class="bi bi-power me-2"></i>Arrêter le serveur
-                        </button>
+        <!-- Alerte d'Avertissement Importante -->
+        <div class="alert alert-warning border-0 shadow-sm rounded-3 p-4 mb-4" role="alert" style="background: linear-gradient(135deg, #fffbe6 0%, #fef3c7 100%); border-left: 5px solid #f59e0b !important;">
+            <div class="d-flex align-items-start gap-3">
+                <div class="p-2 rounded-3 bg-warning bg-opacity-20 text-warning flex-shrink-0">
+                    <img src="/static_base_icons?name=warning&fill=%23b45309" alt="Avertissement" style="width: 28px; height: 28px;">
+                </div>
+                <div>
+                    <h5 class="fw-bold text-dark mb-1">
+                        ⚠️ Zone réservée aux utilisateurs expérimentés
+                    </h5>
+                    <p class="mb-0 text-dark small" style="line-height: 1.6; font-size: 0.88rem;">
+                        Les options ci-dessous sont réservées à un utilisateur ayant les compétences techniques nécessaires pour comprendre et effectuer les modifications. Ces configurations permettent de faire évoluer MELODI d'une application monolithique vers une architecture distribuée capable de <strong>scaler de façon simple et efficace</strong> (Sidecar & WebSocket, Stockage Multi-Backend, Cache Redis/Mémoire, Moteur de Tâches Asynchrones Celery/asyncio, etc.). Veuillez ne modifier ces réglages que si vous maîtrisez leur impact opérationnel.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grille des Boutons / Cartes de Configuration Avancée -->
+        <div class="row g-3">
+
+            <!-- Sidecar & WebSocket -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
+                    style="background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%); border: 1px solid #bae6fd !important;">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="p-2 rounded-3 bg-info bg-opacity-10 text-info d-inline-flex align-items-center justify-content-center"
+                                style="width: 42px; height: 42px;">
+                                <img src="/static_base_icons?name=lan&fill=%230284c7" alt="Services"
+                                    style="width: 24px; height: 24px;">
+                            </div>
+                            <span class="badge bg-info-subtle text-info font-monospace" style="font-size: 0.7rem;">Services Cœur</span>
+                        </div>
+                        <h5 class="card-title fw-bold text-dark mb-2">Sidecar & WebSocket</h5>
+                        <p class="text-muted small mb-4">Gérez le processus Sidecar d'arrière-plan et le serveur WebSocket temps réel (Natif ou Module Personnalisé).</p>
+                        <a href="/admin/base/settings/services"
+                            class="btn btn-info btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
+                            <img src="/static_base_icons?name=settings&fill=white" alt="Config" style="width: 16px; height: 16px;">
+                            Configurer les services
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mode de Stockage -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
+                    style="background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%); border: 1px solid #fde68a !important;">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="p-2 rounded-3 bg-warning bg-opacity-10 text-warning d-inline-flex align-items-center justify-content-center"
+                                style="width: 42px; height: 42px;">
+                                <img src="/static_base_icons?name=folder_open&fill=%23d97706" alt="Stockage"
+                                    style="width: 24px; height: 24px;">
+                            </div>
+                            <span class="badge bg-warning-subtle text-warning font-monospace" style="font-size: 0.7rem;">Stockage Multi-Backend</span>
+                        </div>
+                        <h5 class="card-title fw-bold text-dark mb-2">Mode de Stockage</h5>
+                        <p class="text-muted small mb-4">Choisissez entre le stockage local, AWS S3, Google Cloud Storage, ou un Module Personnalisé.</p>
+                        <a href="/admin/base/settings/storage"
+                            class="btn btn-warning btn-sm px-3 py-2 text-dark rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
+                            <img src="/static_base_icons?name=cloud_upload&fill=%2378350f" alt="Stockage" style="width: 16px; height: 16px;">
+                            Configurer le stockage
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Système de Cache -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
+                    style="background: linear-gradient(135deg, #ffffff 0%, #fef2f2 100%); border: 1px solid #fecaca !important;">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="p-2 rounded-3 bg-danger bg-opacity-10 text-danger d-inline-flex align-items-center justify-content-center"
+                                style="width: 42px; height: 42px;">
+                                <img src="/static_base_icons?name=memory&fill=%23dc2626" alt="Cache"
+                                    style="width: 24px; height: 24px;">
+                            </div>
+                            <span class="badge bg-danger-subtle text-danger font-monospace" style="font-size: 0.7rem;">Cache système</span>
+                        </div>
+                        <h5 class="card-title fw-bold text-dark mb-2">Système de Cache</h5>
+                        <p class="text-muted small mb-4">Mise en cache rapide via la mémoire vive locale, un serveur Redis, ou un Module Personnalisé.</p>
+                        <a href="/admin/base/settings/cache"
+                            class="btn btn-danger btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
+                            <img src="/static_base_icons?name=tune&fill=white" alt="Cache" style="width: 16px; height: 16px;">
+                            Gérer le cache
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Moteur de Tâches -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
+                    style="background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%); border: 1px solid #c7d2fe !important;">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center"
+                                style="width: 42px; height: 42px;">
+                                <img src="/static_base_icons?name=tune&fill=%234f46e5" alt="Tâches"
+                                    style="width: 24px; height: 24px;">
+                            </div>
+                            <span class="badge bg-primary-subtle text-primary font-monospace" style="font-size: 0.7rem;">Task Engine</span>
+                        </div>
+                        <h5 class="card-title fw-bold text-dark mb-2">Moteur de Tâches</h5>
+                        <p class="text-muted small mb-4">Moteur d'exécution asynchrone (Interne asyncio, Celery + Redis, ou Module Personnalisé).</p>
+                        <a href="/admin/base/settings/tasks"
+                            class="btn btn-primary btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
+                            <img src="/static_base_icons?name=settings&fill=white" alt="Tâches" style="width: 16px; height: 16px;">
+                            Configurer les tâches
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuration Transport Email -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
+                    style="background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%); border: 1px solid #ddd6fe !important;">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="p-2 rounded-3 bg-secondary bg-opacity-10 text-dark d-inline-flex align-items-center justify-content-center"
+                                style="width: 42px; height: 42px;">
+                                <img src="/static_base_icons?name=email&fill=%234f46e5" alt="Email"
+                                    style="width: 24px; height: 24px;">
+                            </div>
+                            <span class="badge bg-primary-subtle text-primary font-monospace" style="font-size: 0.7rem;">Messagerie</span>
+                        </div>
+                        <h5 class="card-title fw-bold text-dark mb-2">Transport Email</h5>
+                        <p class="text-muted small mb-4">Basculez entre le mode SMTP multi-comptes natif et un Module Personnalisé pour l'envoi d'emails.</p>
+                        <a href="/admin/base/settings/email"
+                            class="btn btn-primary btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
+                            <img src="/static_base_icons?name=mail&fill=white" alt="Email" style="width: 16px; height: 16px;">
+                            Configurer l'email
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Serveur -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm border-0 rounded-3 overflow-hidden position-relative"
+                    style="background: linear-gradient(135deg, #ffffff 0%, #fef2f2 100%); border: 1px solid #fecaca !important;">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="p-2 rounded-3 bg-danger bg-opacity-10 text-danger d-inline-flex align-items-center justify-content-center"
+                                style="width: 42px; height: 42px;">
+                                <img src="/static_base_icons?name=power&fill=%23dc2626" alt="Actions Serveur" style="width: 24px; height: 24px;">
+                            </div>
+                            <span class="badge bg-danger-subtle text-danger font-monospace" style="font-size: 0.7rem;">Maintenance</span>
+                        </div>
+                        <h5 class="card-title fw-bold text-danger mb-2">Actions Serveur</h5>
+                        <p class="text-muted small mb-3">Redémarrage et arrêt de l'instance MELODI à distance.</p>
+                        
+                        {% if not sidecar_enabled %}
+                        <div class="alert alert-warning border-0 bg-warning bg-opacity-10 text-dark d-flex align-items-start gap-2 py-2 px-2.5 small rounded-2 mb-3" role="alert">
+                            <img src="/static_base_icons?name=info&fill=%23d97706" alt="Info" style="width: 16px; height: 16px;" class="mt-0.5 flex-shrink-0">
+                            <div style="font-size: 0.75rem;">
+                                Sidecar désactivé.
+                            </div>
+                        </div>
                         {% endif %}
+
+                        <div class="d-flex gap-2 mt-auto">
+                            <button id="restartServerBtn" class="btn btn-outline-danger btn-sm flex-fill rounded-2 fw-semibold" {% if not sidecar_enabled %}disabled title="Le Sidecar doit être activé"{% endif %}>
+                                Redémarrer
+                            </button>
+                            {% if is_dev %}
+                            <button id="stopServerBtn" class="btn btn-danger btn-sm flex-fill rounded-2 fw-semibold" {% if not sidecar_enabled %}disabled title="Le Sidecar doit être activé"{% endif %}>
+                                Arrêter
+                            </button>
+                            {% endif %}
+                        </div>
                     </div>
                 </div>
             </div>
+
         </div>
     </div>
 
+    <!-- Scripts pour Actions Serveur -->
     <script type="module">
         import PingSever from "/static/base/utils/ping_server.js";
 

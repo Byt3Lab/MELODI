@@ -1078,6 +1078,66 @@ Lors de l'appel à `response.render_page(page)`, le moteur fusionne plusieurs so
 3. **Le Registry** :
    * `registry` : Permet l'injection dynamique de contributions graphiques (sidebar menus, widgets de tableau de bord) par d'autres modules.
 
+---
+
+## 18. Abstraction du Moteur de Tâches (`TaskManager` & `@task`)
+
+MELODI intègre un moteur d'exécution de tâches asynchrones en arrière-plan totalement abstrait. Les modules métier déclarent et lancent des tâches sans jamais dépendre directement de Celery, Redis ou d'une file d'attente spécifique.
+
+### A. Déclaration d'une Tâche (`@task`)
+
+Utilisez le décorateur `@task` pour enregistrer une fonction comme tâche exécutable par MELODI :
+
+```python
+from core.tasks import task
+
+@task("commerce.recalculate_stock")
+async def recalculate_stock(product_id: int):
+    # Logique métier asynchrone
+    await db.execute("UPDATE products SET stock = stock - 1 WHERE id = $1", product_id)
+    return {"product_id": product_id, "status": "updated"}
+```
+
+> **Contrainte de Sérialisation** : Les arguments transmis à une tâche doivent être JSON-sérialisables (`str`, `int`, `float`, `bool`, `dict`, `list`, `UUID`). Ne jamais transmettre d'objets complexes comme `Request`, une session BDD ou un fichier ouvert.
+
+### B. Lancement d'une Tâche en Arrière-plan (`dispatch`)
+
+Dans un contrôleur ou un service métier :
+
+```python
+from core.tasks import TaskStatus
+
+# Dispatch asynchrone non bloquant
+task_id = await app.task_manager.dispatch(
+    "commerce.recalculate_stock",
+    product_id=123
+)
+
+# Interrogation du statut et du résultat
+status = await app.task_manager.get_status(task_id)  # QUEUED, RUNNING, SUCCESS, FAILED, CANCELLED, RETRY
+result = await app.task_manager.get_result(task_id)
+```
+
+### C. Exécution Immédiate / En Ligne (`execute`)
+
+Pour exécuter une tâche de manière directe et synchrone sans passer par la file d'attente :
+
+```python
+result = await app.task_manager.execute("commerce.recalculate_stock", product_id=123)
+```
+
+### D. Configuration des Backends d'Exécution (`TASK_BACKEND`)
+
+L'administrateur sélectionne le moteur via l'interface `/admin/settings/tasks` ou via la variable `TASK_BACKEND` dans l'environnement :
+
+1. **`internal` (Par défaut)** : Moteur natif basé sur `asyncio.Queue` et des workers asynchrones internes. Aucune dépendance externe (ni Celery, ni Redis requis).
+2. **`celery`** : Encapsule Celery et Redis pour les environnements distribués à forte charge.
+3. **`custom`** : Permet à un module tiers d'enregistrer son propre backend :
+   ```python
+   task_manager.register_backend("mon_moteur", MonTaskBackend())
+   ```
+
+
 
 
 

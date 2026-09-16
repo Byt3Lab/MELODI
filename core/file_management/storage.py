@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Union, List
+from typing import TYPE_CHECKING, Union, List, Any
 from werkzeug.utils import secure_filename
 
 if TYPE_CHECKING:
@@ -9,7 +9,6 @@ if TYPE_CHECKING:
 
 from .aws_s3_storage import S3Storage
 from .local_storage import LocalStorage
-from .custom_api_storage import CustomAPIStorage
 from .gc_storage import GoogleCloudStorage
 from .custom_module_storage import CustomModuleStorage
 
@@ -21,35 +20,37 @@ class Storage:
         self.app = app
         self.backend: StorageInterface = self._initialize_backend()
 
+    def _get_config(self, key: str, default: Any = "") -> Any:
+        if not self.app or not hasattr(self.app, "config"):
+            return default
+        cfg = self.app.config
+        if isinstance(cfg, dict):
+            return cfg.get(key, default)
+        return getattr(cfg, key, default)
+
     def _initialize_backend(self) -> StorageInterface:
         if not self.app:
             return LocalStorage(base_path="./storage")
 
-        storage_type = getattr(self.app.config, "TYPE_STORAGE", "local")
+        storage_type = self._get_config("TYPE_STORAGE") or self._get_config("STORAGE_TYPE") or "local"
 
         if storage_type in ['s3', 'aws']:
             return S3Storage(
-                aws_access_key_id=getattr(self.app.config, "AWS_ACCESS_KEY_ID", ""),
-                aws_secret_access_key=getattr(self.app.config, "AWS_SECRET_ACCESS_KEY", ""),
-                bucket_name=getattr(self.app.config, "AWS_BUCKET_NAME", ""),
-                region_name=getattr(self.app.config, "AWS_REGION", "us-east-1"),
-                endpoint_url=getattr(self.app.config, "AWS_ENDPOINT_URL", None)
+                aws_access_key_id=self._get_config("AWS_ACCESS_KEY_ID"),
+                aws_secret_access_key=self._get_config("AWS_SECRET_ACCESS_KEY"),
+                bucket_name=self._get_config("AWS_BUCKET_NAME"),
+                region_name=self._get_config("AWS_REGION", "us-east-1")
             )
         elif storage_type in ['gcs', 'gcstorage']:
             return GoogleCloudStorage(
-                bucket_name=getattr(self.app.config, "GCS_BUCKET_NAME", ""),
-                credentials_path=getattr(self.app.config, "GOOGLE_APPLICATION_CREDENTIALS", "")
-            )
-        elif storage_type == 'custom_api':
-            return CustomAPIStorage(
-                api_url=getattr(self.app.config, "CUSTOM_STORAGE_API_URL", ""),
-                api_key=getattr(self.app.config, "CUSTOM_STORAGE_API_KEY", "")
+                bucket_name=self._get_config("GCS_BUCKET_NAME"),
+                credentials_path=self._get_config("GOOGLE_APPLICATION_CREDENTIALS")
             )
         elif storage_type == 'custom_module':
-            target_module = getattr(self.app.config, "CUSTOM_STORAGE_MODULE", "")
+            target_module = self._get_config("CUSTOM_STORAGE_MODULE")
             return CustomModuleStorage(app=self.app, target_module=target_module)
         else:
-            return LocalStorage(base_path=getattr(self.app.config, "PATH_DIR_STORAGE", "./storage"))
+            return LocalStorage(base_path=self._get_config("PATH_DIR_STORAGE", "./storage"))
 
     def reload_backend(self):
         """Re-initializes the storage backend using updated app.config settings."""
@@ -123,11 +124,6 @@ class Storage:
                     bucket_name=kwargs.get("gcs_bucket_name", ""),
                     credentials_path=kwargs.get("gcs_credentials_path", "")
                 )
-            elif type == "custom_api":
-                CustomAPIStorage(
-                    api_url=kwargs.get("api_url", ""),
-                    api_key=kwargs.get("api_key", "")
-                )
             elif type == "custom_module":
                 target_module = kwargs.get("target_module")
                 if not target_module:
@@ -143,5 +139,4 @@ class Storage:
             return {"success": True, "message": f"Backend de stockage ({type}) valide et opérationnel !", "ping_ms": elapsed_ms}
         except Exception as exc:
             elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
-            return {"success": False, "message": f"Erreur de connexion au stockage ({type}): {str(exc)}", "ping_ms": elapsed_ms}
 
