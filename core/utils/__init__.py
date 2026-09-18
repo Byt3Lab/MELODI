@@ -125,7 +125,7 @@ def get_service_name():
     path_file = join_paths(PATH_DIR_CONFIG, "service_name.txt")
     if path_exist(path_file):
         return read_file(path_file)
-    return "erp-melodi"
+    return "melodi"
 
 def get_env_state():
     from core.config import PATH_DIR_CONFIG

@@ -10,7 +10,7 @@ def start_server(port):
     os_type = get_os_type()
     cpu_count = get_cpu_count()
     # num_workers = cpu_count * 2 + 1
-    num_workers = 2
+    num_workers = 1
     basedir = PATH_DIR_RACINE
 
     def start_on_linux():
