@@ -34,6 +34,8 @@ def join_paths(*paths: str) -> str:
 def path_exist(*paths: str):
     return os.path.exists(*paths)
 
+file_exists = path_exist
+
 def list_dir(path_dir:str):
     return os.listdir(path=path_dir) 
 
@@ -151,6 +153,7 @@ __all__ = [
     "write_file",
     "join_paths",
     "path_exist",
+    "file_exists",
     "list_dir",
     "create_dir",
     "create_dir_if_not_exist",
