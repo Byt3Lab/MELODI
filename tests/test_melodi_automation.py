@@ -811,6 +811,37 @@ class TestAutomationServiceAndDynamicTriggers(unittest.IsolatedAsyncioTestCase):
         finally:
             WorkflowRepository.get_active_workflows_for_event = orig_get
 
+    async def test_only_internal_event_workflows_are_subscribed(self):
+        app = MockApp()
+        event_workflow = WorkflowModel(
+            name="Internal event",
+            active=True,
+            trigger_type="event",
+            trigger_module="commerce",
+            trigger_event="order.created",
+            nodes=[],
+            connections=[],
+        )
+        webhook_workflow = WorkflowModel(
+            name="Webhook",
+            active=True,
+            trigger_type="webhook",
+            trigger_module="webhook",
+            trigger_event="inbound",
+            nodes=[],
+            connections=[],
+        )
+        app.db_store["tables"][WorkflowModel].update({event_workflow.id: event_workflow, webhook_workflow.id: webhook_workflow})
+
+        service = AutomationService(app)
+        await service.register_all_active_triggers()
+
+        self.assertEqual(
+            set(app.hook_manager.event_listener._events["commerce"]),
+            {"order.created"},
+        )
+        self.assertNotIn("webhook", app.hook_manager.event_listener._events)
+
     async def test_inbound_webhook_trigger_execution(self):
         """Vérifie le déclenchement d'un workflow via Webhook HTTP entrant avec multi-conditions."""
         app = MockApp()
@@ -948,6 +979,7 @@ class TestWorkflowRepositoryAndVersioning(unittest.IsolatedAsyncioTestCase):
     """5. Tests du repository et de l'incrémentation de version automatique."""
 
     async def test_version_increment_on_definition_change(self):
+        from modules.melodi_automation.models.automation_models import WorkflowVersionModel
         from modules.melodi_automation.repositories.workflow_repository import WorkflowRepository
         store = {"_sequences": {}, "tables": {WorkflowModel: {}}}
         session = InMemoryAsyncSession(store)
@@ -962,13 +994,58 @@ class TestWorkflowRepositoryAndVersioning(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(wf.version, 1)
 
-        # Modification du nom seul -> version inchangée
+        # Les métadonnées et la structure font partie de la définition versionnée.
         await WorkflowRepository.update_workflow(session, wf.id, name="Renamed WF")
-        self.assertEqual(wf.version, 1)
-
-        # Modification structurelle des nodes -> version incrémentée à 2
-        await WorkflowRepository.update_workflow(session, wf.id, nodes=[{"id": "n1"}, {"id": "n2"}])
         self.assertEqual(wf.version, 2)
+
+        # Une modification des nœuds crée une nouvelle révision.
+        await WorkflowRepository.update_workflow(session, wf.id, nodes=[{"id": "n1"}, {"id": "n2"}])
+        self.assertEqual(wf.version, 3)
+
+        versions = await WorkflowRepository.list_workflow_versions(session, wf.id)
+        self.assertEqual([item.version for item in versions], [3, 2, 1])
+        self.assertEqual(versions[-1].snapshot["nodes"], [{"id": "n1"}])
+
+        restored = await WorkflowRepository.restore_workflow_version(session, wf.id, 1)
+        self.assertEqual(restored.version, 4)
+        self.assertEqual(restored.name, "Version Test WF")
+        self.assertEqual(restored.nodes, [{"id": "n1"}])
+        self.assertEqual(
+            [item.version for item in await WorkflowRepository.list_workflow_versions(session, wf.id)],
+            [4, 3, 2, 1],
+        )
+
+    async def test_trigger_type_switch_manages_webhook_token(self):
+        from modules.melodi_automation.repositories.workflow_repository import WorkflowRepository
+
+        store = {"_sequences": {}, "tables": {WorkflowModel: {}}}
+        session = InMemoryAsyncSession(store)
+        workflow = await WorkflowRepository.create_workflow(
+            session=session,
+            name="Trigger switch",
+            trigger_module="commerce",
+            trigger_event="order.created",
+        )
+
+        await WorkflowRepository.update_workflow(session, workflow.id, trigger_type="webhook")
+        self.assertTrue(workflow.webhook_token)
+        webhook_node = {
+            "id": "trigger",
+            "type": "core.trigger_webhook",
+            "configuration": {"webhook_token": workflow.webhook_token},
+        }
+        await WorkflowRepository.update_workflow(session, workflow.id, nodes=[webhook_node])
+        latest = await WorkflowRepository.get_workflow_version(session, workflow.id, workflow.version)
+        self.assertNotIn("webhook_token", latest.snapshot["nodes"][0]["configuration"])
+        await WorkflowRepository.update_workflow(
+            session,
+            workflow.id,
+            trigger_type="event",
+            trigger_module="commerce",
+            trigger_event="order.paid",
+        )
+        self.assertIsNone(workflow.webhook_token)
+        self.assertEqual(workflow.version, 4)
 
 
 class TestAdvancedNodesAndDAGExecution(unittest.IsolatedAsyncioTestCase):
