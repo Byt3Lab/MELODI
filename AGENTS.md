@@ -482,6 +482,16 @@ Database interaction rules:
 - Prefer explicit, readable names over clever abstractions.
 - Keep business logic in services or repositories, not in route handlers.
 
+### 8.1 Admin and API routing
+
+Admin and API routers do not support action routes with a dynamic path segment followed by a nested action, such as `/workflows/<id>/download`. Register a fixed action path instead and pass the identifier as a query parameter:
+
+```python
+router.add_route("/workflows/download", download_workflow_file, methods=["GET"])
+```
+
+Call the route with the identifier in the query string, for example `/api/melodi_automation/workflows/download?id=1`, and read it from `request.args` in the handler. Do not include the query string in the path passed to `add_route`.
+
 ## 9. Security and context awareness
 
 Important safeguards for agents:

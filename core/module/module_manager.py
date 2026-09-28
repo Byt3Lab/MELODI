@@ -144,10 +144,7 @@ class ModuleManager:
             print(f"Le module {name_module} est de type de distribution 'local' et ne peut pas être chargé.")
             return
 
-        try:
-            depends = module_infos["depends"]["modules"]
-        except:
-            depends = []
+        depends = self.get_module_dependencies(module_infos)
 
         for depend in depends:
             try:
@@ -249,10 +246,7 @@ class ModuleManager:
             print(f"Le module {name_module} est de type de distribution 'local' et ne peut pas être activé.")
             return False
         
-        try:
-            depends = module_infos["depends"]["modules"]
-        except:
-            depends = []
+        depends = self.get_module_dependencies(module_infos)
         
         for depend in depends:
             try:
@@ -289,10 +283,7 @@ class ModuleManager:
             for d in depends_by:
                 if not d == name_module and self.isOn(d):
                     return
-        try:
-            depends = module_infos["depends"]["modules"]
-        except:
-            depends = []
+        depends = self.get_module_dependencies(module_infos)
 
 
         self.modules_on.remove(name_module)
@@ -329,21 +320,27 @@ class ModuleManager:
             infos = {}
 
         return infos
+
+    @staticmethod
+    def get_module_dependencies(module_infos):
+        """Return dependencies from the documented list or legacy nested format."""
+        if not isinstance(module_infos, dict):
+            return []
+
+        depends = module_infos.get("depends", [])
+        if isinstance(depends, dict):
+            depends = depends.get("modules", [])
+        return depends if isinstance(depends, list) else []
     
     def get_depends_by(self, name_module):
         depends_by = []
 
         for m, infos in self.modules_infos.items():
-            try:
-                depends = infos["depends"]["modules"]
-            
-                for depend in depends:
-                    name = self.parse_module_name(depend).get("name", "")
-                    
-                    if name_module == name:
-                        depends_by.append(m)
-            except:
-                continue
+            for depend in self.get_module_dependencies(infos):
+                name = self.parse_module_name(depend).get("name", "")
+
+                if name_module == name:
+                    depends_by.append(m)
 
         return depends_by
     
