@@ -415,7 +415,7 @@ class TestExecutionEngineAndCommerceScenario(unittest.IsolatedAsyncioTestCase):
 
         # Vérification du masquage des données sensibles
         action_log = next(l for l in logs if l.node_id == "node_trigger")
-        self.assertEqual(action_log.output_data["payload"]["password"], "********")
+        self.assertEqual(action_log.output_data["password"], "********")
 
     async def test_commerce_scenario_condition_not_met(self):
         """Scénario 17.B : order.total < 500000 -> Notification non exécutée."""
@@ -741,7 +741,8 @@ class TestAutomationServiceAndDynamicTriggers(unittest.IsolatedAsyncioTestCase):
 
             event_node_result = await EventTriggerNode().execute({}, {}, event_context, app)
             webhook_node_result = await WebhookTriggerNode().execute({}, {}, webhook_context, app)
-            self.assertEqual(event_node_result.output_data["payload"], webhook_node_result.output_data)
+            self.assertEqual(event_node_result.output_data, payload)
+            self.assertEqual(webhook_node_result.output_data, payload)
             self.assertEqual(webhook_context["webhook"], request_data)
         finally:
             WorkflowRepository.get_active_workflows_for_event = original_get_events
