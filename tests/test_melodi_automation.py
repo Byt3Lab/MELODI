@@ -1,6 +1,6 @@
 import unittest
 import asyncio
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime
 from decimal import Decimal
 
@@ -1087,6 +1087,12 @@ class TestAdvancedNodesAndDAGExecution(unittest.IsolatedAsyncioTestCase):
             ]
 
         app.hook_manager.action.register("commerce", "automation.register_nodes", mock_commerce_nodes)
+        from modules.melodi_automation_demo.nodes.definitions import DEMO_NODE_DEFINITIONS
+        app.hook_manager.action.register(
+            "melodi_automation_demo",
+            "automation.expose_nodes",
+            AsyncMock(return_value=DEMO_NODE_DEFINITIONS),
+        )
 
         # Découverte par le NodeRegistry
         await NodeRegistry.discover_module_nodes(app)
@@ -1097,6 +1103,29 @@ class TestAdvancedNodesAndDAGExecution(unittest.IsolatedAsyncioTestCase):
         comm_node = NodeRegistry.get("commerce.create_invoice")
         self.assertEqual(comm_node.name, "Créer une Facture")
         self.assertEqual(comm_node.module_name, "commerce")
+        weather_node = NodeRegistry.get("demo.get_weather")
+        self.assertIsNotNone(weather_node)
+        self.assertEqual(weather_node.category.value, "integration")
+        self.assertEqual(set(weather_node.get_schema()), {"city_name", "latitude", "longitude", "save_to_file"})
+
+    async def test_demo_module_registers_nodes_through_automation_hook(self):
+        from modules.melodi_automation.nodes.registry import NodeRegistry
+        from modules.melodi_automation.module import MelodiAutomationModule
+        from modules.melodi_automation_demo.module import MelodiAutomationDemoModule
+
+        NodeRegistry.clear()
+        app = MockApp()
+        automation_module = MelodiAutomationModule()
+        automation_module.app = app
+        app.hook_manager.action.register("melodi_automation", "register_nodes", automation_module.action_register_nodes)
+
+        demo_module = MelodiAutomationDemoModule()
+        demo_module.app = app
+        await demo_module._register_custom_nodes()
+
+        weather_node = NodeRegistry.get("demo.get_weather")
+        self.assertIsNotNone(weather_node)
+        self.assertEqual(weather_node.category.value, "integration")
 
     async def test_module_dependency_metadata_formats(self):
         from core.module.module_manager import ModuleManager
@@ -1822,17 +1851,17 @@ class TestV4Features(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(str(parsed), wf.id)
 
     async def test_demo_sum_node_execution(self):
-        """Vérifie le nœud de calcul demo.sum avec expressions Jinja."""
-        from modules.melodi_automation_demo.nodes.sum_node import SumNode
+        """Vérifie le nœud démo via son action de module et le hook générique."""
+        from modules.melodi_automation.nodes.registry import NodeRegistry
+        from modules.melodi_automation_demo.nodes.definitions import DEMO_NODE_DEFINITIONS
+        from modules.melodi_automation_demo.services.node_actions import DemoNodeActions
 
         app = MockApp()
-        node = SumNode()
+        actions = DemoNodeActions(app)
+        app.hook_manager.action.register("melodi_automation_demo", "node_sum", actions.sum)
+        node = NodeRegistry.register_custom_node(DEMO_NODE_DEFINITIONS[1], "melodi_automation_demo")
 
-        # Config avec valeurs fixes et templates Jinja
-        config = {
-            "a": "{{ payload.amount }}",
-            "b": "15.5",
-        }
+        config = {"a": "{payload.amount}", "b": 15.5}
         context = {
             "payload": {
                 "amount": "24.5",
@@ -1848,37 +1877,829 @@ class TestV4Features(unittest.IsolatedAsyncioTestCase):
         """Vérifie le nœud demo.context_dump qui génère un fichier JSON sur le disque."""
         import os
         import json
-        from pathlib import Path
-        from modules.melodi_automation_demo.nodes.context_dump_node import ContextDumpNode
+        from tempfile import TemporaryDirectory
+        from modules.melodi_automation.nodes.registry import NodeRegistry
+        from modules.melodi_automation_demo.nodes.definitions import DEMO_NODE_DEFINITIONS
+        from modules.melodi_automation_demo.services.node_actions import DemoNodeActions
 
         app = MockApp()
-        app.config = {"STORAGE_DIR": "storage"}
-        node = ContextDumpNode()
+        with TemporaryDirectory() as storage_dir:
+            app.config = {"PATH_DIR_STORAGE": storage_dir}
+            actions = DemoNodeActions(app)
+            app.hook_manager.action.register("melodi_automation_demo", "node_context_dump", actions.context_dump)
+            node = NodeRegistry.register_custom_node(DEMO_NODE_DEFINITIONS[0], "melodi_automation_demo")
+            context = {
+                "steps": {"n1": {"total": 500}},
+                "payload": {"customer": "Demo Corp"},
+            }
+            input_data = {"item_id": 101}
+            config = {
+                "label": "Test Dump Direct",
+                "input_data": "{input}",
+                "context": "{context}",
+            }
 
-        config = {"label": "Test Dump Direct"}
-        context = {
-            "steps": {"n1": {"total": 500}},
-            "payload": {"customer": "Demo Corp"},
-        }
-        input_data = {"item_id": 101}
-
-        res = await node.execute(input_data, config, context, app)
-        out = res.output_data
-
-        self.assertIn("dump_id", out)
-        self.assertIn("file_path", out)
-        self.assertTrue(os.path.exists(out["file_path"]))
-
-        try:
+            res = await node.execute(input_data, config, context, app)
+            out = res.output_data
+            self.assertIn("dump_id", out)
+            self.assertIn("file_path", out)
+            self.assertTrue(os.path.exists(out["file_path"]))
             with open(out["file_path"], "r", encoding="utf-8") as f:
                 dump_json = json.load(f)
 
             self.assertEqual(dump_json["label"], "Test Dump Direct")
             self.assertEqual(dump_json["input_data"]["item_id"], 101)
             self.assertEqual(dump_json["context"]["payload"]["customer"], "Demo Corp")
-        finally:
-            if os.path.exists(out["file_path"]):
-                os.remove(out["file_path"])
+
+
+class TestSubWorkflowAndLoopPrevention(unittest.IsolatedAsyncioTestCase):
+    """Tests unitaires pour l'appel de sub-workflows (core.call_workflow) et la prévention des boucles infinies."""
+
+    async def asyncSetUp(self):
+        self.app = MockApp()
+
+    async def test_node_registration(self):
+        """Vérifie que core.call_workflow est bien enregistré dans NodeRegistry."""
+        from modules.melodi_automation.nodes.registry import NodeRegistry
+        node = NodeRegistry.get("core.call_workflow")
+        self.assertIsNotNone(node)
+        self.assertEqual(node.id, "core.call_workflow")
+        self.assertIn("error", [p.id for p in node.outputs])
+
+    async def test_direct_recursion_blocked(self):
+        """Vérifie qu'un workflow tentant de s'appeler lui-même est immédiatement bloqué avec le port 'error'."""
+        from modules.melodi_automation.nodes.builtin.flow_nodes import CallWorkflowNode
+
+        node = CallWorkflowNode()
+        target_id = "wf_direct_123"
+
+        context = {
+            "_execution_stack": ["wf_direct_123"],
+            "payload": {"amount": 100},
+        }
+        config = {
+            "workflow_id": target_id,
+            "max_depth": 5,
+        }
+
+        res = await node.execute({"amount": 100}, config, context, self.app)
+        self.assertEqual(res.active_ports, ["error"])
+        self.assertTrue(res.output_data.get("recursion_detected"))
+        self.assertIn("Boucle récursive détectée", res.output_data.get("error", ""))
+
+    async def test_circular_recursion_blocked(self):
+        """Vérifie qu'une récursion circulaire A -> B -> A est détectée et bloquée."""
+        from modules.melodi_automation.nodes.builtin.flow_nodes import CallWorkflowNode
+
+        node = CallWorkflowNode()
+        context = {
+            "_execution_stack": ["wf_A", "wf_B"],
+            "payload": {"status": "pending"},
+        }
+        config = {
+            "workflow_id": "wf_A",
+            "max_depth": 5,
+        }
+
+        res = await node.execute({}, config, context, self.app)
+        self.assertEqual(res.active_ports, ["error"])
+        self.assertTrue(res.output_data.get("recursion_detected"))
+
+    async def test_max_depth_exceeded_blocked(self):
+        """Vérifie le blocage lorsque la profondeur maximale est atteinte."""
+        from modules.melodi_automation.nodes.builtin.flow_nodes import CallWorkflowNode
+
+        node = CallWorkflowNode()
+        context = {
+            "_execution_stack": ["w1", "w2", "w3"],
+            "payload": {},
+        }
+        config = {
+            "workflow_id": "w4",
+            "max_depth": 3,
+        }
+
+        res = await node.execute({}, config, context, self.app)
+        self.assertEqual(res.active_ports, ["error"])
+        self.assertTrue(res.output_data.get("max_depth_exceeded"))
+
+    async def test_target_workflow_not_found(self):
+        """Vérifie le comportement quand le sub-workflow demandé n'existe pas en BDD."""
+        from modules.melodi_automation.nodes.builtin.flow_nodes import CallWorkflowNode
+
+        node = CallWorkflowNode()
+        context = {"_execution_stack": ["wf_parent"], "payload": {}}
+        config = {"workflow_id": "non_existent_uuid"}
+
+        with patch("modules.melodi_automation.repositories.workflow_repository.WorkflowRepository.get_workflow_by_id", return_value=None):
+            res = await node.execute({}, config, context, self.app)
+
+        self.assertEqual(res.active_ports, ["error"])
+        self.assertIn("introuvable", res.output_data.get("error", ""))
+
+    async def test_successful_sub_workflow_execution(self):
+        """Vérifie l'exécution synchrone réussie d'un sub-workflow valide."""
+        from modules.melodi_automation.nodes.builtin.flow_nodes import CallWorkflowNode
+
+        target_wf = WorkflowModel(
+            name="Sub-Workflow Valide",
+            active=True,
+            version=1,
+            trigger_module="core",
+            trigger_event="sub",
+            nodes=[
+                {"id": "t1", "type": "core.trigger_event", "name": "Trigger", "configuration": {}},
+                {"id": "s1", "type": "core.set_fields", "name": "Set Result", "configuration": {"fields": [{"key": "result", "value": "sub_done"}]}},
+            ],
+            connections=[{"source_node": "t1", "source_output": "main", "target_node": "s1"}],
+        )
+        target_wf.id = "sub_wf_999"
+
+        node = CallWorkflowNode()
+        context = {"_execution_stack": ["main_wf"], "payload": {"user": "Alice"}}
+        config = {
+            "workflow_id": "sub_wf_999",
+            "payload_mode": "inherit",
+            "wait_for_completion": True,
+        }
+
+        with patch("modules.melodi_automation.repositories.workflow_repository.WorkflowRepository.get_workflow_by_id", return_value=target_wf):
+            res = await node.execute({"user": "Alice"}, config, context, self.app)
+
+        self.assertEqual(res.active_ports, ["main"])
+        self.assertEqual(res.output_data.get("sub_workflow_id"), "sub_wf_999")
+        self.assertEqual(res.output_data.get("output", {}).get("result"), "sub_done")
+
+
+class TestNewDemoNodes(unittest.IsolatedAsyncioTestCase):
+    """Tests unitaires pour les 3 nouveaux nœuds de démo (uppercase, vat, weather) avec icônes flexibles."""
+
+    async def asyncSetUp(self):
+        self.app = MockApp()
+
+    async def test_uppercase_node_execution(self):
+        """Vérifie la conversion en majuscules par l'action du module démo."""
+        from modules.melodi_automation_demo.nodes.definitions import DEMO_NODE_DEFINITIONS
+        from modules.melodi_automation_demo.services.node_actions import DemoNodeActions
+
+        actions = DemoNodeActions(self.app)
+        result = await actions.uppercase({"text": "acme corporation", "output_var": "title_upper"})
+        self.assertTrue(DEMO_NODE_DEFINITIONS[2]["icon"].startswith("/"))
+        self.assertEqual(result["title_upper"], "ACME CORPORATION")
+
+    async def test_vat_calculator_node_execution(self):
+        """Vérifie le calcul de TVA par l'action du module démo."""
+        from modules.melodi_automation_demo.nodes.definitions import DEMO_NODE_DEFINITIONS
+        from modules.melodi_automation_demo.services.node_actions import DemoNodeActions
+
+        result = await DemoNodeActions(self.app).calculate_vat({"amount_ht": "1000", "vat_rate": "20"})
+        self.assertTrue(DEMO_NODE_DEFINITIONS[3]["icon"].startswith("https://"))
+        self.assertEqual(result["amount_ht"], 1000.0)
+        self.assertEqual(result["vat_rate"], 20.0)
+        self.assertEqual(result["vat_amount"], 200.0)
+        self.assertEqual(result["total_ttc"], 1200.0)
+
+    async def test_weather_node_execution(self):
+        """Vérifie le nœud météo avec mock API httpx (icône système Material 'cloud')."""
+        from tempfile import TemporaryDirectory
+        from modules.melodi_automation_demo.nodes.definitions import DEMO_NODE_DEFINITIONS
+        from modules.melodi_automation_demo.services.node_actions import DemoNodeActions
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json = MagicMock(return_value={
+            "current": {
+                "temperature_2m": 18.5,
+                "relative_humidity_2m": 62,
+                "wind_speed_10m": 12.0,
+                "wind_direction_10m": 210,
+                "weather_code": 1,
+                "is_day": 1,
+                "time": "2026-10-01T12:00",
+            }
+        })
+
+        mock_client = AsyncMock()
+        mock_client.get = AsyncMock(return_value=mock_resp)
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.__aexit__.return_value = None
+
+        with TemporaryDirectory() as storage_dir:
+            self.app.config = {"PATH_DIR_STORAGE": storage_dir}
+            config = {"city_name": "Paris", "latitude": "48.8566", "longitude": "2.3522"}
+            with patch("httpx.AsyncClient", return_value=mock_client):
+                res = await DemoNodeActions(self.app).get_weather(config)
+
+        self.assertEqual(DEMO_NODE_DEFINITIONS[4]["icon"], "cloud")
+        self.assertEqual(res["city"], "Paris")
+        self.assertEqual(res["temperature"], 18.5)
+        self.assertEqual(res["humidity"], 62)
+        self.assertEqual(res["wind_direction"], 210)
+
+    async def test_weather_error_uses_error_port_through_module_action(self):
+        from tempfile import TemporaryDirectory
+        from modules.melodi_automation.nodes.registry import NodeRegistry
+        from modules.melodi_automation_demo.nodes.definitions import DEMO_NODE_DEFINITIONS
+        from modules.melodi_automation_demo.services.node_actions import DemoNodeActions
+
+        response = MagicMock(status_code=503)
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=response)
+        client.__aenter__.return_value = client
+        client.__aexit__.return_value = None
+
+        with TemporaryDirectory() as storage_dir:
+            self.app.config = {"PATH_DIR_STORAGE": storage_dir}
+            actions = DemoNodeActions(self.app)
+            self.app.hook_manager.action.register("melodi_automation_demo", "node_get_weather", actions.get_weather)
+            node = NodeRegistry.register_custom_node(DEMO_NODE_DEFINITIONS[4], "melodi_automation_demo")
+            config = {
+                "module": "melodi_automation_demo",
+                "action": "node_get_weather",
+                "parameters": {"city_name": "Paris", "save_to_file": False},
+            }
+            with patch("httpx.AsyncClient", return_value=client):
+                result = await node.execute({}, config, {}, self.app)
+
+        self.assertEqual(result.active_ports, ["error"])
+        self.assertEqual(result.output_data["status_code"], 503)
+        self.assertNotIn("_active_ports", result.output_data)
+
+
+class TestAdminExecutionsWebController(unittest.IsolatedAsyncioTestCase):
+    """Tests unitaires pour la page de journal des exécutions (AutomationWebController.admin_executions)."""
+
+    async def asyncSetUp(self):
+        self.app = MockApp()
+
+    async def test_admin_executions_context_and_autoselect(self):
+        from modules.melodi_automation.controllers.web import AutomationWebController
+        from modules.melodi_automation.repositories.execution_repository import ExecutionRepository
+
+        async with self.app.db.get_session() as session:
+            ex1 = await ExecutionRepository.create_execution(
+                session=session,
+                workflow_id="wf-1",
+                workflow_version=1,
+                trigger_event="commerce.order.created",
+            )
+            await ExecutionRepository.update_execution_status(
+                session, ex1.id, ExecutionStatus.SUCCESS, duration_ms=120
+            )
+
+            ex2 = await ExecutionRepository.create_execution(
+                session=session,
+                workflow_id="wf-2",
+                workflow_version=1,
+                trigger_event="commerce.order.paid",
+            )
+            await ExecutionRepository.update_execution_status(
+                session, ex2.id, ExecutionStatus.FAILED, error_message="Erreur de test", duration_ms=50
+            )
+            await session.commit()
+
+        req = MagicMock()
+        req.module.app = self.app
+        req.query = {}
+        res = MagicMock()
+        res.render_page = AsyncMock(return_value="rendered_html")
+
+        result = await AutomationWebController.admin_executions(req, res)
+        self.assertEqual(result, "rendered_html")
+
+        call_args = res.render_page.call_args[0]
+        page = call_args[0]
+        self.assertEqual(page.title, "Journal des Exécutions")
+
+        def find_comp(comp, name):
+            if hasattr(comp, "name") and comp.name == name:
+                return comp
+            if hasattr(comp, "children"):
+                for comp_list in comp.children.values():
+                    for child in comp_list:
+                        found = find_comp(child, name)
+                        if found:
+                            return found
+            return None
+
+        comp = find_comp(page.root_component, "admin_executions")
+        self.assertIsNotNone(comp)
+        ctx = comp.context
+        self.assertEqual(len(ctx["executions"]), 2)
+        self.assertIsNotNone(ctx["selected_execution"])
+        self.assertIn(ctx["selected_execution"]["id"], (ex1.id, ex2.id))
+        self.assertFalse(ctx["is_explicit_selection"])
+        self.assertEqual(ctx["current_status"], "all")
+        self.assertEqual(ctx["stats"]["total"], 2)
+
+    async def test_admin_executions_with_explicit_id_and_filter(self):
+        from modules.melodi_automation.controllers.web import AutomationWebController
+        from modules.melodi_automation.repositories.execution_repository import ExecutionRepository
+
+        async with self.app.db.get_session() as session:
+            ex1 = await ExecutionRepository.create_execution(
+                session=session,
+                workflow_id="wf-1",
+                workflow_version=1,
+                trigger_event="commerce.order.created",
+            )
+            await session.commit()
+
+        req = MagicMock()
+        req.module.app = self.app
+        req.query = {"id": str(ex1.id), "status": "failed", "q": "order"}
+        res = MagicMock()
+        res.render_page = AsyncMock(return_value="rendered_html")
+
+        await AutomationWebController.admin_executions(req, res)
+
+        def find_comp(comp, name):
+            if hasattr(comp, "name") and comp.name == name:
+                return comp
+            if hasattr(comp, "children"):
+                for comp_list in comp.children.values():
+                    for child in comp_list:
+                        found = find_comp(child, name)
+                        if found:
+                            return found
+            return None
+
+        call_args = res.render_page.call_args[0]
+        comp = find_comp(call_args[0].root_component, "admin_executions")
+        self.assertIsNotNone(comp)
+        ctx = comp.context
+        self.assertTrue(ctx["is_explicit_selection"])
+        self.assertEqual(ctx["selected_id"], ex1.id)
+        self.assertEqual(ctx["current_status"], "failed")
+        self.assertEqual(ctx["search_query"], "order")
+
+
+class TestCustomSchemaAndSimulationInterpreter(unittest.IsolatedAsyncioTestCase):
+    """Tests pour le type de schéma 'custom' et la simulation temps réel du graphe."""
+
+    async def asyncSetUp(self):
+        self.app = MockApp()
+
+    async def test_set_fields_custom_schema_definition(self):
+        """Vérifie que SetFieldsNode utilise le type de schéma 'custom'."""
+        from modules.melodi_automation.nodes.builtin.data_nodes import SetFieldsNode
+
+        node = SetFieldsNode()
+        schema = node.get_schema()
+        self.assertIn("fields", schema)
+        self.assertIn(schema["fields"]["type"], ("custom", "custum"))
+        self.assertTrue(isinstance(schema["fields"].get("default"), list))
+
+    async def test_set_fields_execution_visual_repeater_format(self):
+        """Vérifie l'exécution de SetFieldsNode avec le format de tableau visuel (repeater)."""
+        from modules.melodi_automation.nodes.builtin.data_nodes import SetFieldsNode
+
+        node = SetFieldsNode()
+        input_data = {"subtotal": 100, "customer": "John"}
+        config = {
+            "mode": "merge",
+            "fields": [
+                {"key": "total_ttc", "value": "{subtotal} * 1.2", "type": "number"},
+                {"key": "is_active", "value": "true", "type": "boolean"},
+                {"key": "greeting", "value": "Hello {customer}", "type": "string"},
+            ],
+        }
+        res = await node.execute(input_data, config, {}, self.app)
+        self.assertEqual(res.active_ports, ["main"])
+        out = res.output_data
+        self.assertEqual(out["subtotal"], 100)
+        self.assertEqual(out["total_ttc"], 120.0)
+        self.assertEqual(out["is_active"], True)
+        self.assertEqual(out["greeting"], "Hello John")
+
+    async def test_set_fields_execution_code_flat_dict_format(self):
+        """Vérifie l'exécution de SetFieldsNode avec un dictionnaire plat saisi en mode code."""
+        from modules.melodi_automation.nodes.builtin.data_nodes import SetFieldsNode
+
+        node = SetFieldsNode()
+        input_data = {"base_price": 50}
+        config = {
+            "mode": "merge",
+            "fields": {
+                "fixed_discount": 5,
+                "label": "Promotion Automne",
+            },
+        }
+        res = await node.execute(input_data, config, {}, self.app)
+        out = res.output_data
+        self.assertEqual(out["base_price"], 50)
+        self.assertEqual(out["fixed_discount"], 5)
+        self.assertEqual(out["label"], "Promotion Automne")
+
+    async def test_simulate_graph_in_memory(self):
+        """Vérifie que ExecutionEngine.simulate_graph s'exécute en mémoire et extrait les variables."""
+        from modules.melodi_automation.services.execution_engine import ExecutionEngine
+        from modules.melodi_automation.nodes.registry import NodeRegistry
+
+        nodes = [
+            {
+                "id": "node_trig",
+                "type": "core.trigger_event",
+                "name": "Déclencheur",
+                "configuration": {"trigger_event": "order.created"},
+            },
+            {
+                "id": "node_set",
+                "type": "core.set_fields",
+                "name": "Calcul TVA",
+                "configuration": {
+                    "mode": "merge",
+                    "fields": [
+                        {"key": "vat", "value": 20, "type": "number"},
+                        {"key": "processed", "value": "true", "type": "boolean"},
+                    ],
+                },
+            },
+            {
+                "id": "node_log",
+                "type": "core.logger",
+                "name": "Journal",
+                "configuration": {"message": "Commande traitée"},
+            },
+        ]
+        connections = [
+            {"source_node": "node_trig", "source_output": "main", "target_node": "node_set", "target_input": "main"},
+            {"source_node": "node_set", "source_output": "main", "target_node": "node_log", "target_input": "main"},
+        ]
+        initial_payload = {"order_id": 999, "amount": 500}
+
+        result = await ExecutionEngine.simulate_graph(
+            nodes_list=nodes,
+            connections_list=connections,
+            initial_payload=initial_payload,
+            app=self.app,
+        )
+
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(len(result["timeline"]), 3)
+        self.assertIn("node_set", result["nodes_trace"])
+        self.assertIn("node_log", result["nodes_trace"])
+
+        node_set_trace = result["nodes_trace"]["node_set"]
+        self.assertEqual(node_set_trace["status"], "success")
+        self.assertEqual(node_set_trace["input_data"]["order_id"], 999)
+        self.assertEqual(node_set_trace["output_data"]["vat"], 20)
+
+        # Vérification des variables disponibles
+        vars_paths = [v["path"] for v in result["available_variables"]]
+        self.assertIn("payload.order_id", vars_paths)
+        self.assertIn("payload.amount", vars_paths)
+        self.assertIn("order_id", vars_paths)
+        self.assertIn("steps.node_set.vat", vars_paths)
+
+    async def test_simulate_workflow_api_controller(self):
+        """Vérifie le contrôleur d'API pour la route /api/melodi_automation/workflows/simulate."""
+        from modules.melodi_automation.controllers.api import AutomationAPIController
+
+        req = MagicMock()
+        req.module.app = self.app
+        req.json = {
+            "nodes": [
+                {
+                    "id": "node_1",
+                    "type": "core.set_fields",
+                    "name": "Set Test",
+                    "configuration": {"mode": "merge", "fields": [{"key": "status", "value": "ok", "type": "string"}]},
+                }
+            ],
+            "connections": [],
+            "initial_payload": {"initial": 123},
+        }
+
+        res = MagicMock()
+        res.render_json = MagicMock(side_effect=lambda data, status_code=200: (data, status_code))
+
+        out, status = await AutomationAPIController.simulate_workflow(req, res)
+        self.assertEqual(status, 200)
+        self.assertEqual(out["status"], "success")
+    async def test_simulate_graph_branching_and_skipping(self):
+        """Vérifie le routage multi-branches et l'omission des branches inactives dans la simulation."""
+        from modules.melodi_automation.services.execution_engine import ExecutionEngine
+
+        nodes = [
+            {"id": "trig", "type": "core.trigger_event", "name": "Trigger", "configuration": {}},
+            {"id": "cond", "type": "core.if_else", "name": "Test Total", "configuration": {
+                "logic": "AND",
+                "rules": [{"field": "order.total", "operator": ">", "value": "100"}]
+            }},
+            {"id": "high", "type": "core.set_fields", "name": "High Value", "configuration": {
+                "fields": [{"key": "tier", "value": "gold", "type": "string"}]
+            }},
+            {"id": "low", "type": "core.set_fields", "name": "Low Value", "configuration": {
+                "fields": [{"key": "tier", "value": "silver", "type": "string"}]
+            }},
+        ]
+        conns = [
+            {"source_node": "trig", "source_output": "main", "target_node": "cond", "target_input": "main"},
+            {"source_node": "cond", "source_output": "true", "target_node": "high", "target_input": "main"},
+            {"source_node": "cond", "source_output": "false", "target_node": "low", "target_input": "main"},
+        ]
+
+        # Cas 1 : total > 100 -> branche 'high' activée, 'low' ignorée (statut skipped)
+        res = await ExecutionEngine.simulate_graph(nodes, conns, {"order": {"total": 500}}, app=self.app)
+        self.assertEqual(res["status"], "success")
+        executed_ids = [item["node_id"] for item in res["timeline"]]
+        self.assertIn("high", executed_ids)
+        self.assertNotIn("low", executed_ids)
+        self.assertEqual(res["nodes_trace"]["high"]["status"], "success")
+        self.assertEqual(res["nodes_trace"]["low"]["status"], "skipped")
+
+        # Cas 2 : total <= 100 -> branche 'low' activée, 'high' ignorée (statut skipped)
+        res2 = await ExecutionEngine.simulate_graph(nodes, conns, {"order": {"total": 50}}, app=self.app)
+        self.assertEqual(res2["status"], "success")
+        executed_ids2 = [item["node_id"] for item in res2["timeline"]]
+        self.assertIn("low", executed_ids2)
+        self.assertNotIn("high", executed_ids2)
+        self.assertEqual(res2["nodes_trace"]["low"]["status"], "success")
+        self.assertEqual(res2["nodes_trace"]["high"]["status"], "skipped")
+
+    async def test_simulate_graph_predecessor_data_routing_and_step_tracing(self):
+        """Vérifie le routage des données entre nœuds connectés, le suivi des entrées/sorties et l'historique des steps."""
+        from modules.melodi_automation.services.execution_engine import ExecutionEngine
+
+        nodes = [
+            {"id": "n_trig", "type": "core.trigger_event", "name": "Déclencheur Vente", "configuration": {}},
+            {
+                "id": "n_vat",
+                "type": "core.set_fields",
+                "name": "Calcul TVA",
+                "configuration": {
+                    "mode": "merge",
+                    "fields": [
+                        {"key": "vat_rate", "value": 0.2, "type": "number"},
+                        {"key": "total_ttc", "value": 120, "type": "number"},
+                    ],
+                },
+            },
+            {
+                "id": "n_log",
+                "type": "core.logger",
+                "name": "Journalisation",
+                "configuration": {"message": "Finalisé"},
+            },
+        ]
+        conns = [
+            {"source_node": "n_trig", "source_output": "main", "target_node": "n_vat", "target_input": "main"},
+            {"source_node": "n_vat", "source_output": "main", "target_node": "n_log", "target_input": "main"},
+        ]
+        initial_payload = {"raw_price": 100, "customer": "Byt3Lab"}
+
+        res = await ExecutionEngine.simulate_graph(nodes, conns, initial_payload, app=self.app)
+
+        self.assertEqual(res["status"], "success")
+        self.assertIn("nodes_trace", res)
+
+        # 1. Vérification du nœud n_vat
+        vat_trace = res["nodes_trace"]["n_vat"]
+        self.assertEqual(vat_trace["status"], "success")
+        self.assertEqual(vat_trace["input_data"]["raw_price"], 100)
+        self.assertEqual(vat_trace["output_data"]["total_ttc"], 120)
+        self.assertEqual(vat_trace["output_data"]["vat_rate"], 0.2)
+
+        # Input variables de n_vat : input.raw_price et raw_price
+        vat_in_paths = [v["path"] for v in vat_trace["input_variables"]]
+        self.assertIn("input.raw_price", vat_in_paths)
+        self.assertIn("raw_price", vat_in_paths)
+
+        # Output variables de n_vat : steps.n_vat.total_ttc
+        vat_out_paths = [v["path"] for v in vat_trace["output_variables"]]
+        self.assertIn("steps.n_vat.total_ttc", vat_out_paths)
+
+        # 2. Vérification du nœud n_log (réception des données du prédécesseur n_vat)
+        log_trace = res["nodes_trace"]["n_log"]
+        self.assertEqual(log_trace["status"], "success")
+        self.assertEqual(log_trace["input_data"]["total_ttc"], 120)
+        self.assertEqual(log_trace["input_data"]["vat_rate"], 0.2)
+
+        # Vérification de l'historique des étapes précédentes (preceding_steps)
+        self.assertIn("n_trig", log_trace["preceding_steps"])
+        self.assertIn("n_vat", log_trace["preceding_steps"])
+        self.assertEqual(log_trace["preceding_steps"]["n_vat"]["name"], "Calcul TVA")
+        self.assertEqual(log_trace["preceding_steps"]["n_vat"]["output"]["total_ttc"], 120)
+
+        # 3. Vérification des catégories des available_variables
+        categories = {v["category"] for v in res["available_variables"]}
+        self.assertIn("payload", categories)
+        self.assertIn("steps", categories)
+        self.assertIn("context", categories)
+
+    async def test_condition_engine_resolve_path_input_and_context(self):
+        """Vérifie la résolution des chemins avec préfixes 'input.' et 'context.' dans ConditionEngine."""
+        from modules.melodi_automation.services.condition_engine import ConditionEngine
+
+        context = {
+            "payload": {"order": {"id": 456}},
+            "steps": {"node_prev": {"calculated_score": 98}},
+            "input": {"current_user": {"role": "admin", "department": "IT"}},
+            "context": {"env": "staging", "cluster_id": "us-east-1"},
+            "timestamp": 1728000000,
+        }
+
+        # Préfixe input.
+        val_input_role = ConditionEngine.resolve_path(context, "input.current_user.role")
+        self.assertEqual(val_input_role, "admin")
+
+        val_input_dept = ConditionEngine.resolve_path(context, "input.current_user.department")
+        self.assertEqual(val_input_dept, "IT")
+
+        # Préfixe context.
+        val_ctx_env = ConditionEngine.resolve_path(context, "context.env")
+        self.assertEqual(val_ctx_env, "staging")
+
+        val_ctx_time = ConditionEngine.resolve_path(context, "context.timestamp")
+        self.assertEqual(val_ctx_time, 1728000000)
+
+        # Préfixe payload. et steps.
+        self.assertEqual(ConditionEngine.resolve_path(context, "payload.order.id"), 456)
+        self.assertEqual(ConditionEngine.resolve_path(context, "steps.node_prev.calculated_score"), 98)
+
+
+class TestTriggerPayloadValidationAndErrorRouting(unittest.IsolatedAsyncioTestCase):
+    """Vérifie la validation de schéma des déclencheurs et le routage vers le port error."""
+
+    def setUp(self):
+        self.app = MagicMock()
+        self.app.db = MagicMock()
+
+    def test_payload_validator_permissive_mode(self):
+        """Vérifie que le mode permissif 'any' accepte n'importe quelle donnée sans erreur."""
+        from modules.melodi_automation.services.payload_validator import PayloadValidator
+
+        # Données diverses et schémas divers
+        is_ok, errors = PayloadValidator.validate({"random": 123}, [], validation_mode="any")
+        self.assertTrue(is_ok)
+        self.assertEqual(errors, [])
+
+        is_ok2, errors2 = PayloadValidator.validate(None, [{"key": "id", "type": "number"}], validation_mode="any")
+        self.assertTrue(is_ok2)
+        self.assertEqual(errors2, [])
+
+    def test_payload_validator_strict_type_and_required_checks(self):
+        """Vérifie le contrôle des champs obligatoires et des types en mode strict."""
+        from modules.melodi_automation.services.payload_validator import PayloadValidator
+
+        schema = [
+            {"key": "order_id", "type": "number", "required": True},
+            {"key": "customer_name", "type": "string", "required": True},
+            {"key": "is_vip", "type": "boolean", "required": False},
+        ]
+
+        # Cas valide
+        valid_payload = {"order_id": 105, "customer_name": "Alice", "is_vip": True}
+        is_ok, errs = PayloadValidator.validate(valid_payload, schema, validation_mode="strict")
+        self.assertTrue(is_ok)
+        self.assertEqual(len(errs), 0)
+
+        # Cas champ manquant
+        missing_payload = {"customer_name": "Alice"}
+        is_ok_m, errs_m = PayloadValidator.validate(missing_payload, schema, validation_mode="strict")
+        self.assertFalse(is_ok_m)
+        self.assertEqual(errs_m[0]["code"], "missing_field")
+        self.assertEqual(errs_m[0]["field"], "order_id")
+
+        # Cas type incorrect (order_id est une chaîne au lieu d'un nombre)
+        bad_type_payload = {"order_id": "pas_un_nombre", "customer_name": "Alice"}
+        is_ok_t, errs_t = PayloadValidator.validate(bad_type_payload, schema, validation_mode="strict")
+        self.assertFalse(is_ok_t)
+        self.assertEqual(errs_t[0]["code"], "invalid_type")
+        self.assertEqual(errs_t[0]["expected_type"], "number")
+
+    def test_payload_validator_nested_fields_and_extra_fields(self):
+        """Vérifie le support des clés imbriquées (pointées) et de allow_extra_fields."""
+        from modules.melodi_automation.services.payload_validator import PayloadValidator
+
+        schema = [
+            {"key": "order.id", "type": "number", "required": True},
+            {"key": "order.customer.email", "type": "string", "required": True},
+        ]
+
+        payload_ok = {
+            "order": {
+                "id": 999,
+                "customer": {"email": "test@melodi.local"},
+            }
+        }
+        is_ok, errs = PayloadValidator.validate(payload_ok, schema, validation_mode="strict")
+        self.assertTrue(is_ok)
+
+        # Rejet des clés imprévues avec allow_extra_fields=False
+        payload_extra = {
+            "order": {"id": 999, "customer": {"email": "test@melodi.local"}},
+            "unauthorized_field": "hack",
+        }
+        is_ok_extra, errs_extra = PayloadValidator.validate(
+            payload_extra, schema, validation_mode="strict", allow_extra_fields=False
+        )
+        self.assertFalse(is_ok_extra)
+        self.assertEqual(errs_extra[0]["code"], "unexpected_field")
+        self.assertEqual(errs_extra[0]["field"], "unauthorized_field")
+
+    async def test_event_trigger_execution_main_vs_error_port(self):
+        """Vérifie que EventTriggerNode active le port main si valide et error si non conforme."""
+        from modules.melodi_automation.nodes.builtin.trigger_nodes import EventTriggerNode
+
+        node = EventTriggerNode()
+        # Vérification de la présence des 2 ports de sortie
+        out_port_ids = [p.id for p in node.outputs]
+        self.assertIn("main", out_port_ids)
+        self.assertIn("error", out_port_ids)
+
+        config_strict = {
+            "validation_mode": "strict",
+            "payload_schema": [{"key": "total", "type": "number", "required": True}],
+        }
+
+        # 1. Payload valide -> Port main
+        ctx_valid = {"payload": {"total": 500}}
+        res_valid = await node.execute(None, config_strict, ctx_valid, self.app)
+        self.assertEqual(res_valid.active_ports, ["main"])
+        self.assertEqual(res_valid.output_data["total"], 500)
+
+        # 2. Payload invalide -> Port error
+        ctx_invalid = {"payload": {"total": "non_numerique"}}
+        res_invalid = await node.execute(None, config_strict, ctx_invalid, self.app)
+        self.assertEqual(res_invalid.active_ports, ["error"])
+        self.assertIn("validation_errors", res_invalid.output_data)
+        self.assertEqual(len(res_invalid.output_data["validation_errors"]), 1)
+
+    async def test_webhook_trigger_execution_main_vs_error_port(self):
+        """Vérifie que WebhookTriggerNode active le port main si valide et error si non conforme."""
+        from modules.melodi_automation.nodes.builtin.trigger_nodes import WebhookTriggerNode
+
+        node = WebhookTriggerNode()
+        out_port_ids = [p.id for p in node.outputs]
+        self.assertIn("main", out_port_ids)
+        self.assertIn("error", out_port_ids)
+
+        config_strict = {
+            "validation_mode": "strict",
+            "payload_schema": [{"key": "webhook_event", "type": "string", "required": True}],
+        }
+
+        # Invalide (champ manquant)
+        ctx_invalid = {"payload": {}}
+        res_inv = await node.execute(None, config_strict, ctx_invalid, self.app)
+        self.assertEqual(res_inv.active_ports, ["error"])
+        self.assertIn("validation_errors", res_inv.output_data)
+
+    async def test_simulate_graph_trigger_error_port_routing(self):
+        """Vérifie que simulate_graph emprunte la branche connectée au port error et ignore la branche main."""
+        from modules.melodi_automation.services.execution_engine import ExecutionEngine
+
+        nodes = [
+            {
+                "id": "trig",
+                "type": "core.trigger_event",
+                "name": "Déclencheur",
+                "configuration": {
+                    "validation_mode": "strict",
+                    "payload_schema": [{"key": "order_id", "type": "number", "required": True}],
+                },
+            },
+            {
+                "id": "step_ok",
+                "type": "core.logger",
+                "name": "Succès Validation",
+                "configuration": {"message": "Tout est bon"},
+            },
+            {
+                "id": "step_err",
+                "type": "core.logger",
+                "name": "Échec Validation",
+                "configuration": {"message": "Alerte erreur"},
+            },
+        ]
+        connections = [
+            {"source_node": "trig", "source_output": "main", "target_node": "step_ok", "target_input": "main"},
+            {"source_node": "trig", "source_output": "error", "target_node": "step_err", "target_input": "main"},
+        ]
+
+        # Cas 1 : Payload conforme -> step_ok exécuté, step_err ignoré
+        res_ok = await ExecutionEngine.simulate_graph(
+            nodes, connections, {"order_id": 100}, app=self.app
+        )
+        self.assertEqual(res_ok["status"], "success")
+        self.assertEqual(res_ok["nodes_trace"]["step_ok"]["status"], "success")
+        self.assertEqual(res_ok["nodes_trace"]["step_err"]["status"], "skipped")
+        self.assertEqual(res_ok["nodes_trace"]["trig"]["active_ports"], ["main"])
+
+        # Cas 2 : Payload non conforme -> step_err exécuté, step_ok ignoré
+        res_err = await ExecutionEngine.simulate_graph(
+            nodes, connections, {"order_id": "pas_un_nombre"}, app=self.app
+        )
+        self.assertEqual(res_err["status"], "success")
+        self.assertEqual(res_err["nodes_trace"]["step_err"]["status"], "success")
+        self.assertEqual(res_err["nodes_trace"]["step_ok"]["status"], "skipped")
+        self.assertEqual(res_err["nodes_trace"]["trig"]["active_ports"], ["error"])
+        # Vérifier que step_err a bien reçu le rapport d'erreurs en entrée
+        err_input = res_err["nodes_trace"]["step_err"]["input_data"]
+        self.assertIn("validation_errors", err_input)
+        self.assertEqual(err_input["validation_errors"][0]["field"], "order_id")
 
 
 if __name__ == "__main__":

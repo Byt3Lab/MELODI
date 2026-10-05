@@ -2,7 +2,9 @@
     "includes_dirs": [
         "core",
         "base",
-        "scripts"
+        "scripts",
+        "websocket",
+        "sidecar"
     ],
     "includes_files": [
         "main.py",

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import os
 from core import Application as Melodi
-from core.utils import get_local_ip, get_cpu_count
+from core.utils import get_local_ip
 
 def save_env_state(env):
     os.makedirs("config", exist_ok=True)
