@@ -1,0 +1,68 @@
+<div class="p-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings/email" class="text-decoration-none">Transport d'E-mails</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Postfix Local</li>
+                </ol>
+            </nav>
+            <h3 class="fw-bold mb-0">Configuration Postfix / Sendmail Local</h3>
+            <p class="text-muted small mb-0">Agent de transfert de courrier (MTA) local installé sur le serveur hôte.</p>
+        </div>
+        <a href="/admin/base/settings/email" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux modes d'email
+        </a>
+    </div>
+
+    {% if message %}
+    <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=check_circle&fill=%2315803d" alt="Succès" style="width: 20px; height: 20px;">
+        <div>{{ message }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=error&fill=%23b91c1c" alt="Erreur" style="width: 20px; height: 20px;">
+        <div>{{ error }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm border-0 rounded-3 p-4 bg-white" style="border: 1px solid #e2e8f0 !important;">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <div class="p-2 rounded-2 bg-info bg-opacity-10">
+                <img src="/static_base_icons?name=dns&fill=%230284c7" style="width: 24px; height: 24px;">
+            </div>
+            <div>
+                <h5 class="fw-bold mb-0">Paramètres du Serveur Postfix Local</h5>
+                <span class="text-muted small">Renseignez l'hôte d'écoute (habituellement <code>localhost</code> ou <code>127.0.0.1</code>) et le port (25).</span>
+            </div>
+        </div>
+
+        <form method="POST" action="/admin/base/settings/email/postfix">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label text-dark fw-semibold small">Hôte Postfix</label>
+                    <input type="text" class="form-control" name="postfix_host" value="{{ settings.get('postfix_host', 'localhost') }}" placeholder="localhost">
+                    <div class="form-text small">Nom d'hôte ou IP locale de la boucle locale.</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-dark fw-semibold small">Port SMTP</label>
+                    <input type="number" class="form-control" name="postfix_port" value="{{ settings.get('postfix_port', '25') }}" placeholder="25">
+                    <div class="form-text small">Port par défaut : 25 (ou 587 si configuré).</div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end mt-4">
+                <button type="submit" class="btn btn-primary px-4 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
+                    <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
+                    <span>Enregistrer la configuration Postfix</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

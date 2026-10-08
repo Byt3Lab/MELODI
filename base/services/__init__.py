@@ -4,3 +4,8 @@ from .install_service import InstallService
 from .module_service import ModuleService
 from .media_service import MediaService
 from .media_resolver import MediaResolver
+from .storage_service_registry import StorageServiceRegistry, StorageServiceDescriptor, resolve_storage_icon, validate_storage_backend
+from .email_service_registry import EmailServiceRegistry, EmailServiceDescriptor, resolve_email_icon, validate_email_provider
+from .cache_service_registry import CacheServiceRegistry, CacheServiceDescriptor, resolve_cache_icon
+from .websocket_service_registry import WebSocketServiceRegistry, WebSocketServiceDescriptor, resolve_websocket_icon
+from .process_manager_service_registry import ProcessManagerServiceRegistry, ProcessManagerServiceDescriptor, resolve_pm_icon

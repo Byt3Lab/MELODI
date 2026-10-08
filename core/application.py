@@ -19,12 +19,28 @@ class Application:
     def __init__(self):
         self.env = "dev"
         self.running_port = None
-        self.sidecar_port = None
-        self.sidecar_token = None
+        self.process_manager_port = None
+        self.process_manager_token = None
         self.websocket_port = None
         self.websocket_secret = None
         self.server = Server()
         self.init()
+
+    @property
+    def sidecar_port(self):
+        return self.process_manager_port
+
+    @sidecar_port.setter
+    def sidecar_port(self, value):
+        self.process_manager_port = value
+
+    @property
+    def sidecar_token(self):
+        return self.process_manager_token
+
+    @sidecar_token.setter
+    def sidecar_token(self, value):
+        self.process_manager_token = value
 
     def init(self):
         self.config = Config()
@@ -54,6 +70,8 @@ class Application:
         self.middleware_manager = MiddlewareManager()
         self.websocket_manager = WebSocketManager(app=self)
         self.email_manager = EmailManager(self)
+        from core.mail import MailService
+        self.mail_service = MailService(app=self)
         self.registry = Registry(app=self)
         self.storage = Storage(app=self)
         self.task_manager = TaskManager(active_backend_name=self.config.TASK_BACKEND, app=self)
@@ -72,8 +90,6 @@ class Application:
         self.server.before_serving(self.build)
         self.server.before_serving(self.inject_org_settings)
         self.server.before_serving(self.websocket_manager.start)
-        self.server.before_serving(self.check_and_start_sidecar)
-        self.server.before_serving(self.check_and_start_websocket_service)
 
     def restart(self):
         import scripts.stop
@@ -85,9 +101,11 @@ class Application:
         scripts.start.start(port=port, env=env, service_name=get_service_name())
 
     def stop(self):
-        sidecar_enabled = getattr(self.config, "SIDECAR_ENABLED", "true")
-        if str(sidecar_enabled).lower() in ["false", "0", "off", "disabled"]:
-            print("[Melodi] Sidecar is disabled. Server stop from dashboard/API is prevented. Access server directly.")
+        pm_enabled = getattr(self.config, "PROCESS_MANAGER_ENABLED", None)
+        if pm_enabled is None:
+            pm_enabled = getattr(self.config, "SIDECAR_ENABLED", "true")
+        if str(pm_enabled).lower() in ["false", "0", "off", "disabled"]:
+            print("[Melodi] Process Manager is disabled. Server stop from dashboard/API is prevented. Access server directly.")
             return False
         import scripts.stop
         from core.utils import get_service_name
@@ -96,131 +114,20 @@ class Application:
         scripts.stop.stop(port=port, env=env, service_name=get_service_name())
         return True
 
-
     def reload(self):
-        sidecar_enabled = getattr(self.config, "SIDECAR_ENABLED", "true")
-        if str(sidecar_enabled).lower() in ["false", "0", "off", "disabled"]:
-            print("[Melodi] Sidecar is disabled. Reloading from dashboard is prevented.")
+        pm_enabled = getattr(self.config, "PROCESS_MANAGER_ENABLED", None)
+        if pm_enabled is None:
+            pm_enabled = getattr(self.config, "SIDECAR_ENABLED", "true")
+        if str(pm_enabled).lower() in ["false", "0", "off", "disabled"]:
+            print("[Melodi] Process Manager is disabled. Reloading from dashboard is prevented.")
             return {
                 "status": "error",
-                "message": "Le Sidecar est désactivé. Le rechargement et l'arrêt depuis le tableau de bord ne sont plus disponibles. Veuillez accéder directement au serveur."
+                "message": "Le Process Manager est désactivé. Le rechargement et l'arrêt depuis le tableau de bord ne sont plus disponibles. Veuillez accéder directement au serveur."
             }
         from scripts.reload import reload
-        return reload(self.sidecar_port, self.sidecar_token)
-
-    async def stop_sidecar(self):
-        import asyncio
-        import scripts.stop_sidecar
-        port = self.sidecar_port or ((self.running_port + 1) if self.running_port else 8001)
-        try:
-            await asyncio.to_thread(scripts.stop_sidecar.stop_sidecar, port)
-            print(f"[Melodi] Sidecar process on port {port} stopped.")
-        except Exception as e:
-            print(f"[Melodi] Error stopping sidecar on port {port}: {e}")
-
-    async def stop_websocket_service(self):
-        import asyncio
-        import scripts.stop_sidecar
-        port = self.websocket_port or ((self.running_port + 2) if self.running_port else 8002)
-        try:
-            await asyncio.to_thread(scripts.stop_sidecar.stop_sidecar, port)
-            print(f"[Melodi] Native WebSocket process on port {port} stopped.")
-        except Exception as e:
-            print(f"[Melodi] Error stopping WebSocket process on port {port}: {e}")
-
-    async def check_and_start_sidecar(self):
-        sidecar_mode = getattr(self.config, "SIDECAR_MODE", "native")
-        sidecar_enabled = getattr(self.config, "SIDECAR_ENABLED", "true")
-
-        if str(sidecar_mode).lower() in ["custom_module", "disabled", "none", "off", "0"] or str(sidecar_enabled).lower() in ["false", "0", "off", "disabled"]:
-            print(f"[Melodi] Sidecar mode is '{sidecar_mode}' (enabled={sidecar_enabled}). Ensuring native sidecar process is stopped...")
-            await self.stop_sidecar()
-            if sidecar_mode == "custom_module":
-                custom_mod = getattr(self.config, "CUSTOM_SIDECAR_MODULE", "")
-                custom_url = getattr(self.config, "CUSTOM_SIDECAR_URL", "")
-                print(f"[Melodi] Sidecar management is delegated to custom module '{custom_mod}' ({custom_url}).")
-            return
-
-        import os
-        import sys
-        import asyncio
-        import httpx
-
-        melodi_port = self.running_port
-        host = "127.0.0.1"
-        port = self.sidecar_port
-
-        url = f"http://{host}:{port}/api/health"
-        is_alive = False
-
-        try:
-            async with httpx.AsyncClient(timeout=1.0) as client:
-                response = await client.get(url)
-                is_alive = (response.status_code == 200)
-        except Exception:
-            is_alive = False
-
-        if not is_alive:
-            print(f"[Melodi] Sidecar is offline at {url}. Starting it automatically...")
-            sidecar_script = os.path.join(self.config.PATH_DIR_CORE, "melodi_sidecar", "application.py")
-            try:
-                env = self.env
-                token = self.sidecar_token
-                cmd = f"{sys.executable} {sidecar_script} --port {port} --melodi-port {melodi_port} --token {token} --env {env}"
-                await asyncio.create_subprocess_shell(
-                    cmd,
-                    stdout=asyncio.subprocess.DEVNULL,
-                    stderr=asyncio.subprocess.DEVNULL
-                )
-                print(f"[Melodi] Sidecar started successfully using command: {cmd}")
-            except Exception as e:
-                print(f"[Melodi] Error starting sidecar: {e}")
-        else:
-            print(f"[Melodi] Sidecar is online at {url}")
-
-    async def check_and_start_websocket_service(self):
-        ws_mode = getattr(self.config, "WEBSOCKET_MODE", "native")
-        if str(ws_mode).lower() in ["custom_module", "disabled", "none", "off", "0"]:
-            print(f"[Melodi] WebSocket mode is set to '{ws_mode}'. Ensuring native WebSocket process is stopped...")
-            await self.stop_websocket_service()
-            return
-
-        import os
-        import sys
-        import asyncio
-        import httpx
-
-        melodi_port = self.running_port
-        host = getattr(self.config, "WEBSOCKET_HOST", "127.0.0.1") or "127.0.0.1"
-        port = self.websocket_port or (melodi_port + 2 if melodi_port else 8002)
-
-        url = f"http://{host}:{port}/internal/health"
-        is_alive = False
-
-        try:
-            async with httpx.AsyncClient(timeout=1.0) as client:
-                response = await client.get(url)
-                is_alive = (response.status_code == 200)
-        except Exception:
-            is_alive = False
-
-        if not is_alive:
-            print(f"[Melodi] WebSocket service is offline at {url}. Starting it automatically...")
-            ws_script = os.path.join(self.config.PATH_DIR_CORE, "melodi_websocket", "application.py")
-            try:
-                env = self.env
-                secret = self.websocket_secret or "melodi_ws_secret_456"
-                cmd = f"{sys.executable} {ws_script} --port {port} --melodi-port {melodi_port} --secret {secret} --env {env}"
-                await asyncio.create_subprocess_shell(
-                    cmd,
-                    stdout=asyncio.subprocess.DEVNULL,
-                    stderr=asyncio.subprocess.DEVNULL
-                )
-                print(f"[Melodi] WebSocket service started successfully using command: {cmd}")
-            except Exception as e:
-                print(f"[Melodi] Error starting WebSocket service: {e}")
-        else:
-            print(f"[Melodi] WebSocket service is online at {url}")
+        port = self.process_manager_port or ((self.running_port + 1) if self.running_port else 8001)
+        token = self.process_manager_token or "melodi_secret_token_123"
+        return reload(port, token)
 
     async def inject_org_settings(self):
 
@@ -238,14 +145,26 @@ class Application:
                 settings = await repo.get_all_settings()
 
                 # Sync advanced settings to app.config
-                if "sidecar_mode" in settings:
-                    self.config.SIDECAR_MODE = settings["sidecar_mode"]
-                if "sidecar_enabled" in settings:
-                    self.config.SIDECAR_ENABLED = settings["sidecar_enabled"]
-                if "custom_sidecar_module" in settings:
-                    self.config.CUSTOM_SIDECAR_MODULE = settings["custom_sidecar_module"]
-                if "custom_sidecar_url" in settings:
-                    self.config.CUSTOM_SIDECAR_URL = settings["custom_sidecar_url"]
+                pm_mode = settings.get("process_manager_mode") or settings.get("sidecar_mode")
+                if pm_mode:
+                    self.config.PROCESS_MANAGER_MODE = pm_mode
+                    self.config.SIDECAR_MODE = pm_mode
+
+                pm_enabled = settings.get("process_manager_enabled") or settings.get("sidecar_enabled")
+                if pm_enabled:
+                    self.config.PROCESS_MANAGER_ENABLED = pm_enabled
+                    self.config.SIDECAR_ENABLED = pm_enabled
+
+                custom_pm_module = settings.get("custom_process_manager_module") or settings.get("custom_sidecar_module")
+                if custom_pm_module:
+                    self.config.CUSTOM_PROCESS_MANAGER_MODULE = custom_pm_module
+                    self.config.CUSTOM_SIDECAR_MODULE = custom_pm_module
+
+                custom_pm_url = settings.get("custom_process_manager_url") or settings.get("custom_sidecar_url")
+                if custom_pm_url:
+                    self.config.CUSTOM_PROCESS_MANAGER_URL = custom_pm_url
+                    self.config.CUSTOM_SIDECAR_URL = custom_pm_url
+
                 if "websocket_mode" in settings:
                     self.config.WEBSOCKET_MODE = settings["websocket_mode"]
                 if "websocket_host" in settings:

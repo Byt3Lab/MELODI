@@ -50,7 +50,7 @@ class MediaResolver:
                 fetched_medias = res.scalars().all()
 
                 for media in fetched_medias:
-                    cache[media.media_id] = storage.get_public_url(media.filename, media.path_dir)
+                    cache[media.media_id] = storage.get_public_url(media.filename, media.path_dir, backend=media.storage_backend)
 
         # 3. Injecter les URLs dans les entités
         for entity in entities:
@@ -84,7 +84,7 @@ class MediaResolver:
             res = await session.execute(stmt)
             media = res.scalar_one_or_none()
             if media:
-                url = storage.get_public_url(media.filename, media.path_dir)
+                url = storage.get_public_url(media.filename, media.path_dir, backend=media.storage_backend)
                 cache[media_id] = url
                 return url
         return None

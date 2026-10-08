@@ -14,8 +14,8 @@ if __name__ == "__main__":
     save_env_state('dev')
     port = 3000
     app.running_port = port
-    app.sidecar_port = port + 1
-    app.sidecar_token = os.environ.get("MELODI_SIDECAR_TOKEN", "melodi_secret_token_123")
+    app.process_manager_port = port + 1
+    app.process_manager_token = os.environ.get("MELODI_PROCESS_MANAGER_TOKEN", os.environ.get("MELODI_SIDECAR_TOKEN", "melodi_secret_token_123"))
     app.websocket_port = port + 2
     app.websocket_secret = os.environ.get("MELODI_WEBSOCKET_SECRET", "melodi_ws_secret_456")
     app.env = "dev"
@@ -25,8 +25,8 @@ if __name__ == "__main__":
 else:
     save_env_state('prod')
     app.running_port = int(os.environ.get("PORT", 5000))
-    app.sidecar_port = app.running_port + 1
-    app.sidecar_token = os.environ.get("MELODI_SIDECAR_TOKEN", "melodi_secret_token_123")
+    app.process_manager_port = app.running_port + 1
+    app.process_manager_token = os.environ.get("MELODI_PROCESS_MANAGER_TOKEN", os.environ.get("MELODI_SIDECAR_TOKEN", "melodi_secret_token_123"))
     app.websocket_port = app.running_port + 2
     app.websocket_secret = os.environ.get("MELODI_WEBSOCKET_SECRET", "melodi_ws_secret_456")
     app.env = "prod"

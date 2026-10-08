@@ -132,11 +132,13 @@ class SystemAPIController:
 
     @staticmethod
     async def restart_server(request: Request, response: Response):
-        sidecar_enabled = getattr(request.app.config, "SIDECAR_ENABLED", "true")
-        if str(sidecar_enabled).lower() in ["false", "0", "off", "disabled"]:
+        pm_enabled = getattr(request.app.config, "PROCESS_MANAGER_ENABLED", None)
+        if pm_enabled is None:
+            pm_enabled = getattr(request.app.config, "SIDECAR_ENABLED", "true")
+        if str(pm_enabled).lower() in ["false", "0", "off", "disabled"]:
             return response.render_json({
                 "status": "error",
-                "message": "Le Sidecar est désactivé. Le rechargement du serveur via le tableau de bord n'est pas disponible. Veuillez effectuer cette opération directement sur le serveur."
+                "message": "Le Process Manager est désactivé. Le rechargement du serveur via le tableau de bord n'est pas disponible. Veuillez effectuer cette opération directement sur le serveur."
             }), 400
 
         res = request.app.reload()
@@ -144,18 +146,20 @@ class SystemAPIController:
 
     @staticmethod
     async def stop_server(request: Request, response: Response):
-        sidecar_enabled = getattr(request.app.config, "SIDECAR_ENABLED", "true")
-        if str(sidecar_enabled).lower() in ["false", "0", "off", "disabled"]:
+        pm_enabled = getattr(request.app.config, "PROCESS_MANAGER_ENABLED", None)
+        if pm_enabled is None:
+            pm_enabled = getattr(request.app.config, "SIDECAR_ENABLED", "true")
+        if str(pm_enabled).lower() in ["false", "0", "off", "disabled"]:
             return response.render_json({
                 "status": "error",
-                "message": "Le Sidecar est désactivé. L'arrêt du serveur via le tableau de bord n'est pas disponible. Veuillez effectuer cette opération directement sur le serveur."
+                "message": "Le Process Manager est désactivé. L'arrêt du serveur via le tableau de bord n'est pas disponible. Veuillez effectuer cette opération directement sur le serveur."
             }), 400
 
         stopped = request.app.stop()
         if not stopped:
             return response.render_json({
                 "status": "error",
-                "message": "Le Sidecar est désactivé. L'arrêt du serveur via le tableau de bord n'est pas disponible."
+                "message": "Le Process Manager est désactivé. L'arrêt du serveur via le tableau de bord n'est pas disponible."
             }), 400
         return response.render_json({"status": "Server stopped"})
 

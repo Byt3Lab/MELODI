@@ -12,12 +12,15 @@ from base.models.media_model import MediaModel
 
 class MediaService(Service):
     def __init__(self, module_or_app=None):
-        if hasattr(module_or_app, "app"):
+        if hasattr(module_or_app, "app") and module_or_app.app:
             self.module = module_or_app
             self.app = module_or_app.app
         else:
             self.app = module_or_app
-            self.module = getattr(module_or_app, "base_module", None)
+            if hasattr(module_or_app, "module_manager"):
+                self.module = module_or_app.module_manager.get_module("base")
+            else:
+                self.module = getattr(module_or_app, "base_module", None)
         self.storage = Storage(self.app)
 
     def _determine_media_type(self, mime_type: str, filename: str) -> str:
@@ -40,16 +43,16 @@ class MediaService(Service):
 
         return "other"
 
-    def get_public_url(self, filename: str, path_dir: str = "") -> str:
-        """Résout l'URL publique directe d'un fichier via Storage."""
-        return self.storage.get_public_url(filename, path_dir)
+    def get_public_url(self, filename: str, path_dir: str = "", storage_backend: Optional[str] = None) -> str:
+        """Résout l'URL publique directe d'un fichier via Storage sur le backend ciblé."""
+        return self.storage.get_public_url(filename, path_dir, backend=storage_backend)
 
     def format_media_dict(self, media: MediaModel) -> Dict[str, Any]:
         """Convertit un modèle MediaModel en dictionnaire enrichi d'URL publique."""
         if not media:
             return None
 
-        url = self.get_public_url(media.filename, media.path_dir)
+        url = self.get_public_url(media.filename, media.path_dir, media.storage_backend)
         
         # Générer des URLs de miniatures si des variantes existent
         variants_data = {}
@@ -57,7 +60,7 @@ class MediaService(Service):
             for var_key, var_val in media.variants.items():
                 if isinstance(var_val, dict) and "filename" in var_val:
                     var_path = var_val.get("path_dir", media.path_dir)
-                    variants_data[var_key] = self.get_public_url(var_val["filename"], var_path)
+                    variants_data[var_key] = self.get_public_url(var_val["filename"], var_path, media.storage_backend)
 
         thumbnail_url = variants_data.get("thumbnail") or (url if media.media_type == "image" else None)
 
@@ -97,11 +100,23 @@ class MediaService(Service):
         module_name: str = None,
         entity_type: str = None,
         entity_id: str = None,
-        user_id: str = None
+        user_id: str = None,
+        storage_backend: str = None
     ) -> Dict[str, Any]:
         """
         Téléverse un fichier via Storage et enregistre le MediaModel en base de données.
+        Supporte la sélection explicite d'un mode de stockage actif ou bascule sur le mode par défaut.
         """
+        from base.services.storage_service_registry import StorageServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        registry = StorageServiceRegistry.get_instance(self.app)
+        repo = SettingRepository(self.module or self.app)
+        active_ids = await registry.get_active_service_ids(repo)
+
+        target_backend = registry.normalize_id(storage_backend) if storage_backend else None
+        if not target_backend or target_backend not in active_ids:
+            target_backend = await registry.get_default_service_id(repo)
+
         media_id = uuid.uuid4().hex
         orig_filename = getattr(file, "filename", None) or getattr(file, "name", "file")
         ext = f".{orig_filename.split('.')[-1]}" if "." in orig_filename else ""
@@ -109,13 +124,14 @@ class MediaService(Service):
         path_dir = f"media/{datetime.now():%Y/%m}"
         custom_name = f"{media_id}{ext}"
 
-        # Sauvegarde physique via la façade Storage
+        # Sauvegarde physique via la façade Storage avec backend ciblé
         storage_file = await self.storage.save(
             file,
             path_dir=path_dir,
             access_rights="rw",
             visibility="public",
-            custom_filename=custom_name
+            custom_filename=custom_name,
+            backend=target_backend
         )
 
         media_type = self._determine_media_type(storage_file.mime_type, orig_filename)
@@ -139,7 +155,7 @@ class MediaService(Service):
                 module_name=module_name,
                 entity_type=entity_type,
                 entity_id=entity_id,
-                storage_backend=storage_file.storage_backend,
+                storage_backend=storage_file.storage_backend or target_backend,
                 created_at=datetime.now(),
                 updated_at=datetime.now(),
                 created_by_user_id=user_id
@@ -174,6 +190,7 @@ class MediaService(Service):
         per_page: int = 20,
         search: str = None,
         media_type: str = None,
+        storage_backend: str = None,
         module_name: str = None,
         entity_type: str = None,
         entity_id: str = None,
@@ -201,6 +218,11 @@ class MediaService(Service):
 
             if media_type and media_type != "all":
                 stmt = stmt.where(MediaModel.media_type == media_type)
+
+            if storage_backend and storage_backend != "all":
+                from base.services.storage_service_registry import StorageServiceRegistry
+                norm_sb = StorageServiceRegistry.normalize_id(storage_backend)
+                stmt = stmt.where(MediaModel.storage_backend == norm_sb)
 
             if module_name:
                 stmt = stmt.where(MediaModel.module_name == module_name)
@@ -273,7 +295,7 @@ class MediaService(Service):
 
             # Suppression physique
             try:
-                self.storage.delete(media.filename, media.path_dir)
+                self.storage.delete(media.filename, media.path_dir, backend=media.storage_backend)
             except Exception as e:
                 print(f"Warning: Exception while deleting physical storage file for media {media_id}: {e}")
 

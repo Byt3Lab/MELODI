@@ -2701,8 +2701,151 @@ class TestTriggerPayloadValidationAndErrorRouting(unittest.IsolatedAsyncioTestCa
         self.assertIn("validation_errors", err_input)
         self.assertEqual(err_input["validation_errors"][0]["field"], "order_id")
 
+    def test_payload_validator_apply_defaults(self):
+        """Vérifie l'injection et le typage automatique des valeurs par défaut."""
+        from modules.melodi_automation.services.payload_validator import PayloadValidator
+
+        schema = [
+            {"key": "currency", "type": "string", "default": "EUR", "required": True},
+            {"key": "quantity", "type": "number", "default": "5", "required": True},
+            {"key": "is_active", "type": "boolean", "default": "true", "required": False},
+            {"key": "customer.country", "type": "string", "default": "FR", "required": False},
+        ]
+
+        # 1. Payload vide : toutes les valeurs par défaut doivent être injectées
+        enriched, applied = PayloadValidator.apply_defaults({}, schema)
+        self.assertEqual(enriched["currency"], "EUR")
+        self.assertEqual(enriched["quantity"], 5)
+        self.assertEqual(enriched["is_active"], True)
+        self.assertEqual(enriched["customer"]["country"], "FR")
+        self.assertIn("currency", applied)
+        self.assertIn("quantity", applied)
+
+        # 2. Payload avec valeurs existantes : ne doit pas écraser les valeurs fournies
+        existing_payload = {"currency": "USD", "quantity": 10, "customer": {"country": "DE"}}
+        enriched2, applied2 = PayloadValidator.apply_defaults(existing_payload, schema)
+        self.assertEqual(enriched2["currency"], "USD")
+        self.assertEqual(enriched2["quantity"], 10)
+        self.assertEqual(enriched2["customer"]["country"], "DE")
+        # Seul is_active a été injecté
+        self.assertEqual(enriched2["is_active"], True)
+        self.assertEqual(applied2, {"is_active": True})
+
+    def test_payload_validator_strict_mode_with_defaults(self):
+        """Vérifie qu'un champ obligatoire avec valeur par défaut réussit la validation stricte même si omis."""
+        from modules.melodi_automation.services.payload_validator import PayloadValidator
+
+        schema = [
+            {"key": "required_with_default", "type": "string", "required": True, "default": "VALEUR_DEFAUT"},
+            {"key": "required_without_default", "type": "number", "required": True},
+        ]
+
+        # Payload omettant required_with_default mais fournissant required_without_default
+        payload = {"required_without_default": 42}
+        is_ok, errors, enriched = PayloadValidator.apply_defaults_and_validate(
+            payload, schema, validation_mode="strict"
+        )
+        self.assertTrue(is_ok)
+        self.assertEqual(len(errors), 0)
+        self.assertEqual(enriched["required_with_default"], "VALEUR_DEFAUT")
+
+        # Payload omettant les deux : doit échouer uniquement sur required_without_default
+        payload_empty = {}
+        is_ok2, errors2, enriched2 = PayloadValidator.apply_defaults_and_validate(
+            payload_empty, schema, validation_mode="strict"
+        )
+        self.assertFalse(is_ok2)
+        self.assertEqual(len(errors2), 1)
+        self.assertEqual(errors2[0]["field"], "required_without_default")
+        # Mais enriched2 a bien reçu la valeur par défaut du premier champ
+        self.assertEqual(enriched2["required_with_default"], "VALEUR_DEFAUT")
+
+    async def test_trigger_node_execution_applies_defaults_to_output_and_context(self):
+        """Vérifie que EventTriggerNode enrichit le payload de ses valeurs par défaut avant diffusion."""
+        from modules.melodi_automation.nodes.builtin.trigger_nodes import EventTriggerNode
+
+        node = EventTriggerNode()
+        config = {
+            "validation_mode": "strict",
+            "payload_schema": [
+                {"key": "amount", "type": "number", "required": True, "default": 100},
+                {"key": "currency", "type": "string", "required": True, "default": "XAF"},
+            ],
+            # test_payload défini pour le build
+            "test_payload": {"amount": 999},
+        }
+
+        # En production, un événement arrive avec payload vide
+        context = {"payload": {}}
+        res = await node.execute(None, config, context, self.app)
+
+        self.assertEqual(res.active_ports, ["main"])
+        self.assertEqual(res.output_data["amount"], 100)
+        self.assertEqual(res.output_data["currency"], "XAF")
+        # Vérifie que context['payload'] a bien été enrichi
+        self.assertEqual(context["payload"]["amount"], 100)
+        self.assertEqual(context["payload"]["currency"], "XAF")
+
+    async def test_build_vs_prod_isolation(self):
+        """Vérifie l'étanchéité stricte : le test_payload est ignoré en production au profit du vrai événement."""
+        from modules.melodi_automation.services.execution_engine import ExecutionEngine
+        from modules.melodi_automation.models.automation_models import WorkflowModel
+
+        # Workflow configuré avec un test_payload dans son nœud déclencheur
+        wf = WorkflowModel(
+            id=123,
+            name="Workflow Test Iso",
+            nodes=[
+                {
+                    "id": "trig_iso",
+                    "type": "core.trigger_event",
+                    "configuration": {
+                        "validation_mode": "any",
+                        "test_payload": {"secret_test_value": "DONNEE_DE_TEST_BUILDER"},
+                    },
+                },
+                {
+                    "id": "log_iso",
+                    "type": "core.logger",
+                    "configuration": {"message": "Reçu: {payload.source}"},
+                },
+            ],
+            connections=[
+                {"source_node": "trig_iso", "source_output": "main", "target_node": "log_iso", "target_input": "main"}
+            ],
+            active=True,
+        )
+
+        # Session mockée pour ExecutionRepository
+        mock_session = AsyncMock()
+        mock_exec = MagicMock()
+        mock_exec.id = 9999
+        mock_session.flush = AsyncMock()
+        mock_session.commit = AsyncMock()
+
+        with patch("modules.melodi_automation.repositories.execution_repository.ExecutionRepository.create_execution", return_value=mock_exec), \
+             patch("modules.melodi_automation.repositories.execution_repository.ExecutionRepository.update_execution_status", return_value=None), \
+             patch("modules.melodi_automation.repositories.execution_repository.ExecutionRepository.create_log", return_value=None):
+
+            self.app.db.get_session.return_value.__aenter__.return_value = mock_session
+
+            # Événement de production réel
+            prod_context = {
+                "payload": {"source": "EVENEMENT_REEL_PRODUCTION", "id": 555},
+                "event": {"module": "commerce", "name": "order.paid"},
+            }
+
+            res = await ExecutionEngine.execute(wf, prod_context, self.app)
+
+            self.assertEqual(res["status"], "success")
+            # Le résultat dans steps['trig_iso'] DOIT contenir le vrai payload de prod et JAMAIS test_payload
+            trig_output = prod_context["steps"]["trig_iso"]
+            self.assertEqual(trig_output["source"], "EVENEMENT_REEL_PRODUCTION")
+            self.assertNotIn("secret_test_value", trig_output)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 

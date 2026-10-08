@@ -47,6 +47,8 @@ from core.mail.service import MailService
 from core.mail.smtp_provider import SMTPProvider
 from core.mail.postfix_provider import PostfixProvider
 from core.mail.ses_provider import SESProvider
+from core.mail.custom_module_provider import CustomModuleMailProvider
+from core.mail.multi_smtp_provider import MultiSmtpMailProvider
 
 __all__ = [
     # Enums
@@ -69,4 +71,6 @@ __all__ = [
     "SMTPProvider",
     "PostfixProvider",
     "SESProvider",
+    "CustomModuleMailProvider",
+    "MultiSmtpMailProvider",
 ]

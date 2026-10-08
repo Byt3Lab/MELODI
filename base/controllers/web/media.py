@@ -3,6 +3,8 @@ from core.routing import Request, Response
 from core.page_builder import Page, Component
 from base.components import admin_layout
 from core.file_management.storage import Storage
+from base.repositories.setting_repository import SettingRepository
+from base.services.storage_service_registry import StorageServiceRegistry
 
 class MediaWebController:
     @staticmethod
@@ -11,7 +13,20 @@ class MediaWebController:
         GET /admin/base/media
         Page d'administration principale de la Médiathèque style WordPress.
         """
-        content = Component(module_name="base", name="admin_media")
+        base_mod = request.app.module_manager.get_module("base") if hasattr(request.app, "module_manager") else getattr(request, "module", None)
+        repo = SettingRepository(base_mod or request.app)
+        registry = StorageServiceRegistry.get_instance(request.app)
+        active_services = await registry.list_active_services(repo)
+        all_services = await registry.list_services_enriched(repo)
+
+        content = Component(
+            module_name="base",
+            name="admin_media",
+            context={
+                "active_storage_services": [s.to_dict() for s in active_services],
+                "all_storage_services": [s.to_dict() for s in all_services]
+            }
+        )
         page = Page("Médiathèque | Administration", admin_layout(content))
         return await response.render_page(page)
 

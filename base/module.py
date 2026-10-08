@@ -193,6 +193,11 @@ class Base(ApplicationModule):
         self.branch_categories = self._get_branch_categories()
         
         self._register_actions()
+        self._register_default_storage_services()
+        self._register_default_email_services()
+        self._register_default_cache_services()
+        self._register_default_websocket_services()
+        self._register_default_process_manager_services()
         self._register_public_routes()
         self._register_admin_routes()
         self._register_api_routes()
@@ -202,6 +207,124 @@ class Base(ApplicationModule):
         
         self.register_webSite(infos={"name": "base site web", "title": "site par defaut", "description": "site par defaut"})
 
+    def _register_default_storage_services(self):
+        """Enregistre les trois services de stockage natifs du système MELODI."""
+        from base.services.storage_service_registry import StorageServiceRegistry
+        registry = StorageServiceRegistry.get_instance(self.app)
+        registry.register_service({
+            "id": "local",
+            "name": "Stockage Local",
+            "description": "Stockage physique direct des fichiers et médias sur le disque du serveur.",
+            "icon": "folder_open",
+            "config_url": "/admin/base/settings/storage/local",
+            "module": "base"
+        })
+        registry.register_service({
+            "id": "s3",
+            "name": "Amazon S3",
+            "description": "Stockage d'objets cloud haute disponibilité Amazon Web Services S3.",
+            "icon": "cloud_upload",
+            "config_url": "/admin/base/settings/storage/s3",
+            "module": "base"
+        })
+        registry.register_service({
+            "id": "gcstorage",
+            "name": "Google Cloud Storage",
+            "description": "Stockage d'objets sécurisé haute performance Google Cloud Storage (GCS).",
+            "icon": "cloud",
+            "config_url": "/admin/base/settings/storage/gcs",
+            "module": "base"
+        })
+
+    def _register_default_email_services(self):
+        """Enregistre les trois services de transport d'e-mails natifs du système MELODI."""
+        from base.services.email_service_registry import EmailServiceRegistry
+        registry = EmailServiceRegistry.get_instance(self.app)
+        registry.register_service({
+            "id": "smtp",
+            "name": "Serveurs SMTP Multi-comptes",
+            "description": "Transport SMTP natif avec quotas mensuels et rotation de serveurs.",
+            "icon": "email",
+            "config_url": "/admin/base/settings/smtp",
+            "module": "base"
+        })
+        registry.register_service({
+            "id": "ses",
+            "name": "Amazon Simple Email Service (SES)",
+            "description": "Envoi d'e-mails haute délivrabilité dans le cloud AWS via API/boto3.",
+            "icon": "cloud_upload",
+            "config_url": "/admin/base/settings/email/ses",
+            "module": "base"
+        })
+        registry.register_service({
+            "id": "postfix",
+            "name": "Postfix / Sendmail Local",
+            "description": "Agent de transfert de courrier local (MTA) sur le serveur.",
+            "icon": "dns",
+            "config_url": "/admin/base/settings/email/postfix",
+            "module": "base"
+        })
+
+    def _register_default_cache_services(self):
+        """Enregistre les trois services de cache natifs du système MELODI."""
+        from base.services.cache_service_registry import CacheServiceRegistry
+        registry = CacheServiceRegistry.get_instance(self.app)
+        registry.register_service(
+            id="local_memory",
+            name="Mémoire Locale (RAM)",
+            description="Mise en cache rapide en mémoire vive du processus serveur (idéal mono-instance).",
+            icon="memory",
+            config_url="/admin/base/settings/cache/memory",
+            module="base",
+            backend_type="native"
+        )
+        registry.register_service(
+            id="redis",
+            name="Serveur Redis",
+            description="Cache distribué in-memory haute performance pour architectures multi-workers ou clusters.",
+            icon="tune",
+            config_url="/admin/base/settings/cache/redis",
+            module="base",
+            backend_type="redis"
+        )
+        registry.register_service(
+            id="file",
+            name="Système de Fichiers",
+            description="Cache persistant sur disque local dans le répertoire de stockage du serveur.",
+            icon="folder_open",
+            config_url="/admin/base/settings/cache/file",
+            module="base",
+            backend_type="file"
+        )
+
+    def _register_default_websocket_services(self):
+        """Enregistre le service WebSocket natif du système MELODI."""
+        from base.services.websocket_service_registry import WebSocketServiceRegistry
+        registry = WebSocketServiceRegistry.get_instance(self.app)
+        registry.register_service(
+            id="native",
+            name="Serveur WebSocket Natif",
+            description="Serveur WebSocket interne haute performance (melodi_websocket) pour les notifications et flux temps réel.",
+            icon="lan",
+            config_url="/admin/base/settings/websocket/native",
+            module="base",
+            backend_type="native"
+        )
+
+    def _register_default_process_manager_services(self):
+        """Enregistre le superviseur Process Manager natif du système MELODI."""
+        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
+        registry = ProcessManagerServiceRegistry.get_instance(self.app)
+        registry.register_service(
+            id="native",
+            name="Superviseur Natif Autonome",
+            description="Gestionnaire de processus superviseur natif MELODI pour le contrôle de cycle de vie et le rechargement à chaud.",
+            icon="developer_board",
+            config_url="/admin/base/settings/process-manager/native",
+            module="base",
+            backend_type="native"
+        )
+
     def _register_actions(self):
         """Fonction interne d'initialisation : enregistrement des hooks et actions."""
         self.add_action("extend_configuration", self.extend_configuration)
@@ -210,6 +333,27 @@ class Base(ApplicationModule):
         self.add_action("get_media_info", self.action_get_media_info)
         self.add_action("get_media_url", self.action_get_media_url)
         self.add_action("resolve_media_batch", self.action_resolve_media_batch)
+        self.add_action("register_storage_service", self.action_register_storage_service)
+        self.add_action("unregister_storage_service", self.action_unregister_storage_service)
+        self.add_action("register_service", self.action_register_service)
+        self.add_action("get_storage_services", self.action_get_storage_services)
+        self.add_action("get_active_storage_services", self.action_get_active_storage_services)
+        self.add_action("register_email_service", self.action_register_email_service)
+        self.add_action("unregister_email_service", self.action_unregister_email_service)
+        self.add_action("get_email_services", self.action_get_email_services)
+        self.add_action("get_active_email_services", self.action_get_active_email_services)
+        self.add_action("register_cache_service", self.action_register_cache_service)
+        self.add_action("unregister_cache_service", self.action_unregister_cache_service)
+        self.add_action("get_cache_services", self.action_get_cache_services)
+        self.add_action("get_active_cache_service", self.action_get_active_cache_service)
+        self.add_action("register_websocket_service", self.action_register_websocket_service)
+        self.add_action("unregister_websocket_service", self.action_unregister_websocket_service)
+        self.add_action("get_websocket_services", self.action_get_websocket_services)
+        self.add_action("get_active_websocket_service", self.action_get_active_websocket_service)
+        self.add_action("register_process_manager_service", self.action_register_process_manager_service)
+        self.add_action("unregister_process_manager_service", self.action_unregister_process_manager_service)
+        self.add_action("get_process_manager_services", self.action_get_process_manager_services)
+        self.add_action("get_active_process_manager_service", self.action_get_active_process_manager_service)
 
     def _register_public_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes web publiques."""
@@ -256,10 +400,30 @@ class Base(ApplicationModule):
         
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
         self.admin_router.add_route("/settings/services", SettingsWebController.admin_settings_services, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/process-manager", SettingsWebController.admin_settings_process_manager, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/process-manager/activate", SettingsWebController.admin_settings_process_manager_activate, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/process-manager/native", SettingsWebController.admin_settings_process_manager_native, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/websocket", SettingsWebController.admin_settings_websocket, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/websocket/activate", SettingsWebController.admin_settings_websocket_activate, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/websocket/native", SettingsWebController.admin_settings_websocket_native, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/storage", SettingsWebController.admin_settings_storage, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/storage/local", SettingsWebController.admin_settings_storage_local, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/storage/s3", SettingsWebController.admin_settings_storage_s3, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/storage/gcs", SettingsWebController.admin_settings_storage_gcs, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/storage/toggle", SettingsWebController.admin_settings_storage_toggle, methods=["POST"])
+        self.admin_router.add_route("/settings/storage/set-default", SettingsWebController.admin_settings_storage_set_default, methods=["POST"])
         self.admin_router.add_route("/settings/cache", SettingsWebController.admin_settings_cache, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/cache/activate", SettingsWebController.admin_settings_cache_activate, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/cache/memory", SettingsWebController.admin_settings_cache_memory, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/cache/redis", SettingsWebController.admin_settings_cache_redis, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/cache/file", SettingsWebController.admin_settings_cache_file, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/cache/clear", SettingsWebController.admin_settings_cache_clear, methods=["POST"])
         self.admin_router.add_route("/settings/tasks", SettingsWebController.admin_settings_tasks, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/email", SettingsWebController.admin_settings_email, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/email/ses", SettingsWebController.admin_settings_email_ses, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/email/postfix", SettingsWebController.admin_settings_email_postfix, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/email/toggle", SettingsWebController.admin_settings_email_toggle, methods=["POST"])
+        self.admin_router.add_route("/settings/email/set-default", SettingsWebController.admin_settings_email_set_default, methods=["POST"])
         self.admin_router.add_route("/settings/test_connection", SettingsWebController.admin_settings_test_connection, methods=["POST"])
 
         self.admin_router.add_route("/settings/license", SettingsWebController.admin_license, methods=["GET", "POST"])
@@ -341,12 +505,14 @@ class Base(ApplicationModule):
 
         # Media API Routes (accessible via /api/base/media)
         self.api_router.add_route("/media", MediaAPIController.list_media_api, methods=["GET"])
+        self.api_router.add_route("/media/storage-services", MediaAPIController.list_storage_services_api, methods=["GET"])
         self.api_router.add_route("/media/<media_id>", MediaAPIController.get_media_api, methods=["GET"])
         self.api_router.add_route("/media/upload", MediaAPIController.upload_media_api, methods=["POST"])
         self.api_router.add_route("/media/<media_id>/update", MediaAPIController.update_media_api, methods=["POST"])
         self.api_router.add_route("/media/<media_id>/delete", MediaAPIController.delete_media_api, methods=["POST", "DELETE"])
 
         self.api_admin_router.add_route("/media", MediaAPIController.list_media_api, methods=["GET"])
+        self.api_admin_router.add_route("/media/storage-services", MediaAPIController.list_storage_services_api, methods=["GET"])
         self.api_admin_router.add_route("/media/<media_id>", MediaAPIController.get_media_api, methods=["GET"])
         self.api_admin_router.add_route("/media/upload", MediaAPIController.upload_media_api, methods=["POST"])
         self.api_admin_router.add_route("/media/<media_id>/update", MediaAPIController.update_media_api, methods=["POST"])
@@ -480,6 +646,321 @@ class Base(ApplicationModule):
         entities = payload.get("entities", [])
         fields = payload.get("fields", {})
         return await MediaResolver.resolve(self.app, entities, fields)
+
+    async def action_register_storage_service(self, payload: dict):
+        """Action hook pour enregistrer un service de stockage depuis un module tiers ou base."""
+        from base.services.storage_service_registry import StorageServiceRegistry
+        registry = StorageServiceRegistry.get_instance(self.app)
+        desc = registry.register_service(payload)
+
+        # Enregistrement ou instanciation automatique du backend physique dans Storage
+        storage_facade = getattr(self.app, "storage", None)
+        if storage_facade:
+            if desc.backend is not None:
+                # Backend explicite fourni -> validation stricte de conformité avec StorageInterface
+                from base.services.storage_service_registry import validate_storage_backend
+                is_valid, missing_methods = validate_storage_backend(desc.backend)
+                if not is_valid:
+                    import logging
+                    error_msg = (
+                        f"Rejet du backend de stockage '{desc.id}' fourni par le module '{desc.module}' : "
+                        f"la classe '{type(desc.backend).__name__}' n'est pas conforme au contrat StorageInterface. "
+                        f"Méthodes obligatoires manquantes ou invalides : {', '.join(missing_methods)}."
+                    )
+                    logger = logging.getLogger("base.storage")
+                    logger.error(f"[MELODI Storage] {error_msg}")
+
+                    # Alerte stockée dans le descripteur pour affichage visuel dans l'administration
+                    desc.extra["validation_error"] = error_msg
+                    desc.enabled = False
+
+                    # On NE L'AJOUTE PAS à la façade Storage
+                    return {
+                        "success": False,
+                        "error": error_msg,
+                        **desc.to_dict()
+                    }
+                else:
+                    # Backend valide conforme
+                    desc.extra.pop("validation_error", None)
+                    storage_facade.register_backend(desc.id, desc.backend)
+            elif desc.module and desc.module != "base" and desc.id not in ["local", "s3", "gcstorage"]:
+                # Service tiers sans backend direct -> Instanciation automatique de CustomModuleStorage
+                from core.file_management.custom_module_storage import CustomModuleStorage
+                custom_backend = CustomModuleStorage(app=self.app, target_module=desc.module)
+                storage_facade.register_backend(desc.id, custom_backend)
+
+        res = desc.to_dict()
+        res["success"] = True
+        return res
+
+    async def action_unregister_storage_service(self, payload: dict):
+        """Action hook pour désenregistrer un service de stockage."""
+        from base.services.storage_service_registry import StorageServiceRegistry
+        service_id = payload.get("id") or payload.get("service_id")
+        if not service_id:
+            return {"success": False, "error": "L'identifiant du service ('id') est requis."}
+
+        registry = StorageServiceRegistry.get_instance(self.app)
+        removed = registry.unregister_service(service_id)
+
+        storage_facade = getattr(self.app, "storage", None)
+        if storage_facade:
+            storage_facade.unregister_backend(service_id)
+
+        return {"success": removed, "id": service_id}
+
+    async def action_register_service(self, payload: dict):
+        """Action hook générique d'enregistrement de service."""
+        service_type = payload.get("type", "storage")
+        if service_type == "storage":
+            return await self.action_register_storage_service(payload)
+        elif service_type == "email":
+            return await self.action_register_email_service(payload)
+        elif service_type == "cache":
+            return await self.action_register_cache_service(payload)
+        elif service_type == "websocket":
+            return await self.action_register_websocket_service(payload)
+        elif service_type in ["process_manager", "sidecar"]:
+            return await self.action_register_process_manager_service(payload)
+        return {"success": False, "error": f"Type de service non supporté: {service_type}"}
+
+    async def action_get_storage_services(self, payload: dict = None):
+        """Action hook pour récupérer la liste de tous les services de stockage enregistrés."""
+        from base.services.storage_service_registry import StorageServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = StorageServiceRegistry.get_instance(self.app)
+        services = await registry.list_services_enriched(repo)
+        return [s.to_dict() for s in services]
+
+    async def action_get_active_storage_services(self, payload: dict = None):
+        """Action hook pour récupérer uniquement les services de stockage actifs."""
+        from base.services.storage_service_registry import StorageServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = StorageServiceRegistry.get_instance(self.app)
+        services = await registry.list_active_services(repo)
+        return [s.to_dict() for s in services]
+
+    async def action_register_email_service(self, payload: dict):
+        """Action hook pour enregistrer un service de transport d'e-mails depuis un module tiers ou base."""
+        from base.services.email_service_registry import EmailServiceRegistry, validate_email_provider
+        registry = EmailServiceRegistry.get_instance(self.app)
+        desc = registry.register_service(payload)
+
+        mail_service = getattr(self.app, "mail_service", None)
+        if mail_service:
+            if desc.provider is not None:
+                is_valid, missing_methods = validate_email_provider(desc.provider)
+                if not is_valid:
+                    import logging
+                    error_msg = (
+                        f"Rejet du provider d'email '{desc.id}' fourni par le module '{desc.module}' : "
+                        f"la classe '{type(desc.provider).__name__}' n'est pas conforme au contrat MailProvider. "
+                        f"Méthodes obligatoires manquantes ou invalides : {', '.join(missing_methods)}."
+                    )
+                    logger = logging.getLogger("base.email")
+                    logger.error(f"[MELODI Email] {error_msg}")
+
+                    desc.extra["validation_error"] = error_msg
+                    desc.enabled = False
+
+                    return {
+                        "success": False,
+                        "error": error_msg,
+                        **desc.to_dict()
+                    }
+                else:
+                    desc.extra.pop("validation_error", None)
+                    mail_service.register_provider(desc.id, desc.provider)
+            elif desc.module and desc.module != "base" and desc.id not in ["smtp", "ses", "postfix"]:
+                from core.mail.custom_module_provider import CustomModuleMailProvider
+                custom_provider = CustomModuleMailProvider(app=self.app, target_module=desc.module)
+                mail_service.register_provider(desc.id, custom_provider)
+
+        res = desc.to_dict()
+        res["success"] = True
+        return res
+
+    async def action_unregister_email_service(self, payload: dict):
+        """Action hook pour désenregistrer un service de transport d'e-mails."""
+        from base.services.email_service_registry import EmailServiceRegistry
+        service_id = payload.get("id") or payload.get("service_id")
+        if not service_id:
+            return {"success": False, "error": "L'identifiant du service ('id') est requis."}
+
+        registry = EmailServiceRegistry.get_instance(self.app)
+        removed = registry.unregister_service(service_id)
+
+        mail_service = getattr(self.app, "mail_service", None)
+        if mail_service:
+            mail_service.unregister_provider(service_id)
+
+        return {"success": removed, "id": service_id}
+
+    async def action_get_email_services(self, payload: dict = None):
+        """Action hook pour récupérer la liste de tous les services d'e-mail enregistrés."""
+        from base.services.email_service_registry import EmailServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = EmailServiceRegistry.get_instance(self.app)
+        services = await registry.list_services_enriched(repo)
+        return [s.to_dict() for s in services]
+
+    async def action_get_active_email_services(self, payload: dict = None):
+        """Action hook pour récupérer uniquement les services d'e-mail actifs."""
+        from base.services.email_service_registry import EmailServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = EmailServiceRegistry.get_instance(self.app)
+        services = await registry.list_active_services(repo)
+        return [s.to_dict() for s in services]
+
+    # --- Cache Service Actions ---
+    async def action_register_cache_service(self, payload: dict):
+        """Action hook pour enregistrer un service de cache depuis un module tiers ou base."""
+        from base.services.cache_service_registry import CacheServiceRegistry
+        registry = CacheServiceRegistry.get_instance(self.app)
+        desc = registry.register_service(
+            id=payload.get("id") or payload.get("service_id"),
+            name=payload.get("name", "Cache personnalisé"),
+            description=payload.get("description", ""),
+            icon=payload.get("icon", "memory"),
+            config_url=payload.get("config_url", "/admin/base/settings/cache"),
+            module=payload.get("module", "custom"),
+            backend_type=payload.get("backend_type", "custom_module"),
+            extra=payload.get("extra")
+        )
+        res = desc.to_dict()
+        res["success"] = True
+        return res
+
+    async def action_unregister_cache_service(self, payload: dict):
+        """Action hook pour désenregistrer un service de cache."""
+        from base.services.cache_service_registry import CacheServiceRegistry
+        service_id = payload.get("id") or payload.get("service_id")
+        if not service_id:
+            return {"success": False, "error": "L'identifiant du service ('id') est requis."}
+        registry = CacheServiceRegistry.get_instance(self.app)
+        removed = registry.unregister_service(service_id)
+        return {"success": removed, "id": service_id}
+
+    async def action_get_cache_services(self, payload: dict = None):
+        """Action hook pour récupérer la liste de tous les services de cache avec leur état actif exclusif."""
+        from base.services.cache_service_registry import CacheServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = CacheServiceRegistry.get_instance(self.app)
+        services = await registry.list_services_enriched(repo)
+        return [s.to_dict() for s in services]
+
+    async def action_get_active_cache_service(self, payload: dict = None):
+        """Action hook pour récupérer l'unique service de cache actif."""
+        from base.services.cache_service_registry import CacheServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = CacheServiceRegistry.get_instance(self.app)
+        active_id = await registry.get_active_service_id(repo)
+        desc = registry.get_service(active_id)
+        return desc.to_dict() if desc else None
+
+    # --- WebSocket Service Actions ---
+    async def action_register_websocket_service(self, payload: dict):
+        """Action hook pour enregistrer un service WebSocket depuis un module tiers ou base."""
+        from base.services.websocket_service_registry import WebSocketServiceRegistry
+        registry = WebSocketServiceRegistry.get_instance(self.app)
+        desc = registry.register_service(
+            id=payload.get("id") or payload.get("service_id"),
+            name=payload.get("name", "Serveur WebSocket personnalisé"),
+            description=payload.get("description", ""),
+            icon=payload.get("icon", "lan"),
+            config_url=payload.get("config_url", "/admin/base/settings/websocket"),
+            module=payload.get("module", "custom"),
+            backend_type=payload.get("backend_type", "custom_module"),
+            extra=payload.get("extra")
+        )
+        res = desc.to_dict()
+        res["success"] = True
+        return res
+
+    async def action_unregister_websocket_service(self, payload: dict):
+        """Action hook pour désenregistrer un service WebSocket."""
+        from base.services.websocket_service_registry import WebSocketServiceRegistry
+        service_id = payload.get("id") or payload.get("service_id")
+        if not service_id:
+            return {"success": False, "error": "L'identifiant du service ('id') est requis."}
+        registry = WebSocketServiceRegistry.get_instance(self.app)
+        removed = registry.unregister_service(service_id)
+        return {"success": removed, "id": service_id}
+
+    async def action_get_websocket_services(self, payload: dict = None):
+        """Action hook pour récupérer la liste de tous les services WebSocket avec leur état actif exclusif."""
+        from base.services.websocket_service_registry import WebSocketServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = WebSocketServiceRegistry.get_instance(self.app)
+        services = await registry.list_services_enriched(repo)
+        return [s.to_dict() for s in services]
+
+    async def action_get_active_websocket_service(self, payload: dict = None):
+        """Action hook pour récupérer l'unique service WebSocket actif."""
+        from base.services.websocket_service_registry import WebSocketServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = WebSocketServiceRegistry.get_instance(self.app)
+        active_id = await registry.get_active_service_id(repo)
+        desc = registry.get_service(active_id)
+        return desc.to_dict() if desc else None
+
+    # --- Process Manager Service Actions ---
+    async def action_register_process_manager_service(self, payload: dict):
+        """Action hook pour enregistrer un superviseur Process Manager depuis un module tiers ou base."""
+        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
+        registry = ProcessManagerServiceRegistry.get_instance(self.app)
+        desc = registry.register_service(
+            id=payload.get("id") or payload.get("service_id"),
+            name=payload.get("name", "Superviseur Process Manager personnalisé"),
+            description=payload.get("description", ""),
+            icon=payload.get("icon", "developer_board"),
+            config_url=payload.get("config_url", "/admin/base/settings/process-manager"),
+            module=payload.get("module", "custom"),
+            backend_type=payload.get("backend_type", "custom_module"),
+            extra=payload.get("extra")
+        )
+        res = desc.to_dict()
+        res["success"] = True
+        return res
+
+    async def action_unregister_process_manager_service(self, payload: dict):
+        """Action hook pour désenregistrer un superviseur Process Manager."""
+        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
+        service_id = payload.get("id") or payload.get("service_id")
+        if not service_id:
+            return {"success": False, "error": "L'identifiant du service ('id') est requis."}
+        registry = ProcessManagerServiceRegistry.get_instance(self.app)
+        removed = registry.unregister_service(service_id)
+        return {"success": removed, "id": service_id}
+
+    async def action_get_process_manager_services(self, payload: dict = None):
+        """Action hook pour récupérer la liste des superviseurs Process Manager avec leur état actif exclusif."""
+        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = ProcessManagerServiceRegistry.get_instance(self.app)
+        services = await registry.list_services_enriched(repo)
+        return [s.to_dict() for s in services]
+
+    async def action_get_active_process_manager_service(self, payload: dict = None):
+        """Action hook pour récupérer l'unique superviseur Process Manager actif."""
+        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = ProcessManagerServiceRegistry.get_instance(self.app)
+        active_id = await registry.get_active_service_id(repo)
+        desc = registry.get_service(active_id)
+        return desc.to_dict() if desc else None
+
 
     async def sync_permissions(self):
         """Synchronise les permissions de la base de données."""

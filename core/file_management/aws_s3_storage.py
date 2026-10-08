@@ -14,17 +14,21 @@ class S3Storage(StorageInterface):
     """
     Implementation of storage on AWS S3.
     """
-    def __init__(self, aws_access_key_id, aws_secret_access_key, bucket_name, region_name=None):
+    def __init__(self, aws_access_key_id, aws_secret_access_key, bucket_name, region_name=None, endpoint_url=None):
         if not boto3:
             raise ImportError("boto3 is required for S3 storage.")
         
-        self.s3 = boto3.client(
-            's3',
-            aws_access_key_id=aws_access_key_id,
-            aws_secret_access_key=aws_secret_access_key,
-            region_name=region_name
-        )
+        client_kwargs = {
+            'aws_access_key_id': aws_access_key_id,
+            'aws_secret_access_key': aws_secret_access_key,
+            'region_name': region_name,
+        }
+        if endpoint_url:
+            client_kwargs['endpoint_url'] = endpoint_url
+
+        self.s3 = boto3.client('s3', **client_kwargs)
         self.bucket_name = bucket_name
+        self.endpoint_url = endpoint_url
 
     def get_public_url(self, filename: str, path_dir: Union[str, List[str]] = "") -> str:
         key = self._get_safe_path(filename, path_dir)

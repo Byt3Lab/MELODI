@@ -555,89 +555,67 @@ class SettingsWebController:
 
     @staticmethod
     @require_permission("base.settings:write")
-    async def admin_settings_services(request: Request, response: Response):
+    async def admin_settings_process_manager(request: Request, response: Response):
+        """
+        Hub catalogue des superviseurs Process Manager.
+        Règle d'architecture : UN SEUL backend actif à la fois (single active backend).
+        """
         from quart import request as quart_req
         from base.repositories.setting_repository import SettingRepository
+        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
 
         repo = SettingRepository(request.module)
+        registry = ProcessManagerServiceRegistry.get_instance(request.app)
         message = None
         error = None
 
         if quart_req.method == "POST":
             form = await quart_req.form
-            sidecar_mode = form.get("sidecar_mode") or "native"
-            sidecar_enabled = "true" if form.get("sidecar_enabled") == "on" else "false"
-            custom_sidecar_module = (form.get("custom_sidecar_module") or "").strip()
-            custom_sidecar_url = (form.get("custom_sidecar_url") or "").strip()
-            websocket_mode = form.get("websocket_mode") or "native"
-            websocket_host = (form.get("websocket_host") or "127.0.0.1").strip()
-            websocket_port = (form.get("websocket_port") or "8002").strip()
-            websocket_secret = (form.get("websocket_secret") or "melodi_ws_secret_456").strip()
-            custom_websocket_module = (form.get("custom_websocket_module") or "").strip()
-            custom_websocket_url = (form.get("custom_websocket_url") or "").strip()
-
-            await repo.set_setting("sidecar_mode", sidecar_mode)
-            await repo.set_setting("sidecar_enabled", sidecar_enabled)
-            await repo.set_setting("custom_sidecar_module", custom_sidecar_module)
-            await repo.set_setting("custom_sidecar_url", custom_sidecar_url)
-            await repo.set_setting("websocket_mode", websocket_mode)
-            await repo.set_setting("websocket_host", websocket_host)
-            await repo.set_setting("websocket_port", websocket_port)
-            await repo.set_setting("websocket_secret", websocket_secret)
-            await repo.set_setting("custom_websocket_module", custom_websocket_module)
-            await repo.set_setting("custom_websocket_url", custom_websocket_url)
-
-            request.app.config.SIDECAR_MODE = sidecar_mode
-            request.app.config.SIDECAR_ENABLED = sidecar_enabled
-            request.app.config.CUSTOM_SIDECAR_MODULE = custom_sidecar_module
-            request.app.config.CUSTOM_SIDECAR_URL = custom_sidecar_url
-            request.app.config.WEBSOCKET_MODE = websocket_mode
-            request.app.config.WEBSOCKET_HOST = websocket_host
-            if websocket_port.isdigit():
-                request.app.websocket_port = int(websocket_port)
-            request.app.websocket_secret = websocket_secret
-            request.app.config.CUSTOM_WEBSOCKET_MODULE = custom_websocket_module
-            request.app.config.CUSTOM_WEBSOCKET_URL = custom_websocket_url
-
-            if sidecar_mode in ["custom_module", "disabled", "none"] or sidecar_enabled == "false":
-                await request.app.stop_sidecar()
+            active_service = (form.get("active_service") or form.get("process_manager_mode") or "native").strip()
+            ok = await registry.set_active_service(repo, active_service)
+            if ok:
+                message = f"Superviseur Process Manager basculé avec succès sur '{active_service}'."
             else:
-                await request.app.check_and_start_sidecar()
-
-            if websocket_mode in ["custom_module", "disabled", "none"]:
-                await request.app.stop_websocket_service()
-            else:
-                await request.app.check_and_start_websocket_service()
-
-            message = "Paramètres du Sidecar et du WebSocket enregistrés avec succès."
+                error = f"Impossible d'activer le superviseur '{active_service}'."
 
         settings = await repo.get_all_settings()
-        sidecar_modules = request.app.module_manager.get_modules_providing_service("sidecar")
-        websocket_modules = request.app.module_manager.get_modules_providing_service("websocket")
-        
-        # Ensure currently saved custom module is included if set
-        curr_sidecar = settings.get("custom_sidecar_module")
-        if curr_sidecar and curr_sidecar not in sidecar_modules and curr_sidecar != "base":
-            sidecar_modules.append(curr_sidecar)
-            
-        curr_ws = settings.get("custom_websocket_module")
-        if curr_ws and curr_ws not in websocket_modules and curr_ws != "base":
-            websocket_modules.append(curr_ws)
+        services = await registry.list_services_enriched(repo)
+        active_id = await registry.get_active_service_id(repo)
 
-        content = Component(module_name="base", name="admin_settings_services", context={
+        content = Component(module_name="base", name="admin_settings_process_manager", context={
             "settings": settings,
-            "modules": sidecar_modules,
-            "sidecar_modules": sidecar_modules,
-            "websocket_modules": websocket_modules,
+            "services": services,
+            "active_id": active_id,
             "message": message,
             "error": error
         })
-        page = Page("Paramètres Sidecar & WebSocket", admin_layout(content))
+        page = Page("Superviseur Process Manager", admin_layout(content))
         return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.settings:write")
-    async def admin_settings_storage(request: Request, response: Response):
+    async def admin_settings_process_manager_activate(request: Request, response: Response):
+        """Active exclusivement un superviseur Process Manager spécifique."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = ProcessManagerServiceRegistry.get_instance(request.app)
+
+        data = await quart_req.get_json(silent=True) or {}
+        if not data:
+            form = await quart_req.form
+            data = form.to_dict()
+
+        service_id = (data.get("service_id") or quart_req.args.get("id") or "native").strip()
+        await registry.set_active_service(repo, service_id)
+        return response.redirect("/admin/base/settings/process-manager")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_process_manager_native(request: Request, response: Response):
+        """Configuration spécifique du superviseur Process Manager natif."""
         from quart import request as quart_req
         from base.repositories.setting_repository import SettingRepository
 
@@ -647,59 +625,298 @@ class SettingsWebController:
 
         if quart_req.method == "POST":
             form = await quart_req.form
-            mode_storage = form.get("mode_storage") or "local"
+            pm_enabled = "true" if (form.get("process_manager_enabled") == "on" or form.get("process_manager_enabled") == "true") else "false"
+            custom_pm_url = (form.get("custom_process_manager_url") or "").strip()
+
+            await repo.set_setting("process_manager_enabled", pm_enabled)
+            await repo.set_setting("sidecar_enabled", pm_enabled)
+            if custom_pm_url:
+                await repo.set_setting("custom_process_manager_url", custom_pm_url)
+                await repo.set_setting("custom_sidecar_url", custom_pm_url)
+
+            request.app.config.PROCESS_MANAGER_ENABLED = pm_enabled
+            request.app.config.SIDECAR_ENABLED = pm_enabled
+
+            message = "Paramètres du superviseur natif enregistrés avec succès."
+
+        settings = await repo.get_all_settings()
+        content = Component(module_name="base", name="admin_settings_process_manager_native", context={
+            "settings": settings,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration Process Manager Natif", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_websocket(request: Request, response: Response):
+        """
+        Hub catalogue du serveur WebSocket.
+        Règle d'architecture : UN SEUL backend actif à la fois (single active backend).
+        """
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.websocket_service_registry import WebSocketServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = WebSocketServiceRegistry.get_instance(request.app)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            active_service = (form.get("active_service") or form.get("websocket_mode") or "native").strip()
+            ok = await registry.set_active_service(repo, active_service)
+            if ok:
+                message = f"Serveur WebSocket basculé avec succès sur '{active_service}'."
+            else:
+                error = f"Impossible d'activer le backend WebSocket '{active_service}'."
+
+        settings = await repo.get_all_settings()
+        services = await registry.list_services_enriched(repo)
+        active_id = await registry.get_active_service_id(repo)
+
+        content = Component(module_name="base", name="admin_settings_websocket", context={
+            "settings": settings,
+            "services": services,
+            "active_id": active_id,
+            "message": message,
+            "error": error
+        })
+        page = Page("Serveur WebSocket", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_websocket_activate(request: Request, response: Response):
+        """Active exclusivement un serveur WebSocket spécifique."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.websocket_service_registry import WebSocketServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = WebSocketServiceRegistry.get_instance(request.app)
+
+        data = await quart_req.get_json(silent=True) or {}
+        if not data:
+            form = await quart_req.form
+            data = form.to_dict()
+
+        service_id = (data.get("service_id") or quart_req.args.get("id") or "native").strip()
+        await registry.set_active_service(repo, service_id)
+        return response.redirect("/admin/base/settings/websocket")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_websocket_native(request: Request, response: Response):
+        """Configuration spécifique du serveur WebSocket natif."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            websocket_host = (form.get("websocket_host") or "127.0.0.1").strip()
+            websocket_port = (form.get("websocket_port") or "8002").strip()
+            websocket_secret = (form.get("websocket_secret") or "melodi_ws_secret_456").strip()
+
+            await repo.set_setting("websocket_host", websocket_host)
+            await repo.set_setting("websocket_port", websocket_port)
+            await repo.set_setting("websocket_secret", websocket_secret)
+
+            request.app.config.WEBSOCKET_HOST = websocket_host
+            if websocket_port.isdigit():
+                request.app.websocket_port = int(websocket_port)
+            request.app.websocket_secret = websocket_secret
+
+            message = "Paramètres du serveur WebSocket natif enregistrés avec succès."
+
+        settings = await repo.get_all_settings()
+        content = Component(module_name="base", name="admin_settings_websocket_native", context={
+            "settings": settings,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration WebSocket Natif", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_services(request: Request, response: Response):
+        """Redirection de compatibilité vers la page Process Manager."""
+        return response.redirect("/admin/base/settings/process-manager")
+
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_storage(request: Request, response: Response):
+        """
+        Hub central de gestion des modes de stockage de fichiers.
+        Permet d'activer/désactiver simultanément plusieurs modes et de définir le mode par défaut.
+        """
+        from quart import request as quart_req
+        import json
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.storage_service_registry import StorageServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = StorageServiceRegistry.get_instance(request.app)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            selected_active = form.getlist("active_services") if hasattr(form, "getlist") else form.get("active_services")
+            if isinstance(selected_active, str):
+                selected_active = [selected_active]
+            elif not selected_active:
+                selected_active = ["local"]
+
+            default_service = form.get("default_service") or "local"
+            # S'assurer que le mode par défaut est dans les modes actifs
+            if default_service not in selected_active:
+                selected_active.append(default_service)
+
+            await repo.set_setting("active_storage_services", json.dumps(selected_active))
+            await repo.set_setting("default_storage_backend", default_service)
+            await repo.set_setting("mode_storage", default_service)
+
+            request.app.config.DEFAULT_STORAGE_BACKEND = default_service
+            request.app.config.TYPE_STORAGE = default_service
+
+            if hasattr(request.app.storage, "reload_backends"):
+                request.app.storage.reload_backends()
+            elif hasattr(request.app.storage, "reload_backend"):
+                request.app.storage.reload_backend()
+
+            message = "Modes de stockage et service par défaut mis à jour avec succès."
+
+        settings = await repo.get_all_settings()
+        services = await registry.list_services_enriched(repo)
+
+        content = Component(module_name="base", name="admin_settings_storage", context={
+            "settings": settings,
+            "services": services,
+            "message": message,
+            "error": error
+        })
+        page = Page("Gestion des Modes de Stockage", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_storage_local(request: Request, response: Response):
+        """Configuration spécifique du stockage local."""
+        from quart import request as quart_req
+        import os
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            base_path = (form.get("storage_local_path") or "./storage").strip()
+            await repo.set_setting("PATH_DIR_STORAGE", base_path)
+            await repo.set_setting("storage_local_path", base_path)
+            request.app.config.PATH_DIR_STORAGE = base_path
+
+            if hasattr(request.app.storage, "reload_backends"):
+                request.app.storage.reload_backends()
+
+            message = "Configuration du stockage local mise à jour avec succès."
+
+        settings = await repo.get_all_settings()
+        local_path = settings.get("storage_local_path") or settings.get("PATH_DIR_STORAGE") or "./storage"
+
+        # Diagnostic du répertoire
+        stats = {
+            "path": os.path.abspath(local_path),
+            "exists": os.path.exists(local_path),
+            "writable": os.access(local_path, os.W_OK) if os.path.exists(local_path) else False,
+            "file_count": 0,
+            "total_size_mb": 0.0
+        }
+        if stats["exists"]:
+            try:
+                count = 0
+                total_bytes = 0
+                for root, dirs, files in os.walk(local_path):
+                    count += len(files)
+                    for f in files:
+                        try:
+                            total_bytes += os.path.getsize(os.path.join(root, f))
+                        except Exception:
+                            pass
+                stats["file_count"] = count
+                stats["total_size_mb"] = round(total_bytes / (1024 * 1024), 2)
+            except Exception:
+                pass
+
+        content = Component(module_name="base", name="admin_settings_storage_local", context={
+            "settings": settings,
+            "local_path": local_path,
+            "stats": stats,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration Stockage Local", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_storage_s3(request: Request, response: Response):
+        """Configuration spécifique d'Amazon S3."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
             aws_access_key_id = (form.get("aws_access_key_id") or "").strip()
             aws_secret_access_key = (form.get("aws_secret_access_key") or "").strip()
             aws_bucket_name = (form.get("aws_bucket_name") or "").strip()
             aws_region = (form.get("aws_region") or "us-east-1").strip()
             aws_endpoint_url = (form.get("aws_endpoint_url") or "").strip()
-            gcs_bucket_name = (form.get("gcs_bucket_name") or "").strip()
-            gcs_credentials_path = (form.get("gcs_credentials_path") or "").strip()
-            custom_storage_module = (form.get("custom_storage_module") or "").strip()
 
-            await repo.set_setting("mode_storage", mode_storage)
             await repo.set_setting("aws_access_key_id", aws_access_key_id)
             await repo.set_setting("aws_secret_access_key", aws_secret_access_key)
             await repo.set_setting("aws_bucket_name", aws_bucket_name)
             await repo.set_setting("aws_region", aws_region)
             await repo.set_setting("aws_endpoint_url", aws_endpoint_url)
-            await repo.set_setting("gcs_bucket_name", gcs_bucket_name)
-            await repo.set_setting("gcs_credentials_path", gcs_credentials_path)
-            await repo.set_setting("custom_storage_module", custom_storage_module)
 
-            request.app.config.TYPE_STORAGE = mode_storage
             request.app.config.AWS_ACCESS_KEY_ID = aws_access_key_id
             request.app.config.AWS_SECRET_ACCESS_KEY = aws_secret_access_key
             request.app.config.AWS_BUCKET_NAME = aws_bucket_name
             request.app.config.AWS_REGION = aws_region
             request.app.config.AWS_ENDPOINT_URL = aws_endpoint_url
-            request.app.config.GCS_BUCKET_NAME = gcs_bucket_name
-            request.app.config.GOOGLE_APPLICATION_CREDENTIALS = gcs_credentials_path
-            request.app.config.CUSTOM_STORAGE_MODULE = custom_storage_module
 
-            if hasattr(request.app.storage, "reload_backend"):
-                request.app.storage.reload_backend()
+            if hasattr(request.app.storage, "reload_backends"):
+                request.app.storage.reload_backends()
 
-            message = "Mode de stockage des fichiers mis à jour avec succès."
+            message = "Identifiants et paramètres AWS S3 mis à jour avec succès."
 
         settings = await repo.get_all_settings()
-        modules = request.app.module_manager.get_modules_providing_service("storage")
-        curr_storage = settings.get("custom_storage_module")
-        if curr_storage and curr_storage not in modules and curr_storage != "base":
-            modules.append(curr_storage)
-
-        content = Component(module_name="base", name="admin_settings_storage", context={
+        content = Component(module_name="base", name="admin_settings_storage_s3", context={
             "settings": settings,
-            "modules": modules,
             "message": message,
             "error": error
         })
-        page = Page("Configuration du Stockage", admin_layout(content))
+        page = Page("Configuration AWS S3", admin_layout(content))
         return await response.render_page(page)
 
     @staticmethod
     @require_permission("base.settings:write")
-    async def admin_settings_cache(request: Request, response: Response):
+    async def admin_settings_storage_gcs(request: Request, response: Response):
+        """Configuration spécifique de Google Cloud Storage."""
         from quart import request as quart_req
         from base.repositories.setting_repository import SettingRepository
 
@@ -709,53 +926,305 @@ class SettingsWebController:
 
         if quart_req.method == "POST":
             form = await quart_req.form
-            mode_cache = form.get("mode_cache") or "local_memory"
-            redis_host = (form.get("redis_host") or "localhost").strip()
-            redis_port = (form.get("redis_port") or "6379").strip()
-            redis_password = (form.get("redis_password") or "").strip()
-            redis_db = (form.get("redis_db") or "0").strip()
-            custom_cache_module = (form.get("custom_cache_module") or "").strip()
+            gcs_bucket_name = (form.get("gcs_bucket_name") or "").strip()
+            gcs_credentials_path = (form.get("gcs_credentials_path") or "").strip()
 
-            await repo.set_setting("mode_cache", mode_cache)
-            await repo.set_setting("redis_host", redis_host)
-            await repo.set_setting("redis_port", redis_port)
-            await repo.set_setting("redis_password", redis_password)
-            await repo.set_setting("redis_db", redis_db)
-            await repo.set_setting("custom_cache_module", custom_cache_module)
+            await repo.set_setting("gcs_bucket_name", gcs_bucket_name)
+            await repo.set_setting("gcs_credentials_path", gcs_credentials_path)
 
-            request.app.config.MODE_CACHE = mode_cache
-            request.app.config.REDIS_HOST = redis_host
-            request.app.config.REDIS_PORT = redis_port
-            request.app.config.REDIS_PASSWORD = redis_password
-            request.app.config.REDIS_DB = redis_db
-            request.app.config.CUSTOM_CACHE_MODULE = custom_cache_module
+            request.app.config.GCS_BUCKET_NAME = gcs_bucket_name
+            request.app.config.GOOGLE_APPLICATION_CREDENTIALS = gcs_credentials_path
 
-            if hasattr(request.app.cache, "reload_backend"):
-                request.app.cache.reload_backend(
-                    type=mode_cache,
-                    host=redis_host,
-                    port=int(redis_port) if redis_port.isdigit() else 6379,
-                    password=redis_password or None,
-                    db=int(redis_db) if redis_db.isdigit() else 0,
-                    target_module=custom_cache_module
-                )
+            if hasattr(request.app.storage, "reload_backends"):
+                request.app.storage.reload_backends()
 
-            message = "Système de cache configuré avec succès."
+            message = "Paramètres Google Cloud Storage mis à jour avec succès."
 
         settings = await repo.get_all_settings()
-        modules = request.app.module_manager.get_modules_providing_service("cache")
-        curr_cache = settings.get("custom_cache_module")
-        if curr_cache and curr_cache not in modules and curr_cache != "base":
-            modules.append(curr_cache)
+        content = Component(module_name="base", name="admin_settings_storage_gcs", context={
+            "settings": settings,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration Google Cloud Storage", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_storage_toggle(request: Request, response: Response):
+        """Bascule l'état d'activation d'un service de stockage."""
+        from quart import request as quart_req
+        import json
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.storage_service_registry import StorageServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = StorageServiceRegistry.get_instance(request.app)
+
+        data = await quart_req.get_json(silent=True) or {}
+        if not data:
+            form = await quart_req.form
+            data = form.to_dict()
+
+        service_id = registry.normalize_id(data.get("service_id") or "")
+        if not service_id:
+            return response.redirect("/admin/base/settings/storage")
+
+        active_ids = await registry.get_active_service_ids(repo)
+        if service_id in active_ids:
+            if len(active_ids) > 1:
+                active_ids.remove(service_id)
+        else:
+            active_ids.append(service_id)
+
+        await repo.set_setting("active_storage_services", json.dumps(active_ids))
+
+        # Si le mode désactivé était le mode par défaut, réassigner le premier mode actif
+        default_id = await registry.get_default_service_id(repo)
+        if default_id not in active_ids and active_ids:
+            new_default = active_ids[0]
+            await repo.set_setting("default_storage_backend", new_default)
+            await repo.set_setting("mode_storage", new_default)
+            request.app.config.DEFAULT_STORAGE_BACKEND = new_default
+            request.app.config.TYPE_STORAGE = new_default
+
+        if hasattr(request.app.storage, "reload_backends"):
+            request.app.storage.reload_backends()
+
+        return response.redirect("/admin/base/settings/storage")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_storage_set_default(request: Request, response: Response):
+        """Définit le service de stockage par défaut du système."""
+        from quart import request as quart_req
+        import json
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.storage_service_registry import StorageServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = StorageServiceRegistry.get_instance(request.app)
+
+        data = await quart_req.get_json(silent=True) or {}
+        if not data:
+            form = await quart_req.form
+            data = form.to_dict()
+
+        service_id = registry.normalize_id(data.get("service_id") or "")
+        if service_id:
+            active_ids = await registry.get_active_service_ids(repo)
+            if service_id not in active_ids:
+                active_ids.append(service_id)
+                await repo.set_setting("active_storage_services", json.dumps(active_ids))
+
+            await repo.set_setting("default_storage_backend", service_id)
+            await repo.set_setting("mode_storage", service_id)
+            request.app.config.DEFAULT_STORAGE_BACKEND = service_id
+            request.app.config.TYPE_STORAGE = service_id
+
+            if hasattr(request.app.storage, "reload_backends"):
+                request.app.storage.reload_backends()
+
+        return response.redirect("/admin/base/settings/storage")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_cache(request: Request, response: Response):
+        """
+        Hub catalogue des moteurs de mise en cache.
+        Règle d'architecture : UN SEUL backend actif à la fois (single active backend).
+        """
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.cache_service_registry import CacheServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = CacheServiceRegistry.get_instance(request.app)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            active_service = (form.get("active_service") or form.get("mode_cache") or "local_memory").strip()
+            ok = await registry.set_active_service(repo, active_service)
+            if ok:
+                message = f"Backend de cache basculé avec succès sur '{active_service}'."
+            else:
+                error = f"Impossible d'activer le backend de cache '{active_service}'."
+
+        settings = await repo.get_all_settings()
+        services = await registry.list_services_enriched(repo)
+        active_id = await registry.get_active_service_id(repo)
 
         content = Component(module_name="base", name="admin_settings_cache", context={
             "settings": settings,
-            "modules": modules,
+            "services": services,
+            "active_id": active_id,
             "message": message,
             "error": error
         })
         page = Page("Configuration du Cache", admin_layout(content))
         return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_cache_activate(request: Request, response: Response):
+        """Active exclusivement un moteur de cache spécifique."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.cache_service_registry import CacheServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = CacheServiceRegistry.get_instance(request.app)
+
+        data = await quart_req.get_json(silent=True) or {}
+        if not data:
+            form = await quart_req.form
+            data = form.to_dict()
+
+        service_id = (data.get("service_id") or quart_req.args.get("id") or "local_memory").strip()
+        await registry.set_active_service(repo, service_id)
+        return response.redirect("/admin/base/settings/cache")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_cache_memory(request: Request, response: Response):
+        """Configuration spécifique du cache en mémoire vive locale (RAM)."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        settings = await repo.get_all_settings()
+        content = Component(module_name="base", name="admin_settings_cache_memory", context={
+            "settings": settings,
+            "message": message,
+            "error": error
+        })
+        page = Page("Cache Mémoire Locale", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_cache_redis(request: Request, response: Response):
+        """Configuration spécifique du serveur de cache Redis."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            redis_host = (form.get("redis_host") or "localhost").strip()
+            redis_port = (form.get("redis_port") or "6379").strip()
+            redis_password = (form.get("redis_password") or "").strip()
+            redis_db = (form.get("redis_db") or "0").strip()
+
+            await repo.set_setting("redis_host", redis_host)
+            await repo.set_setting("redis_port", redis_port)
+            await repo.set_setting("redis_password", redis_password)
+            await repo.set_setting("redis_db", redis_db)
+
+            request.app.config.REDIS_HOST = redis_host
+            request.app.config.REDIS_PORT = redis_port
+            request.app.config.REDIS_PASSWORD = redis_password
+            request.app.config.REDIS_DB = redis_db
+
+            # Si redis est le cache actif, recharger
+            active_cache = await repo.get_setting("active_cache_backend") or await repo.get_setting("mode_cache")
+            if active_cache == "redis" and hasattr(request.app, "cache") and hasattr(request.app.cache, "reload_backend"):
+                request.app.cache.reload_backend(
+                    type="redis",
+                    host=redis_host,
+                    port=int(redis_port) if redis_port.isdigit() else 6379,
+                    password=redis_password or None,
+                    db=int(redis_db) if redis_db.isdigit() else 0
+                )
+
+            message = "Paramètres de connexion Redis enregistrés avec succès."
+
+        settings = await repo.get_all_settings()
+        content = Component(module_name="base", name="admin_settings_cache_redis", context={
+            "settings": settings,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration Serveur Redis", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_cache_file(request: Request, response: Response):
+        """Configuration spécifique du cache système sur fichiers locaux."""
+        from quart import request as quart_req
+        import os
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            cache_dir = (form.get("file_cache_dir") or ".cache_storage").strip()
+            await repo.set_setting("file_cache_dir", cache_dir)
+            request.app.config.FILE_CACHE_DIR = cache_dir
+
+            active_cache = await repo.get_setting("active_cache_backend") or await repo.get_setting("mode_cache")
+            if active_cache == "file" and hasattr(request.app, "cache") and hasattr(request.app.cache, "reload_backend"):
+                request.app.cache.reload_backend(type="file", cache_dir=cache_dir)
+
+            message = "Répertoire de cache sur fichiers mis à jour avec succès."
+
+        settings = await repo.get_all_settings()
+        cache_dir = settings.get("file_cache_dir") or ".cache_storage"
+
+        stats = {
+            "path": os.path.abspath(cache_dir),
+            "exists": os.path.exists(cache_dir),
+            "file_count": 0,
+            "total_size_kb": 0.0
+        }
+        if stats["exists"]:
+            try:
+                count = 0
+                total_bytes = 0
+                for root, dirs, files in os.walk(cache_dir):
+                    count += len(files)
+                    for f in files:
+                        try:
+                            total_bytes += os.path.getsize(os.path.join(root, f))
+                        except Exception:
+                            pass
+                stats["file_count"] = count
+                stats["total_size_kb"] = round(total_bytes / 1024, 2)
+            except Exception:
+                pass
+
+        content = Component(module_name="base", name="admin_settings_cache_file", context={
+            "settings": settings,
+            "cache_dir": cache_dir,
+            "stats": stats,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration Cache Fichiers", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_cache_clear(request: Request, response: Response):
+        """Purge et vide complètement le cache actif du système."""
+        from quart import request as quart_req
+        if hasattr(request.app, "cache") and hasattr(request.app.cache, "clear"):
+            request.app.cache.clear()
+
+        referer = quart_req.headers.get("Referer") or "/admin/base/settings/cache"
+        return response.redirect(referer)
 
     @staticmethod
     @require_permission("base.settings:write")
@@ -823,45 +1292,213 @@ class SettingsWebController:
     @staticmethod
     @require_permission("base.settings:write")
     async def admin_settings_email(request: Request, response: Response):
+        """
+        Hub central de gestion des modes de transport d'e-mails.
+        Permet d'activer/désactiver simultanément plusieurs modes et de définir le mode par défaut.
+        """
         from quart import request as quart_req
+        import json
         from base.repositories.setting_repository import SettingRepository
-        from base.repositories.smtp_repository import SmtpRepository
+        from base.services.email_service_registry import EmailServiceRegistry
 
         repo = SettingRepository(request.module)
-        smtp_repo = SmtpRepository(request.module)
+        registry = EmailServiceRegistry.get_instance(request.app)
         message = None
         error = None
 
         if quart_req.method == "POST":
             form = await quart_req.form
-            mode_email = form.get("mode_email") or "smtp"
-            custom_email_module = (form.get("custom_email_module") or "").strip()
+            selected_active = form.getlist("active_services") if hasattr(form, "getlist") else form.get("active_services")
+            if isinstance(selected_active, str):
+                selected_active = [selected_active]
+            elif not selected_active:
+                selected_active = ["smtp"]
 
-            await repo.set_setting("mode_email", mode_email)
-            await repo.set_setting("custom_email_module", custom_email_module)
+            default_service = form.get("default_service") or "smtp"
+            if default_service not in selected_active:
+                selected_active.append(default_service)
 
-            request.app.config.EMAIL_MODE = mode_email
-            request.app.config.CUSTOM_EMAIL_MODULE = custom_email_module
+            await repo.set_setting("active_email_services", json.dumps(selected_active))
+            await repo.set_setting("default_email_backend", default_service)
+            await repo.set_setting("mode_email", default_service)
 
-            message = "Configuration d'envoi d'email enregistrée."
+            request.app.config.DEFAULT_EMAIL_BACKEND = default_service
+            request.app.config.EMAIL_MODE = default_service
+
+            if hasattr(request.app, "mail_service") and hasattr(request.app.mail_service, "reload_providers"):
+                request.app.mail_service.reload_providers()
+
+            message = "Modes de transport d'e-mails et service par défaut mis à jour avec succès."
 
         settings = await repo.get_all_settings()
-        smtp_accounts = await smtp_repo.get_all_accounts()
-        modules = request.app.module_manager.get_modules_providing_service("email")
-        curr_email = settings.get("custom_email_module")
-        if curr_email and curr_email not in modules and curr_email != "base":
-            modules.append(curr_email)
+        services = await registry.list_services_enriched(repo)
 
         content = Component(module_name="base", name="admin_settings_email", context={
             "settings": settings,
-            "smtp_accounts": smtp_accounts,
-            "smtp_count": len(smtp_accounts),
-            "modules": modules,
+            "services": services,
             "message": message,
             "error": error
         })
-        page = Page("Configuration Transport Email", admin_layout(content))
+        page = Page("Gestion des Modes de Transport d'E-mails", admin_layout(content))
         return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_email_ses(request: Request, response: Response):
+        """Configuration spécifique d'Amazon Simple Email Service (SES)."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            aws_access_key_id = (form.get("aws_ses_access_key_id") or "").strip()
+            aws_secret_access_key = (form.get("aws_ses_secret_access_key") or "").strip()
+            aws_region = (form.get("aws_ses_region") or "us-east-1").strip()
+            default_sender = (form.get("aws_ses_default_sender") or "").strip()
+
+            await repo.set_setting("aws_ses_access_key_id", aws_access_key_id)
+            await repo.set_setting("aws_ses_secret_access_key", aws_secret_access_key)
+            await repo.set_setting("aws_ses_region", aws_region)
+            await repo.set_setting("aws_ses_default_sender", default_sender)
+
+            request.app.config.AWS_SES_ACCESS_KEY_ID = aws_access_key_id
+            request.app.config.AWS_SES_SECRET_ACCESS_KEY = aws_secret_access_key
+            request.app.config.AWS_SES_REGION = aws_region
+            request.app.config.AWS_SES_DEFAULT_SENDER = default_sender
+
+            if hasattr(request.app, "mail_service") and hasattr(request.app.mail_service, "reload_providers"):
+                request.app.mail_service.reload_providers()
+
+            message = "Configuration Amazon SES enregistrée avec succès."
+
+        settings = await repo.get_all_settings()
+
+        content = Component(module_name="base", name="admin_settings_email_ses", context={
+            "settings": settings,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration Amazon SES", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_email_postfix(request: Request, response: Response):
+        """Configuration spécifique du service Postfix / Sendmail local."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            postfix_host = (form.get("postfix_host") or "localhost").strip()
+            postfix_port = (form.get("postfix_port") or "25").strip()
+
+            await repo.set_setting("postfix_host", postfix_host)
+            await repo.set_setting("postfix_port", postfix_port)
+
+            request.app.config.POSTFIX_HOST = postfix_host
+            request.app.config.POSTFIX_PORT = int(postfix_port) if postfix_port.isdigit() else 25
+
+            if hasattr(request.app, "mail_service") and hasattr(request.app.mail_service, "reload_providers"):
+                request.app.mail_service.reload_providers()
+
+            message = "Configuration Postfix enregistrée avec succès."
+
+        settings = await repo.get_all_settings()
+
+        content = Component(module_name="base", name="admin_settings_email_postfix", context={
+            "settings": settings,
+            "message": message,
+            "error": error
+        })
+        page = Page("Configuration Postfix Local", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_email_toggle(request: Request, response: Response):
+        """Bascule l'état d'activation d'un service d'e-mail."""
+        from quart import request as quart_req
+        import json
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.email_service_registry import EmailServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = EmailServiceRegistry.get_instance(request.app)
+
+        data = await quart_req.get_json(silent=True) or {}
+        if not data:
+            form = await quart_req.form
+            data = form.to_dict()
+
+        service_id = registry.normalize_id(data.get("service_id") or "")
+        if not service_id:
+            return response.redirect("/admin/base/settings/email")
+
+        active_ids = await registry.get_active_service_ids(repo)
+        if service_id in active_ids:
+            if len(active_ids) > 1:
+                active_ids.remove(service_id)
+        else:
+            active_ids.append(service_id)
+
+        await repo.set_setting("active_email_services", json.dumps(active_ids))
+
+        default_id = await registry.get_default_service_id(repo)
+        if default_id not in active_ids and active_ids:
+            new_default = active_ids[0]
+            await repo.set_setting("default_email_backend", new_default)
+            await repo.set_setting("mode_email", new_default)
+            request.app.config.DEFAULT_EMAIL_BACKEND = new_default
+            request.app.config.EMAIL_MODE = new_default
+
+        if hasattr(request.app, "mail_service") and hasattr(request.app.mail_service, "reload_providers"):
+            request.app.mail_service.reload_providers()
+
+        return response.redirect("/admin/base/settings/email")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_email_set_default(request: Request, response: Response):
+        """Définit le service d'e-mail par défaut."""
+        from quart import request as quart_req
+        import json
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.email_service_registry import EmailServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = EmailServiceRegistry.get_instance(request.app)
+
+        data = await quart_req.get_json(silent=True) or {}
+        if not data:
+            form = await quart_req.form
+            data = form.to_dict()
+
+        service_id = registry.normalize_id(data.get("service_id") or "")
+        if service_id:
+            active_ids = await registry.get_active_service_ids(repo)
+            if service_id not in active_ids:
+                active_ids.append(service_id)
+                await repo.set_setting("active_email_services", json.dumps(active_ids))
+
+            await repo.set_setting("default_email_backend", service_id)
+            await repo.set_setting("mode_email", service_id)
+            request.app.config.DEFAULT_EMAIL_BACKEND = service_id
+            request.app.config.EMAIL_MODE = service_id
+
+            if hasattr(request.app, "mail_service") and hasattr(request.app.mail_service, "reload_providers"):
+                request.app.mail_service.reload_providers()
+
+        return response.redirect("/admin/base/settings/email")
+
 
     @staticmethod
     @require_permission("base.settings:write")
@@ -922,29 +1559,35 @@ class SettingsWebController:
             )
             return jsonify(result)
 
-        elif target_type == "sidecar":
+        elif target_type in ["process_manager", "sidecar"]:
             import time
             start = time.perf_counter()
-            sidecar_mode = data.get("sidecar_mode") or "native"
-            if sidecar_mode in ["disabled", "none", "off"]:
-                return jsonify({"success": True, "message": "Le Sidecar est désactivé.", "ping_ms": 0})
-            elif sidecar_mode == "custom_module":
-                mod = data.get("custom_sidecar_module") or ""
-                return jsonify({"success": bool(mod), "message": f"Sidecar délégué au module '{mod}'." if mod else "Aucun module Sidecar spécifié.", "ping_ms": 0})
+            pm_mode = data.get("process_manager_mode") or data.get("sidecar_mode") or "native"
+            if pm_mode in ["disabled", "none", "off"]:
+                return jsonify({"success": True, "message": "Le Process Manager est désactivé.", "ping_ms": 0})
+            elif pm_mode == "custom_module":
+                mod = data.get("custom_process_manager_module") or data.get("custom_sidecar_module") or ""
+                return jsonify({"success": bool(mod), "message": f"Process Manager délégué au module '{mod}'." if mod else "Aucun module Process Manager spécifié.", "ping_ms": 0})
             
-            port = request.app.sidecar_port or ((request.app.running_port + 1) if getattr(request.app, "running_port", None) else 8001)
-            url = f"http://127.0.0.1:{port}/internal/health"
+            port = request.app.process_manager_port or request.app.sidecar_port or ((request.app.running_port + 1) if getattr(request.app, "running_port", None) else 8001)
+            # Check /api/health (standalone process manager) or /internal/health
+            url = f"http://127.0.0.1:{port}/api/health"
             try:
                 async with httpx.AsyncClient(timeout=3.0) as client:
-                    res = await client.get(url)
+                    try:
+                        res = await client.get(url)
+                    except Exception:
+                        url = f"http://127.0.0.1:{port}/internal/health"
+                        res = await client.get(url)
+
                     elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
                     if res.status_code == 200:
-                        return jsonify({"success": True, "message": f"Service Sidecar en ligne sur le port {port}.", "ping_ms": elapsed_ms})
+                        return jsonify({"success": True, "message": f"Service Process Manager en ligne sur le port {port}.", "ping_ms": elapsed_ms})
                     else:
-                        return jsonify({"success": False, "message": f"Code HTTP {res.status_code} reçu du Sidecar sur le port {port}.", "ping_ms": elapsed_ms})
+                        return jsonify({"success": False, "message": f"Code HTTP {res.status_code} reçu du Process Manager sur le port {port}.", "ping_ms": elapsed_ms})
             except Exception as exc:
                 elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
-                return jsonify({"success": False, "message": f"Impossible de contacter le Sidecar ({port}): {exc}", "ping_ms": elapsed_ms})
+                return jsonify({"success": False, "message": f"Impossible de contacter le Process Manager ({port}): {exc}", "ping_ms": elapsed_ms})
 
         elif target_type == "websocket":
             import time
@@ -968,10 +1611,22 @@ class SettingsWebController:
         elif target_type == "email":
             import time
             start = time.perf_counter()
-            mode_email = data.get("mode_email") or "smtp"
+            mode_email = data.get("mode_email") or data.get("provider") or "smtp"
             if mode_email == "custom_module":
                 mod = data.get("custom_email_module") or ""
                 return jsonify({"success": bool(mod), "message": f"Transport Email délégué au module '{mod}'." if mod else "Aucun module Email spécifié.", "ping_ms": 0})
+            elif mode_email in ["ses", "amazon_ses"]:
+                if hasattr(request.app, "mail_service"):
+                    ok = await request.app.mail_service.test_connection(provider="ses")
+                    elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+                    return jsonify({"success": ok, "message": "Connexion à Amazon SES réussie." if ok else "Échec de connexion à Amazon SES (vérifiez vos identifiants ou boto3).", "ping_ms": elapsed_ms})
+                return jsonify({"success": False, "message": "MailService non initialisé.", "ping_ms": 0})
+            elif mode_email in ["postfix", "sendmail"]:
+                if hasattr(request.app, "mail_service"):
+                    ok = await request.app.mail_service.test_connection(provider="postfix")
+                    elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+                    return jsonify({"success": ok, "message": "Connexion à l'agent Postfix réussie." if ok else "Impossible de se connecter au serveur Postfix local.", "ping_ms": elapsed_ms})
+                return jsonify({"success": False, "message": "MailService non initialisé.", "ping_ms": 0})
             else:
                 from base.repositories.smtp_repository import SmtpRepository
                 smtp_repo = SmtpRepository(request.module)

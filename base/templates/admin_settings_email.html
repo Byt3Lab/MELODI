@@ -4,11 +4,11 @@
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
                     <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Envoi d'Email</li>
+                    <li class="breadcrumb-item active" aria-current="page">Transport d'E-mails</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Configuration d'Envoi d'Email</h3>
-            <p class="text-muted small mb-0">Définissez le transport pour l'envoi d'emails (Serveurs SMTP multi-comptes ou Module Personnalisé).</p>
+            <h3 class="fw-bold mb-0">Gestion Multi-Mode du Transport d'E-mails</h3>
+            <p class="text-muted small mb-0">Activez un ou plusieurs services d'expédition (SMTP Multi-comptes, Amazon SES, Postfix, Modules tiers) et définissez le fournisseur par défaut.</p>
         </div>
         <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
             <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux paramètres
@@ -31,167 +31,192 @@
     </div>
     {% endif %}
 
+    <!-- Formulaire global d'activation et de sélection par défaut -->
     <form method="POST" action="/admin/base/settings/email">
-        {% set current_mode = settings.get('mode_email', 'smtp') %}
+        <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+            <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
+                <div>
+                    <h5 class="fw-bold mb-0 text-dark">Services de Messagerie Disponibles</h5>
+                    <span class="text-muted small">Cochez les services actifs pour l'acheminement des flux d'e-mails.</span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
+                    <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
+                    <span>Enregistrer la sélection</span>
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 70px;" class="text-center">Actif</th>
+                                <th style="width: 60px;">Icône</th>
+                                <th>Service</th>
+                                <th>Module</th>
+                                <th class="text-center" style="width: 140px;">Par défaut</th>
+                                <th class="text-end pe-4" style="width: 260px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for service in services %}
+                            <tr class="{% if service.enabled %}table-active bg-light{% endif %}">
+                                <!-- Checkbox Actif -->
+                                <td class="text-center">
+                                    <div class="form-check d-flex justify-content-center m-0">
+                                        <input class="form-check-input" type="checkbox" name="active_services" value="{{ service.id }}" id="chk_{{ service.id }}" {% if service.enabled and not (service.extra and service.extra.validation_error) %}checked{% endif %} {% if service.extra and service.extra.validation_error %}disabled title="Provider non conforme à MailProvider"{% endif %}>
+                                    </div>
+                                </td>
 
-        <!-- Sélection du Mode Email -->
-        <div class="row g-3 mb-4">
-            <div class="col-12 col-md-6">
-                <div class="card h-100 cursor-pointer border text-center p-3 email-card {% if current_mode == 'smtp' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectEmailMode('smtp')">
-                    <input class="form-check-input d-none" type="radio" name="mode_email" id="email_smtp" value="smtp" {% if current_mode == 'smtp' %}checked{% endif %}>
-                    <div class="mb-2"><img src="/static_base_icons?name=email&fill=%234f46e5" alt="SMTP" style="width: 32px; height: 32px;"></div>
-                    <h6 class="fw-bold mb-1">Serveurs SMTP Multi-comptes</h6>
-                    <span class="text-muted small">Transport SMTP natif avec quotas d'envoi</span>
+                                <!-- Icône -->
+                                <td>
+                                    <div class="p-2 rounded-2 bg-light border d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                        <img src="{{ service.resolved_icon }}" alt="{{ service.name }}" style="width: 24px; height: 24px; object-fit: contain;">
+                                    </div>
+                                </td>
+
+                                <!-- Nom & Description -->
+                                <td>
+                                    <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                                        <span>{{ service.name }}</span>
+                                        {% if service.extra and service.extra.validation_error %}
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5 small">Non conforme</span>
+                                        {% elif service.is_default %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 small">Par défaut</span>
+                                        {% endif %}
+                                        {% if service.enabled and not (service.extra and service.extra.validation_error) %}
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5 small">Actif</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary-subtle text-muted border px-2 py-0.5 small">Inactif</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-muted small mt-0.5">{{ service.description }}</div>
+                                    <div class="text-muted small" style="font-size: 0.75rem;">Identifiant technique : <code>{{ service.id }}</code></div>
+                                    {% if service.extra and service.extra.validation_error %}
+                                    <div class="alert alert-danger py-1.5 px-2.5 small mt-2 mb-0 rounded-2 d-flex align-items-start gap-2 border border-danger-subtle">
+                                        <img src="/static_base_icons?name=error&fill=%23dc3545" style="width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px;" alt="Alerte">
+                                        <div class="text-danger">
+                                            <strong>Alerte Administrateur :</strong> {{ service.extra.validation_error }}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </td>
+
+                                <!-- Module Propriétaire -->
+                                <td>
+                                    <span class="badge bg-dark-subtle text-dark border px-2 py-1 small">
+                                        {{ service.module }}
+                                    </span>
+                                </td>
+
+                                <!-- Radio Par Défaut -->
+                                <td class="text-center">
+                                    <div class="form-check form-check-inline m-0">
+                                        <input class="form-check-input" type="radio" name="default_service" value="{{ service.id }}" id="radio_def_{{ service.id }}" {% if service.is_default and not (service.extra and service.extra.validation_error) %}checked{% endif %} {% if service.extra and service.extra.validation_error %}disabled{% endif %}>
+                                        <label class="form-check-label small text-muted cursor-pointer" for="radio_def_{{ service.id }}">Défaut</label>
+                                    </div>
+                                </td>
+
+                                <!-- Actions & Configuration -->
+                                <td class="text-end pe-4">
+                                    <div class="d-inline-flex align-items-center gap-1.5">
+                                        <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1" onclick="testEmailProvider('{{ service.id }}', this)" title="Tester la connexion du provider">
+                                            <img src="/static_base_icons?name=email&fill=%232563eb" style="width: 14px; height: 14px;">
+                                            <span>Tester</span>
+                                        </button>
+
+                                        {% if not service.is_default and service.enabled %}
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setDefaultService('{{ service.id }}')" title="Définir comme transport par défaut">
+                                            Défaut
+                                        </button>
+                                        {% endif %}
+
+                                        <a href="{{ service.config_url }}" class="btn btn-sm btn-dark d-inline-flex align-items-center gap-1">
+                                            <img src="/static_base_icons?name=settings&fill=white" style="width: 14px; height: 14px;">
+                                            <span>Configurer</span>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    Aucun service de messagerie enregistré.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
-            <div class="col-12 col-md-6">
-                <div class="card h-100 cursor-pointer border text-center p-3 email-card {% if current_mode == 'custom_module' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectEmailMode('custom_module')">
-                    <input class="form-check-input d-none" type="radio" name="mode_email" id="email_custom" value="custom_module" {% if current_mode == 'custom_module' %}checked{% endif %}>
-                    <div class="mb-2"><img src="/static_base_icons?name=extension&fill=%230284c7" alt="Module" style="width: 32px; height: 32px;"></div>
-                    <h6 class="fw-bold mb-1">Module Personnalisé</h6>
-                    <span class="text-muted small">Délégation via ActionManager</span>
-                </div>
+            <div class="card-footer bg-light py-3 d-flex align-items-center justify-content-between">
+                <span class="text-muted small">
+                    <img src="/static_base_icons?name=info&fill=%2364748b" style="width: 16px; height: 16px;" class="me-1">
+                    Les modules tiers peuvent brancher leurs propres passerelles d'envoi d'e-mails en appelant le hook action <code>register_email_service</code>.
+                </span>
+                <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
+                    <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
+                    <span>Enregistrer la sélection</span>
+                </button>
             </div>
-        </div>
-
-        <!-- Sections de configuration -->
-        <div class="card shadow-sm border-0 rounded-3 p-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
-
-            <!-- Serveurs SMTP -->
-            <div id="section_email_smtp" class="email-section {% if current_mode != 'smtp' %}d-none{% endif %}">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <img src="/static_base_icons?name=email&fill=%234f46e5" alt="SMTP" style="width: 24px; height: 24px;">
-                        <div>
-                            <h5 class="fw-bold mb-0">Transport SMTP Natif</h5>
-                            <span class="text-muted small">{{ smtp_count }} compte(s) SMTP configuré(s)</span>
-                        </div>
-                    </div>
-                    <a href="/admin/base/settings/smtp" class="btn btn-outline-primary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-                        <img src="/static_base_icons?name=settings&fill=%234f46e5" alt="Config" style="width: 16px; height: 16px;"> Gérer les comptes SMTP
-                    </a>
-                </div>
-                <p class="text-muted small mb-0">
-                    Les emails sont envoyés à travers les serveurs SMTP configurés dans l'application avec répartition de charge et suivi des quotas mensuels.
-                </p>
-            </div>
-
-            <!-- Module Personnalisé -->
-            <div id="section_email_custom_module" class="email-section {% if current_mode != 'custom_module' %}d-none{% endif %}">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <img src="/static_base_icons?name=extension&fill=%230284c7" alt="Module" style="width: 24px; height: 24px;">
-                    <h5 class="fw-bold mb-0">Module d'Email Personnalisé</h5>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label text-muted small fw-semibold">Module d'envoi d'email cible</label>
-                    {% if modules %}
-                    <select class="form-select" name="custom_email_module">
-                        <option value="">-- Sélectionner un module --</option>
-                        {% for mod in modules %}
-                        <option value="{{ mod }}" {% if settings.get('custom_email_module') == mod %}selected{% endif %}>{{ mod }}</option>
-                        {% endfor %}
-                    </select>
-                    {% else %}
-                    <div class="alert alert-warning border-0 rounded-3 p-3 small mb-2 d-flex align-items-center gap-2">
-                        <img src="/static_base_icons?name=warning&fill=%23d97706" style="width: 20px; height: 20px;">
-                        <div>
-                            <strong>Aucun module compatible trouvé :</strong> Aucun module installé ne déclare la prise en charge du service de transport d'email. Pour déclarer ce service, ajoutez <code>"services": ["email"]</code> dans le fichier <code>infos.json</code> de votre module.
-                        </div>
-                    </div>
-                    {% endif %}
-                    <div class="form-text small mt-2">
-                        Seuls les modules déclarant la prise en charge du service <code>"email"</code> (dans <code>infos.json</code> ou via <code>email_send</code>) sont listés.
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- zone de résultat du test de connexion -->
-        <div id="test_connection_result" class="mt-3 d-none"></div>
-
-        <div class="d-flex justify-content-between align-items-center mt-4">
-            <button type="button" onclick="testEmailConnection()" id="btn_test_email" class="btn btn-outline-primary px-4 py-2 fw-semibold rounded-2 d-inline-flex align-items-center gap-2">
-                <img src="/static_base_icons?name=email&fill=%232563eb" alt="Test" style="width: 18px; height: 18px;"> Tester la connexion
-            </button>
-
-            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-2">
-                <img src="/static_base_icons?name=check_circle&fill=white" alt="Save" style="width: 18px; height: 18px;"> Enregistrer le mode d'email
-            </button>
         </div>
     </form>
 
-    <script>
-        function selectEmailMode(mode) {
-            document.querySelectorAll('.email-card').forEach(card => {
-                card.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
-            });
-            document.querySelectorAll('.email-section').forEach(sec => sec.classList.add('d-none'));
-
-            const radio = document.getElementById('email_' + mode);
-            if (radio) {
-                radio.checked = true;
-                radio.closest('.email-card').classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
-            }
-
-            const targetSec = document.getElementById('section_email_' + mode);
-            if (targetSec) {
-                targetSec.classList.remove('d-none');
-            }
-        }
-
-        async function testEmailConnection() {
-            const btn = document.getElementById('btn_test_email');
-            const resDiv = document.getElementById('test_connection_result');
-            
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Test en cours...`;
-            resDiv.classList.add('d-none');
-
-            const activeMode = document.querySelector('input[name="mode_email"]:checked')?.value || 'smtp';
-            const payload = {
-                type: 'email',
-                mode_email: activeMode,
-                custom_email_module: document.querySelector('select[name="custom_email_module"]')?.value || ''
-            };
-
-            try {
-                const response = await fetch('/admin/base/settings/test_connection', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const data = await response.json();
-                
-                resDiv.classList.remove('d-none', 'alert-success', 'alert-danger');
-                if (data.success) {
-                    resDiv.className = 'alert alert-success mt-3 rounded-3 shadow-sm d-flex align-items-center justify-content-between p-3';
-                    resDiv.innerHTML = `
-                        <div class="d-flex align-items-center gap-2">
-                            <img src="/static_base_icons?name=check_circle&fill=%2315803d" style="width: 20px; height: 20px;">
-                            <span>${data.message}</span>
-                        </div>
-                        <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1">${data.ping_ms} ms</span>
-                    `;
-                } else {
-                    resDiv.className = 'alert alert-danger mt-3 rounded-3 shadow-sm d-flex align-items-center justify-content-between p-3';
-                    resDiv.innerHTML = `
-                        <div class="d-flex align-items-center gap-2">
-                            <img src="/static_base_icons?name=error&fill=%23b91c1c" style="width: 20px; height: 20px;">
-                            <span>${data.message}</span>
-                        </div>
-                        <span class="badge bg-danger bg-opacity-10 text-danger fw-bold px-2 py-1">Échec (${data.ping_ms} ms)</span>
-                    `;
-                }
-            } catch (err) {
-                resDiv.classList.remove('d-none');
-                resDiv.className = 'alert alert-danger mt-3 rounded-3 shadow-sm p-3';
-                resDiv.innerText = "Erreur de communication avec le serveur lors du test.";
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = `<img src="/static_base_icons?name=email&fill=%232563eb" style="width: 18px; height: 18px;"> Tester la connexion`;
-            }
-        }
-    </script>
+    <!-- Zone résultat test connexion dynamique -->
+    <div id="email_test_result" class="d-none mb-4"></div>
 </div>
 
+<!-- Formulaire masqué pour action rapide définir par défaut -->
+<form id="form_set_default" method="POST" action="/admin/base/settings/email/set-default" class="d-none">
+    <input type="hidden" name="service_id" id="set_default_service_id">
+</form>
+
+<script>
+function setDefaultService(serviceId) {
+    document.getElementById('set_default_service_id').value = serviceId;
+    document.getElementById('form_set_default').submit();
+}
+
+async function testEmailProvider(serviceId, btn) {
+    const resDiv = document.getElementById('email_test_result');
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status"></span>`;
+    resDiv.classList.add('d-none');
+
+    try {
+        const response = await fetch('/admin/base/settings/test_connection', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'email', provider: serviceId })
+        });
+        const data = await response.json();
+        resDiv.classList.remove('d-none', 'alert-success', 'alert-danger');
+        if (data.success) {
+            resDiv.className = 'alert alert-success rounded-3 shadow-sm d-flex align-items-center justify-content-between p-3 small';
+            resDiv.innerHTML = `
+                <div class="d-flex align-items-center gap-2">
+                    <img src="/static_base_icons?name=check_circle&fill=%2315803d" style="width: 18px; height: 18px;">
+                    <span><strong>[${serviceId.toUpperCase()}] :</strong> ${data.message}</span>
+                </div>
+                <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1">${data.ping_ms} ms</span>
+            `;
+        } else {
+            resDiv.className = 'alert alert-danger rounded-3 shadow-sm d-flex align-items-center justify-content-between p-3 small';
+            resDiv.innerHTML = `
+                <div class="d-flex align-items-center gap-2">
+                    <img src="/static_base_icons?name=error&fill=%23b91c1c" style="width: 18px; height: 18px;">
+                    <span><strong>[${serviceId.toUpperCase()}] :</strong> ${data.message}</span>
+                </div>
+                <span class="badge bg-danger bg-opacity-10 text-danger fw-bold px-2 py-1">Échec</span>
+            `;
+        }
+    } catch (err) {
+        resDiv.classList.remove('d-none');
+        resDiv.className = 'alert alert-danger rounded-3 p-3 small';
+        resDiv.innerText = "Erreur de communication lors du test du service d'e-mail.";
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+    }
+}
+</script>

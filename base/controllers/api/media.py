@@ -1,8 +1,32 @@
 import json
 from core.routing import Request, Response
 from base.services.media_service import MediaService
+from base.repositories.setting_repository import SettingRepository
+from base.services.storage_service_registry import StorageServiceRegistry
 
 class MediaAPIController:
+    @staticmethod
+    async def list_storage_services_api(request: Request, response: Response):
+        """
+        GET /api/base/media/storage-services
+        Retourne la liste des services de stockage actifs pour sélection côté frontend,
+        ainsi que tous les services enregistrés pour le filtrage.
+        """
+        try:
+            base_mod = request.app.module_manager.get_module("base") if hasattr(request.app, "module_manager") else getattr(request, "module", None)
+            repo = SettingRepository(base_mod or request.app)
+            registry = StorageServiceRegistry.get_instance(request.app)
+            active_services = await registry.list_active_services(repo)
+            all_services = await registry.list_services_enriched(repo)
+            return response.send_json({
+                "success": True,
+                "data": [s.to_dict() for s in active_services],
+                "all": [s.to_dict() for s in all_services]
+            })
+        except Exception as e:
+            response.set_status(500)
+            return response.send_json({"success": False, "error": str(e), "data": [], "all": []})
+
     @staticmethod
     async def list_media_api(request: Request, response: Response):
         """
@@ -15,17 +39,20 @@ class MediaAPIController:
             per_page = int(query.get("per_page", 20))
             search = query.get("search")
             media_type = query.get("type") or query.get("media_type")
+            storage_backend = query.get("storage") or query.get("storage_backend")
             module_name = query.get("module") or query.get("module_name")
             entity_type = query.get("entity_type")
             entity_id = query.get("entity_id")
             sort = query.get("sort", "created_desc")
 
-            media_service = MediaService(request.app)
+            base_mod = request.app.module_manager.get_module("base") if hasattr(request.app, "module_manager") else getattr(request, "module", None)
+            media_service = MediaService(base_mod or request.app)
             result = await media_service.list_media(
                 page=page,
                 per_page=per_page,
                 search=search,
                 media_type=media_type,
+                storage_backend=storage_backend,
                 module_name=module_name,
                 entity_type=entity_type,
                 entity_id=entity_id,
@@ -65,7 +92,8 @@ class MediaAPIController:
                 response.set_status(400)
                 return response.send_json({"success": False, "error": "media_id est requis"})
 
-            media_service = MediaService(request.app)
+            base_mod = request.app.module_manager.get_module("base") if hasattr(request.app, "module_manager") else getattr(request, "module", None)
+            media_service = MediaService(base_mod or request.app)
             media = await media_service.get_media_by_id(media_id)
             if not media:
                 response.set_status(404)
@@ -112,6 +140,7 @@ class MediaAPIController:
             module_name = form.get("module_name") or form.get("module")
             entity_type = form.get("entity_type")
             entity_id = form.get("entity_id")
+            storage_backend = form.get("storage_backend") or form.get("storage")
 
             # Récupérer l'utilisateur courant si connecté
             user_id = None
@@ -123,7 +152,8 @@ class MediaAPIController:
             except Exception:
                 pass
 
-            media_service = MediaService(request.app)
+            base_mod = request.app.module_manager.get_module("base") if hasattr(request.app, "module_manager") else getattr(request, "module", None)
+            media_service = MediaService(base_mod or request.app)
             uploaded_results = []
 
             for file_item in file_list:
@@ -136,7 +166,8 @@ class MediaAPIController:
                     module_name=module_name,
                     entity_type=entity_type,
                     entity_id=entity_id,
-                    user_id=user_id
+                    user_id=user_id,
+                    storage_backend=storage_backend
                 )
                 uploaded_results.append(res)
 

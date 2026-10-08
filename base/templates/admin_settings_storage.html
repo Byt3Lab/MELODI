@@ -7,8 +7,8 @@
                     <li class="breadcrumb-item active" aria-current="page">Stockage des Fichiers</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Configuration du Stockage</h3>
-            <p class="text-muted small mb-0">Choisissez le backend de stockage pour les médias et documents (Local, AWS S3, Google Cloud, ou Module Personnalisé).</p>
+            <h3 class="fw-bold mb-0">Gestion Multi-Mode du Stockage</h3>
+            <p class="text-muted small mb-0">Activez un ou plusieurs modes de stockage (Local, Cloud, Modules tiers). Ils seront proposés lors du téléversement et de la gestion des ressources.</p>
         </div>
         <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
             <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux paramètres
@@ -31,231 +31,140 @@
     </div>
     {% endif %}
 
+    <!-- Formulaire global d'activation et de sélection par défaut -->
     <form method="POST" action="/admin/base/settings/storage">
-        {% set current_mode = settings.get('mode_storage', 'local') %}
+        <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+            <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
+                <div>
+                    <h5 class="fw-bold mb-0 text-dark">Services de Stockage Disponibles</h5>
+                    <span class="text-muted small">Cochez les services à activer pour les rendre disponibles dans la médiathèque.</span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
+                    <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
+                    <span>Enregistrer la sélection</span>
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 70px;" class="text-center">Actif</th>
+                                <th style="width: 60px;">Icône</th>
+                                <th>Service</th>
+                                <th>Module</th>
+                                <th class="text-center" style="width: 140px;">Par défaut</th>
+                                <th class="text-end pe-4" style="width: 220px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for service in services %}
+                            <tr class="{% if service.enabled %}table-active bg-light{% endif %}">
+                                <!-- Checkbox Actif -->
+                                <td class="text-center">
+                                    <div class="form-check d-flex justify-content-center m-0">
+                                        <input class="form-check-input" type="checkbox" name="active_services" value="{{ service.id }}" id="chk_{{ service.id }}" {% if service.enabled and not (service.extra and service.extra.validation_error) %}checked{% endif %} {% if service.extra and service.extra.validation_error %}disabled title="Backend non conforme à StorageInterface"{% endif %}>
+                                    </div>
+                                </td>
 
-        <!-- Sélection du Mode de Stockage -->
-        <div class="row g-3 mb-4">
-            <div class="col-6 col-md-3">
-                <div class="card h-100 cursor-pointer border text-center p-3 mode-card {% if current_mode == 'local' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectStorageMode('local')">
-                    <input class="form-check-input d-none" type="radio" name="mode_storage" id="mode_local" value="local" {% if current_mode == 'local' %}checked{% endif %}>
-                    <div class="mb-2"><img src="/static_base_icons?name=folder_open&fill=%234f46e5" alt="Local" style="width: 32px; height: 32px;"></div>
-                    <h6 class="fw-bold mb-1">Local</h6>
-                    <span class="text-muted small">Disque local du serveur</span>
+                                <!-- Icône -->
+                                <td>
+                                    <div class="p-2 rounded-2 bg-light border d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                        <img src="{{ service.resolved_icon }}" alt="{{ service.name }}" style="width: 24px; height: 24px; object-fit: contain;">
+                                    </div>
+                                </td>
+
+                                <!-- Nom & Description -->
+                                <td>
+                                    <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                                        <span>{{ service.name }}</span>
+                                        {% if service.extra and service.extra.validation_error %}
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5 small">Non conforme</span>
+                                        {% elif service.is_default %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 small">Par défaut</span>
+                                        {% endif %}
+                                        {% if service.enabled and not (service.extra and service.extra.validation_error) %}
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5 small">Actif</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary-subtle text-muted border px-2 py-0.5 small">Inactif</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-muted small mt-0.5">{{ service.description }}</div>
+                                    <div class="text-muted small" style="font-size: 0.75rem;">Identifiant technique : <code>{{ service.id }}</code></div>
+                                    {% if service.extra and service.extra.validation_error %}
+                                    <div class="alert alert-danger py-1.5 px-2.5 small mt-2 mb-0 rounded-2 d-flex align-items-start gap-2 border border-danger-subtle">
+                                        <img src="/static_base_icons?name=error&fill=%23dc3545" style="width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px;" alt="Alerte">
+                                        <div class="text-danger">
+                                            <strong>Alerte Administrateur :</strong> {{ service.extra.validation_error }}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </td>
+
+                                <!-- Module Propriétaire -->
+                                <td>
+                                    <span class="badge bg-dark-subtle text-dark border px-2 py-1 small">
+                                        {{ service.module }}
+                                    </span>
+                                </td>
+
+                                <!-- Radio Par Défaut -->
+                                <td class="text-center">
+                                    <div class="form-check form-check-inline m-0">
+                                        <input class="form-check-input" type="radio" name="default_service" value="{{ service.id }}" id="radio_def_{{ service.id }}" {% if service.is_default and not (service.extra and service.extra.validation_error) %}checked{% endif %} {% if service.extra and service.extra.validation_error %}disabled{% endif %}>
+                                        <label class="form-check-label small text-muted cursor-pointer" for="radio_def_{{ service.id }}">Défaut</label>
+                                    </div>
+                                </td>
+
+                                <!-- Actions & Configuration -->
+                                <td class="text-end pe-4">
+                                    <div class="d-inline-flex align-items-center gap-1.5">
+                                        {% if not service.is_default and service.enabled %}
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setDefaultService('{{ service.id }}')" title="Définir comme stockage par défaut">
+                                            Défaut
+                                        </button>
+                                        {% endif %}
+
+                                        <a href="{{ service.config_url }}" class="btn btn-sm btn-dark d-inline-flex align-items-center gap-1">
+                                            <img src="/static_base_icons?name=settings&fill=white" style="width: 14px; height: 14px;">
+                                            <span>Configurer</span>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    Aucun service de stockage enregistré.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
-                <div class="card h-100 cursor-pointer border text-center p-3 mode-card {% if current_mode == 'aws' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectStorageMode('aws')">
-                    <input class="form-check-input d-none" type="radio" name="mode_storage" id="mode_aws" value="aws" {% if current_mode == 'aws' %}checked{% endif %}>
-                    <div class="mb-2"><img src="/static_base_icons?name=cloud_upload&fill=%23d97706" alt="AWS S3" style="width: 32px; height: 32px;"></div>
-                    <h6 class="fw-bold mb-1">AWS S3</h6>
-                    <span class="text-muted small">Amazon Simple Storage</span>
-                </div>
+            <div class="card-footer bg-light py-3 d-flex align-items-center justify-content-between">
+                <span class="text-muted small">
+                    <img src="/static_base_icons?name=info&fill=%2364748b" style="width: 16px; height: 16px;" class="me-1">
+                    Les modules externes peuvent brancher leurs propres modes de stockage en appelant le hook action <code>register_storage_service</code>.
+                </span>
+                <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
+                    <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
+                    <span>Enregistrer la sélection</span>
+                </button>
             </div>
-            <div class="col-6 col-md-3">
-                <div class="card h-100 cursor-pointer border text-center p-3 mode-card {% if current_mode == 'gcstorage' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectStorageMode('gcstorage')">
-                    <input class="form-check-input d-none" type="radio" name="mode_storage" id="mode_gcstorage" value="gcstorage" {% if current_mode == 'gcstorage' %}checked{% endif %}>
-                    <div class="mb-2"><img src="/static_base_icons?name=cloud&fill=%23dc2626" alt="GCStorage" style="width: 32px; height: 32px;"></div>
-                    <h6 class="fw-bold mb-1">GCStorage</h6>
-                    <span class="text-muted small">Google Cloud Storage</span>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="card h-100 cursor-pointer border text-center p-3 mode-card {% if current_mode == 'custom_module' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectStorageMode('custom_module')">
-                    <input class="form-check-input d-none" type="radio" name="mode_storage" id="mode_custom" value="custom_module" {% if current_mode == 'custom_module' %}checked{% endif %}>
-                    <div class="mb-2"><img src="/static_base_icons?name=extension&fill=%230284c7" alt="Module" style="width: 32px; height: 32px;"></div>
-                    <h6 class="fw-bold mb-1">Module Personnalisé</h6>
-                    <span class="text-muted small">Délégation via ActionManager</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Formulaires de Configuration selon le mode -->
-        <div class="card shadow-sm border-0 rounded-3 p-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
-
-            <!-- Stockage Local -->
-            <div id="section_local" class="storage-section {% if current_mode != 'local' %}d-none{% endif %}">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <img src="/static_base_icons?name=folder_open&fill=%234f46e5" alt="Local" style="width: 24px; height: 24px;">
-                    <h5 class="fw-bold mb-0">Stockage Local</h5>
-                </div>
-                <p class="text-muted small">
-                    Les fichiers sont enregistrés directement dans le répertoire local du serveur <code>./storage/uploads</code>.
-                    Aucune configuration supplémentaire requise.
-                </p>
-            </div>
-
-            <!-- AWS S3 -->
-            <div id="section_aws" class="storage-section {% if current_mode != 'aws' %}d-none{% endif %}">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <img src="/static_base_icons?name=cloud_upload&fill=%23d97706" alt="AWS S3" style="width: 24px; height: 24px;">
-                    <h5 class="fw-bold mb-0">Configuration AWS S3</h5>
-                </div>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label text-muted small fw-semibold">AWS Access Key ID</label>
-                        <input type="text" class="form-control" name="aws_access_key_id" value="{{ settings.get('aws_access_key_id', '') }}" placeholder="AKIAIOSFODNN7EXAMPLE">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label text-muted small fw-semibold">AWS Secret Access Key</label>
-                        <input type="password" class="form-control" name="aws_secret_access_key" value="{{ settings.get('aws_secret_access_key', '') }}" placeholder="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label text-muted small fw-semibold">Nom du Bucket S3</label>
-                        <input type="text" class="form-control" name="aws_bucket_name" value="{{ settings.get('aws_bucket_name', '') }}" placeholder="mon-bucket-melodi">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label text-muted small fw-semibold">Région AWS</label>
-                        <input type="text" class="form-control" name="aws_region" value="{{ settings.get('aws_region', 'us-east-1') }}" placeholder="eu-west-3">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label text-muted small fw-semibold">Endpoint personnalisée (Optionnel)</label>
-                        <input type="text" class="form-control" name="aws_endpoint_url" value="{{ settings.get('aws_endpoint_url', '') }}" placeholder="https://s3.custom-domain.com">
-                    </div>
-                </div>
-            </div>
-
-            <!-- Google Cloud Storage -->
-            <div id="section_gcstorage" class="storage-section {% if current_mode != 'gcstorage' %}d-none{% endif %}">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <img src="/static_base_icons?name=cloud&fill=%23dc2626" alt="GCS" style="width: 24px; height: 24px;">
-                    <h5 class="fw-bold mb-0">Configuration Google Cloud Storage</h5>
-                </div>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label text-muted small fw-semibold">Nom du Bucket GCS</label>
-                        <input type="text" class="form-control" name="gcs_bucket_name" value="{{ settings.get('gcs_bucket_name', '') }}" placeholder="melodi-gcs-bucket">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label text-muted small fw-semibold">Chemin des identifiants JSON (Google Credentials)</label>
-                        <input type="text" class="form-control" name="gcs_credentials_path" value="{{ settings.get('gcs_credentials_path', '') }}" placeholder="/chemin/vers/gcp-credentials.json">
-                    </div>
-                </div>
-            </div>
-
-            <!-- Module Personnalisé -->
-            <div id="section_custom_module" class="storage-section {% if current_mode != 'custom_module' %}d-none{% endif %}">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <img src="/static_base_icons?name=extension&fill=%230284c7" alt="Module" style="width: 24px; height: 24px;">
-                    <h5 class="fw-bold mb-0">Configuration Module de Stockage Personnalisé</h5>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label text-muted small fw-semibold">Module de stockage cible</label>
-                    {% if modules %}
-                    <select class="form-select" name="custom_storage_module">
-                        <option value="">-- Sélectionner un module --</option>
-                        {% for mod in modules %}
-                        <option value="{{ mod }}" {% if settings.get('custom_storage_module') == mod %}selected{% endif %}>{{ mod }}</option>
-                        {% endfor %}
-                    </select>
-                    {% else %}
-                    <div class="alert alert-warning border-0 rounded-3 p-3 small mb-2 d-flex align-items-center gap-2">
-                        <img src="/static_base_icons?name=warning&fill=%23d97706" style="width: 20px; height: 20px;">
-                        <div>
-                            <strong>Aucun module compatible trouvé :</strong> Aucun module installé ne déclare la prise en charge du service de stockage. Pour déclarer ce service, ajoutez <code>"services": ["storage"]</code> dans le fichier <code>infos.json</code> de votre module.
-                        </div>
-                    </div>
-                    {% endif %}
-                    <div class="form-text small mt-2">
-                        Seuls les modules déclarant la prise en charge du service <code>"storage"</code> (dans <code>infos.json</code> ou via <code>storage_*</code>) sont listés.
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- zone de résultat du test de connexion -->
-        <div id="test_connection_result" class="mt-3 d-none"></div>
-
-        <div class="d-flex justify-content-between align-items-center mt-4">
-            <button type="button" onclick="testStorageConnection()" id="btn_test_storage" class="btn btn-outline-primary px-4 py-2 fw-semibold rounded-2 d-inline-flex align-items-center gap-2">
-                <img src="/static_base_icons?name=folder_open&fill=%232563eb" alt="Test" style="width: 18px; height: 18px;"> Tester la connexion
-            </button>
-
-            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-2">
-                <img src="/static_base_icons?name=check_circle&fill=white" alt="Save" style="width: 18px; height: 18px;"> Enregistrer le mode de stockage
-            </button>
         </div>
     </form>
-
-    <script>
-        function selectStorageMode(mode) {
-            document.querySelectorAll('.mode-card').forEach(card => {
-                card.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
-            });
-            document.querySelectorAll('.storage-section').forEach(sec => sec.classList.add('d-none'));
-
-            const radio = document.getElementById('mode_' + mode);
-            if (radio) {
-                radio.checked = true;
-                radio.closest('.mode-card').classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
-            }
-
-            const targetSec = document.getElementById('section_' + mode);
-            if (targetSec) {
-                targetSec.classList.remove('d-none');
-            }
-        }
-
-        async function testStorageConnection() {
-            const btn = document.getElementById('btn_test_storage');
-            const resDiv = document.getElementById('test_connection_result');
-            
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Test en cours...`;
-            resDiv.classList.add('d-none');
-
-            const activeMode = document.querySelector('input[name="mode_storage"]:checked')?.value || 'local';
-            const payload = {
-                type: 'storage',
-                mode_storage: activeMode,
-                aws_access_key_id: document.querySelector('input[name="aws_access_key_id"]')?.value || '',
-                aws_secret_access_key: document.querySelector('input[name="aws_secret_access_key"]')?.value || '',
-                aws_bucket_name: document.querySelector('input[name="aws_bucket_name"]')?.value || '',
-                aws_region: document.querySelector('input[name="aws_region"]')?.value || 'us-east-1',
-                aws_endpoint_url: document.querySelector('input[name="aws_endpoint_url"]')?.value || '',
-                gcs_bucket_name: document.querySelector('input[name="gcs_bucket_name"]')?.value || '',
-                gcs_credentials_path: document.querySelector('input[name="gcs_credentials_path"]')?.value || '',
-                custom_storage_module: document.querySelector('select[name="custom_storage_module"]')?.value || ''
-            };
-
-            try {
-                const response = await fetch('/admin/base/settings/test_connection', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const data = await response.json();
-                
-                resDiv.classList.remove('d-none', 'alert-success', 'alert-danger');
-                if (data.success) {
-                    resDiv.className = 'alert alert-success mt-3 rounded-3 shadow-sm d-flex align-items-center justify-content-between p-3';
-                    resDiv.innerHTML = `
-                        <div class="d-flex align-items-center gap-2">
-                            <img src="/static_base_icons?name=check_circle&fill=%2315803d" style="width: 20px; height: 20px;">
-                            <span>${data.message}</span>
-                        </div>
-                        <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1">${data.ping_ms} ms</span>
-                    `;
-                } else {
-                    resDiv.className = 'alert alert-danger mt-3 rounded-3 shadow-sm d-flex align-items-center justify-content-between p-3';
-                    resDiv.innerHTML = `
-                        <div class="d-flex align-items-center gap-2">
-                            <img src="/static_base_icons?name=error&fill=%23b91c1c" style="width: 20px; height: 20px;">
-                            <span>${data.message}</span>
-                        </div>
-                        <span class="badge bg-danger bg-opacity-10 text-danger fw-bold px-2 py-1">Échec (${data.ping_ms} ms)</span>
-                    `;
-                }
-            } catch (err) {
-                resDiv.classList.remove('d-none');
-                resDiv.className = 'alert alert-danger mt-3 rounded-3 shadow-sm p-3';
-                resDiv.innerText = "Erreur de communication avec le serveur lors du test.";
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = `<img src="/static_base_icons?name=folder_open&fill=%232563eb" style="width: 18px; height: 18px;"> Tester la connexion`;
-            }
-        }
-    </script>
 </div>
 
+<!-- Formulaire masqué pour action rapide définir par défaut -->
+<form id="form_set_default" method="POST" action="/admin/base/settings/storage/set-default" class="d-none">
+    <input type="hidden" name="service_id" id="set_default_service_id">
+</form>
+
+<script>
+function setDefaultService(serviceId) {
+    document.getElementById('set_default_service_id').value = serviceId;
+    document.getElementById('form_set_default').submit();
+}
+</script>

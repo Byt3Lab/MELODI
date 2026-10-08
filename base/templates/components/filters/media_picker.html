@@ -170,7 +170,19 @@
                 <input type="file" class="d-none picker-file-input" {% if _is_multi %}multiple{% endif %}>
                 <img src="/static_base_icons?name=cloud_upload&fill=%234f46e5" style="width: 42px; height: 42px; opacity: 0.8;" class="mb-2">
                 <h6 class="fw-bold mb-1">Glissez-déposez des fichiers ici</h6>
-                <p class="text-muted small mb-3">Ils seront téléversés et automatiquement ajoutés à votre sélection.</p>
+                <p class="text-muted small mb-2">Ils seront téléversés et automatiquement ajoutés à votre sélection.</p>
+                
+                <div class="d-inline-flex align-items-center gap-2 p-1.5 bg-white border rounded-2 mb-3 picker-storage-container" onclick="event.stopPropagation();">
+                  <label class="form-label small fw-semibold text-muted mb-0 d-flex align-items-center gap-1">
+                    <img src="/static_base_icons?name=folder_open&fill=%234f46e5" style="width: 14px; height: 14px;">
+                    <span>Stocker sur :</span>
+                  </label>
+                  <select class="form-select form-select-sm w-auto picker-storage-select" style="min-width: 150px; font-size: 0.8rem;">
+                    <option value="local" selected>Stockage Local (par défaut)</option>
+                  </select>
+                </div>
+                <br>
+
                 <button type="button" class="btn btn-outline-primary btn-sm px-4 btn-browse-files">
                   Sélectionner depuis l'ordinateur
                 </button>
@@ -230,6 +242,7 @@ if (typeof MelodiMediaPicker === 'undefined') {
       this.dropzone = this.modalEl.querySelector('.picker-dropzone');
       this.fileInput = this.modalEl.querySelector('.picker-file-input');
       this.browseBtn = this.modalEl.querySelector('.btn-browse-files');
+      this.storageSelect = this.modalEl.querySelector('.picker-storage-select');
       this.uploadProgress = this.modalEl.querySelector('.picker-upload-progress');
 
       this.items = [];
@@ -253,6 +266,7 @@ if (typeof MelodiMediaPicker === 'undefined') {
       }
 
       this.init();
+      this.loadStorageServices();
     }
 
     async init() {
@@ -418,12 +432,31 @@ if (typeof MelodiMediaPicker === 'undefined') {
       }
     }
 
+    async loadStorageServices() {
+      if (!this.storageSelect) return;
+      try {
+        const res = await fetch('/api/base/media/storage-services');
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+          this.storageSelect.innerHTML = json.data.map(s => {
+            const isDef = s.is_default ? 'selected' : '';
+            return `<option value="${s.id}" ${isDef}>${s.name}${s.is_default ? ' (par défaut)' : ''}</option>`;
+          }).join('');
+        }
+      } catch (e) {
+        console.warn('Impossible de charger les modes de stockage dans le picker:', e);
+      }
+    }
+
     async handleUploadFiles(files) {
       if (!files || files.length === 0) return;
 
       const formData = new FormData();
       for (let i = 0; i < files.length; i++) {
         formData.append('files', files[i]);
+      }
+      if (this.storageSelect && this.storageSelect.value) {
+        formData.append('storage_backend', this.storageSelect.value);
       }
 
       if (this.uploadProgress) {

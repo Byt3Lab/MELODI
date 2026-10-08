@@ -32,6 +32,25 @@
         <img src="/static_base_icons?name=cloud_upload&fill=%234f46e5" style="width: 48px; height: 48px; opacity: 0.8;" class="mb-2">
         <h6 class="fw-bold mb-1">Glissez-déposez vos fichiers ici pour les téléverser</h6>
         <p class="text-muted small mb-3">ou cliquez pour parcourir vos dossiers (images, PDF, documents, vidéos, audio, archives)</p>
+
+        <!-- Sélecteur de mode de stockage pour le téléversement -->
+        <div class="d-inline-flex align-items-center gap-2 p-2 bg-light border rounded-3 mb-3" id="upload-storage-selector-container" onclick="event.stopPropagation();">
+          <label class="form-label small fw-semibold text-muted mb-0 d-flex align-items-center gap-1" for="admin-storage-backend-select">
+            <img src="/static_base_icons?name=folder_open&fill=%234f46e5" style="width: 16px; height: 16px;">
+            <span>Stocker sur :</span>
+          </label>
+          <select id="admin-storage-backend-select" class="form-select form-select-sm w-auto shadow-sm" style="min-width: 170px;">
+            {% if active_storage_services and active_storage_services | length > 0 %}
+              {% for s in active_storage_services %}
+                <option value="{{ s.id }}" {% if s.is_default %}selected{% endif %}>{{ s.name }}{% if s.is_default %} (défaut){% endif %}</option>
+              {% endfor %}
+            {% else %}
+              <option value="local" selected>Stockage Local (défaut)</option>
+            {% endif %}
+          </select>
+        </div>
+        <br>
+
         <button type="button" class="btn btn-outline-primary btn-sm px-4" id="btn-browse-admin-files">
           Sélectionner des fichiers
         </button>
@@ -50,32 +69,50 @@
 <div class="card shadow-sm border-0 mb-4">
   <div class="card-body p-3">
     <div class="row g-2 align-items-center">
-      <div class="col-md-4">
+      <div class="col-md-3">
         <div class="input-group input-group-sm">
           <span class="input-group-text bg-light border-end-0">
             <img src="/static_base_icons?name=search" style="width: 16px; height: 16px;">
           </span>
-          <input type="text" id="filter-search-input" class="form-control form-control-sm border-start-0" placeholder="Rechercher par titre, nom de fichier...">
+          <input type="text" id="filter-search-input" class="form-control form-control-sm border-start-0" placeholder="Rechercher par titre...">
         </div>
       </div>
-      <div class="col-md-3">
+      <div class="col-md-2">
         <select id="filter-type-select" class="form-select form-select-sm">
-          <option value="">Tous les types de médias</option>
+          <option value="">Tous les types</option>
           <option value="image">Images</option>
-          <option value="document">Documents (PDF, Office)</option>
+          <option value="document">Documents</option>
           <option value="video">Vidéos</option>
-          <option value="audio">Fichiers Audio</option>
-          <option value="archive">Archives (ZIP, TAR)</option>
+          <option value="audio">Audio</option>
+          <option value="archive">Archives</option>
           <option value="other">Autres</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select id="filter-storage-select" class="form-select form-select-sm">
+          <option value="">Tous les stockages</option>
+          {% if all_storage_services and all_storage_services | length > 0 %}
+            {% for s in all_storage_services %}
+              <option value="{{ s.id }}">{{ s.name }}</option>
+            {% endfor %}
+          {% elif active_storage_services and active_storage_services | length > 0 %}
+            {% for s in active_storage_services %}
+              <option value="{{ s.id }}">{{ s.name }}</option>
+            {% endfor %}
+          {% else %}
+            <option value="local">Stockage Local</option>
+            <option value="s3">Amazon S3</option>
+            <option value="gcstorage">Google Cloud Storage</option>
+          {% endif %}
         </select>
       </div>
       <div class="col-md-3">
         <select id="filter-sort-select" class="form-select form-select-sm">
-          <option value="created_desc">Date de création (récentes en premier)</option>
-          <option value="created_asc">Date de création (anciennes en premier)</option>
+          <option value="created_desc">Date (récentes en premier)</option>
+          <option value="created_asc">Date (anciennes en premier)</option>
           <option value="name_asc">Nom (A-Z)</option>
           <option value="name_desc">Nom (Z-A)</option>
-          <option value="size_desc">Taille de fichier (décroissant)</option>
+          <option value="size_desc">Taille (décroissant)</option>
         </select>
       </div>
       <div class="col-md-2 d-flex gap-2">
@@ -108,6 +145,7 @@
             <th style="width: 50px;">Aperçu</th>
             <th>Titre / Nom</th>
             <th>MIME / Type</th>
+            <th>Stockage</th>
             <th>Taille</th>
             <th>Dimensions</th>
             <th>Date</th>
@@ -153,6 +191,7 @@
             <div class="mt-2 text-start w-100 border-top pt-2" style="font-size: 0.78rem;">
               <div><strong>ID :</strong> <code id="modal-media-id" class="text-dark"></code></div>
               <div><strong>Nom original :</strong> <span id="modal-orig-name"></span></div>
+              <div><strong>Stockage :</strong> <span id="modal-storage-backend" class="badge bg-secondary-subtle text-dark border"></span></div>
               <div><strong>Taille :</strong> <span id="modal-file-size"></span></div>
               <div><strong>Dimensions :</strong> <span id="modal-dimensions"></span></div>
               <div><strong>Format :</strong> <span id="modal-mime-type"></span></div>
@@ -218,6 +257,8 @@
   const uploadCollapse = document.getElementById('upload-collapse');
   const searchInput = document.getElementById('filter-search-input');
   const typeSelect = document.getElementById('filter-type-select');
+  const storageFilterSelect = document.getElementById('filter-storage-select');
+  const uploadStorageSelect = document.getElementById('admin-storage-backend-select');
   const sortSelect = document.getElementById('filter-sort-select');
   const refreshBtn = document.getElementById('btn-refresh-media');
   const btnGrid = document.getElementById('btn-view-grid');
@@ -269,6 +310,28 @@
     return '/static_base_icons?name=insert_drive_file&fill=%2364748b';
   }
 
+  async function loadStorageServices() {
+    try {
+      const res = await fetch('/api/base/media/storage-services');
+      const json = await res.json();
+      if (json.success && json.data) {
+        if (uploadStorageSelect && json.data.length > 0) {
+          uploadStorageSelect.innerHTML = json.data.map(s => `
+            <option value="${s.id}" ${s.is_default ? 'selected' : ''}>${s.name}${s.is_default ? ' (défaut)' : ''}</option>
+          `).join('');
+        }
+        if (storageFilterSelect) {
+          const filterList = (json.all && json.all.length > 0) ? json.all : json.data;
+          storageFilterSelect.innerHTML = '<option value="">Tous les stockages</option>' + filterList.map(s => `
+            <option value="${s.id}">${s.name}</option>
+          `).join('');
+        }
+      }
+    } catch (err) {
+      console.error('Erreur chargement services de stockage:', err);
+    }
+  }
+
   async function loadMedia(page = 1) {
     currentPage = page;
     const spinner = document.getElementById('media-loading-spinner');
@@ -283,6 +346,7 @@
 
     const search = searchInput ? searchInput.value.trim() : '';
     const type = typeSelect ? typeSelect.value : '';
+    const storage = storageFilterSelect ? storageFilterSelect.value : '';
     const sort = sortSelect ? sortSelect.value : 'created_desc';
 
     const url = new URL('/api/base/media', window.location.origin);
@@ -290,6 +354,7 @@
     url.searchParams.set('per_page', 24);
     if (search) url.searchParams.set('search', search);
     if (type) url.searchParams.set('type', type);
+    if (storage) url.searchParams.set('storage', storage);
     if (sort) url.searchParams.set('sort', sort);
 
     try {
@@ -326,6 +391,7 @@
 
       const gridHtml = items.map(m => {
         const icon = getMediaIcon(m.mime_type, m.media_type);
+        const storageBadge = m.storage_backend || 'local';
         let previewHtml = '';
         if (m.media_type === 'image' && m.url) {
           previewHtml = `<img src="${m.url}" class="card-img-top border-bottom" style="height: 120px; object-fit: cover;" alt="${m.title || ''}">`;
@@ -337,11 +403,17 @@
 
         return `
           <div class="col">
-            <div class="card h-100 border shadow-sm media-card cursor-pointer overflow-hidden" data-id="${m.media_id}" style="transition: transform 0.15s ease;">
+            <div class="card h-100 border shadow-sm media-card cursor-pointer overflow-hidden position-relative" data-id="${m.media_id}" style="transition: transform 0.15s ease;">
+              <span class="badge bg-dark bg-opacity-75 text-white position-absolute top-0 end-0 m-1.5 py-0.5 px-1.5" style="font-size: 0.65rem; z-index: 2; pointer-events: none;">
+                ${storageBadge}
+              </span>
               ${previewHtml}
               <div class="card-body p-2 text-truncate">
                 <span class="fw-semibold text-dark d-block text-truncate small">${m.title || m.original_name}</span>
-                <span class="text-muted small" style="font-size: 0.72rem;">${formatBytes(m.file_size)}</span>
+                <div class="d-flex align-items-center justify-content-between mt-1">
+                  <span class="text-muted small" style="font-size: 0.72rem;">${formatBytes(m.file_size)}</span>
+                  <span class="badge bg-secondary-subtle text-secondary border px-1" style="font-size: 0.65rem;">${storageBadge}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -378,6 +450,7 @@
               <span class="text-muted small">${m.filename}</span>
             </td>
             <td><span class="badge bg-light text-dark border">${m.media_type}</span></td>
+            <td><span class="badge bg-secondary-subtle text-dark border">${m.storage_backend || 'local'}</span></td>
             <td>${formatBytes(m.file_size)}</td>
             <td>${dims}</td>
             <td>${dateStr}</td>
@@ -440,6 +513,8 @@
     selectedMedia = item;
     document.getElementById('modal-media-id').textContent = item.media_id;
     document.getElementById('modal-orig-name').textContent = item.original_name || item.filename;
+    const stBadge = document.getElementById('modal-storage-backend');
+    if (stBadge) stBadge.textContent = item.storage_backend || 'local';
     document.getElementById('modal-file-size').textContent = formatBytes(item.file_size);
     document.getElementById('modal-dimensions').textContent = (item.width && item.height) ? `${item.width} x ${item.height} px` : 'N/A';
     document.getElementById('modal-mime-type').textContent = item.mime_type || '-';
@@ -449,8 +524,8 @@
     document.getElementById('modal-input-title').value = item.title || '';
     document.getElementById('modal-input-alt').value = item.alt_text || '';
     document.getElementById('modal-input-caption').value = item.caption || '';
-    document.getElementById('modal-input-description').value = item.description || '';
-    document.getElementById('modal-input-url').value = window.location.origin + item.url;
+    const isAbsolute = item.url && (item.url.startsWith('http://') || item.url.startsWith('https://'));
+    document.getElementById('modal-input-url').value = isAbsolute ? item.url : (window.location.origin + (item.url ? (item.url.startsWith('/') ? item.url : '/' + item.url) : ''));
 
     const previewBox = document.getElementById('modal-preview-box');
     if (previewBox) {
@@ -476,6 +551,10 @@
     const formData = new FormData();
     for (let i = 0; i < files.length; i++) {
       formData.append('files', files[i]);
+    }
+
+    if (uploadStorageSelect && uploadStorageSelect.value) {
+      formData.append('storage_backend', uploadStorageSelect.value);
     }
 
     const progressBox = document.getElementById('admin-upload-progress');
@@ -575,6 +654,7 @@
   }
 
   if (typeSelect) typeSelect.addEventListener('change', () => loadMedia(1));
+  if (storageFilterSelect) storageFilterSelect.addEventListener('change', () => loadMedia(1));
   if (sortSelect) sortSelect.addEventListener('change', () => loadMedia(1));
   if (refreshBtn) refreshBtn.addEventListener('click', () => loadMedia(currentPage));
 
@@ -667,6 +747,7 @@
   }
 
   // Initial Load
+  loadStorageServices();
   loadMedia(1);
 })();
 </script>

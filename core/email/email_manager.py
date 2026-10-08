@@ -38,8 +38,26 @@ class EmailManager:
                     return acc
             return None
 
-    async def send_message(self, to: str | list[str], subject: str, body: str, options: dict | None = None):
-        """Send an email using configured SMTP accounts or custom module delegation."""
+    async def send_message(self, to: str | list[str], subject: str, body: str, options: dict | None = None, provider: str | None = None):
+        """Send an email using configured SMTP accounts, Amazon SES, Postfix, or custom module delegation via MailService."""
+        # Si mail_service est initialisé sur Application, déléguer pour bénéficier du multi-backend
+        mail_facade = getattr(self.app, "mail_service", None)
+        if mail_facade:
+            from core.mail.message import MailMessage
+            recipients = to if isinstance(to, list) else [to]
+            is_html = (options and options.get("is_html")) or ("<html" in body.lower() or "<p>" in body.lower())
+            msg = MailMessage(
+                subject=subject,
+                sender=(options.get("from") or options.get("sender")) if options else None,
+                to=recipients,
+                text_body=None if is_html else body,
+                html_body=body if is_html else None,
+                cc=options.get("cc") if options else None,
+                bcc=options.get("bcc") if options else None,
+                reply_to=options.get("reply_to") if options else None,
+            )
+            return await mail_facade.send(msg, provider=provider)
+
         email_mode = getattr(self.app.config, "EMAIL_MODE", "smtp")
         if email_mode == "custom_module":
             target_module = getattr(self.app.config, "CUSTOM_EMAIL_MODULE", "")
