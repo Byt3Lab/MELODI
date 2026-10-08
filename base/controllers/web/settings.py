@@ -1229,6 +1229,66 @@ class SettingsWebController:
     @staticmethod
     @require_permission("base.settings:write")
     async def admin_settings_tasks(request: Request, response: Response):
+        """
+        Hub catalogue des moteurs d'exécution de tâches en arrière-plan.
+        Règle d'architecture : UN SEUL backend actif à la fois (single active backend).
+        """
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.task_service_registry import TaskServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = TaskServiceRegistry.get_instance(request.app)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            active_service = (form.get("active_service") or form.get("task_backend") or "internal").strip()
+            ok = await registry.set_active_service(repo, active_service)
+            if ok:
+                message = f"Moteur de tâches basculé avec succès sur '{active_service}'."
+            else:
+                error = f"Impossible d'activer le moteur de tâches '{active_service}'."
+
+        settings = await repo.get_all_settings()
+        services = await registry.list_services_enriched(repo)
+        active_id = await registry.get_active_service_id(repo)
+
+        content = Component(module_name="base", name="admin_settings_tasks", context={
+            "settings": settings,
+            "services": services,
+            "active_id": active_id,
+            "message": message,
+            "error": error
+        })
+        page = Page("Moteur de Tâches", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_tasks_activate(request: Request, response: Response):
+        """Active exclusivement un moteur de tâches spécifique."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+        from base.services.task_service_registry import TaskServiceRegistry
+
+        repo = SettingRepository(request.module)
+        registry = TaskServiceRegistry.get_instance(request.app)
+
+        data = await quart_req.get_json(silent=True) or {}
+        if not data:
+            form = await quart_req.form
+            data = form.to_dict()
+
+        service_id = (data.get("service_id") or quart_req.args.get("id") or "internal").strip()
+        await registry.set_active_service(repo, service_id)
+        return response.redirect("/admin/base/settings/tasks")
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_tasks_internal(request: Request, response: Response):
+        """Configuration spécifique du moteur de tâches interne (asyncio)."""
         from quart import request as quart_req
         from base.repositories.setting_repository import SettingRepository
 
@@ -1238,55 +1298,116 @@ class SettingsWebController:
 
         if quart_req.method == "POST":
             form = await quart_req.form
-            task_backend = (form.get("task_backend") or "internal").strip()
+            workers = (form.get("task_internal_workers") or "2").strip()
+            queue_mode = (form.get("task_internal_queue_mode") or "auto").strip().lower()
+            redis_host = (form.get("task_internal_redis_host") or "localhost").strip()
+            redis_port = (form.get("task_internal_redis_port") or "6379").strip()
+            redis_password = (form.get("task_internal_redis_password") or "").strip()
+            redis_db = (form.get("task_internal_redis_db") or "0").strip()
+            redis_key = (form.get("task_internal_redis_key") or "melodi:tasks:internal_queue").strip()
+
+            await repo.set_setting("task_internal_workers", workers)
+            await repo.set_setting("task_internal_queue_mode", queue_mode)
+            await repo.set_setting("task_internal_redis_host", redis_host)
+            await repo.set_setting("task_internal_redis_port", redis_port)
+            await repo.set_setting("task_internal_redis_password", redis_password)
+            await repo.set_setting("task_internal_redis_db", redis_db)
+            await repo.set_setting("task_internal_redis_key", redis_key)
+
+            request.app.config.TASK_INTERNAL_WORKERS = workers
+            request.app.config.TASK_INTERNAL_QUEUE_MODE = queue_mode
+            request.app.config.TASK_INTERNAL_REDIS_HOST = redis_host
+            request.app.config.TASK_INTERNAL_REDIS_PORT = redis_port
+            request.app.config.TASK_INTERNAL_REDIS_PASSWORD = redis_password
+            request.app.config.TASK_INTERNAL_REDIS_DB = redis_db
+            request.app.config.TASK_INTERNAL_REDIS_KEY = redis_key
+
+            if hasattr(request.app, "task_manager") and hasattr(request.app.task_manager, "reload_backend"):
+                request.app.task_manager.reload_backend(
+                    name="internal",
+                    num_workers=int(workers) if workers.isdigit() else 2,
+                    queue_mode=queue_mode,
+                    redis_host=redis_host,
+                    redis_port=int(redis_port) if redis_port.isdigit() else 6379,
+                    redis_password=redis_password or None,
+                    redis_db=int(redis_db) if redis_db.isdigit() else 0,
+                    redis_queue_key=redis_key
+                )
+
+            message = "Paramètres du moteur de tâches interne enregistrés avec succès."
+
+        settings = await repo.get_all_settings()
+
+        # Récupération des statistiques en direct du moteur interne
+        stats = {}
+        if hasattr(request.app, "task_manager"):
+            try:
+                backend = request.app.task_manager.get_backend("internal")
+                if hasattr(backend, "test_backend"):
+                    stats = await backend.test_backend()
+            except Exception:
+                stats = {}
+
+        content = Component(module_name="base", name="admin_settings_tasks_internal", context={
+            "settings": settings,
+            "stats": stats,
+            "message": message,
+            "error": error
+        })
+        page = Page("Moteur Interne asyncio", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_tasks_celery(request: Request, response: Response):
+        """Configuration spécifique du moteur de tâches Celery + Redis."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
             redis_host = (form.get("redis_host") or "localhost").strip()
             redis_port = (form.get("redis_port") or "6379").strip()
             redis_password = (form.get("redis_password") or "").strip()
             redis_db = (form.get("redis_db") or "0").strip()
             celery_broker_url = (form.get("celery_broker_url") or "").strip()
-            custom_task_module = (form.get("custom_task_module") or "").strip()
 
-            await repo.set_setting("task_backend", task_backend)
             await repo.set_setting("redis_host", redis_host)
             await repo.set_setting("redis_port", redis_port)
             await repo.set_setting("redis_password", redis_password)
             await repo.set_setting("redis_db", redis_db)
             await repo.set_setting("celery_broker_url", celery_broker_url)
-            await repo.set_setting("custom_task_module", custom_task_module)
 
-            request.app.config.TASK_BACKEND = task_backend
             request.app.config.REDIS_HOST = redis_host
             request.app.config.REDIS_PORT = redis_port
             request.app.config.REDIS_PASSWORD = redis_password
             request.app.config.REDIS_DB = redis_db
             request.app.config.CELERY_BROKER_URL = celery_broker_url
-            request.app.config.CUSTOM_TASK_MODULE = custom_task_module
 
-            if hasattr(request.app, "task_manager"):
+            active_task = await repo.get_setting("active_task_backend") or await repo.get_setting("task_backend")
+            if active_task == "celery" and hasattr(request.app, "task_manager") and hasattr(request.app.task_manager, "reload_backend"):
                 request.app.task_manager.reload_backend(
-                    name=task_backend,
+                    name="celery",
                     redis_host=redis_host,
-                    redis_port=redis_port,
-                    redis_password=redis_password,
-                    redis_db=redis_db,
-                    broker_url=celery_broker_url
+                    redis_port=int(redis_port) if redis_port.isdigit() else 6379,
+                    redis_password=redis_password or None,
+                    redis_db=int(redis_db) if redis_db.isdigit() else 0,
+                    broker_url=celery_broker_url or None
                 )
 
-            message = "Configuration du moteur de tâches mise à jour avec succès."
+            message = "Paramètres Celery & Redis enregistrés avec succès."
 
         settings = await repo.get_all_settings()
-        modules = request.app.module_manager.get_modules_providing_service("tasks")
-        curr_task = settings.get("custom_task_module")
-        if curr_task and curr_task not in modules and curr_task != "base":
-            modules.append(curr_task)
-
-        content = Component(module_name="base", name="admin_settings_tasks", context={
+        content = Component(module_name="base", name="admin_settings_tasks_celery", context={
             "settings": settings,
-            "modules": modules,
             "message": message,
             "error": error
         })
-        page = Page("Configuration du Moteur de Tâches", admin_layout(content))
+        page = Page("Configuration Celery + Redis", admin_layout(content))
         return await response.render_page(page)
 
     @staticmethod
@@ -1637,13 +1758,16 @@ class SettingsWebController:
                 else:
                     return jsonify({"success": False, "message": "Aucun compte SMTP actif configuré.", "ping_ms": elapsed_ms})
 
-        elif target_type in ["tasks", "task"]:
-            task_backend = data.get("task_backend") or "internal"
+        elif target_type in ["tasks", "task", "tasks_internal"]:
+            task_backend = data.get("task_backend") or ("internal" if target_type == "tasks_internal" else "internal")
             redis_host = (data.get("redis_host") or "localhost").strip()
             redis_port = int(data.get("redis_port", 6379)) if str(data.get("redis_port")).isdigit() else 6379
             redis_password = (data.get("redis_password") or "").strip()
             redis_db = int(data.get("redis_db", 0)) if str(data.get("redis_db")).isdigit() else 0
             custom_task_module = (data.get("custom_task_module") or "").strip()
+            queue_mode = (data.get("queue_mode") or data.get("task_internal_queue_mode") or "auto").strip().lower()
+            num_workers = int(data.get("num_workers") or data.get("task_internal_workers") or 2)
+            redis_queue_key = (data.get("redis_queue_key") or data.get("task_internal_redis_key") or "melodi:tasks:internal_queue").strip()
 
             if hasattr(request.app, "task_manager"):
                 result = await request.app.task_manager.test_backend(
@@ -1652,7 +1776,10 @@ class SettingsWebController:
                     redis_port=redis_port,
                     redis_password=redis_password,
                     redis_db=redis_db,
-                    custom_task_module=custom_task_module
+                    custom_task_module=custom_task_module,
+                    queue_mode=queue_mode,
+                    num_workers=num_workers,
+                    redis_queue_key=redis_queue_key
                 )
                 return jsonify(result)
             return jsonify({"success": False, "message": "TaskManager non initialisé.", "ping_ms": 0})

@@ -9,3 +9,4 @@ from .email_service_registry import EmailServiceRegistry, EmailServiceDescriptor
 from .cache_service_registry import CacheServiceRegistry, CacheServiceDescriptor, resolve_cache_icon
 from .websocket_service_registry import WebSocketServiceRegistry, WebSocketServiceDescriptor, resolve_websocket_icon
 from .process_manager_service_registry import ProcessManagerServiceRegistry, ProcessManagerServiceDescriptor, resolve_pm_icon
+from .task_service_registry import TaskServiceRegistry, TaskServiceDescriptor, resolve_task_icon

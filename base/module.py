@@ -198,6 +198,7 @@ class Base(ApplicationModule):
         self._register_default_cache_services()
         self._register_default_websocket_services()
         self._register_default_process_manager_services()
+        self._register_default_task_services()
         self._register_public_routes()
         self._register_admin_routes()
         self._register_api_routes()
@@ -325,6 +326,29 @@ class Base(ApplicationModule):
             backend_type="native"
         )
 
+    def _register_default_task_services(self):
+        """Enregistre les deux moteurs de tâches natifs du système MELODI."""
+        from base.services.task_service_registry import TaskServiceRegistry
+        registry = TaskServiceRegistry.get_instance(self.app)
+        registry.register_service(
+            id="internal",
+            name="Moteur Interne (asyncio)",
+            description="File d'attente asyncio.Queue asynchrone native sans dépendance externe.",
+            icon="memory",
+            config_url="/admin/base/settings/tasks/internal",
+            module="base",
+            backend_type="native"
+        )
+        registry.register_service(
+            id="celery",
+            name="Celery + Redis",
+            description="Moteur de tâches distribué haute scalabilité avec workers Celery autonomes.",
+            icon="tune",
+            config_url="/admin/base/settings/tasks/celery",
+            module="base",
+            backend_type="celery"
+        )
+
     def _register_actions(self):
         """Fonction interne d'initialisation : enregistrement des hooks et actions."""
         self.add_action("extend_configuration", self.extend_configuration)
@@ -354,6 +378,10 @@ class Base(ApplicationModule):
         self.add_action("unregister_process_manager_service", self.action_unregister_process_manager_service)
         self.add_action("get_process_manager_services", self.action_get_process_manager_services)
         self.add_action("get_active_process_manager_service", self.action_get_active_process_manager_service)
+        self.add_action("register_task_service", self.action_register_task_service)
+        self.add_action("unregister_task_service", self.action_unregister_task_service)
+        self.add_action("get_task_services", self.action_get_task_services)
+        self.add_action("get_active_task_service", self.action_get_active_task_service)
 
     def _register_public_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes web publiques."""
@@ -419,6 +447,9 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/settings/cache/file", SettingsWebController.admin_settings_cache_file, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/cache/clear", SettingsWebController.admin_settings_cache_clear, methods=["POST"])
         self.admin_router.add_route("/settings/tasks", SettingsWebController.admin_settings_tasks, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/tasks/activate", SettingsWebController.admin_settings_tasks_activate, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/tasks/internal", SettingsWebController.admin_settings_tasks_internal, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/tasks/celery", SettingsWebController.admin_settings_tasks_celery, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/email", SettingsWebController.admin_settings_email, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/email/ses", SettingsWebController.admin_settings_email_ses, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/email/postfix", SettingsWebController.admin_settings_email_postfix, methods=["GET", "POST"])
@@ -723,6 +754,8 @@ class Base(ApplicationModule):
             return await self.action_register_websocket_service(payload)
         elif service_type in ["process_manager", "sidecar"]:
             return await self.action_register_process_manager_service(payload)
+        elif service_type in ["task", "tasks"]:
+            return await self.action_register_task_service(payload)
         return {"success": False, "error": f"Type de service non supporté: {service_type}"}
 
     async def action_get_storage_services(self, payload: dict = None):
@@ -957,6 +990,54 @@ class Base(ApplicationModule):
         from base.repositories.setting_repository import SettingRepository
         repo = SettingRepository(self)
         registry = ProcessManagerServiceRegistry.get_instance(self.app)
+        active_id = await registry.get_active_service_id(repo)
+        desc = registry.get_service(active_id)
+        return desc.to_dict() if desc else None
+
+    # --- Task Engine Actions ---
+    async def action_register_task_service(self, payload: dict):
+        """Action hook pour enregistrer un moteur de tâches depuis un module tiers ou base."""
+        from base.services.task_service_registry import TaskServiceRegistry
+        registry = TaskServiceRegistry.get_instance(self.app)
+        desc = registry.register_service(
+            id=payload.get("id") or payload.get("service_id"),
+            name=payload.get("name", "Moteur de tâches personnalisé"),
+            description=payload.get("description", ""),
+            icon=payload.get("icon", "memory"),
+            config_url=payload.get("config_url", "/admin/base/settings/tasks"),
+            module=payload.get("module", "custom"),
+            backend_type=payload.get("backend_type", "custom_module"),
+            extra=payload.get("extra")
+        )
+        res = desc.to_dict()
+        res["success"] = True
+        return res
+
+    async def action_unregister_task_service(self, payload: dict):
+        """Action hook pour désenregistrer un moteur de tâches."""
+        from base.services.task_service_registry import TaskServiceRegistry
+        service_id = payload.get("id") or payload.get("service_id")
+        if not service_id:
+            return {"success": False, "error": "L'identifiant du service ('id') est requis."}
+        registry = TaskServiceRegistry.get_instance(self.app)
+        removed = registry.unregister_service(service_id)
+        return {"success": removed, "id": service_id}
+
+    async def action_get_task_services(self, payload: dict = None):
+        """Action hook pour récupérer la liste des moteurs de tâches avec leur état actif exclusif."""
+        from base.services.task_service_registry import TaskServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = TaskServiceRegistry.get_instance(self.app)
+        services = await registry.list_services_enriched(repo)
+        return [s.to_dict() for s in services]
+
+    async def action_get_active_task_service(self, payload: dict = None):
+        """Action hook pour récupérer l'unique moteur de tâches actif."""
+        from base.services.task_service_registry import TaskServiceRegistry
+        from base.repositories.setting_repository import SettingRepository
+        repo = SettingRepository(self)
+        registry = TaskServiceRegistry.get_instance(self.app)
         active_id = await registry.get_active_service_id(repo)
         desc = registry.get_service(active_id)
         return desc.to_dict() if desc else None

@@ -107,8 +107,32 @@ class TaskManager:
             self.register_backend("celery", celery_backend)
 
         elif name == "internal":
-            num_workers = int(kwargs.get("num_workers", 2))
-            self.register_backend("internal", InternalTaskBackend(num_workers=num_workers))
+            num_workers = int(kwargs.get("num_workers") or kwargs.get("task_internal_workers") or 2)
+            queue_mode = kwargs.get("queue_mode") or kwargs.get("task_internal_queue_mode") or "auto"
+            redis_host = kwargs.get("redis_host") or kwargs.get("task_internal_redis_host") or (getattr(self.app.config, "REDIS_HOST", "localhost") if self.app else "localhost")
+            redis_port = int(kwargs.get("redis_port") or kwargs.get("task_internal_redis_port") or (getattr(self.app.config, "REDIS_PORT", 6379) if self.app else 6379))
+            redis_password = kwargs.get("redis_password") or kwargs.get("task_internal_redis_password") or (getattr(self.app.config, "REDIS_PASSWORD", None) if self.app else None)
+            redis_db = int(kwargs.get("redis_db") or kwargs.get("task_internal_redis_db") or (getattr(self.app.config, "REDIS_DB", 0) if self.app else 0))
+            redis_queue_key = kwargs.get("redis_queue_key") or kwargs.get("task_internal_redis_key") or "melodi:tasks:internal_queue"
+
+            # Cleanly shutdown previous internal backend if exists
+            old_backend = self._backends.get("internal")
+            if old_backend and hasattr(old_backend, "shutdown"):
+                try:
+                    loop = asyncio.get_running_loop()
+                    loop.create_task(old_backend.shutdown())
+                except RuntimeError:
+                    pass
+
+            self.register_backend("internal", InternalTaskBackend(
+                num_workers=num_workers,
+                queue_mode=queue_mode,
+                redis_host=redis_host,
+                redis_port=redis_port,
+                redis_password=redis_password,
+                redis_db=redis_db,
+                redis_queue_key=redis_queue_key
+            ))
 
         self.set_active_backend(name)
 
@@ -171,6 +195,20 @@ class TaskManager:
                 redis_password=redis_password
             )
             return await test_backend.test_backend()
+
+        if kwargs and target_name == "internal":
+            test_backend = InternalTaskBackend(
+                num_workers=int(kwargs.get("num_workers", 2)),
+                queue_mode=kwargs.get("queue_mode", "auto"),
+                redis_host=kwargs.get("redis_host", "localhost"),
+                redis_port=int(kwargs.get("redis_port", 6379)),
+                redis_password=kwargs.get("redis_password") or None,
+                redis_db=int(kwargs.get("redis_db", 0)),
+                redis_queue_key=kwargs.get("redis_queue_key", "melodi:tasks:internal_queue")
+            )
+            res = await test_backend.test_backend()
+            await test_backend.shutdown()
+            return res
 
         backend = self.get_backend(target_name)
         return await backend.test_backend()

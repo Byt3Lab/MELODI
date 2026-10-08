@@ -7,8 +7,8 @@
                     <li class="breadcrumb-item active" aria-current="page">Moteur de Tâches</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Configuration du Moteur de Tâches</h3>
-            <p class="text-muted small mb-0">Choisissez et configurez le moteur d'exécution des tâches en arrière-plan (Interne asyncio, Celery + Redis, ou Module Personnalisé).</p>
+            <h3 class="fw-bold mb-0">Moteur d'Exécution des Tâches</h3>
+            <p class="text-muted small mb-0">Sélectionnez le gestionnaire des tâches asynchrones en arrière-plan. <strong>Un seul moteur est actif à la fois</strong> pour assurer l'intégrité des exécutions.</p>
         </div>
         <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
             <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux paramètres
@@ -31,229 +31,93 @@
     </div>
     {% endif %}
 
+    <!-- Formulaire d'activation exclusive du Moteur de Tâches -->
     <form method="POST" action="/admin/base/settings/tasks">
-        {% set current_mode = settings.get('task_backend', 'internal') %}
+        <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+            <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
+                <div>
+                    <h5 class="fw-bold mb-0 text-dark">Moteurs de Tâches Disponibles</h5>
+                    <span class="text-muted small">Sélectionnez le backend actif ou accédez à sa configuration détaillée.</span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
+                    <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
+                    <span>Appliquer la sélection</span>
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 70px;" class="text-center">Actif</th>
+                                <th style="width: 60px;">Icône</th>
+                                <th>Moteur de Tâches</th>
+                                <th>Module</th>
+                                <th class="text-end pe-4" style="width: 240px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for service in services %}
+                            <tr class="{% if service.enabled %}table-active bg-light{% endif %}">
+                                <!-- Radio Actif Exclusif -->
+                                <td class="text-center">
+                                    <div class="form-check d-flex justify-content-center m-0">
+                                        <input class="form-check-input" type="radio" name="active_service" value="{{ service.id }}" id="task_radio_{{ service.id }}" {% if service.enabled %}checked{% endif %}>
+                                    </div>
+                                </td>
 
-        <!-- Sélection du Moteur de Tâches -->
-        <div class="row g-3 mb-4">
-            <div class="col-12 col-md-4">
-                <div class="card h-100 cursor-pointer border text-center p-3 task-card {% if current_mode == 'internal' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectTaskBackend('internal')">
-                    <input class="form-check-input d-none" type="radio" name="task_backend" id="task_internal" value="internal" {% if current_mode == 'internal' %}checked{% endif %}>
-                    <div class="mb-2"><img src="/static_base_icons?name=memory&fill=%234f46e5" alt="Internal" style="width: 32px; height: 32px;"></div>
-                    <h6 class="fw-bold mb-1">Moteur Interne</h6>
-                    <span class="text-muted small">asyncio & Queue sans dépendance</span>
+                                <!-- Icône -->
+                                <td>
+                                    <div class="p-2 rounded-2 bg-light border d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                        <img src="{{ service.resolved_icon }}" alt="{{ service.name }}" style="width: 24px; height: 24px; object-fit: contain;">
+                                    </div>
+                                </td>
+
+                                <!-- Nom & Description -->
+                                <td>
+                                    <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                                        <span>{{ service.name }}</span>
+                                        {% if service.enabled %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 small">Moteur Actif</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary-subtle text-muted border px-2 py-0.5 small">Inactif</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-muted small mt-0.5">{{ service.description }}</div>
+                                    <div class="text-muted small" style="font-size: 0.75rem;">Identifiant technique : <code>{{ service.id }}</code></div>
+                                </td>
+
+                                <!-- Module Propriétaire -->
+                                <td>
+                                    <span class="badge bg-dark-subtle text-dark border px-2 py-1 small">
+                                        {{ service.module }}
+                                    </span>
+                                </td>
+
+                                <!-- Actions & Configuration -->
+                                <td class="text-end pe-4">
+                                    <div class="d-inline-flex align-items-center gap-1.5">
+                                        {% if not service.enabled %}
+                                        <button type="submit" name="active_service" value="{{ service.id }}" class="btn btn-outline-success btn-sm px-2.5 rounded-2 d-inline-flex align-items-center gap-1" title="Activer ce moteur">
+                                            <img src="/static_base_icons?name=check&fill=%2315803d" style="width: 14px; height: 14px;">
+                                            <span>Activer</span>
+                                        </button>
+                                        {% endif %}
+
+                                        {% if service.config_url %}
+                                        <a href="{{ service.config_url }}" class="btn btn-dark btn-sm px-3 rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
+                                            <img src="/static_base_icons?name=settings&fill=white" style="width: 14px; height: 14px;">
+                                            <span>Configurer</span>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
-            <div class="col-12 col-md-4">
-                <div class="card h-100 cursor-pointer border text-center p-3 task-card {% if current_mode == 'celery' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectTaskBackend('celery')">
-                    <input class="form-check-input d-none" type="radio" name="task_backend" id="task_celery" value="celery" {% if current_mode == 'celery' %}checked{% endif %}>
-                    <div class="mb-2"><img src="/static_base_icons?name=tune&fill=%23dc2626" alt="Celery" style="width: 32px; height: 32px;"></div>
-                    <h6 class="fw-bold mb-1">Celery + Redis</h6>
-                    <span class="text-muted small">Moteur de tâches distribué</span>
-                </div>
-            </div>
-            <div class="col-12 col-md-4">
-                <div class="card h-100 cursor-pointer border text-center p-3 task-card {% if current_mode == 'custom' or current_mode not in ['internal', 'celery'] %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectTaskBackend('custom')">
-                    <input class="form-check-input d-none" type="radio" name="task_backend" id="task_custom" value="custom" {% if current_mode == 'custom' or current_mode not in ['internal', 'celery'] %}checked{% endif %}>
-                    <div class="mb-2"><img src="/static_base_icons?name=extension&fill=%230284c7" alt="Custom" style="width: 32px; height: 32px;"></div>
-                    <h6 class="fw-bold mb-1">Backend Personnalisé</h6>
-                    <span class="text-muted small">Fourni par un module externe</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Formulaires de Configuration -->
-        <div class="card shadow-sm border-0 rounded-3 p-4 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
-
-            <!-- Internal Backend -->
-            <div id="section_internal" class="task-section {% if current_mode != 'internal' %}d-none{% endif %}">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <img src="/static_base_icons?name=memory&fill=%234f46e5" alt="Internal" style="width: 24px; height: 24px;">
-                    <h5 class="fw-bold mb-0">Moteur Interne (asyncio)</h5>
-                </div>
-                <p class="text-muted small mb-0">
-                    Exécute les tâches en arrière-plan directement dans le processus Python/Quart avec une file d'attente <code>asyncio.Queue</code>.
-                    Idéal pour les petites instances et le développement local. Ne nécessite ni Redis ni Celery.
-                </p>
-            </div>
-
-            <!-- Celery Backend -->
-            <div id="section_celery" class="task-section {% if current_mode != 'celery' %}d-none{% endif %}">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <img src="/static_base_icons?name=tune&fill=%23dc2626" alt="Celery" style="width: 24px; height: 24px;">
-                    <h5 class="fw-bold mb-0">Paramètres Celery & Redis</h5>
-                </div>
-                <p class="text-muted small mb-4">
-                    Permet d'exécuter des tâches lourdes ou distribuées sur des workers Celery autonomes.
-                </p>
-                <div class="row g-3">
-                    <div class="col-12 col-md-6">
-                        <label class="form-label fw-medium small">Hôte Redis</label>
-                        <input type="text" class="form-control" name="redis_host" value="{{ settings.get('redis_host', 'localhost') }}" placeholder="localhost">
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label fw-medium small">Port Redis</label>
-                        <input type="number" class="form-control" name="redis_port" value="{{ settings.get('redis_port', '6379') }}" placeholder="6379">
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label fw-medium small">Mot de passe Redis (optionnel)</label>
-                        <input type="password" class="form-control" name="redis_password" value="{{ settings.get('redis_password', '') }}" placeholder="Mot de passe">
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label fw-medium small">Base de données Redis (DB Index)</label>
-                        <input type="number" class="form-control" name="redis_db" value="{{ settings.get('redis_db', '0') }}" placeholder="0">
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label fw-medium small">URL Broker Celery (optionnel - surcharge l'hôte Redis)</label>
-                        <input type="text" class="form-control" name="celery_broker_url" value="{{ settings.get('celery_broker_url', '') }}" placeholder="redis://:pass@localhost:6379/0">
-                    </div>
-                </div>
-            </div>
-
-            <!-- Custom Backend -->
-            <div id="section_custom" class="task-section {% if current_mode != 'custom' and current_mode in ['internal', 'celery'] %}d-none{% endif %}">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <img src="/static_base_icons?name=extension&fill=%230284c7" alt="Custom" style="width: 24px; height: 24px;">
-                    <h5 class="fw-bold mb-0">Module de Backend Personnalisé</h5>
-                </div>
-                <p class="text-muted small mb-3">
-                    Délègue l'exécution des tâches à un backend enregistré par un module métier externe.
-                </p>
-                <div class="mb-3">
-                    <label class="form-label fw-medium small">Module cible</label>
-                    {% if modules %}
-                    <select class="form-select" name="custom_task_module">
-                        <option value="">-- Sélectionner un module métier --</option>
-                        {% for mod in modules %}
-                        <option value="{{ mod }}" {% if settings.get('custom_task_module') == mod %}selected{% endif %}>{{ mod }}</option>
-                        {% endfor %}
-                    </select>
-                    {% else %}
-                    <div class="alert alert-warning border-0 rounded-3 p-3 small mb-2 d-flex align-items-center gap-2">
-                        <img src="/static_base_icons?name=warning&fill=%23d97706" style="width: 20px; height: 20px;">
-                        <div>
-                            <strong>Aucun module compatible trouvé :</strong> Aucun module installé ne déclare la prise en charge du service de tâches. Pour déclarer ce service, ajoutez <code>"services": ["tasks"]</code> dans le fichier <code>infos.json</code> de votre module.
-                        </div>
-                    </div>
-                    {% endif %}
-                    <div class="form-text small mt-2">
-                        Seuls les modules déclarant la prise en charge du service <code>"tasks"</code> (dans <code>infos.json</code> ou via <code>tasks_*</code>) sont listés.
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Boutons d'Action & Diagnostic -->
-        <div class="d-flex align-items-center justify-content-between">
-            <button type="button" class="btn btn-outline-info rounded-2 d-inline-flex align-items-center gap-2" onclick="testTaskEngineConnection()">
-                <img src="/static_base_icons?name=sync&fill=%230891b2" alt="Test" style="width: 16px; height: 16px;"> Test de Connexion Moteur
-            </button>
-            <button type="submit" class="btn btn-primary rounded-2 px-4 d-inline-flex align-items-center gap-2">
-                <img src="/static_base_icons?name=save&fill=%23ffffff" alt="Enregistrer" style="width: 16px; height: 16px;"> Enregistrer la Configuration
-            </button>
         </div>
     </form>
-
-    <!-- Modal Diagnostic Test Result -->
-    <div class="modal fade" id="testResultModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-3 border-0 shadow">
-                <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold" id="testResultTitle">Résultat du Diagnostic</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body py-3" id="testResultBody">
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-                        <span>Vérification du moteur de tâches...</span>
-                    </div>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-secondary btn-sm rounded-2" data-bs-dismiss="modal">Fermer</button>
-                </div>
-            </div>
-        </div>
-    </div>
 </div>
-
-<script>
-function selectTaskBackend(mode) {
-    document.querySelectorAll('.task-card').forEach(card => {
-        card.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
-    });
-    document.querySelectorAll('.task-section').forEach(sec => {
-        sec.classList.add('d-none');
-    });
-
-    const radio = document.getElementById('task_' + mode);
-    if (radio) {
-        radio.checked = true;
-        const card = radio.closest('.task-card');
-        if (card) card.classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
-    }
-
-    const targetSection = document.getElementById('section_' + mode);
-    if (targetSection) {
-        targetSection.classList.remove('d-none');
-    }
-}
-
-async function testTaskEngineConnection() {
-    const modal = new bootstrap.Modal(document.getElementById('testResultModal'));
-    const body = document.getElementById('testResultBody');
-    body.innerHTML = `
-        <div class="d-flex align-items-center gap-2">
-            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-            <span>Vérification de la connexion au moteur...</span>
-        </div>`;
-    modal.show();
-
-    const activeMode = document.querySelector('input[name="task_backend"]:checked')?.value || 'internal';
-    const payload = {
-        type: 'tasks',
-        target: 'tasks',
-        task_backend: activeMode,
-        redis_host: document.querySelector('input[name="redis_host"]')?.value || 'localhost',
-        redis_port: document.querySelector('input[name="redis_port"]')?.value || '6379',
-        redis_password: document.querySelector('input[name="redis_password"]')?.value || '',
-        redis_db: document.querySelector('input[name="redis_db"]')?.value || '0',
-        custom_task_module: document.querySelector('select[name="custom_task_module"]')?.value || ''
-    };
-
-    try {
-        const response = await fetch('/admin/base/settings/test_connection', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        const res = await response.json();
-        
-        if (res.success) {
-            body.innerHTML = `
-                <div class="alert alert-success mb-0 d-flex align-items-center gap-2">
-                    <img src="/static_base_icons?name=check_circle&fill=%2315803d" style="width:20px;height:20px;">
-                    <div>
-                        <strong>Succès !</strong> ${res.message}
-                        ${res.ping_ms !== undefined ? `<br><small class="text-muted">Temps de réponse : ${res.ping_ms} ms</small>` : ''}
-                    </div>
-                </div>`;
-        } else {
-            body.innerHTML = `
-                <div class="alert alert-danger mb-0 d-flex align-items-center gap-2">
-                    <img src="/static_base_icons?name=error&fill=%23b91c1c" style="width:20px;height:20px;">
-                    <div>
-                        <strong>Erreur :</strong> ${res.message}
-                    </div>
-                </div>`;
-        }
-    } catch (err) {
-        body.innerHTML = `
-            <div class="alert alert-danger mb-0 d-flex align-items-center gap-2">
-                <img src="/static_base_icons?name=error&fill=%23b91c1c" style="width:20px;height:20px;">
-                <div>
-                    <strong>Erreur de réseau :</strong> Impossible de joindre le serveur.
-                </div>
-            </div>`;
-    }
-}
-</script>
