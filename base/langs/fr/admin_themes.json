@@ -1,0 +1,18 @@
+{
+  "themes.title": "Thèmes & Apparence",
+  "themes.subtitle": "Personnalisez l'identité visuelle de votre ERP, activez ou créez de nouveaux thèmes.",
+  "themes.btn_new": "Créer un thème",
+  "themes.btn_settings": "Paramètres globaux",
+  "themes.kpi_default_title": "Thème Organisation par défaut",
+  "themes.kpi_default_sub": "Appliqué à tous les collaborateurs par défaut",
+  "themes.kpi_active_title": "Thèmes actifs disponibles",
+  "themes.kpi_active_sub": "Sélectionnables dans la barre supérieure",
+  "themes.kpi_session_title": "Thème actif pour votre session",
+  "themes.kpi_session_sub": "Préférence personnelle en cours",
+  "themes.customize_title": "Personnaliser le thème",
+  "themes.new_title": "Créer un nouveau thème",
+  "themes.save": "Enregistrer le thème",
+  "themes.delete": "Supprimer",
+  "themes.active": "Actif",
+  "themes.disabled": "Désactivé"
+}

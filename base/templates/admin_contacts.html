@@ -12,13 +12,13 @@
 
 <div class="ds-page-header d-flex justify-content-between align-items-center mb-4">
   <div class="ds-page-header-title-box">
-    <h1 class="ds-page-header-title h4 mb-1">Carnet d'adresses centralisé</h1>
-    <p class="ds-page-header-subtitle mb-0">Recherchez, filtrez et gérez vos clients, fournisseurs, employés et contacts d'entreprises.</p>
+    <h1 class="ds-page-header-title h4 mb-1">{{ t('contacts.title', 'Carnet d\'adresses centralisé') }}</h1>
+    <p class="ds-page-header-subtitle mb-0">{{ t('contacts.subtitle', 'Recherchez, filtrez et gérez vos clients, fournisseurs, employés et contacts d\'entreprises.') }}</p>
   </div>
   <div class="ds-page-header-actions">
     <a href="/admin/base/contacts/add" class="ds-btn ds-btn-primary ds-btn-sm">
       <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 14px; height: 14px;">
-      <span>Nouveau contact</span>
+      <span>{{ t('contacts.new_contact', 'Nouveau contact') }}</span>
     </a>
   </div>
 </div>
@@ -33,15 +33,15 @@
             <img src="/static_base_icons?name=search" style="width: 14px; height: 14px;">
           </span>
           <input type="text" name="search" class="ds-input ds-input-sm ds-input-with-icon"
-            placeholder="Rechercher par nom, email..." value="{{ search_query or '' }}">
+            placeholder="{{ t('contacts.search_placeholder', 'Rechercher par nom, email...') }}" value="{{ search_query or '' }}">
         </div>
       </div>
       <!-- Type de contact -->
       <div class="col-md-2">
         <select name="type" class="ds-select ds-select-sm" onchange="this.form.submit()">
-          <option value="">Tous les types</option>
-          <option value="person" {% if active_type=='person' %}selected{% endif %}>Particuliers (Personnes)</option>
-          <option value="company" {% if active_type=='company' %}selected{% endif %}>Sociétés (Entreprises)</option>
+          <option value="">{{ t('contacts.all_types', 'Tous les types') }}</option>
+          <option value="person" {% if active_type=='person' %}selected{% endif %}>{{ t('contacts.type_person', 'Particuliers (Personnes)') }}</option>
+          <option value="company" {% if active_type=='company' %}selected{% endif %}>{{ t('contacts.type_company', 'Sociétés (Entreprises)') }}</option>
         </select>
       </div>
       <!-- Catégorie de contact -->

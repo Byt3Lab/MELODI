@@ -565,6 +565,20 @@
     window.melodi = Object.assign(window.melodi || {}, UI);
     window.mljs = Object.assign(window.mljs || {}, UI);
 
+    // Global Theme Switcher Helper
+    window.setDsTheme = function (theme) {
+        if (!theme) return;
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('melodi_theme', theme);
+        // Persist to user session via API/route
+        try {
+            fetch('/admin/design-system/set-theme?theme=' + encodeURIComponent(theme), {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).catch(function () {});
+        } catch (e) {}
+    };
+
     // Legacy helper
     window.mljs.onBeforeLeavePage = function (callback) {
         window.addEventListener("beforeunload", function (e) {

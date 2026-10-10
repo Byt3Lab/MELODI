@@ -11,6 +11,7 @@ from .geo import GeoWebController
 from .media import MediaWebController
 from .design_system import DesignSystemWebController
 from .languages import LanguagesWebController
+from .themes import ThemesWebController
 
 __all__ = [
     "HomeWebController",
@@ -26,4 +27,5 @@ __all__ = [
     "MediaWebController",
     "DesignSystemWebController",
     "LanguagesWebController",
+    "ThemesWebController",
 ]

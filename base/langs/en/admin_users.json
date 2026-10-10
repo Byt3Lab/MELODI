@@ -1,0 +1,13 @@
+{
+  "users.title": "Users & Branches",
+  "users.subtitle": "Centralized management of accounts, permissions, and assignments",
+  "users.add_user": "Add User",
+  "users.search_placeholder": "Search...",
+  "users.all_types": "All types",
+  "users.type_person": "Human",
+  "users.type_robot": "Robot",
+  "users.all_statuses": "All statuses",
+  "users.status_active": "Active",
+  "users.status_inactive": "Disabled",
+  "users.all_roles": "All roles"
+}

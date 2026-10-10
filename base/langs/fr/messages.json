@@ -74,5 +74,7 @@
   "auth.forgot_password": "Mot de passe oublié ?",
   "auth.submit": "Se connecter",
   "auth.no_account": "Pas de compte ?",
-  "auth.request_access": "Demander un accès"
+  "auth.request_access": "Demander un accès",
+  "demo.welcome_user": "Bienvenue [username], vous avez [count] tâches en attente.",
+  "demo.order_status": "La commande [order_id] a été expédiée à [customer]."
 }

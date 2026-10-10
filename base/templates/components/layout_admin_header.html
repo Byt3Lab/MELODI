@@ -101,13 +101,31 @@ Inclus depuis layout_admin.html uniquement.
 
         {# Theme switcher #}
         <div class="dropdown ms-1">
-            <button class="btn btn-icon" type="button" data-bs-toggle="dropdown" aria-label="Changer de thème" title="Thème d'interface">
+            <button class="btn btn-icon" type="button" data-bs-toggle="dropdown" aria-label="Changer de thème" title="Thème d'interface ({{ active_theme|default(theme)|default('melodi')|capitalize }})">
                 <img src="/static_base_icons?name=palette" style="width:20px;height:20px;">
             </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2" style="min-width: 140px;">
-                <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('melodi')"><img src="/static_base_icons?name=brightness_auto" class="me-2" style="width:14px;height:14px;"> Par défaut</button></li>
-                <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('light')"><img src="/static_base_icons?name=light_mode" class="me-2" style="width:14px;height:14px;"> Clair</button></li>
-                <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('dark')"><img src="/static_base_icons?name=dark_mode" class="me-2" style="width:14px;height:14px;"> Sombre</button></li>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2" style="min-width: 160px;">
+                {% if available_themes and available_themes|length > 0 %}
+                    {% for th in available_themes %}
+                    <li>
+                        <button type="button" class="dropdown-item py-2 small d-flex align-items-center justify-content-between {% if th.name == (active_theme or theme) %}active fw-bold{% endif %}" onclick="setDsTheme('{{ th.name }}')">
+                            <span>
+                                <img src="/static_base_icons?name={% if th.is_dark %}dark_mode{% elif th.name == 'light' %}light_mode{% else %}palette{% endif %}" class="me-2" style="width:14px;height:14px;">
+                                {{ th.title }}
+                            </span>
+                            {% if th.name == (active_theme or theme) %}
+                            <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.65rem;">Actif</span>
+                            {% endif %}
+                        </button>
+                    </li>
+                    {% endfor %}
+                {% else %}
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('melodi')"><img src="/static_base_icons?name=brightness_auto" class="me-2" style="width:14px;height:14px;"> Par défaut</button></li>
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('light')"><img src="/static_base_icons?name=light_mode" class="me-2" style="width:14px;height:14px;"> Clair</button></li>
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('dark')"><img src="/static_base_icons?name=dark_mode" class="me-2" style="width:14px;height:14px;"> Sombre</button></li>
+                {% endif %}
+                <li><hr class="dropdown-divider my-1"></li>
+                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/themes"><img src="/static_base_icons?name=tune" class="me-2" style="width:14px;height:14px;"> Gérer les thèmes</a></li>
             </ul>
         </div>
 

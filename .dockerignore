@@ -1,0 +1,46 @@
+# Environnements Python
+venv/
+.venv/
+env/
+ENV/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+
+# Git et éditeurs
+.git/
+.github/
+.vscode/
+.idea/
+
+# Variables d'environnement et secrets
+.env
+.env.*
+!.env.example
+
+# Dossiers générés automatiquement par MELODI
+modules/
+plugins/
+config/
+storage/
+
+# Bases de données locales
+*.sqlite
+*.sqlite3
+*.db
+
+# Journaux
+*.log
+
+# Tests et couverture
+.pytest_cache/
+.coverage*
+htmlcov/
+.tox/
+.nox/
+
+# Fichiers temporaires et compilation
+build/
+dist/
+*.egg-info/

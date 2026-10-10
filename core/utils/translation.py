@@ -1,6 +1,27 @@
 import os
 import json
+import re
 from core.utils import join_paths, path_exist, read_file
+
+
+def interpolate(text: str, context: dict | None = None) -> str:
+    """
+    Remplace les variables dans la chaîne traduite au format [variable].
+    Tolérant aux variables manquantes : conserve [variable] si non fournie dans context.
+    """
+    if not text or not context or not isinstance(context, dict):
+        return text or ""
+
+    def replace_var(match):
+        var_name = match.group(1)
+        if var_name in context:
+            val = context[var_name]
+            return str(val) if val is not None else ""
+        return match.group(0)
+
+    # Remplacement des balises [variable]
+    return re.sub(r'\[([a-zA-Z0-9_\-\.]+)\]', replace_var, text)
+
 
 class Translation:
     """
@@ -8,7 +29,8 @@ class Translation:
     Supporte :
     - La lecture avec mise en cache mémoire des dictionnaires JSON.
     - La méthode historique `translate(filename, keys, lang)`.
-    - La méthode raccourcie `t(key, default=None, filename=None, lang=None)`.
+    - La méthode raccourcie `t(key, default=None, filename=None, lang=None, context=None)`.
+    - L'interpolation de variables au format [cle].
     - La découverte des langues installées avec lecture de infos.json.
     """
     def __init__(self, path_dir: str | list[str], default_lang: str = "fr"):
@@ -59,13 +81,14 @@ class Translation:
 
         return translations
 
-    def t(self, key: str, default: str | None = None, filename: str | None = None, lang: str | None = None) -> str:
+    def t(self, key: str, default: str | None = None, filename: str | None = None, lang: str | None = None, context: dict | None = None) -> str:
         """
-        Traduit une clé unique.
+        Traduit une clé unique avec interpolation optionnelle des variables de contexte : [nom_var].
         - Si filename est None, cherche d'abord dans 'messages.json'.
         - Si introuvable dans 'messages.json', recherche dans les autres fichiers JSON de la langue.
         - Fallback vers default_lang si non trouvée.
         - Retourne default (ou la clé elle-même) si introuvable.
+        - Applique le remplacement des variables [cle] via le dictionnaire context.
         """
         if not key:
             return ""
@@ -73,53 +96,60 @@ class Translation:
         target_lang = lang if isinstance(lang, str) and lang.strip() else self.default_lang
         fallback_value = default if default is not None else key
 
+        raw_result = None
+
         if filename:
             # Recherche ciblée sur un fichier précis
             data = self._load_json_file(target_lang, filename)
             if key in data:
-                return data[key]
-            if target_lang != self.default_lang:
+                raw_result = data[key]
+            elif target_lang != self.default_lang:
                 fallback_data = self._load_json_file(self.default_lang, filename)
                 if key in fallback_data:
-                    return fallback_data[key]
-            return fallback_value
+                    raw_result = fallback_data[key]
+        else:
+            # Recherche automatique : d'abord 'messages.json'
+            data = self._load_json_file(target_lang, "messages")
+            if key in data:
+                raw_result = data[key]
+            else:
+                # Sinon parcourir les autres fichiers JSON du dossier lang
+                lang_dir = join_paths(self.path_dir, target_lang)
+                if path_exist(lang_dir) and os.path.isdir(lang_dir):
+                    try:
+                        for fname in os.listdir(lang_dir):
+                            if fname.endswith(".json") and fname != "messages.json" and fname != "infos.json":
+                                base_name = fname[:-5]
+                                f_data = self._load_json_file(target_lang, base_name)
+                                if key in f_data:
+                                    raw_result = f_data[key]
+                                    break
+                    except Exception:
+                        pass
 
-        # Recherche automatique : d'abord 'messages.json'
-        data = self._load_json_file(target_lang, "messages")
-        if key in data:
-            return data[key]
+                # Fallback sur la langue par défaut si différent
+                if raw_result is None and target_lang != self.default_lang:
+                    data_def = self._load_json_file(self.default_lang, "messages")
+                    if key in data_def:
+                        raw_result = data_def[key]
+                    else:
+                        def_dir = join_paths(self.path_dir, self.default_lang)
+                        if path_exist(def_dir) and os.path.isdir(def_dir):
+                            try:
+                                for fname in os.listdir(def_dir):
+                                    if fname.endswith(".json") and fname != "messages.json" and fname != "infos.json":
+                                        base_name = fname[:-5]
+                                        f_data = self._load_json_file(self.default_lang, base_name)
+                                        if key in f_data:
+                                            raw_result = f_data[key]
+                                            break
+                            except Exception:
+                                pass
 
-        # Sinon parcourir les autres fichiers JSON du dossier lang
-        lang_dir = join_paths(self.path_dir, target_lang)
-        if path_exist(lang_dir) and os.path.isdir(lang_dir):
-            try:
-                for fname in os.listdir(lang_dir):
-                    if fname.endswith(".json") and fname != "messages.json" and fname != "infos.json":
-                        base_name = fname[:-5]
-                        f_data = self._load_json_file(target_lang, base_name)
-                        if key in f_data:
-                            return f_data[key]
-            except Exception:
-                pass
+        if raw_result is None:
+            raw_result = fallback_value
 
-        # Fallback sur la langue par défaut si différent
-        if target_lang != self.default_lang:
-            data_def = self._load_json_file(self.default_lang, "messages")
-            if key in data_def:
-                return data_def[key]
-            def_dir = join_paths(self.path_dir, self.default_lang)
-            if path_exist(def_dir) and os.path.isdir(def_dir):
-                try:
-                    for fname in os.listdir(def_dir):
-                        if fname.endswith(".json") and fname != "messages.json" and fname != "infos.json":
-                            base_name = fname[:-5]
-                            f_data = self._load_json_file(self.default_lang, base_name)
-                            if key in f_data:
-                                return f_data[key]
-                except Exception:
-                    pass
-
-        return fallback_value
+        return interpolate(str(raw_result), context)
 
     def list_available_languages(self) -> list[dict]:
         """
@@ -160,3 +190,20 @@ class Translation:
             pass
 
         return languages
+
+
+_global_base_translation = None
+
+def get_base_translation() -> Translation:
+    global _global_base_translation
+    if _global_base_translation is None:
+        _global_base_translation = Translation(path_dir=join_paths("base", "langs"), default_lang="fr")
+    return _global_base_translation
+
+def t(key: str, default: str | None = None, filename: str | None = None, lang: str | None = None, context: dict | None = None) -> str:
+    """Helper global pour traduire via les dictionnaires du base module."""
+    return get_base_translation().t(key, default=default, filename=filename, lang=lang, context=context)
+
+def _(key: str, default: str | None = None, filename: str | None = None, lang: str | None = None, context: dict | None = None) -> str:
+    """Alias pour t()."""
+    return t(key, default=default, filename=filename, lang=lang, context=context)

@@ -1,0 +1,10 @@
+{
+  "contacts.title": "Centralized Address Book",
+  "contacts.subtitle": "Search, filter, and manage your clients, suppliers, employees, and company contacts.",
+  "contacts.new_contact": "New Contact",
+  "contacts.search_placeholder": "Search by name, email...",
+  "contacts.all_types": "All types",
+  "contacts.type_person": "Individuals (Persons)",
+  "contacts.type_company": "Companies (Businesses)",
+  "contacts.all_categories": "All categories"
+}

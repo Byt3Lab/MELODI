@@ -1,0 +1,18 @@
+{
+  "themes.title": "Themes & Appearance",
+  "themes.subtitle": "Customize your ERP visual identity, enable, disable or create new themes.",
+  "themes.btn_new": "Create Theme",
+  "themes.btn_settings": "Global Settings",
+  "themes.kpi_default_title": "Default Organization Theme",
+  "themes.kpi_default_sub": "Applied to all staff members by default",
+  "themes.kpi_active_title": "Available Active Themes",
+  "themes.kpi_active_sub": "Selectable in the top header bar",
+  "themes.kpi_session_title": "Active Theme for Your Session",
+  "themes.kpi_session_sub": "Current personal preference",
+  "themes.customize_title": "Customize Theme",
+  "themes.new_title": "Create New Theme",
+  "themes.save": "Save Theme",
+  "themes.delete": "Delete",
+  "themes.active": "Active",
+  "themes.disabled": "Disabled"
+}

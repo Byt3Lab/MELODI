@@ -9,7 +9,7 @@ from base.controllers.web import (
     SettingsWebController, ModulesWebController, StaticWebController,
     ContactsWebController, BranchesWebController, TaxesWebController,
     GeoWebController, MediaWebController, DesignSystemWebController,
-    LanguagesWebController
+    LanguagesWebController, ThemesWebController
 )
 
 from base.controllers.api import (
@@ -516,6 +516,16 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/languages/delete", LanguagesWebController.delete_language, methods=["GET", "POST"])
         self.admin_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
         self.router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
+
+        # Themes Administration Routes
+        self.admin_router.add_route("/themes", ThemesWebController.admin_themes, methods=["GET"])
+        self.admin_router.add_route("/themes/customize", ThemesWebController.admin_customize_theme, methods=["GET"])
+        self.admin_router.add_route("/themes/save", ThemesWebController.save_theme, methods=["POST"])
+        self.admin_router.add_route("/themes/set-org-default", ThemesWebController.set_org_default_theme, methods=["GET", "POST"])
+        self.admin_router.add_route("/themes/toggle", ThemesWebController.toggle_theme, methods=["GET", "POST"])
+        self.admin_router.add_route("/themes/delete", ThemesWebController.delete_theme, methods=["GET", "POST"])
+        self.admin_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
+        self.router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
   
     def _register_api_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes API."""
@@ -1256,6 +1266,7 @@ class Base(ApplicationModule):
         special_admin_router.add_route("/forget-password", AuthWebController.forget_password, methods=["GET"])
         special_admin_router.add_route("/reset-password", AuthWebController.reset_password, methods=["GET", "POST"])
         special_admin_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
+        special_admin_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
         
         self.app.admin_router.add_router(special_admin_router, url_prefix="")
 
@@ -1267,6 +1278,7 @@ class Base(ApplicationModule):
         special_web_router.add_route("/static_org_img", StaticWebController.static_org_img, methods=["GET"])
         special_web_router.add_route("/media/<path:relative_path>", MediaWebController.serve_media, methods=["GET"])
         special_web_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
+        special_web_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
         
         self.app.public_router.add_router(special_web_router, url_prefix="")
 
@@ -1436,6 +1448,7 @@ class Base(ApplicationModule):
                     {"label": "Widgets", "icon": "name=widgets&fill=white", "url": "/admin/base/settings/widgets"},
                     {"label": "Sites web", "icon": "name=language&fill=white", "url": "/admin/base/settings/web_sites"},
                     {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/languages"},
+                    {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/themes"},
                     {"label": "Serveur Hub MELODI", "icon": "name=cloud_sync&fill=white", "url": "/admin/base/settings/hub"},
                 ]},
                 {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update"}

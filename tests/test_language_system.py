@@ -167,3 +167,29 @@ def test_set_language_route_registration():
     # Verify /set-language is in admin_router
     matched_admin_handler, _, _, _ = app.admin_router.match("set-language", "GET")
     assert matched_admin_handler is not None
+
+
+def test_base_page_dictionaries_and_translation():
+    from core.utils.translation import t
+    import os
+
+    # Test global messages.json lookup
+    assert t("common.users", lang="fr") == "Utilisateurs"
+    assert t("common.users", lang="en") == "Users"
+
+    # Test page-specific file admin_dashboard.json
+    assert t("dashboard.title", lang="fr") == "Tableau de Bord"
+    assert t("dashboard.title", lang="en") == "Dashboard"
+
+    # Test page-specific file admin_modules.json
+    assert t("modules.title", lang="fr") == "Gestion des modules"
+    assert t("modules.title", lang="en") == "Module Management"
+
+    # Test page-specific file admin_settings.json
+    assert t("settings.title", lang="fr") == "Paramètres globaux"
+    assert t("settings.title", lang="en") == "Global Settings"
+
+    # Test page-specific file admin_users.json
+    assert t("users.title", lang="fr") == "Utilisateurs & Agences"
+    assert t("users.title", lang="en") == "Users & Branches"
+

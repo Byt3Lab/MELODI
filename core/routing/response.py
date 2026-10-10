@@ -57,33 +57,51 @@ class Response:
         except Exception:
             self.global_template_context["available_languages"] = []
 
+        # Inject available themes list for theme switcher
+        try:
+            from core.page_builder.theme import theme_manager
+            self.global_template_context["available_themes"] = theme_manager.list_themes()
+        except Exception:
+            self.global_template_context["available_themes"] = []
+
         # Build dynamic translation helper t() and _()
-        def t_helper(key: str, default: str | None = None, module: str | None = None, filename: str | None = None, lang: str | None = None):
+        def t_helper(key: str, default: str | None = None, module: str | None = None, filename: str | None = None, lang: str | None = None, context: dict | None = None):
             target_lang = lang or active_lang
+            def _call_mod_t(target_mod, k, d, fn, lg, ctx):
+                try:
+                    return target_mod.t(k, default=d, filename=fn, lang=lg, context=ctx)
+                except TypeError:
+                    # Rétrocompatibilité si un ancien module ou mock n'accepte pas encore 'context'
+                    res = target_mod.t(k, default=d, filename=fn, lang=lg)
+                    from core.utils.translation import interpolate
+                    return interpolate(str(res), ctx)
+
             # 1. Target requested module if provided
             if module and self.module and self.module.app:
                 mod_instance = self.module.app.module_manager.modules.get(module)
                 if mod_instance:
-                    return mod_instance.t(key, default=default, filename=filename, lang=target_lang)
+                    return _call_mod_t(mod_instance, key, default, filename, target_lang, context)
 
             # 2. Try current module
             if self.module:
-                val = self.module.t(key, default=None, filename=filename, lang=target_lang)
-                if val is not None:
+                val = _call_mod_t(self.module, key, None, filename, target_lang, context)
+                if val is not None and val != key:
                     return val
 
             # 3. Fallback to base module
             if self.module and self.module.app:
                 base_mod = self.module.app.module_manager.modules.get("base")
                 if base_mod and base_mod != self.module:
-                    val = base_mod.t(key, default=None, filename=filename, lang=target_lang)
-                    if val is not None:
+                    val = _call_mod_t(base_mod, key, None, filename, target_lang, context)
+                    if val is not None and val != key:
                         return val
 
-            return default if default is not None else key
+            from core.utils.translation import interpolate
+            fallback_val = default if default is not None else key
+            return interpolate(str(fallback_val), context)
 
-        def gettext_helper(text: str, default: str | None = None):
-            return t_helper(key=text, default=default or text)
+        def gettext_helper(text: str, default: str | None = None, context: dict | None = None):
+            return t_helper(key=text, default=default or text, context=context)
 
         self.global_template_context["t"] = t_helper
         self.global_template_context["_"] = gettext_helper

@@ -1,0 +1,11 @@
+{
+  "branches.title": "Branches & Establishments",
+  "branches.subtitle": "View and configure corporate branches, warehouses, factories, or retail stores.",
+  "branches.new_branch": "New Branch",
+  "branches.search_placeholder": "Search by name, code...",
+  "branches.all_types": "All types",
+  "branches.all_statuses": "All statuses",
+  "branches.status_active": "Active",
+  "branches.status_inactive": "Inactive",
+  "branches.all_currencies": "All currencies"
+}

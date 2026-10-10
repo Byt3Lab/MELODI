@@ -100,10 +100,13 @@ class Page:
         if not _template_str_:
             return ""
         mock_registry = type("MockRegistry", (), {"get_zone": lambda self, *a, **kw: []})()
+        from core.utils.translation import interpolate
         safe_context = {
             "redirect": lambda *args, **kwargs: "",
             "registry": mock_registry,
             "current_user": None,
+            "t": lambda key, default=None, context=None, **kw: interpolate(str(default if default is not None else key), context),
+            "_": lambda key, default=None, context=None, **kw: interpolate(str(default if default is not None else key), context),
             "hasattr": hasattr,
             "getattr": getattr,
             "len": len,

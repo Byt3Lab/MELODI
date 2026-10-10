@@ -1,0 +1,11 @@
+{
+  "branches.title": "Agences & Établissements",
+  "branches.subtitle": "Visualisez et configurez les agences, entrepôts, usines ou magasins de l'entreprise.",
+  "branches.new_branch": "Nouvelle agence",
+  "branches.search_placeholder": "Rechercher par nom, code...",
+  "branches.all_types": "Tous les types",
+  "branches.all_statuses": "Tous les statuts",
+  "branches.status_active": "Active",
+  "branches.status_inactive": "Inactive",
+  "branches.all_currencies": "Toutes les devises"
+}

@@ -1,129 +1,232 @@
-# MELODI - Framework ERP Modulaire
+# MELODI — Framework ERP Modulaire & Écosystème Web Asynchrone
 
-MELODI est un **ERP (Progiciel de Gestion Intégré) modulaire et hautement extensible**, écrit entièrement en Python. 
-Originellement basé sur Flask, l'architecture a été **migrée vers Quart** pour exploiter la puissance de l'asynchrone (`async`/`await`), offrant des performances accrues et une meilleure gestion de la concurrence pour les applications d'entreprise volumineuses.
+Bienvenue dans **MELODI ERP**, un Progiciel de Gestion Intégré (ERP) modulaire, hot-pluggable et 100% asynchrone développé en Python.
 
-## 🚀 Fonctionnalités Clés
+Conçu autour d'une architecture découplée et réactive, MELODI permet aux organisations de construire, déployer et faire évoluer des modules métiers indépendants sans jamais modifier le cœur applicatif.
 
-- **Architecture Modulaire** : Chaque fonctionnalité métier est encapsulée dans un module autonome (`modules/`).
-- **Web-Ready et 100% Asynchrone** : Basé sur **Quart** (ASGI), permettant des WebSocket natifs et des requêtes I/O non bloquantes.
-- **Extensible sans modifier le cœur** : Système de *Hooks*, d'*Actions*, et d'*Événements* pour interagir entre modules sans couplage fort.
-- **Migrations DB Automatisées** : Système de *Migration* transactionnel intégré qui exécute séquentiellement les scripts SQL de vos modules (dossier `migrations/`).
-- **Interface d'administration intégrée** : Un module `base` fournit tout le socle (connexion, tableau de bord, gestions des modules).
-- **Internationalisation (i18n)** : Support multi-langues natif pour tous les modules.
-- **UI Réactive** : Intégration de `MelodiJS` pour le rendu réactif (type Vue.js) sans processus de build lourd.
+---
 
-## 🛠️ Installation et Démarrage
+## 🎯 Vision et Philosophie
+
+1. **Modularité Hot-Pluggable** : Chaque domaine métier (facturation, trésorerie, vente, CRM, etc.) est un module autonome (`modules/`) possédant ses modèles, contrôleurs, routes et traductions.
+2. **Architecture API-First & Multi-Clients** : Priorité absolue à la séparation logique/présentation. Toute fonctionnalité métier est développée comme un service exposé via des endpoints REST JSON (`APIRouter`, `/api/...`) prêts pour les applications mobiles (iOS/Android), clients web et intégrations tierces.
+3. **Couplage Faible & Pas de Clés Étrangères Physiques Obligatoires** : Les modules collaborent par identifiants logiques, hooks et événements persistants (`HookManager`, `EventBus`). Un module peut être activé ou désactivé à chaud sans casser la base.
+4. **Async Native (Quart / Python 3.10+)** : Tout le cycle d'I/O (requêtes HTTP, requêtes SQL via asyncpg, WebSockets temps réel) tire parti de la boucle d'événements asynchrone `async`/`await`.
+5. **Architecture Zero-Bootstrap & Design System Centralisé** : Élimination totale de Bootstrap. Un Design System propriétaire, extensible et accessible assure une ergonomie uniforme et élégante à travers tous les modules.
+6. **Internationalisation (i18n) Native** : Support multilingue de premier ordre avec découverte automatique des packs de langue (au minimum Français et Anglais) et sélecteur de langue interactif.
+
+---
+
+## 🚀 Fonctionnalités Majeures de la Plateforme
+
+### 1. Architecture API-First & Exposition Multi-Clients
+- **Exposition REST Systématique (`APIRouter`)** : Chaque capacité métier dispose d'un endpoint JSON RESTful en plus de son rendu web d'administration.
+- **Support Multi-Clients Natif** : Prêt pour alimenter les applications mobiles (iOS / Android / Flutter), microservices, outils CLI et systèmes partenaires B2B.
+- **Double Authentification Compatible** : Prise en charge simultanée de l'authentification par session (navigateur) et par jeton Bearer JWT (clients mobiles et headless).
+- **Contrats JSON Standardisés** : Réponses structurées avec enveloppes cohérentes (`success`, `data`, `meta`, `error`).
+
+### 2. Design System Centralisé & Moteur UI Natif (Zero-Bootstrap)
+- **Tokens CSS Sémantiques** (`base/static/design_system/tokens.css`) : Pilotage des couleurs, typographies, espacements, ombres et rayons de courbure via variables CSS `--ds-*`.
+- **Moteur de Composants Réutilisables** (`core/page_builder/` & `base/components/`) : Plus de 80 composants prêts à l'emploi (Boutons, Modales, Tables de données, Onglets, Tiroirs Offcanvas, Accordéons, Cartes KPI, Alertes, etc.).
+- **JavaScript Vanille Dédié** (`base/static/base.js`) : Implémentation native et légère sans dépendance externe pour les fenêtres modales, collapse/accordéons, onglets, menus déroulants et alertes, avec couche de compatibilité `window.bootstrap`.
+- **Thématisation Dynamique** : Support multi-thèmes natif (`default`, `light`, `dark`) et cascade de personnalisation.
+- **Gestionnaire d'Assets Intelligent (`AssetManager`)** : Déclaration modulaire des feuilles de style et scripts avec déduplication stricte des balises `<link>` et `<script>`.
+
+### 3. Internationalisation (i18n) & Packs de Langues Modulaires
+- **Architecture de packs par module** (`<module>/langs/<code>/infos.json` et `messages.json`).
+- **Helpers de traduction universels** `t('clé')` et `_('clé')` disponibles dans tous les templates Jinja2 et contrôleurs Python avec cascade de repli (Langue active $\rightarrow$ Fichier dédié $\rightarrow$ `messages.json` $\rightarrow$ Module de base $\rightarrow$ Valeur par défaut).
+- **Sélecteur de langue global** (`/set-language`) et persistance transparente en session.
+- **Support bilingue complet de référence** : Français (`fr`) et Anglais (`en`).
+
+### 4. Architecture d'Événements & Communication Inter-Modules
+- **Actions** (Request/Response synchrone inter-modules via `HookManager`).
+- **Filtres** (Transformation pipeline d'objets ou de valeurs).
+- **Événements Persistants** (`core_events`) : Publication asynchrone avec historique, garantissant qu'aucun événement métier n'est perdu lors d'opérations critiques.
+
+### 5. Couche ORM & Accès Données Asynchrone
+- Moteur PostgreSQL asynchrone ultra-performant.
+- Préfixage strict et automatique des tables par module (`BaseModuleTables`).
+- Migrations automatiques et versionnées à chaud (`run_dev_migrations()`).
+
+### 6. Services Multi-Backends
+- **Stockage de fichiers modulaire** : Backend Local, Amazon S3, Google Cloud Storage.
+- **Messagerie Email multi-fournisseurs** : Serveurs SMTP configurables par agence ou globaux.
+- **Passerelle de Paiement unifiée** : Gestion multi-devises et multiples processeurs de règlement.
+- **Gestionnaire de Tâches en arrière-plan** : Backend de tâches internes asynchrones avec support Redis.
+- **WebSockets Temps Réel** : Suivi des événements d'administration et statuts système en direct.
+
+---
+
+## 🛠️ Installation et Démarrage Rapide
 
 ### Prérequis
-- **Python 3.10** ou supérieur (Indispensable pour l'asynchrone évolué de Quart).
+- **Python 3.10+**
+- **PostgreSQL** (ou SQLite pour le développement local rapide)
+- **Node.js** (optionnel, uniquement pour les extensions spécifiques)
 
-### Unix (Linux / macOS)
+### Guide Pas-à-Pas (Linux / macOS)
 
-1. **Création de l'environnement et installation**
+1. **Cloner le dépôt et créer l'environnement virtuel** :
 ```bash
+git clone https://github.com/byt3lab/melodi.git
+cd melodi
 python3 -m venv venv
 source venv/bin/activate
+```
+
+2. **Installer les dépendances** :
+```bash
 pip install -r requirements.txt
 ```
 
-2. **Démarrage du serveur Quart**
+3. **Lancer le serveur de développement** :
 ```bash
-# Pour le développement
 python3 main.py
 ```
-*(Vous pouvez exécuter l'application avec des serveurs ASGI de production comme Hypercorn ou Uvicorn si besoin).*
+L'ERP est accessible par défaut sur **`http://localhost:8080`** (ou `http://localhost:3000` selon votre configuration).
 
-### Windows
+### 🐳 Déploiement via Docker & Docker Compose
 
-1. **Environnement et installation**
-```powershell
-python -m venv venv
-venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+Le projet fournit des fichiers `docker-compose` modulaires permettant d'isoler et d'orchestrer l'application ainsi que ses services dépendants (PostgreSQL et Redis) :
+
+- **`docker-compose.yml`** : Conteneur principal de l'application Web MELODI (propulsé par Hypercorn sur le port `8000`).
+- **`docker-compose.postgres.yml`** : Base de données PostgreSQL 16 Alpine (Port `5432` et santé `healthcheck`).
+- **`docker-compose-redis.yml`** : Service de cache/file de messages Redis 7 Alpine (Port `6379` sécurisé par mot de passe).
+
+#### 1. Configuration préalable (`.env`)
+
+Assurez-vous de définir vos variables d'environnement dans le fichier `.env` à la racine :
+
+```env
+# Port de l'application MELODI
+MELODI_PORT=8000
+
+# Base de données PostgreSQL
+DB_HOST=postgres
+DB_PORT=5432
+DB_NAME=melodi
+DB_USER=melodi
+DB_PASSWORD=votre_mot_de_passe_securise
+
+# Cache Redis
+REDIS_HOST=redis
+REDIS_PORT=6379
+REDIS_PASSWORD=votre_redis_password_securise
 ```
 
-2. **Démarrage**
-```powershell
-python main.py
-```
+#### 2. Options de déploiement
 
-### Via Docker
+##### Option A : Déploiement complet de la stack (App + PostgreSQL + Redis)
+Pour compiler et démarrer l'application MELODI conjointement avec la base PostgreSQL et le serveur Redis :
 
 ```bash
-docker compose up --build
+docker compose -f docker-compose.yml -f docker-compose.postgres.yml -f docker-compose-redis.yml up -d --build
 ```
-L'URL d'accès par défaut est : [http://localhost:8080](http://localhost:8080).
 
-## 🧰 Scripts utiles
-
-Le dépôt contient plusieurs scripts utilitaires pour démarrer, déployer, et gérer le projet :
-
-- `dev.sh` / `dev.bat`: lance l'application en mode développement (Linux/macOS / Windows).
-- `start.sh` / `start.bat`: lance l'application en mode production léger.
-- `stop.sh` / `stop.bat`: arrête l'application.
-- `restart.sh` / `restart.bat`: redémarre l'application.
-- `install.sh` / `install.bat`: installe les dépendances et effectue des tâches d'installation initiales.
-- `install_service.sh` / `install_service.bat`: installe l'application comme service système.
-- `deploy.sh` / `deploy.bat`: script de déploiement automatisé.
-- `scripts/` : scripts Python utilitaires (ex. `start_server.py`, `install.py`, etc.)
-
-Exemples rapides:
+##### Option B : Déploiement de l'application seule
+Si vous disposez déjà de vos propres instances PostgreSQL et Redis distantes :
 
 ```bash
-# Mode développement (Linux/macOS)
-./dev.sh
-
-# Exécution directe
-python3 main.py
-
-# Démarrer via Docker (recommandé pour isolation)
-docker compose up --build
+docker compose up -d --build
 ```
 
-## ✅ Tests
-
-Pour exécuter la suite de tests unitaires :
+##### Option C : Déploiement des services de données uniquement (PostgreSQL + Redis)
+Utile pour développer en local avec `python3 main.py` tout en faisant tourner la base et le cache dans Docker :
 
 ```bash
-pip install -r requirements.txt
-pytest -q
+docker compose -f docker-compose.postgres.yml -f docker-compose-redis.yml up -d
 ```
 
-(Remarque : certains tests peuvent nécessiter une configuration spécifique telle qu'une base de données ou des variables d'environnement.)
+#### 3. Commandes utiles de gestion Docker
 
-## 🤝 Contribution rapide
+```bash
+# Vérifier l'état des conteneurs
+docker compose -f docker-compose.yml -f docker-compose.postgres.yml -f docker-compose-redis.yml ps
 
-- Créez une branche `feature/<nom>` pour vos modifications.
-- Assurez-vous que les tests passent localement.
-- Ouvrez une Pull Request décrivant vos changements.
-- Pour les modifications de modules, mettez à jour `modules/<module>/infos.json` si nécessaire.
+# Consulter les logs de l'application MELODI en temps réel
+docker compose logs -f melodi_app
 
-## 📂 Structure Principale du Projet
+# Arrêter l'ensemble des services
+docker compose -f docker-compose.yml -f docker-compose.postgres.yml -f docker-compose-redis.yml down
+```
 
-L'organisation des dossiers favorise la stricte séparation entre le socle technique et les règles métiers :
+---
 
-- `core/` : **Le cœur du framework**. Gère le routeur Quart (`WebRouter`, `APIRouter`), la résolution des dépendances (`ModuleManager`), la base de données asynchrone, et les événements (`hooks`, `listeners`). Ce dossier ne doit théoriquement jamais être modifié pour vos besoins métiers.
-- `base/` : **Le module système**. Fournit le layout d'administration, l'authentification (`UserService`), la gestion des pages d'accueil, et le gestionnaire des autres modules.
-- `modules/` : **Vos modules métiers personnalisés**. C'est ici que vous créerez des dossiers de modules contenant un `infos.json` et un fichier `module.py`.
-- `config/` : Configuration globale (ex. `modules_on.json` gérant la liste d'activation).
-- `storage/` : Stockage des fichiers statiques générés au runtime, bases SQLite ou logs.
-- `docs/` : Documentation approfondie.
+## 🏗️ Structure du Projet
 
-## 📖 Documentation Poussée (Développeurs)
+```text
+MELODI/
+├── core/                        # Moteur framework interne (Routing, DB, Hooks, PageBuilder)
+├── base/                        # Module socle (Auth, Layout Admin, Design System, i18n, Paramètres)
+│   ├── components/              # Usines de composants Design System (ds_*)
+│   ├── langs/                   # Packs de langues du module base (fr, en)
+│   ├── static/                  # Design System CSS, JS natif, thèmes
+│   └── templates/               # Layouts et pages d'administration
+├── modules/                     # Répertoire d'accueil des modules métiers indépendants
+│   ├── melodi_accounting/       # Comptabilité
+│   ├── melodi_automation/       # Automatisation de flux et workflows
+│   ├── melodi_hub/              # Synchronisation et gestion de licences Hub
+│   ├── melodi_invoicing/        # Facturation et devis
+│   ├── melodi_payment/          # Passerelle de paiement
+│   ├── melodi_product/          # Gestion de catalogue et stocks
+│   ├── melodi_retail/           # Point de vente / Vente au détail
+│   ├── melodi_treasury/         # Trésorerie d'entreprise
+│   ├── melodi_wallet/           # Portefeuilles électroniques
+│   └── melodi_website/          # CMS et sites web publics
+├── config/                      # Configurations d'environnement et activation des modules
+├── docs/                        # Documentation détaillée pour développeurs
+└── tests/                       # Suite de tests automatisés (Pytest / AnyIO)
+```
 
-Une documentation exhaustive est disponible au format **HTML** :
-👉 [Ouvrir la documentation `docs/index.html`](docs/index.html) dans votre navigateur.
+---
 
-Vous y trouverez :
-- Le tutoriel de **Création de Module** de A à Z.
-- Explication des interfaces **APIRouter** vs **WebRouter**.
-- Utilisation des **Middlewares**.
-- Manipulation du **Dashboard** (Widgets et Menus).
-- Les mécanismes de **Communication Inter-Modules** (ActionManager, HookManager, EventListener).
-- Et bien plus !
+## 🧩 Créer un Nouveau Module en 5 Minutes
 
-## 🧾 Licence
+Pour créer un nouveau module métier dans le respect des standards de MELODI :
 
-Double licence : **AGPL v3** (Usage gratuit communautaire sous même licence) et **Commerciale** (Fermeture du code propriétaire).
-Contact : gg.gomsugaetant@gmail.com
+1. Créez le dossier `modules/mon_module/`.
+2. Ajoutez `infos.json` avec métadonnées et dépendances :
+```json
+{
+  "version": "1.0.0",
+  "name": "mon_module",
+  "title": "Mon Module Métier",
+  "description": "Description du module.",
+  "depends": ["base"]
+}
+```
+3. Créez vos packs de langue dans `modules/mon_module/langs/` :
+   - `fr/infos.json` & `fr/messages.json`
+   - `en/infos.json` & `en/messages.json`
+4. Implémentez `module.py` en héritant de `ApplicationModule`.
+5. Utilisez systématiquement les composants du Design System (`ds_*`) et le helper `t()` dans vos templates.
+
+Consultez [AGENTS.md](AGENTS.md) pour les règles architecturales détaillées et [docs/design_system.md](docs/design_system.md) pour la documentation complète du Design System.
+
+---
+
+## ✅ Exécution des Tests
+
+```bash
+PYTHONPATH=. venv/bin/pytest tests/test_design_system.py tests/test_language_system.py
+```
+
+---
+
+## 📚 Documentation Complémentaire
+
+- 🔌 [Guide Technique de l'Architecture API-First & Multi-Clients](docs/api_first_architecture.md)
+- 🎨 [Documentation Technique du Design System](docs/design_system.md)
+- 🌍 [Guide Technique de l'Internationalisation (i18n)](docs/internationalization.md)
+- 🤖 [Guide Architectural des Agents & Modules](AGENTS.md)
+- 🌐 [Guide HTML Interactif](docs/index.html)
+
+---
+
+## 📜 Licence
+
+Double licence :
+- **AGPL v3** : Utilisation communautaire open-source.
+- **Licence Commerciale** : Intégrations propriétaires et fermées.
+
+Développé avec passion par **BYT3LAB** (gg.gomsugaetant@gmail.com).

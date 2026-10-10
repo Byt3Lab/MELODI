@@ -13,7 +13,9 @@ This document is the single authoritative reference for AI coding agents and dev
 7. Database conventions
 8. Code style and conventions
    - 8.1 Admin and API routing
-   - 8.2 Design System standard and UI guidelines
+   - 8.2 API-First architecture standard and multi-client readiness
+   - 8.3 Design System standard and UI guidelines
+   - 8.4 Internationalization (i18n) and language system standard
 9. Security and context awareness
 10. Module entry point pattern
 11. Inter-module communication
@@ -50,12 +52,13 @@ The project is designed around strong modularity and explicit boundaries:
 
 ## 3. Core principles
 
-MELODI follows four core rules:
+MELODI follows five core rules:
 
 - Strong decoupling: a module should never directly access another business module's models, services, or controllers.
 - Hook-based communication: all inter-module interactions must use actions, filters, or events.
 - Event-driven architecture: important business operations are published as persistent events.
 - Async by default: all I/O operations must use `async` and `await`.
+- **API-First Architecture**: business logic must always be built as clean, reusable services exposed via structured APIs (`APIRouter`, `/api/...`) before or alongside web rendering (`WebRouter`). This ensures that MELODI features can be seamlessly consumed by diverse clients: web dashboards, mobile applications (iOS/Android), external microservices, IoT devices, or third-party integrations.
 
 These rules ensure that modules can be installed, updated, or removed without breaking other parts of the ERP.
 
@@ -379,8 +382,9 @@ Use this sequence when creating a module:
 6. Create controllers for web and API routes.
 7. Implement `module.py` with lifecycle registration.
 8. Register permissions, actions, listeners, routes, and navigation.
-9. Add payload contracts and validation.
-10. Run validation checks and ensure the module respects the project rules.
+9. Add internationalization files in `langs/` (at minimum French `fr` and English `en`).
+10. Add payload contracts and validation.
+11. Run validation checks and ensure the module respects the project rules.
 
 > Rule: if a feature can be implemented through a hook, prefer the hook over direct coupling.
 
@@ -406,6 +410,13 @@ modules/nom_du_module/
 │   └── models.py
 ├── repositories/
 ├── services/
+├── langs/
+│   ├── fr/
+│   │   ├── infos.json
+│   │   └── messages.json
+│   └── en/
+│       ├── infos.json
+│       └── messages.json
 ├── static/
 └── templates/
 ```
@@ -416,6 +427,7 @@ At minimum, each module should contain:
 - `module.py` for registration, hooks, routes, and permissions
 - `controllers/` for HTTP/API handlers
 - `models/` for persistence models
+- `langs/` with language packs for at least `fr` (French) and `en` (English)
 - optional `repositories/` and `services/` for logic separation
 
 ## 6. Module metadata and dependencies
@@ -494,7 +506,58 @@ router.add_route("/workflows/download", download_workflow_file, methods=["GET"])
 
 Call the route with the identifier in the query string, for example `/api/melodi_automation/workflows/download?id=1`, and read it from `request.args` in the handler. Do not include the query string in the path passed to `add_route`.
 
-### 8.2 Design System standard and UI guidelines
+### 8.2 API-First architecture standard and multi-client readiness
+
+MELODI requires an **API-First development philosophy**. Every business feature must be conçue and implemented with the mindset that the web user interface is only **one of multiple possible clients** (mobile iOS/Android applications, third-party integrations, background automated workers, CLI tools, external B2B partners).
+
+#### 1. Core Rule: Decouple Logic from HTTP Presentation
+- **Never embed business calculations or persistence logic inside Web Controllers**: Web route handlers (`controllers/web.py`) must only assemble components, invoke services, and return HTML pages.
+- **Implement business capabilities in Services**: All business operations (creation, validation, filtering, calculations, status transitions) must reside in dedicated service classes (`services/`).
+- **Expose every capability via `APIRouter`**: Each service capability must be exposed as clean, RESTful JSON endpoints (`controllers/api.py`).
+
+#### 2. Architecture Symmetry Pattern
+```text
+           ┌──────────────────────┐
+           │ Business Service     │
+           │ (services/orders.py) │
+           └──────────┬───────────┘
+                      │
+       ┌──────────────┴──────────────┐
+       ▼                             ▼
+┌──────────────┐              ┌──────────────┐
+│  API Router  │              │  Web Router  │
+│ (/api/orders)│              │  (/orders)   │
+└──────┬───────┘              └──────┬───────┘
+       │                             │
+ ┌─────┴──────────┐                  ▼
+ ▼                ▼             Web Browser
+Mobile App    External API      (HTML + DS)
+(iOS/Android) (B2B/Partners)
+```
+
+#### 3. Standard JSON API Contracts
+- API endpoints must return structured JSON with consistent envelopes and proper HTTP status codes:
+  ```json
+  {
+    "success": true,
+    "data": { ... },
+    "meta": { "total": 120, "page": 1, "per_page": 20 }
+  }
+  ```
+  On errors:
+  ```json
+  {
+    "success": false,
+    "error": {
+      "code": "VALIDATION_FAILED",
+      "message": "The email provided is invalid.",
+      "details": { "email": ["Invalid format"] }
+    }
+  }
+  ```
+- **JWT & Session Auth Compatible**: Endpoints mounted on `APIRouter` must support stateless token authentication (Bearer JWT) alongside cookie/session auth, allowing mobile clients and headless integrations to authenticate effortlessly.
+
+### 8.3 Design System standard and UI guidelines
 
 MELODI provides a centralized, reusable, customizable, and extensible Design System rooted in the `base` module (`base/static/design_system/tokens.css`, `base/static/design_system/components.css`, and `base/templates/design_system/components/`).
 
@@ -522,6 +585,81 @@ MELODI provides a centralized, reusable, customizable, and extensible Design Sys
 #### 4. Zero-Bootstrap Architecture
 - **Bootstrap is strictly forbidden**: Bootstrap CSS and Bootstrap JS have been completely eliminated from MELODI. Do not include, link, or reintroduce `bootstrap.min.css` or `bootstrap.bundle.min.js`.
 - **Native UI Engine**: Interactive behaviors (Modals, Tabs, Collapse, Alerts, Dropdowns) are driven 100% natively by the MELODI Design System and `base.js`. A drop-in vanilla compatibility layer (`window.bootstrap`) is provided for seamless interoperability with legacy script calls.
+
+### 8.4 Internationalization (i18n) and language system standard
+
+MELODI features a centralized, modular internationalization (i18n) architecture. **All modules developed for MELODI MUST be multilingual and provide translations at minimum in French (`fr`) and English (`en`).**
+
+#### 1. Mandatory Language Pack Structure
+Every module must declare a `langs/` directory containing dedicated subdirectories for supported languages:
+
+```text
+modules/<module_name>/langs/
+├── fr/
+│   ├── infos.json
+│   ├── messages.json
+│   └── <feature>.json (optional)
+└── en/
+    ├── infos.json
+    ├── messages.json
+    └── <feature>.json (optional)
+```
+
+- **`infos.json` (Language pack metadata)**: Declares pack identity, name, flag, version, and module bounds:
+  ```json
+  {
+    "code": "fr",
+    "name": "Français",
+    "native_name": "Français",
+    "flag": "🇫🇷",
+    "version": "1.0.0",
+    "module": "wallet",
+    "min_module_version": "0.1.0",
+    "max_module_version": "99.0.0",
+    "description": "Pack de langue française pour le module Wallet"
+  }
+  ```
+- **`messages.json` (or domain files)**: Contains key-value dictionary translations:
+  ```json
+  {
+    "title": "Portefeuille numérique",
+    "balance": "Solde disponible",
+    "transfer": "Effectuer un transfert"
+  }
+  ```
+
+#### 2. Template and Backend Translation Usage
+- **In Jinja2 templates**: Always use the global translation helper `t('key')` or `_('key')`:
+  ```html
+  <h1>{{ t('title') }}</h1>
+  <p>{{ _('balance') }}: {{ wallet.balance }}</p>
+  <button class="ds-btn ds-btn-primary">{{ t('transfer', 'Transfer') }}</button>
+
+  <!-- With context dictionary and [variable] syntax -->
+  <p>{{ t('welcome_user', context={'username': user.name, 'count': unread_count}) }}</p>
+  ```
+  The helper automatically inspects the user's active session language (defaulting to French `fr`), falls back to `messages.json` or other JSON files in the module, and finally falls back to the base module dictionary.
+- **In Python controllers and services**: Use the module's translation method:
+  ```python
+  label = self.module.t("transfer_success", default="Transfer completed successfully")
+
+  # Dynamic contextual variables (respecting distinct grammatical orders per language)
+  msg = self.module.t(
+      "order_dispatched",
+      default="Order [order_id] was sent to [customer]",
+      context={"order_id": order.id, "customer": order.customer_name}
+  )
+  ```
+- **Context Variables and Brackets Syntax `[variable]`**:
+  - Dictionaries use brackets `[variable]` for dynamic tokens:
+    - FR: `"La commande [order_id] a été expédiée à [customer]."`
+    - EN: `"To [customer], order [order_id] was successfully dispatched."`
+  - Pass all variables through a single `context={...}` dictionary argument.
+  - Missing variables are preserved as `[variable]` without crashing (`KeyError` tolerant).
+- **Language switching**: Language is tracked in session (`session['lang']`). Language switching is handled globally via `/set-language?lang=<code>&redirect=<url>`.
+
+#### 3. Strict Rule for Agents
+> **Hardcoding user-facing strings directly in templates or controllers without using `t()` / `_()` is strictly forbidden.** Always define keys in both `langs/fr/` and `langs/en/`. Never concatenate translation fragments in Python with `+`; always use `context={...}` with `[variable]` tags to preserve correct word order across languages.
 
 ## 9. Security and context awareness
 
@@ -870,6 +1008,9 @@ The following are prohibited:
 - creating bespoke UI components without strictly adhering to base Design Tokens (`var(--ds-*)`)
 - manual stylesheet duplication in page templates instead of using `AssetManager`
 - importing, linking, or reintroducing Bootstrap (CSS or JS) in templates or modules
+- hardcoding raw user-facing text strings in templates or controllers without using `t()` / `_()`
+- omitting language packs (`langs/fr` and `langs/en`) when creating a module
+- embedding core business calculations and database mutations directly into HTML/web route handlers instead of reusable services exposed via API endpoints
 
 ## 20. Common pitfalls
 
@@ -883,6 +1024,8 @@ Common mistakes to avoid:
 - skipping migration or permission registration
 - using sync file or network calls in async handlers
 - assuming listeners are always available when an event is emitted
+- forgetting to create English translations alongside French in `langs/`
+- developing features only for the web interface without providing corresponding REST API endpoints for mobile or external clients
 
 ## 21. Validation checklist
 
@@ -894,7 +1037,10 @@ Before considering a module complete, verify that:
 - [ ] permissions are declared,
 - [ ] routes are registered,
 - [ ] navigation is registered,
+- [ ] business logic is centralized in services and exposed via `APIRouter` for multi-client consumption (Web, Mobile, Third-Party),
 - [ ] Design System components (`.ds-*`) or base tokens (`var(--ds-*)`) are prioritized for UI consistency,
+- [ ] internationalization packs exist in `langs/` for at least `fr` and `en`,
+- [ ] all UI text uses `t()` / `_()` without hardcoded user-facing strings,
 - [ ] no direct business-module imports are used,
 - [ ] inter-module communication occurs only through hooks,
 - [ ] persistent events are used when needed,

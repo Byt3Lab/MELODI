@@ -95,6 +95,23 @@ class ThemeManager:
         theme = self.get_theme(name)
         return theme.css_path
 
+    def unregister_theme(self, name: str):
+        """Unregister a custom theme definition if not a default theme."""
+        key = name.strip().lower()
+        if key not in {"melodi", "light", "dark"} and key in self._themes:
+            del self._themes[key]
+
+    def load_custom_themes(self, custom_themes: list[dict]):
+        """Load or update multiple custom theme definitions."""
+        for t in custom_themes:
+            if isinstance(t, dict) and t.get("name") and t.get("css_path"):
+                self.register_theme(
+                    name=t["name"],
+                    title=t.get("title", t["name"]),
+                    css_path=t["css_path"],
+                    is_dark=bool(t.get("is_dark", False))
+                )
+
     def list_themes(self) -> list[ThemeDefinition]:
         """Return all registered themes."""
         return list(self._themes.values())
@@ -102,3 +119,4 @@ class ThemeManager:
 
 # Global default instance
 theme_manager = ThemeManager()
+

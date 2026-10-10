@@ -367,8 +367,8 @@
         <strong class="f-beyonders" style="color:var(--lp-primary);font-size:1rem;">{{ org_name }}</strong>
       </div>
 
-      <h1 class="f-beyonders auth-right__title">Connexion</h1>
-      <p class="auth-right__sub">Entrez vos identifiants pour accéder à votre espace.</p>
+      <h1 class="f-beyonders auth-right__title">{{ t('auth.login_title', 'Connexion') }}</h1>
+      <p class="auth-right__sub">{{ t('auth.login_subtitle', 'Entrez vos identifiants pour accéder à votre espace.') }}</p>
 
       {% if error %}
       <div class="lp-alert-danger">⚠ {{ error }}</div>
@@ -404,7 +404,7 @@
         </div>
         {% else %}
         <div class="lp-field mb-3">
-          <label class="lp-field__label" for="username">Email ou identifiant</label>
+          <label class="lp-field__label" for="username">{{ t('auth.identifier', 'Email ou identifiant') }}</label>
           <div class="lp-field__control">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="lp-field__icon"
               viewBox="0 0 16 16">
@@ -418,7 +418,7 @@
         {% endif %}
 
         <div class="lp-field mb-3">
-          <label class="lp-field__label" for="password">Mot de passe</label>
+          <label class="lp-field__label" for="password">{{ t('auth.password', 'Mot de passe') }}</label>
           <div class="lp-field__control">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="lp-field__icon"
               viewBox="0 0 16 16">
@@ -433,13 +433,13 @@
         <div class="auth-meta mb-4">
           <label class="lp-remember">
             <input type="checkbox" id="remember" name="remember">
-            Se souvenir de moi
+            {{ t('auth.remember_me', 'Se souvenir de moi') }}
           </label>
-          <a href="/admin/forget-password" class="lp-forgot f-nasalization">Mot de passe oublié ?</a>
+          <a href="/admin/forget-password" class="lp-forgot f-nasalization">{{ t('auth.forgot_password', 'Mot de passe oublié ?') }}</a>
         </div>
 
         <button type="submit" class="auth-submit f-nasalization mb-4">
-          Se connecter
+          {{ t('auth.submit', 'Se connecter') }}
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
             <path fill-rule="evenodd"
               d="M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8zm15 0A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM4.5 7.5a.5.5 0 0 0 0 1h5.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H4.5z" />
@@ -447,8 +447,8 @@
         </button>
 
         <p class="auth-footer-link">
-          Pas de compte ?
-          <a href="/admin/register" class="f-nasalization">Demander un accès</a>
+          {{ t('auth.no_account', 'Pas de compte ?') }}
+          <a href="/admin/register" class="f-nasalization">{{ t('auth.request_access', 'Demander un accès') }}</a>
         </p>
       </form>
 

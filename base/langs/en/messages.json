@@ -74,5 +74,7 @@
   "auth.forgot_password": "Forgot password?",
   "auth.submit": "Sign In",
   "auth.no_account": "Don't have an account?",
-  "auth.request_access": "Request Access"
+  "auth.request_access": "Request Access",
+  "demo.welcome_user": "Welcome [username], [count] tasks are waiting for you.",
+  "demo.order_status": "To [customer], order [order_id] was successfully dispatched."
 }

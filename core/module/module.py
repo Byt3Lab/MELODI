@@ -238,11 +238,13 @@ class Module:
             return {}
         return self.translation.translate(filename, keys, lang)
 
-    def t(self, key: str, default: str | None = None, filename: str | None = None, lang: str | None = None) -> str:
-        """Traduit une clé unique avec fallback."""
+    def t(self, key: str, default: str | None = None, filename: str | None = None, lang: str | None = None, context: dict | None = None) -> str:
+        """Traduit une clé unique avec fallback et interpolation de context [cle]."""
         if self.translation is None:
-            return default if default is not None else key
-        return self.translation.t(key, default=default, filename=filename, lang=lang)
+            from core.utils.translation import interpolate
+            fallback_val = default if default is not None else key
+            return interpolate(str(fallback_val), context)
+        return self.translation.t(key, default=default, filename=filename, lang=lang, context=context)
     
     def run_background_task(self, func:Callable, *args, **kwargs):
         self.app.server.app.add_background_task(func, *args, **kwargs)

@@ -1,12 +1,12 @@
 <div class="ds-page-header d-flex justify-content-between align-items-center mb-4">
   <div class="ds-page-header-title-box">
-    <h1 class="ds-page-header-title h4 mb-1">Agences & Établissements</h1>
-    <p class="ds-page-header-subtitle mb-0">Visualisez et configurez les agences, entrepôts, usines ou magasins de l'entreprise.</p>
+    <h1 class="ds-page-header-title h4 mb-1">{{ t('branches.title', 'Agences & Établissements') }}</h1>
+    <p class="ds-page-header-subtitle mb-0">{{ t('branches.subtitle', 'Visualisez et configurez les agences, entrepôts, usines ou magasins de l\'entreprise.') }}</p>
   </div>
   <div class="ds-page-header-actions">
     <a href="/admin/base/branches/add" class="ds-btn ds-btn-primary ds-btn-sm">
       <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 14px; height: 14px;">
-      <span>Nouvelle agence</span>
+      <span>{{ t('branches.new_branch', 'Nouvelle agence') }}</span>
     </a>
   </div>
 </div>
@@ -19,13 +19,13 @@
       <div class="col-md-3">
         <div class="ds-input-icon-wrapper">
           <span class="ds-input-icon"><img src="/static_base_icons?name=search" style="width: 14px; height: 14px;"></span>
-          <input type="text" name="search" class="ds-input ds-input-sm ds-input-with-icon" placeholder="Rechercher par nom, code..." value="{{ active_search or '' }}">
+          <input type="text" name="search" class="ds-input ds-input-sm ds-input-with-icon" placeholder="{{ t('branches.search_placeholder', 'Rechercher par nom, code...') }}" value="{{ active_search or '' }}">
         </div>
       </div>
       <!-- Type/Catégorie -->
       <div class="col-md-2">
         <select name="type" class="ds-select ds-select-sm">
-          <option value="">Tous les types</option>
+          <option value="">{{ t('branches.all_types', 'Tous les types') }}</option>
           {% for t in branch_types %}
             <option value="{{ t.slug }}" {% if active_type == t.slug %}selected{% endif %}>{{ t.name }}</option>
           {% endfor %}
@@ -34,9 +34,9 @@
       <!-- Statut -->
       <div class="col-md-2">
         <select name="status" class="ds-select ds-select-sm">
-          <option value="">Tous les statuts</option>
-          <option value="active" {% if active_status == 'active' %}selected{% endif %}>Active</option>
-          <option value="inactive" {% if active_status == 'inactive' %}selected{% endif %}>Inactive</option>
+          <option value="">{{ t('branches.all_statuses', 'Tous les statuts') }}</option>
+          <option value="active" {% if active_status == 'active' %}selected{% endif %}>{{ t('branches.status_active', 'Active') }}</option>
+          <option value="inactive" {% if active_status == 'inactive' %}selected{% endif %}>{{ t('branches.status_inactive', 'Inactive') }}</option>
         </select>
       </div>
       <!-- Pays (Filtre Géographique) -->

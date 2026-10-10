@@ -233,9 +233,15 @@ class Application:
                     branch = await branch_repo.get_branch_by_id(org_branch_id)
                     if branch:
                         org_name = branch.name
+
+                org_theme = settings.get("org_theme", "melodi")
+                from base.services.theme_service import ThemeService
+                theme_service = ThemeService(base_module)
+                await theme_service.sync_with_theme_manager()
         except Exception:
+            org_theme = "melodi"
             pass
-        self.default_global_template_context.update(dict(org_name=org_name, org_logo_path=logo_path, org_favicon_url=favicon_url))
+        self.default_global_template_context.update(dict(org_name=org_name, org_logo_path=logo_path, org_favicon_url=favicon_url, org_theme=org_theme))
 
     async def build(self): 
         if not self.app_is_installed:
