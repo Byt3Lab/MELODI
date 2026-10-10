@@ -1,7 +1,13 @@
 <style>
+    :root {
+        --ds-err-bg: var(--ds-color-bg, #090d1a);
+        --ds-err-surface: var(--ds-color-surface, rgba(17, 24, 39, 0.6));
+        --ds-err-primary: var(--ds-color-primary, #4f46e5);
+    }
+
     .public-404-container {
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        background: linear-gradient(135deg, #090d1a 0%, #05070f 100%);
+        font-family: var(--ds-font-sans, system-ui, -apple-system, sans-serif);
+        background: linear-gradient(135deg, var(--ds-err-bg) 0%, #05070f 100%);
         min-height: 100vh;
         display: flex;
         align-items: center;

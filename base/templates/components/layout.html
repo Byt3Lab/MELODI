@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ lang|default('fr') }}">
+<html lang="{{ lang|default('fr') }}" data-theme="{{ active_theme|default(theme)|default('melodi') }}">
 
 <head>
   <meta charset="UTF-8">
@@ -25,29 +25,23 @@
   <link rel="shortcut icon" href="{{ org_favicon_url|default(org_logo_path|default('/static/base/icon.png')) }}" type="image/x-icon">
   <link rel="icon" href="{{ org_favicon_url|default(org_logo_path|default('/static/base/icon.png')) }}">
 
-  <link rel="stylesheet" href="/static/base/bootstrap-5/css/bootstrap.min.css?v={{ app_version }}">
-  <script src="/static/base/bootstrap-5/js/bootstrap.bundle.min.js?v={{ app_version }}" defer></script>
-
   <script src="/static/base/htmx/htmx.min.js?v={{ app_version }}" defer></script>
 
   <link rel="stylesheet" href="/static/base/fonts.css?v={{ app_version }}">
   <link rel="stylesheet" href="/static/base/base.css?v={{ app_version }}">
   <script src="/static/base/base.js?v={{ app_version }}" defer></script>
 
-  {% if (theme=="nigth") %}
-  <link rel="stylesheet" href="/static/base/themes/nigth.css?v={{ app_version }}">
-  {% else %}
-  <link rel="stylesheet" href="/static/base/themes/default.css?v={{ app_version }}">
-  {% endif %}
-
-  {{ head|default('') }}
+  {# ── Design System & Dynamic Assets gérés par AssetManager (déduplication automatique) ── #}
+  <!-- MELODI_HEAD_STYLES -->
+  {{ head|default('')|safe }}
 
   <style>
     body {
       display: flex;
       flex-direction: column;
       min-height: 100vh;
-      background-color: #cfcfcf;
+      background-color: var(--ds-color-bg, #f1f5f9);
+      color: var(--ds-color-text, #0f172a);
     }
   </style>
 </head>
@@ -58,7 +52,6 @@
       document.body.classList.add('sidebar-collapsed');
     }
     window.addEventListener('load', function () {
-      // Small timeout to ensure initial layout passes are completely styled without transitions
       setTimeout(function () {
         document.body.classList.remove('preload');
       }, 50);
@@ -67,6 +60,8 @@
   <!-- MELODI_CHILDREN:header -->
   <!-- MELODI_CHILDREN -->
   <!-- MELODI_CHILDREN:footer -->
+
+  <!-- MELODI_BODY_SCRIPTS -->
 </body>
 
 </html>

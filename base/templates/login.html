@@ -1,12 +1,12 @@
 <style>
   :root {
-    --lp-primary: #002a4e;
-    --lp-blue: #0b5ed7;
-    --lp-accent: #FFD580;
-    --lp-surface: #f4f7fb;
-    --lp-border: rgba(11, 94, 215, .12);
-    --lp-muted: #5a6a7e;
-    --lp-radius: 1.25rem
+    --lp-primary: var(--ds-color-primary, #002a4e);
+    --lp-blue: var(--ds-color-primary-hover, #0b5ed7);
+    --lp-accent: var(--ds-color-accent, #FFD580);
+    --lp-surface: var(--ds-color-bg, #f4f7fb);
+    --lp-border: var(--ds-color-border, rgba(11, 94, 215, .12));
+    --lp-muted: var(--ds-color-text-muted, #5a6a7e);
+    --lp-radius: var(--ds-radius-xl, 1.25rem);
   }
 
   .auth-page {

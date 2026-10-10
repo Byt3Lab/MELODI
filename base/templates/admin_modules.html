@@ -5,77 +5,86 @@
     .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
 </style>
 
-<div class="container-fluid p-0">
-    <div id="statusAlert" class="alert alert-info d-none mb-4" role="alert"></div>
+<div class="container-fluid p-0 ds-page-content">
+    <div id="statusAlert" class="ds-alert ds-alert-info d-none mb-4" role="alert"></div>
 
     <!-- Hub Updates Notification Banner -->
-    <div id="hubUpdatesBanner" class="alert alert-warning border-warning shadow-sm rounded-4 d-none mb-4" role="alert">
+    <div id="hubUpdatesBanner" class="ds-alert ds-alert-warning d-none mb-4" role="alert">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div>
                 <h6 class="fw-bold mb-1"><img src="/static_base_icons?name=cloud_download" style="width: 20px; height: 20px;" class="me-2">Des mises à jour de modules sont disponibles sur le Hub !</h6>
                 <div id="hubUpdatesBannerText" class="small text-dark"></div>
             </div>
-            <a href="/admin/base/add_module" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3">
-                <img src="/static_base_icons?name=store" style="width: 16px; height: 16px;" class="me-1"> Ouvrir le Magasin Hub
+            <a href="/admin/base/add_module" class="ds-btn ds-btn-primary ds-btn-sm">
+                <img src="/static_base_icons?name=store&fill=white" style="width: 16px; height: 16px;"> 
+                <span>Ouvrir le Magasin Hub</span>
             </a>
         </div>
     </div>
 
     <!-- Header & Actions -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-        <div>
-            <h4 class="mb-1 fw-bold text-melodi-primary"><img src="/static_base_icons?name=view_module" style="width: 24px; height: 24px;" class="me-2">Gestion des modules</h4>
-            <p class="text-muted mb-0">
-                <span class="badge bg-primary-subtle text-primary border rounded-pill px-3 py-1 fw-bold me-1">{{ modules_len }} modules installés</span>
-            </p>
+    <div class="ds-page-header d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+        <div class="ds-page-header-title-box">
+            <div>
+                <h1 class="ds-page-header-title h4 mb-1">
+                    <img src="/static_base_icons?name=view_module" style="width: 24px; height: 24px;" class="me-2">Gestion des modules
+                </h1>
+                <p class="ds-page-header-subtitle mb-0">
+                    <span class="ds-badge ds-badge-primary ds-badge-pill">{{ modules_len }} modules installés</span>
+                </p>
+            </div>
         </div>
 
-        <div class="d-flex gap-2 align-items-center flex-wrap">
+        <div class="ds-page-header-actions d-flex gap-2 align-items-center flex-wrap">
             <!-- Layout Switcher (Table / Grid) -->
-            <div class="btn-group btn-group-sm shadow-sm rounded-pill p-1 bg-white border" role="group">
-                <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold btn-layout-switch active" id="btnModeTable" data-mode="table">
-                    <img src="/static_base_icons?name=view_list" style="width: 16px; height: 16px;" class="me-1"> Tableau
+            <div class="ds-btn-group" role="group">
+                <button type="button" class="ds-btn ds-btn-sm ds-btn-secondary btn-layout-switch active" id="btnModeTable" data-mode="table">
+                    <img src="/static_base_icons?name=view_list" style="width: 14px; height: 14px;">
+                    <span>Tableau</span>
                 </button>
-                <button type="button" class="btn btn-sm rounded-pill px-3 fw-bold btn-layout-switch text-muted" id="btnModeGrid" data-mode="grid">
-                    <img src="/static_base_icons?name=grid_view" style="width: 16px; height: 16px;" class="me-1"> Grille
+                <button type="button" class="ds-btn ds-btn-sm ds-btn-ghost btn-layout-switch" id="btnModeGrid" data-mode="grid">
+                    <img src="/static_base_icons?name=grid_view" style="width: 14px; height: 14px;">
+                    <span>Grille</span>
                 </button>
             </div>
 
-            <a href="/admin/base/settings/hub" class="btn btn-outline-secondary btn-sm px-3 rounded-pill shadow-sm d-inline-flex align-items-center gap-1">
-                <img src="/static_base_icons?name=settings&fill=%234f46e5" style="width: 16px; height: 16px;" alt="Config">
+            <a href="/admin/base/settings/hub" class="ds-btn ds-btn-secondary ds-btn-sm">
+                <img src="/static_base_icons?name=settings" style="width: 14px; height: 14px;" alt="Config">
                 <span>Configuration du Hub</span>
             </a>
 
             <!-- Bulk Action Form -->
             <form action="/admin/base/modules/bulk-action" method="POST" id="bulkActionForm" class="d-none me-2">
-                <div class="input-group input-group-sm">
-                    <select name="action" class="form-select form-select-sm rounded-start-pill" required style="max-width: 180px;">
+                <div class="d-flex align-items-center gap-1">
+                    <select name="action" class="ds-select ds-select-sm" required style="max-width: 180px;">
                         <option value="" disabled selected>Actions groupées...</option>
                         <option value="activate">Activer la sélection</option>
                         <option value="deactivate">Désactiver la sélection</option>
                     </select>
-                    <button type="submit" class="btn btn-sm btn-outline-secondary rounded-end-pill px-3 fw-bold"
+                    <button type="submit" class="ds-btn ds-btn-secondary ds-btn-sm"
                         onclick="handleBulkActionSubmit(event)">
                         Appliquer
                     </button>
                 </div>
             </form>
 
-            <div class="input-group input-group-sm" style="max-width: 220px;">
-                <span class="input-group-text bg-white border-end-0"><img src="/static_base_icons?name=search" style="width: 16px; height: 16px;"></span>
-                <input type="text" id="moduleSearch" class="form-control border-start-0 ps-0"
+            <div class="ds-input-icon-wrapper" style="max-width: 220px;">
+                <span class="ds-input-icon"><img src="/static_base_icons?name=search" style="width: 14px; height: 14px;"></span>
+                <input type="text" id="moduleSearch" class="ds-input ds-input-sm ds-input-with-icon"
                     placeholder="Rechercher...">
             </div>
-            <a href="/admin/base/add_module" class="btn btn-dark text-nowrap rounded-pill px-3 shadow-sm">
-                <img src="/static_base_icons?name=add&fill=white" style="width: 16px; height: 16px;" class="me-1"> Installer un module
+            <a href="/admin/base/add_module" class="ds-btn ds-btn-primary ds-btn-sm">
+                <img src="/static_base_icons?name=add&fill=white" style="width: 14px; height: 14px;">
+                <span>Installer un module</span>
             </a>
         </div>
     </div>
 
     <!-- Mode 1: Table View -->
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden" id="modulesTableView">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+    <div class="ds-card mb-4" id="modulesTableView">
+        <div class="ds-card-body p-0">
+            <div class="table-responsive">
+                <table class="ds-table ds-table-hover mb-0">
                 <thead class="table-light">
                     <tr>
                         <th class="ps-4" style="width: 50px;">

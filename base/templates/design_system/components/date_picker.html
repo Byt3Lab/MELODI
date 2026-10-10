@@ -1,0 +1,26 @@
+{# Design System Component: Date Picker #}
+<div class="ds-form-field {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if label %}
+  <label for="{{ id|default(name) }}" class="ds-label">
+    {{ label }}
+    {% if required %}<span class="text-danger">*</span>{% endif %}
+  </label>
+  {% endif %}
+  <div class="ds-input-icon-wrapper">
+    <span class="ds-input-icon">
+      <img src="/static_base_icons?name=calendar_today" alt="" style="width: 16px; height: 16px;">
+    </span>
+    <input type="date"
+           name="{{ name|default('') }}"
+           id="{{ id|default(name) }}"
+           value="{{ value|default('') }}"
+           class="ds-input ds-input-with-icon"
+           {% if min %}min="{{ min }}"{% endif %}
+           {% if max %}max="{{ max }}"{% endif %}
+           {% if required %}required{% endif %}
+           {% if disabled %}disabled{% endif %}>
+  </div>
+  {% if help_text %}
+  <p class="ds-field-help">{{ help_text }}</p>
+  {% endif %}
+</div>

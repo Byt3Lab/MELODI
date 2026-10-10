@@ -1,0 +1,19 @@
+{# Design System Component: Section #}
+<section class="ds-section {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if title or subtitle or has_actions %}
+  <div class="ds-section-header">
+    <div class="ds-section-header-text">
+      {% if title %}<h3 class="ds-section-title">{{ title }}</h3>{% endif %}
+      {% if subtitle %}<p class="ds-section-subtitle">{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if has_actions %}
+    <div class="ds-section-actions">
+      <!-- MELODI_CHILDREN:actions -->
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="ds-section-body">
+    <!-- MELODI_CHILDREN -->
+  </div>
+</section>

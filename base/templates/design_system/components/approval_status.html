@@ -1,0 +1,17 @@
+{# Design System Component: ERP Approval Status Tracker #}
+<div class="ds-approval-tracker d-flex align-items-center justify-content-between p-3 bg-white rounded border {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% for step in steps|default([]) %}
+  <div class="ds-approval-step text-center flex-grow-1 position-relative {% if step.completed %}completed{% elif step.current %}current{% endif %}">
+    <div class="ds-approval-circle mx-auto mb-1 rounded-circle d-flex align-items-center justify-content-center {% if step.completed %}bg-success text-white{% elif step.current %}bg-primary text-white{% else %}bg-light text-muted border{% endif %}" style="width: 28px; height: 28px; font-size: 12px;">
+      {% if step.completed %}✓{% else %}{{ loop.index }}{% endif %}
+    </div>
+    <div class="ds-approval-label small fw-medium">{{ step.label }}</div>
+    {% if step.date %}
+    <div class="text-muted" style="font-size: 10px;">{{ step.date }}</div>
+    {% endif %}
+  </div>
+  {% if not loop.last %}
+  <div class="ds-approval-line flex-grow-1 border-top" style="height: 1px; margin-top: -18px;"></div>
+  {% endif %}
+  {% endfor %}
+</div>

@@ -1,0 +1,19 @@
+{# Design System Component: Error State #}
+<div class="ds-state-view ds-state-error text-center py-5 {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="ds-state-icon mb-3">
+    <img src="/static_base_icons?name=error_outline&fill=red" alt="" style="width: 56px; height: 56px;">
+  </div>
+  <h4 class="ds-state-title fw-bold">{{ title|default('Une erreur est survenue') }}</h4>
+  <p class="ds-state-message text-muted mx-auto mb-4" style="max-width: 460px;">
+    {{ message|default("Impossible de charger les données demandées. Veuillez réessayer ou contacter l'administrateur.") }}
+  </p>
+  <div class="ds-state-actions d-flex justify-content-center gap-2">
+    {% if retry_url %}
+    <a href="{{ retry_url }}" class="ds-btn ds-btn-primary">Réessayer</a>
+    {% endif %}
+    {% if back_url %}
+    <a href="{{ back_url }}" class="ds-btn ds-btn-secondary">Retour</a>
+    {% endif %}
+    <!-- MELODI_CHILDREN -->
+  </div>
+</div>

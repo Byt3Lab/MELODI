@@ -1,0 +1,7 @@
+{# Design System Component: Grid #}
+{% set cols = cols|default(3) %}
+{% set gap = gap|default(4) %}
+<div class="ds-grid ds-grid-cols-{{ cols }} ds-gap-{{ gap }} {{ css_class|default('') }}"
+     {{ extra_attrs|default('') }}>
+  <!-- MELODI_CHILDREN -->
+</div>

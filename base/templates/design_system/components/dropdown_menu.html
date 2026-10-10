@@ -1,0 +1,48 @@
+{# Design System Component: Dropdown Menu #}
+<div class="ds-dropdown {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <button type="button"
+          class="ds-btn ds-btn-{{ trigger_variant|default('secondary') }} ds-btn-{{ size|default('md') }} ds-dropdown-trigger"
+          onclick="toggleDsDropdown(this)">
+    {% if icon %}
+    <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 16px; height: 16px;">
+    {% endif %}
+    <span>{{ label|default('Menu') }}</span>
+    <span class="ds-dropdown-arrow">▾</span>
+  </button>
+  <div class="ds-dropdown-menu ds-dropdown-align-{{ align|default('left') }}">
+    {% for item in items|default([]) %}
+      {% if item.divider %}
+        <div class="ds-dropdown-divider"></div>
+      {% else %}
+        <a href="{{ item.href|default('#') }}"
+           class="ds-dropdown-item {% if item.danger %}ds-dropdown-item-danger{% endif %} {% if item.disabled %}disabled{% endif %}"
+           {% if item.onclick %}onclick="{{ item.onclick }}"{% endif %}>
+          {% if item.icon %}
+          <img src="/static_base_icons?name={{ item.icon }}" alt="" style="width: 14px; height: 14px;">
+          {% endif %}
+          <span>{{ item.label }}</span>
+        </a>
+      {% endif %}
+    {% endfor %}
+    <!-- MELODI_CHILDREN -->
+  </div>
+</div>
+
+<script>
+if (typeof toggleDsDropdown === 'undefined') {
+  function toggleDsDropdown(btn) {
+    const parent = btn.closest('.ds-dropdown');
+    const menu = parent.querySelector('.ds-dropdown-menu');
+    const isOpen = menu.classList.contains('show');
+    document.querySelectorAll('.ds-dropdown-menu.show').forEach(m => m.classList.remove('show'));
+    if (!isOpen) {
+      menu.classList.add('show');
+    }
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.ds-dropdown')) {
+      document.querySelectorAll('.ds-dropdown-menu.show').forEach(m => m.classList.remove('show'));
+    }
+  });
+}
+</script>

@@ -1,9 +1,26 @@
+from __future__ import annotations
+from typing import Any
 from .module import Module
+from ..page_builder import Component
 
 class ApplicationModule(Module):
     def __init__(self, name:str, router_name:str):
         super().__init__(type_module="APPLICATION", name=name, router_name=router_name)
+        
+    def register_component(self, name: str, component):
+        self.app.component_registry.register(self.dirname, name, component)
 
+    def register_many_components(self, components: dict[str, Component] | list[tuple[str, Any]]):
+        items = components.items() if isinstance(components, dict) else components
+        for name, component in items:
+            self.register_component(name, component)
+
+    def get_component(self, name: str, *args, **kwargs):
+        return self.app.component_registry.get(self.dirname, name, *args, **kwargs)
+
+    def get_module_component(self, module_name: str, name: str, *args, **kwargs):
+        return self.app.component_registry.get(module_name, name, *args, **kwargs)
+    
     def render_widget_template(self, template_name:str, **context):
         from os.path import join, exists
         import jinja2

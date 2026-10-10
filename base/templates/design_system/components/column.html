@@ -1,0 +1,6 @@
+{# Design System Component: Column #}
+{% set span = span|default(12) %}
+<div class="ds-col ds-col-{{ span }} {% if sm %}ds-col-sm-{{ sm }}{% endif %} {% if md %}ds-col-md-{{ md }}{% endif %} {% if lg %}ds-col-lg-{{ lg }}{% endif %} {{ css_class|default('') }}"
+     {{ extra_attrs|default('') }}>
+  <!-- MELODI_CHILDREN -->
+</div>

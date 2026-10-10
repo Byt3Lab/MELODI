@@ -1,0 +1,22 @@
+{# Design System Component: Stat Card (KPI) #}
+<div class="ds-stat-card {{ css_class|default('') }}">
+  <div>
+    <div class="ds-stat-label">{{ label|default('Statistique') }}</div>
+    <div class="ds-stat-value">{{ value|default('0') }}</div>
+
+    {% if change is defined and change is not none %}
+    <div class="ds-stat-trend {% if is_positive %}positive{% else %}negative{% endif %}">
+      <span>{% if is_positive %}&uarr;{% else %}&darr;{% endif %} {{ change }}</span>
+      {% if change_period %}
+      <span class="text-muted small">vs {{ change_period }}</span>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if icon %}
+  <div class="ds-stat-icon-wrapper">
+    <img src="/static_base_icons?name={{ icon }}" style="width: 22px; height: 22px;" alt="">
+  </div>
+  {% endif %}
+</div>

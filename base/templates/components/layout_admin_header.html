@@ -15,13 +15,13 @@ Inclus depuis layout_admin.html uniquement.
 <header class="admin-header">
 
     {# ── Bouton menu mobile ── #}
-    <button class="btn btn-icon d-lg-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"
+    <button class="ds-icon-btn ds-icon-btn-ghost d-lg-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"
         aria-label="Ouvrir le menu">
         <img src="/static_base_icons?name=menu" style="width:20px;height:20px;">
     </button>
 
     {# ── Toggle sidebar desktop ── #}
-    <button id="sidebarToggle" class="d-none d-lg-flex me-2" title="Basculer le menu" aria-label="Toggle sidebar">
+    <button id="sidebarToggle" class="ds-sidebar-toggle d-none d-lg-flex me-2" title="Basculer le menu" aria-label="Toggle sidebar">
         {# Icône : sidebar ouverte → cliquer pour fermer #}
         <img class="icon-open" src="/static_base_icons?name=menu_open" style="width:20px;height:20px;">
         {# Icône : sidebar fermée → cliquer pour ouvrir #}
@@ -73,6 +73,18 @@ Inclus depuis layout_admin.html uniquement.
                 3
             </span>
         </button>
+
+        {# Theme switcher #}
+        <div class="dropdown ms-1">
+            <button class="btn btn-icon" type="button" data-bs-toggle="dropdown" aria-label="Changer de thème" title="Thème d'interface">
+                <img src="/static_base_icons?name=palette" style="width:20px;height:20px;">
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2" style="min-width: 140px;">
+                <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('melodi')"><img src="/static_base_icons?name=brightness_auto" class="me-2" style="width:14px;height:14px;"> Par défaut</button></li>
+                <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('light')"><img src="/static_base_icons?name=light_mode" class="me-2" style="width:14px;height:14px;"> Clair</button></li>
+                <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('dark')"><img src="/static_base_icons?name=dark_mode" class="me-2" style="width:14px;height:14px;"> Sombre</button></li>
+            </ul>
+        </div>
 
         {# Dropdown profil utilisateur #}
         <div class="dropdown ms-2">

@@ -537,14 +537,37 @@ class SettingsWebController:
         except Exception as e:
             print(f"Erreur lors de la récupération des licences disponibles depuis le Hub : {e}")
 
+        import json
+        client_name = await repo.get_setting("license_client_name") or ""
+        token_expires_at = await repo.get_setting("license_token_expires_at") or ""
+        raw_authorized = await repo.get_setting("license_authorized_modules", "[]")
+        raw_subscriptions = await repo.get_setting("license_subscriptions", "[]")
+
+        try:
+            authorized_modules = json.loads(raw_authorized) if raw_authorized else []
+        except Exception:
+            authorized_modules = []
+
+        try:
+            subscriptions = json.loads(raw_subscriptions) if raw_subscriptions else []
+        except Exception:
+            subscriptions = []
+
+        offline_status = await hub_service.get_offline_license_status()
+
         content = Component(module_name="base", name="admin_license", context={
             "instance_uuid": instance_uuid,
+            "client_name": client_name,
             "license_key": license_key,
             "license_status": license_status,
             "license_category": license_category,
             "license_plan": license_plan,
             "license_max_modules": license_max_modules,
             "license_last_synced_at": license_last_synced_at,
+            "offline_status": offline_status,
+            "authorized_modules": authorized_modules,
+            "subscriptions": subscriptions,
+            "token_expires_at": token_expires_at,
             "hub_url": hub_url,
             "available_hub_licenses": available_hub_licenses,
             "message": message,

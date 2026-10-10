@@ -1,0 +1,14 @@
+{# Design System Component: Icon Button #}
+{% set variant = variant|default('secondary') %}
+{% set size = size|default('md') %}
+{% set is_disabled = disabled|default(false) %}
+<button type="{{ type|default('button') }}"
+        class="ds-icon-btn ds-icon-btn-{{ variant }} ds-icon-btn-{{ size }} {{ css_class|default('') }}"
+        {% if is_disabled %}disabled{% endif %}
+        {% if title %}title="{{ title }}" aria-label="{{ title }}"{% endif %}
+        {{ extra_attrs|default('') }}>
+  {% if icon %}
+  <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 18px; height: 18px;">
+  {% endif %}
+  <!-- MELODI_CHILDREN -->
+</button>

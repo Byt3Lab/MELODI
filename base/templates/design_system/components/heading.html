@@ -1,0 +1,6 @@
+{# Design System Component: Heading #}
+{% set lvl = level|default(1) %}
+<h{{ lvl }} class="ds-heading ds-heading-{{ lvl }} {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <!-- MELODI_CHILDREN -->
+  {{ text|default('') }}
+</h{{ lvl }}>

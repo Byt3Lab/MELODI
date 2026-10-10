@@ -1,162 +1,30 @@
-<style>
-    .admin-404-container {
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        min-height: calc(100vh - 120px);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 2rem;
-    }
-
-    .admin-404-wrapper-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 20px;
-        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.04);
-        max-width: 550px;
-        width: 100%;
-        padding: 3.5rem 2.5rem;
-        text-align: center;
-    }
-
-    .admin-svg-graphic {
-        width: 120px;
-        height: 120px;
-        margin: 0 auto 1.5rem auto;
-    }
-
-    .admin-404-title-text {
-        font-size: 1.6rem;
-        font-weight: 700;
-        color: #0f172a;
-        margin-bottom: 0.8rem;
-        letter-spacing: -0.5px;
-    }
-
-    .admin-404-body-desc {
-        color: #64748b;
-        font-size: 0.975rem;
-        line-height: 1.6;
-        margin-bottom: 2rem;
-    }
-
-    .admin-path-box {
-        background: #f8fafc;
-        border: 1px dashed #cbd5e1;
-        color: #475569;
-        padding: 0.7rem 1.2rem;
-        border-radius: 10px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.875rem;
-        margin-bottom: 2rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        max-width: 100%;
-        word-break: break-all;
-    }
-
-    .admin-btn-row {
-        display: flex;
-        justify-content: center;
-        gap: 1rem;
-        flex-wrap: wrap;
-    }
-
-    .admin-btn-primary-dark {
-        background-color: #0f172a;
-        color: #ffffff !important;
-        border: none;
-        padding: 0.8rem 1.6rem;
-        border-radius: 10px;
-        font-weight: 600;
-        font-size: 0.925rem;
-        transition: all 0.2s ease;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        cursor: pointer;
-    }
-
-    .admin-btn-primary-dark:hover {
-        background-color: #1e293b;
-        transform: translateY(-1px);
-    }
-
-    .admin-btn-secondary-light {
-        background-color: #f1f5f9;
-        color: #334155 !important;
-        border: 1px solid #e2e8f0;
-        padding: 0.8rem 1.6rem;
-        border-radius: 10px;
-        font-weight: 600;
-        font-size: 0.925rem;
-        transition: all 0.2s ease;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        cursor: pointer;
-    }
-
-    .admin-btn-secondary-light:hover {
-        background-color: #e2e8f0;
-        transform: translateY(-1px);
-    }
-</style>
-
-
-
-<div class="admin-404-container">
-    <div class="admin-404-wrapper-card">
-        <!-- Custom Admin Inline SVG Graphic -->
-        <div class="admin-svg-graphic">
-            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"
-                style="width: 100%; height: 100%;">
-                <rect x="15" y="15" width="70" height="70" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="3" />
-                <path d="M30 32h40M30 42h40M30 52h25" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
-                <!-- Warning shield icon overlaid -->
-                <circle cx="65" cy="65" r="18" fill="#fee2e2" />
-                <path d="M65 55l10 5v6c0 6-10 12-10 12s-10-6-10-12v-6l10-5z" fill="#ef4444" />
-                <path d="M65 59v5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" />
-                <circle cx="65" cy="68" r="1.2" fill="#ffffff" />
-            </svg>
+<div class="d-flex align-items-center justify-content-center p-4" style="min-height: calc(100vh - 140px);">
+    <div class="ds-card text-center p-5 shadow-sm" style="max-width: 520px; width: 100%;">
+        <div class="mb-4">
+            <img src="/static_base_icons?name=error_outline&fill=red" alt="404" style="width: 64px; height: 64px;">
         </div>
 
-        <h1 class="admin-404-title-text">Ressource introuvable</h1>
-        <p class="admin-404-body-desc">
-            La page d'administration demandée n'existe pas ou a été déplacée. Veuillez utiliser les menus de navigation
-            ou retourner au tableau de bord.
+        <h1 class="ds-heading ds-heading-2 mb-2">Ressource introuvable</h1>
+        <p class="text-muted small mb-4">
+            La page d'administration demandée n'existe pas ou a été déplacée. Veuillez utiliser les menus de navigation ou retourner au tableau de bord.
         </p>
 
         {% if path %}
-        <div>
-            <div class="admin-path-box">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
-                    <path
-                        d="M7.775 3.275a.75.75 0 0 0-1.06 1.06l1.25 1.25a2 2 0 1 1-2.83 2.83l-2.5 2.5a2 2 0 0 1-2.83 0 .75.75 0 0 0-1.06 1.06 3.5 3.5 0 0 0 4.95 0l2.5-2.5a3.5 3.5 0 0 0 0-4.95l-1.25-1.25zm.25 9.45a.75.75 0 0 0 1.06-1.06l-1.25-1.25a2 2 0 1 1 2.83-2.83l2.5-2.5a2 2 0 0 1 2.83 0 .75.75 0 0 0 1.06-1.06 3.5 3.5 0 0 0-4.95 0l-2.5 2.5a3.5 3.5 0 0 0 0 4.95l1.25 1.25z" />
-                </svg>
-                <span>{{ path }}</span>
-            </div>
+        <div class="mb-4">
+            <span class="ds-badge ds-badge-neutral p-2 font-monospace text-break" style="font-size: 0.8rem;">
+                <img src="/static_base_icons?name=link" alt="" style="width: 14px; height: 14px;" class="me-1">
+                {{ path }}
+            </span>
         </div>
         {% endif %}
 
-        <div class="admin-btn-row">
-            <a href="/admin" class="admin-btn-primary-dark">
-                <!-- Inline SVG Home/Dashboard Icon -->
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                    <path
-                        d="M1 4a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4zm2 0v3h3V4H3zm8-2a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1h-3zm1 2v3h1V4h-1zM1 10a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-3zm2 0v3h1v-3H3zm7-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1h-5zm1 2h3v3h-3v-3z" />
-                </svg>
+        <div class="d-flex justify-content-center gap-2">
+            <a href="/admin" class="ds-btn ds-btn-primary">
+                <img src="/static_base_icons?name=dashboard&fill=white" alt="" style="width: 16px; height: 16px;">
                 <span>Tableau de bord</span>
             </a>
-            <button onclick="window.history.back()" class="admin-btn-secondary-light">
-                <!-- Inline SVG Back Icon -->
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                    <path fill-rule="evenodd"
-                        d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z" />
-                </svg>
+            <button onclick="window.history.back()" class="ds-btn ds-btn-secondary">
+                <img src="/static_base_icons?name=arrow_back" alt="" style="width: 16px; height: 16px;">
                 <span>Retour arrière</span>
             </button>
         </div>

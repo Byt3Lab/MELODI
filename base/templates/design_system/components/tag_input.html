@@ -1,0 +1,42 @@
+{# Design System Component: Tag Input #}
+<div class="ds-tag-input-container {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if label %}
+  <label class="ds-label mb-2 d-block">{{ label }}</label>
+  {% endif %}
+  <div class="ds-tag-input-box" onclick="this.querySelector('input').focus()">
+    <div class="ds-tags-list">
+      {% for tag in tags|default([]) %}
+      <span class="ds-tag">
+        <span>{{ tag }}</span>
+        <button type="button" class="ds-tag-remove" onclick="this.parentElement.remove()">×</button>
+      </span>
+      {% endfor %}
+    </div>
+    <input type="text"
+           class="ds-tag-input-field"
+           placeholder="{{ placeholder|default('Ajouter un tag...') }}"
+           onkeydown="handleDsTagKey(event, this)">
+  </div>
+  {% if help_text %}
+  <p class="ds-field-help">{{ help_text }}</p>
+  {% endif %}
+</div>
+
+<script>
+if (typeof handleDsTagKey === 'undefined') {
+  function handleDsTagKey(e, input) {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const val = input.value.trim().replace(',', '');
+      if (val) {
+        const list = input.previousElementSibling;
+        const tag = document.createElement('span');
+        tag.className = 'ds-tag';
+        tag.innerHTML = `<span>${val}</span><button type="button" class="ds-tag-remove" onclick="this.parentElement.remove()">×</button>`;
+        list.appendChild(tag);
+        input.value = '';
+      }
+    }
+  }
+}
+</script>

@@ -1,0 +1,12 @@
+{# Design System Component: Submit Button #}
+{% set variant = variant|default('primary') %}
+{% set size = size|default('md') %}
+<button type="submit"
+        class="ds-btn ds-btn-{{ variant }} {% if size != 'md' %}ds-btn-{{ size }}{% endif %} {{ css_class|default('') }}"
+        {% if disabled %}disabled{% endif %}
+        {{ extra_attrs|default('') }}>
+  {% if icon %}
+  <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 16px; height: 16px;">
+  {% endif %}
+  <span>{{ label|default('Enregistrer') }}</span>
+</button>

@@ -1,0 +1,20 @@
+{# Design System Component: Toast Notification #}
+{% set variant = variant|default('info') %}
+<div class="ds-toast ds-toast-{{ variant }} {{ css_class|default('') }}" role="alert" {{ extra_attrs|default('') }}>
+  <div class="ds-toast-icon">
+    {% if variant == 'success' %}
+      <img src="/static_base_icons?name=check_circle&fill=green" alt="" style="width: 18px; height: 18px;">
+    {% elif variant == 'danger' %}
+      <img src="/static_base_icons?name=error&fill=red" alt="" style="width: 18px; height: 18px;">
+    {% elif variant == 'warning' %}
+      <img src="/static_base_icons?name=warning&fill=orange" alt="" style="width: 18px; height: 18px;">
+    {% else %}
+      <img src="/static_base_icons?name=info&fill=blue" alt="" style="width: 18px; height: 18px;">
+    {% endif %}
+  </div>
+  <div class="ds-toast-content">
+    {% if title %}<div class="ds-toast-title fw-semibold small">{{ title }}</div>{% endif %}
+    <div class="ds-toast-message small text-muted">{{ message|default('') }}</div>
+  </div>
+  <button type="button" class="ds-toast-close" onclick="this.closest('.ds-toast').remove()">✕</button>
+</div>

@@ -1,0 +1,24 @@
+{# Design System Component: Page Header #}
+<div class="ds-page-header {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="ds-page-header-breadcrumbs">
+    <!-- MELODI_CHILDREN:breadcrumb -->
+  </div>
+  <div class="ds-page-header-main">
+    <div class="ds-page-header-title-box">
+      {% if icon %}
+      <div class="ds-page-header-icon">
+        <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 24px; height: 24px;">
+      </div>
+      {% endif %}
+      <div>
+        <h1 class="ds-page-header-title">{{ title|default('') }}</h1>
+        {% if subtitle %}
+        <p class="ds-page-header-subtitle">{{ subtitle }}</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="ds-page-header-actions">
+      <!-- MELODI_CHILDREN:actions -->
+    </div>
+  </div>
+</div>

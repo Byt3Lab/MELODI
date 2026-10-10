@@ -1,0 +1,23 @@
+{# Design System Component: Action Menu (3-dots kebab menu) #}
+<div class="ds-dropdown ds-action-menu {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <button type="button" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" onclick="toggleDsDropdown(this)" title="Actions">
+    <img src="/static_base_icons?name=more_vert" alt="Actions" style="width: 16px; height: 16px;">
+  </button>
+  <div class="ds-dropdown-menu ds-dropdown-align-{{ align|default('right') }}">
+    {% for action in actions|default([]) %}
+      {% if action.divider %}
+        <div class="ds-dropdown-divider"></div>
+      {% else %}
+        <a href="{{ action.href|default('#') }}"
+           class="ds-dropdown-item {% if action.danger %}ds-dropdown-item-danger{% endif %}"
+           {% if action.onclick %}onclick="{{ action.onclick }}"{% endif %}>
+          {% if action.icon %}
+          <img src="/static_base_icons?name={{ action.icon }}" alt="" style="width: 14px; height: 14px;">
+          {% endif %}
+          <span>{{ action.label }}</span>
+        </a>
+      {% endif %}
+    {% endfor %}
+    <!-- MELODI_CHILDREN -->
+  </div>
+</div>

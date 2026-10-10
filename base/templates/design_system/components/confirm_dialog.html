@@ -1,0 +1,27 @@
+{# Design System Component: Confirm Dialog #}
+<div id="{{ id|default('ds-confirm-modal') }}" class="ds-modal-backdrop {{ css_class|default('') }}" style="display: none;" {{ extra_attrs|default('') }}>
+  <div class="ds-modal-dialog ds-modal-sm">
+    <div class="ds-modal-content">
+      <div class="ds-modal-header">
+        <h5 class="ds-modal-title">{{ title|default('Confirmer la suppression') }}</h5>
+        <button type="button" class="ds-modal-close" onclick="closeDsModal('{{ id|default('ds-confirm-modal') }}')">✕</button>
+      </div>
+      <div class="ds-modal-body text-center py-4">
+        <div class="mb-3">
+          <img src="/static_base_icons?name=warning&fill=orange" alt="" style="width: 44px; height: 44px;">
+        </div>
+        <p class="mb-0 text-muted">{{ message|default('Êtes-vous sûr de vouloir effectuer cette action ? Cette opération peut être irréversible.') }}</p>
+      </div>
+      <div class="ds-modal-footer d-flex justify-content-end gap-2">
+        <button type="button" class="ds-btn ds-btn-secondary" onclick="closeDsModal('{{ id|default('ds-confirm-modal') }}')">
+          {{ cancel_label|default('Annuler') }}
+        </button>
+        <form action="{{ confirm_url|default('') }}" method="{{ method|default('POST') }}" style="display: inline;">
+          <button type="submit" class="ds-btn ds-btn-danger">
+            {{ confirm_label|default('Confirmer') }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

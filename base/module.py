@@ -8,11 +8,12 @@ from base.controllers.web import (
     HomeWebController, AuthWebController, AdminWebController,
     SettingsWebController, ModulesWebController, StaticWebController,
     ContactsWebController, BranchesWebController, TaxesWebController,
-    GeoWebController, MediaWebController
+    GeoWebController, MediaWebController, DesignSystemWebController,
+    LanguagesWebController
 )
 
 from base.controllers.api import (
-    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController, MediaAPIController, BaseEntitiesAPIController
+    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController, MediaAPIController, BaseEntitiesAPIController, LanguagesAPIController
 )
 from base.controllers.api.hub import BaseHubAPIController
 
@@ -508,6 +509,13 @@ class Base(ApplicationModule):
 
         # Media Administration Route
         self.admin_router.add_route("/media", MediaWebController.admin_media, methods=["GET"])
+
+        # Languages Administration Routes
+        self.admin_router.add_route("/languages", LanguagesWebController.admin_languages, methods=["GET"])
+        self.admin_router.add_route("/languages/add", LanguagesWebController.admin_add_language, methods=["GET"])
+        self.admin_router.add_route("/languages/delete", LanguagesWebController.delete_language, methods=["GET", "POST"])
+        self.admin_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
+        self.router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
   
     def _register_api_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes API."""
@@ -558,6 +566,12 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET"])
         self.api_admin_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
         self.api_admin_router.add_route("/stop_server", SystemAPIController.stop_server, methods=["GET"])
+
+        # Languages Admin API Routes
+        self.api_admin_router.add_route("/languages", LanguagesAPIController.list_languages_api, methods=["GET"])
+        self.api_admin_router.add_route("/languages/upload", LanguagesAPIController.upload_language_zip_api, methods=["POST"])
+        self.api_admin_router.add_route("/languages/install-from-hub", LanguagesAPIController.install_from_hub_api, methods=["POST"])
+        self.api_admin_router.add_route("/languages/delete", LanguagesAPIController.delete_language_api, methods=["POST", "DELETE"])
 
         # Hub Client API Routes
         self.api_admin_router.add_route("/hub/config", BaseHubAPIController.get_hub_config_api, methods=["GET"])
@@ -1232,6 +1246,8 @@ class Base(ApplicationModule):
 
         special_admin_router.add_route("/support", HomeWebController.home, methods=["GET"])
         special_admin_router.add_route("/documentation", HomeWebController.home, methods=["GET"])
+        special_admin_router.add_route("/design-system", DesignSystemWebController.index, methods=["GET"])
+        special_admin_router.add_route("/design-system/set-theme", DesignSystemWebController.set_theme, methods=["POST", "GET"])
         
         special_admin_router.add_route("/", AdminWebController.admin_dashboard)
         special_admin_router.add_route("/login", AuthWebController.login, methods=["GET", "POST"])
@@ -1239,6 +1255,7 @@ class Base(ApplicationModule):
         special_admin_router.add_route("/logout", AuthWebController.logout)
         special_admin_router.add_route("/forget-password", AuthWebController.forget_password, methods=["GET"])
         special_admin_router.add_route("/reset-password", AuthWebController.reset_password, methods=["GET", "POST"])
+        special_admin_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
         
         self.app.admin_router.add_router(special_admin_router, url_prefix="")
 
@@ -1249,6 +1266,7 @@ class Base(ApplicationModule):
         special_web_router.add_route("/static_module_img", StaticWebController.static_module_img, methods=["GET"])
         special_web_router.add_route("/static_org_img", StaticWebController.static_org_img, methods=["GET"])
         special_web_router.add_route("/media/<path:relative_path>", MediaWebController.serve_media, methods=["GET"])
+        special_web_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
         
         self.app.public_router.add_router(special_web_router, url_prefix="")
 
@@ -1264,13 +1282,32 @@ class Base(ApplicationModule):
         self.add_ws_function()
         self.add_middlewares()
 
-        from .components import admin_layout, layout_comp, pagination_comp, branch_filter_comp, geo_filter_comp, media_picker_comp
-        self.app.component_registry.register(self.dirname, "admin_layout", admin_layout)
-        self.app.component_registry.register(self.dirname, "base_layout", layout_comp)
-        self.app.component_registry.register(self.dirname, "pagination_comp", pagination_comp)
-        self.app.component_registry.register(self.dirname, "branch_filter_comp", branch_filter_comp)
-        self.app.component_registry.register(self.dirname, "geo_filter_comp", geo_filter_comp)
-        self.app.component_registry.register(self.dirname, "media_picker_comp", media_picker_comp)
+        from .components import (
+            admin_layout, layout_comp, pagination_comp, branch_filter_comp, geo_filter_comp, media_picker_comp,
+            ds_button, ds_badge, ds_card, ds_stat_card, ds_empty_state, ds_data_table, ds_alert, ds_modal,
+            ds_form_field, ds_avatar, ds_spinner, ds_divider, ds_breadcrumb
+        )
+        self.register_many_components({
+            "admin_layout": admin_layout,
+            "base_layout": layout_comp,
+            "pagination_comp": pagination_comp,
+            "branch_filter_comp": branch_filter_comp,
+            "geo_filter_comp": geo_filter_comp,
+            "media_picker_comp": media_picker_comp,
+            "ds_button": ds_button,
+            "ds_badge": ds_badge,
+            "ds_card": ds_card,
+            "ds_stat_card": ds_stat_card,
+            "ds_empty_state": ds_empty_state,
+            "ds_data_table": ds_data_table,
+            "ds_alert": ds_alert,
+            "ds_modal": ds_modal,
+            "ds_form_field": ds_form_field,
+            "ds_avatar": ds_avatar,
+            "ds_spinner": ds_spinner,
+            "ds_divider": ds_divider,
+            "ds_breadcrumb": ds_breadcrumb,
+        })
 
     async def inject_user_context(self):
         """
@@ -1398,6 +1435,7 @@ class Base(ApplicationModule):
                     {"label": "Géographie", "icon": "name=public&fill=white", "url": "/admin/base/settings/geo"},
                     {"label": "Widgets", "icon": "name=widgets&fill=white", "url": "/admin/base/settings/widgets"},
                     {"label": "Sites web", "icon": "name=language&fill=white", "url": "/admin/base/settings/web_sites"},
+                    {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/languages"},
                     {"label": "Serveur Hub MELODI", "icon": "name=cloud_sync&fill=white", "url": "/admin/base/settings/hub"},
                 ]},
                 {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update"}
@@ -1412,7 +1450,8 @@ class Base(ApplicationModule):
             required_role="admin",
             children=[
                 {"label": "Paramètres", "icon": "name=settings&fill=white", "url": "/admin/base/settings"},
-                {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/logs"}
+                {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/logs"},
+                {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system"}
             ]
         )
 

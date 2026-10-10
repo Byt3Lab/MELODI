@@ -1,27 +1,29 @@
 
 
-Détails de l'agence - {{ branch.name }}
-
-
-<div class="mb-4 d-flex justify-content-between align-items-center">
-  <div>
-    <a href="/admin/base/branches" class="text-decoration-none small text-muted">
-      &larr; Retour à la liste
+<div class="ds-page-header mb-4">
+  <div class="mb-2">
+    <a href="/admin/base/branches" class="ds-btn ds-btn-ghost ds-btn-sm">
+      <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;">
+      <span>Retour à la liste</span>
     </a>
-    <h4 class="mt-2 mb-0">{{ branch.name }}</h4>
   </div>
-  <div class="d-flex gap-2">
-    <a href="/admin/base/branches/edit?branch_id={{ branch.branch_id }}" class="btn btn-dark btn-sm shadow-sm">
-      <img src="/static_base_icons?name=edit&fill=white" alt="" style="width: 16px; height: 16px;" class="me-1">
-      Modifier
-    </a>
+  <div class="ds-page-header-main d-flex justify-content-between align-items-center">
+    <div class="ds-page-header-title-box">
+      <h1 class="ds-page-header-title h4 mb-0">{{ branch.name }}</h1>
+    </div>
+    <div class="ds-page-header-actions">
+      <a href="/admin/base/branches/edit?branch_id={{ branch.branch_id }}" class="ds-btn ds-btn-primary ds-btn-sm">
+        <img src="/static_base_icons?name=edit&fill=white" alt="" style="width: 14px; height: 14px;">
+        <span>Modifier</span>
+      </a>
+    </div>
   </div>
 </div>
 
 <div class="row g-4">
   <!-- Fiche Agence -->
   <div class="col-md-4">
-    <div class="card shadow-sm border-0 h-100">
+    <div class="ds-card h-100">
       <div class="card-body p-4">
         <div class="text-center pb-3 border-bottom">
           <div class="mx-auto mb-3 bg-light text-dark rounded-circle d-flex align-items-center justify-content-center"

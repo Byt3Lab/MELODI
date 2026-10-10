@@ -237,6 +237,12 @@ class Module:
         if self.translation == None:
             return {}
         return self.translation.translate(filename, keys, lang)
+
+    def t(self, key: str, default: str | None = None, filename: str | None = None, lang: str | None = None) -> str:
+        """Traduit une clé unique avec fallback."""
+        if self.translation is None:
+            return default if default is not None else key
+        return self.translation.t(key, default=default, filename=filename, lang=lang)
     
     def run_background_task(self, func:Callable, *args, **kwargs):
         self.app.server.app.add_background_task(func, *args, **kwargs)

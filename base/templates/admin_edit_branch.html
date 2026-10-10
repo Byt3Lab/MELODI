@@ -3,44 +3,29 @@
 {% if branch %}Modifier l'agence{% else %}Nouvelle agence{% endif %}
 
 
-<div class="mb-4">
-  <a href="/admin/base/branches" class="text-decoration-none small text-muted">
-    <i class="bi bi-arrow-left-short me-1"></i> Retour à la liste des agences
-  </a>
-  <h4 class="mt-2 d-flex align-items-center gap-2">
-    {% if branch %}
-      Modifier : {{ branch.name }}
-      {% if branch.branch_id == org_branch_id %}
-        <span class="badge bg-primary-subtle text-primary border" style="font-size: 0.75rem;">Siège de l'organisation</span>
+<div class="ds-page-header mb-4">
+  <div class="mb-2">
+    <a href="/admin/base/branches" class="ds-btn ds-btn-ghost ds-btn-sm">
+      <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;">
+      <span>Retour à la liste des agences</span>
+    </a>
+  </div>
+  <div class="ds-page-header-title-box">
+    <h1 class="ds-page-header-title h4 mb-0">
+      {% if branch %}
+        Modifier : {{ branch.name }}
+        {% if branch.branch_id == org_branch_id %}
+          <span class="ds-badge ds-badge-primary ds-badge-pill ms-2" style="font-size: 0.75rem;">Siège</span>
+        {% endif %}
+      {% else %}
+        Créer une nouvelle agence
       {% endif %}
-    {% else %}
-      Créer une nouvelle agence
-    {% endif %}
-  </h4>
+    </h1>
+  </div>
 </div>
 
-<style>
-  .branch-nav-link {
-    color: #6c757d !important;
-    background: transparent !important;
-    transition: color 0.15s ease-in-out, border-color 0.15s ease-in-out;
-    border-bottom: 3px solid transparent !important;
-  }
-  .branch-nav-link:hover {
-    color: #212529 !important;
-    background: transparent !important;
-    border-bottom-color: #ced4da !important;
-  }
-  .branch-nav-link.active {
-    color: #212529 !important;
-    background: transparent !important;
-    border-bottom-color: #212529 !important;
-    font-weight: 600 !important;
-  }
-</style>
-
-<div class="card shadow-sm border-0">
-  <div class="card-body">
+<div class="ds-card">
+  <div class="ds-card-body">
     <form method="POST" action="{% if branch %}/admin/base/branches/edit{% else %}/admin/base/branches/add{% endif %}">
       {% if branch %}
         <input type="hidden" name="branch_id" value="{{ branch.branch_id }}">

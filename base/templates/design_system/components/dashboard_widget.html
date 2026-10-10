@@ -1,0 +1,23 @@
+{# Design System Component: Dashboard Widget #}
+{% set span = span|default(6) %}
+<div class="ds-dashboard-widget ds-card ds-grid-span-{{ span }} {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="ds-card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      {% if icon %}
+      <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 16px; height: 16px;">
+      {% endif %}
+      <h6 class="ds-card-title mb-0">{{ title|default('Widget') }}</h6>
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <!-- MELODI_CHILDREN:actions -->
+      {% if refreshable %}
+      <button type="button" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" onclick="{{ on_refresh|default('location.reload()') }}" title="Actualiser">
+        <img src="/static_base_icons?name=refresh" alt="" style="width: 14px; height: 14px;">
+      </button>
+      {% endif %}
+    </div>
+  </div>
+  <div class="ds-card-body">
+    <!-- MELODI_CHILDREN -->
+  </div>
+</div>

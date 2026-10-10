@@ -1,0 +1,51 @@
+{# Design System Component: Tree View #}
+<div class="ds-tree-view {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <ul class="ds-tree-root">
+    {% for node in nodes|default([]) %}
+    <li class="ds-tree-node {% if node.children %}has-children{% endif %}">
+      <div class="ds-tree-item" onclick="toggleDsTreeNode(this)">
+        {% if node.children %}
+        <span class="ds-tree-toggle">▸</span>
+        {% else %}
+        <span class="ds-tree-bullet">•</span>
+        {% endif %}
+        {% if node.icon %}
+        <img src="/static_base_icons?name={{ node.icon }}" alt="" style="width: 14px; height: 14px;">
+        {% endif %}
+        <span class="ds-tree-label">{{ node.label }}</span>
+      </div>
+      {% if node.children %}
+      <ul class="ds-tree-sub" style="display: none;">
+        {% for child in node.children %}
+        <li class="ds-tree-node">
+          <div class="ds-tree-item">
+            <span class="ds-tree-bullet">•</span>
+            {% if child.icon %}
+            <img src="/static_base_icons?name={{ child.icon }}" alt="" style="width: 14px; height: 14px;">
+            {% endif %}
+            <span class="ds-tree-label">{{ child.label }}</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </li>
+    {% endfor %}
+    <!-- MELODI_CHILDREN -->
+  </ul>
+</div>
+
+<script>
+if (typeof toggleDsTreeNode === 'undefined') {
+  function toggleDsTreeNode(el) {
+    const node = el.closest('.ds-tree-node');
+    const sub = node.querySelector('.ds-tree-sub');
+    const toggle = el.querySelector('.ds-tree-toggle');
+    if (sub) {
+      const isHidden = sub.style.display === 'none';
+      sub.style.display = isHidden ? 'block' : 'none';
+      if (toggle) toggle.innerText = isHidden ? '▾' : '▸';
+    }
+  }
+}
+</script>

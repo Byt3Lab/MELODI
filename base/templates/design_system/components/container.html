@@ -1,0 +1,6 @@
+{# Design System Component: Container #}
+<div class="ds-container {% if fluid %}ds-container-fluid{% endif %} {{ css_class|default('') }}"
+     {% if max_width %}style="max-width: {{ max_width }};"{% endif %}
+     {{ extra_attrs|default('') }}>
+  <!-- MELODI_CHILDREN -->
+</div>

@@ -1,22 +1,22 @@
 {# Page d'administration de la Médiathèque MELODI #}
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h4 class="mb-1 fw-bold text-dark d-flex align-items-center gap-2">
+<div class="ds-page-header mb-4">
+  <div class="ds-page-header-content">
+    <h4 class="ds-page-header-title mb-1 fw-bold text-dark d-flex align-items-center gap-2">
       <img src="/static_base_icons?name=perm_media&fill=%234f46e5" style="width: 26px; height: 26px;">
       <span>Médiathèque</span>
     </h4>
-    <p class="text-muted small mb-0">Gérez, téléversez et organisez l'ensemble des images, documents et fichiers du système ERP.</p>
+    <p class="ds-page-header-subtitle text-muted small mb-0">Gérez, téléversez et organisez l'ensemble des images, documents et fichiers du système ERP.</p>
   </div>
-  <div class="d-flex align-items-center gap-2">
-    <button type="button" class="btn btn-dark btn-sm shadow-sm d-inline-flex align-items-center gap-1.5" id="btn-toggle-upload" data-bs-toggle="collapse" data-bs-target="#upload-collapse" aria-expanded="false" aria-controls="upload-collapse">
+  <div class="ds-page-header-actions d-flex align-items-center gap-2">
+    <button type="button" class="ds-btn ds-btn-primary ds-btn-sm d-inline-flex align-items-center gap-1" id="btn-toggle-upload" data-bs-toggle="collapse" data-bs-target="#upload-collapse" aria-expanded="false" aria-controls="upload-collapse">
       <img src="/static_base_icons?name=add&fill=white" style="width: 16px; height: 16px;">
       <span>Ajouter un média</span>
     </button>
-    <div class="btn-group btn-group-sm border rounded bg-white shadow-sm" role="group" aria-label="Mode d'affichage">
-      <button type="button" class="btn btn-light active" id="btn-view-grid" title="Vue en grille">
+    <div class="ds-btn-group border rounded bg-white shadow-sm" role="group" aria-label="Mode d'affichage">
+      <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm active" id="btn-view-grid" title="Vue en grille">
         <img src="/static_base_icons?name=grid_view" style="width: 16px; height: 16px;">
       </button>
-      <button type="button" class="btn btn-light" id="btn-view-list" title="Vue en liste">
+      <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm" id="btn-view-list" title="Vue en liste">
         <img src="/static_base_icons?name=view_list" style="width: 16px; height: 16px;">
       </button>
     </div>

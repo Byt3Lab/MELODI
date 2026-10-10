@@ -1,0 +1,45 @@
+/**
+ * Thème Sombre (Dark) MELODI — Ardoise Moderne & Contrastes Équilibrés
+ * Supporte data-theme="dark" ainsi que l'alias historique data-theme="nigth"
+ */
+
+[data-theme="dark"],
+[data-theme="nigth"],
+[data-theme="night"] {
+  --ds-color-primary:        #3b82f6;
+  --ds-color-primary-hover:  #60a5fa;
+  --ds-color-primary-active: #93c5fd;
+  --ds-color-primary-text:   #0f172a;
+
+  --ds-color-accent:         #60a5fa;
+  --ds-color-accent-hover:   #93c5fd;
+
+  --ds-color-bg:             #0b0f19;
+  --ds-color-surface:        #151c2e;
+  --ds-color-surface-subtle: #1e293b;
+  --ds-color-surface-hover:  #24334a;
+
+  --ds-color-text:           #f8fafc;
+  --ds-color-text-muted:     #94a3b8;
+  --ds-color-text-subtle:    #64748b;
+  --ds-color-text-inverse:   #0f172a;
+
+  --ds-color-border:         #2d3b55;
+  --ds-color-border-subtle:  #1e293b;
+  --ds-color-border-strong:  #3e4f6f;
+
+  --ds-color-focus-ring:     rgba(96, 165, 250, 0.4);
+
+  /* Statuts adaptés au mode sombre */
+  --ds-color-success-bg:     rgba(16, 185, 129, 0.15);
+  --ds-color-warning-bg:     rgba(245, 158, 11, 0.15);
+  --ds-color-danger-bg:      rgba(244, 63, 94, 0.15);
+  --ds-color-info-bg:        rgba(14, 165, 233, 0.15);
+}
+
+body[data-theme="dark"],
+body[data-theme="nigth"],
+body[data-theme="night"] {
+  background-color: var(--ds-color-bg);
+  color: var(--ds-color-text);
+}

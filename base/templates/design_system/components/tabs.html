@@ -1,0 +1,38 @@
+{# Design System Component: Tabs #}
+<div class="ds-tabs-container {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="ds-tabs-nav" role="tablist">
+    {% for tab in tabs|default([]) %}
+    <button type="button"
+            class="ds-tab-btn {% if tab.active or loop.first and not active_tab %}active{% endif %}"
+            id="tab-btn-{{ tab.id|default(loop.index) }}"
+            data-target="tab-pane-{{ tab.id|default(loop.index) }}"
+            role="tab"
+            onclick="switchDsTab(this)">
+      {% if tab.icon %}
+      <img src="/static_base_icons?name={{ tab.icon }}" alt="" style="width: 16px; height: 16px; vertical-align: middle;">
+      {% endif %}
+      <span>{{ tab.label }}</span>
+      {% if tab.badge %}
+      <span class="ds-badge ds-badge-neutral ds-badge-pill ms-1">{{ tab.badge }}</span>
+      {% endif %}
+    </button>
+    {% endfor %}
+  </div>
+  <div class="ds-tabs-content">
+    <!-- MELODI_CHILDREN -->
+  </div>
+</div>
+
+<script>
+if (typeof switchDsTab === 'undefined') {
+  function switchDsTab(btn) {
+    const container = btn.closest('.ds-tabs-container');
+    container.querySelectorAll('.ds-tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const targetId = btn.getAttribute('data-target');
+    container.querySelectorAll('.ds-tab-pane').forEach(p => {
+      p.classList.toggle('active', p.id === targetId);
+    });
+  }
+}
+</script>

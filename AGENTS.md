@@ -12,6 +12,8 @@ This document is the single authoritative reference for AI coding agents and dev
 6. Metadata and dependencies
 7. Database conventions
 8. Code style and conventions
+   - 8.1 Admin and API routing
+   - 8.2 Design System standard and UI guidelines
 9. Security and context awareness
 10. Module entry point pattern
 11. Inter-module communication
@@ -492,6 +494,35 @@ router.add_route("/workflows/download", download_workflow_file, methods=["GET"])
 
 Call the route with the identifier in the query string, for example `/api/melodi_automation/workflows/download?id=1`, and read it from `request.args` in the handler. Do not include the query string in the path passed to `add_route`.
 
+### 8.2 Design System standard and UI guidelines
+
+MELODI provides a centralized, reusable, customizable, and extensible Design System rooted in the `base` module (`base/static/design_system/tokens.css`, `base/static/design_system/components.css`, and `base/templates/design_system/components/`).
+
+#### 1. Mandatory UI Priority
+- **Prioritize the central Design System**: Modules must systematically prioritize using the central Design System components (`base.components.ds_*` factory functions or `.ds-*` CSS classes) to construct their user interfaces. This guarantees visual consistency, clean aesthetics, accessibility, and uniform ergonomics across all ERP modules.
+- Available component categories include:
+  - Layout & Structure: `Container`, `Row`, `Column`, `Grid`, `Stack`, `Divider`, `Spacer`, `Card`, `Section`, `PageHeader`, `Tabs`, `Accordion`, `Collapse`
+  - Navigation: `AppLayout`, `Header`, `Sidebar`, `NavigationMenu`, `Breadcrumb`, `Pagination`, `DropdownMenu`, `UserMenu`, `SearchBar`, `CommandPalette`
+  - Actions: `Button`, `IconButton`, `ButtonGroup`, `Link`, `ActionMenu`, `Toggle`
+  - Forms: `Form`, `FormField`, `Input`, `Select`, `Checkbox`, `Switch`, `DatePicker`, `SearchInput`, etc.
+  - Data & Tables: `Table`, `DataTable`, `List`, `StatCard`, `ProgressBar`, `Avatar`, `Badge`, `StatusBadge`, `Timeline`, `EmptyState`
+  - Dialogs & Feedback: `Modal`, `Dialog`, `Drawer`, `Alert`, `Toast`, `Notification`, `Spinner`, `Skeleton`, `ErrorState`, `SuccessState`
+  - ERP Business: `RecordHeader`, `RecordDetails`, `RecordActions`, `RecordStatus`, `ActivityFeed`, `AuditLog`
+  - Dashboard: `Chart`, `DashboardGrid`, `DashboardWidget`, `KPIWidget`
+  - System & Theme: `ThemeSwitcher`, `LanguageSwitcher`, `PermissionGate`
+
+#### 2. Specific Business Components & Strict Token Compliance
+- **Bespoke business components**: If a module requires specialized, bespoke business components that do not exist in the Design System library (such as an interactive industrial pipeline diagram, specialized warehouse map, or proprietary flowchart), it may declare custom markup and templates.
+- **Strict token compliance**: Any custom business component or styling **must strictly respect and use base Design Tokens** (`var(--ds-*)` for colors, surfaces, text, spacing, borders, shadows, radii, and typography). Hardcoding raw ad-hoc values (e.g. `#002a4e`, `#ef4444`, `16px`, `8px radius`) without referencing the base CSS variables is forbidden. This ensures that global theme customization, branding, and dark mode propagate seamlessly to all modules.
+
+#### 3. Asset Management and Deduplication
+- Do not manually duplicate `<link rel="stylesheet">` tags for global styles inside page templates.
+- When creating custom components, declare required CSS/JS via `component.require_css(...)` and `component.require_js(...)`. The `AssetManager` automatically deduplicates assets and renders them in order of priority at the layout level.
+
+#### 4. Zero-Bootstrap Architecture
+- **Bootstrap is strictly forbidden**: Bootstrap CSS and Bootstrap JS have been completely eliminated from MELODI. Do not include, link, or reintroduce `bootstrap.min.css` or `bootstrap.bundle.min.js`.
+- **Native UI Engine**: Interactive behaviors (Modals, Tabs, Collapse, Alerts, Dropdowns) are driven 100% natively by the MELODI Design System and `base.js`. A drop-in vanilla compatibility layer (`window.bootstrap`) is provided for seamless interoperability with legacy script calls.
+
 ## 9. Security and context awareness
 
 Important safeguards for agents:
@@ -835,6 +866,10 @@ The following are prohibited:
 - unvalidated payloads on event or action handlers
 - calling `request.args` outside a valid HTTP request context
 - registering navigation IDs that are not unique
+- hardcoding raw colors/styles or ignoring central Design System components (`.ds-*`)
+- creating bespoke UI components without strictly adhering to base Design Tokens (`var(--ds-*)`)
+- manual stylesheet duplication in page templates instead of using `AssetManager`
+- importing, linking, or reintroducing Bootstrap (CSS or JS) in templates or modules
 
 ## 20. Common pitfalls
 
@@ -859,6 +894,7 @@ Before considering a module complete, verify that:
 - [ ] permissions are declared,
 - [ ] routes are registered,
 - [ ] navigation is registered,
+- [ ] Design System components (`.ds-*`) or base tokens (`var(--ds-*)`) are prioritized for UI consistency,
 - [ ] no direct business-module imports are used,
 - [ ] inter-module communication occurs only through hooks,
 - [ ] persistent events are used when needed,
@@ -892,6 +928,7 @@ When working on the repo:
 - favor the existing modular architecture,
 - do not patch `core/` unless explicitly requested,
 - implement features in `modules/` whenever possible,
+- build and style all module UI using the central Design System components and base Design Tokens,
 - prefer async patterns,
 - communicate across modules through event, action, and filter hooks,
 - validate behavior with the repository's existing tests and application flows before claiming completion,

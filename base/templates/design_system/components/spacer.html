@@ -1,0 +1,4 @@
+{# Design System Component: Spacer #}
+{% set size = size|default(4) %}
+{% set axis = axis|default('y') %}
+<div class="ds-spacer ds-spacer-{{ axis }}-{{ size }} {{ css_class|default('') }}" aria-hidden="true"></div>

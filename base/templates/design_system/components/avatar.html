@@ -1,0 +1,9 @@
+{# Design System Component: Avatar #}
+{% set size = size|default('md') %}
+<div class="ds-avatar ds-avatar-{{ size }} {{ css_class|default('') }}">
+  {% if image_url %}
+  <img src="{{ image_url }}" alt="{{ label|default('') }}">
+  {% else %}
+  <span>{{ initials|default(label[:2]|upper if label else 'M') }}</span>
+  {% endif %}
+</div>

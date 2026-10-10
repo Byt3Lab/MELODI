@@ -1,0 +1,27 @@
+{# Design System Component: Modal with header, body and footer slots #}
+{% set modal_id = modal_id|default('dsModal') %}
+{% set size = size|default('md') %}
+
+<div class="modal fade" id="{{ modal_id }}" tabindex="-1" aria-labelledby="{{ modal_id }}Label" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered {% if size != 'md' %}modal-{{ size }}{% endif %}">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: var(--ds-radius-lg);">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-semibold text-dark" id="{{ modal_id }}Label">
+          {% if icon %}
+          <img src="/static_base_icons?name={{ icon }}" style="width: 20px; height: 20px;" class="me-2" alt="">
+          {% endif %}
+          {{ title|default('Modal') }}
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+
+      <div class="modal-body pt-3">
+        <!-- MELODI_CHILDREN -->
+      </div>
+
+      <div class="modal-footer border-0 pt-0">
+        <!-- MELODI_CHILDREN:footer -->
+      </div>
+    </div>
+  </div>
+</div>

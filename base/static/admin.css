@@ -74,20 +74,49 @@ body.preload * {
     overflow-y: auto;
 }
 
-/* ── Navigation items ───────────────────────────────────────────────────── */
+/* ── Navigation list & items reset ──────────────────────────────────────── */
+.sidebar-menu ul,
+.sidebar-menu .nav {
+    list-style: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-menu .sidebar-subnav {
+    list-style: none !important;
+    margin: 0.15rem 0 0.25rem 0 !important;
+    padding: 0 0 0 0.85rem !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    margin-left: 1.15rem !important;
+}
+
 .nav-item {
     margin-bottom: .2rem;
+    position: relative;
+    list-style: none;
+    width: 100%;
 }
 
 .nav-link {
     color: var(--text-muted) !important;
     padding: .5rem .75rem;
     border-radius: .4rem;
-    display: flex;
-    align-items: center;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    width: 100%;
     font-size: 0.85rem;
     font-weight: 500;
     transition: all .2s;
+    text-decoration: none !important;
+    user-select: none;
+}
+
+.nav-link span {
+    text-align: left !important;
 }
 
 .nav-link:hover {
@@ -103,10 +132,44 @@ body.preload * {
 }
 
 .nav-link i {
-    width: 24px;
-    font-size: 1.1rem;
-    margin-right: .75rem;
+    width: 20px;
+    font-size: 1.05rem;
     text-align: center;
+    flex-shrink: 0;
+}
+
+/* ── Alignement icône & flèche chevron ──────────────────────────────────── */
+.ds-nav-icon-wrapper {
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-right: 0.65rem;
+    text-align: center;
+}
+
+.ds-sidebar-icon-img {
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.collapse-arrow {
+    margin-left: auto;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+    opacity: 0.7;
+}
+
+.nav-link:hover .collapse-arrow {
+    opacity: 1;
+}
+
+/* Quand le menu est ouvert (pas .collapsed ou aria-expanded="true") */
+.nav-link:not(.collapsed) .collapse-arrow,
+.nav-link[aria-expanded="true"] .collapse-arrow {
+    transform: rotate(180deg);
 }
 
 /* ── Pied de sidebar ────────────────────────────────────────────────────── */
@@ -232,35 +295,47 @@ body.preload * {
     transition: opacity .2s;
 }
 
+/* ── Sidebar desktop & mobile visibility ──────────────────────────────────── */
+@media (min-width: 992px) {
+    #sidebarToggle {
+        display: inline-flex !important;
+    }
+    #admin-sidebar {
+        display: flex !important;
+    }
+}
+
+@media (max-width: 991.98px) {
+    #sidebarToggle {
+        display: none !important;
+    }
+    #admin-sidebar {
+        display: none !important;
+    }
+}
+
 /* ── Sidebar réduite ─────────────────────────────────────────────────────── */
 body.sidebar-collapsed #admin-sidebar {
-    width: 0;
-    overflow: hidden;
-    box-shadow: none;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    overflow: hidden !important;
+    box-shadow: none !important;
+    pointer-events: none !important;
 }
 
 body.sidebar-collapsed #admin-main {
-    margin-left: 0;
+    margin-left: 0 !important;
 }
 
 /* ── Responsive mobile ───────────────────────────────────────────────────── */
 @media (max-width: 991.98px) {
-    #admin-sidebar {
-        background-color: #1c1c1c;
-        transform: translateX(-100%);
-        width: 280px;
-    }
-
     #admin-main {
-        margin-left: 0;
+        margin-left: 0 !important;
     }
 
     .admin-header {
         padding: 0 1rem;
-    }
-
-    .sidebar-open #admin-sidebar {
-        transform: translateX(0);
     }
 
     .offcanvas-start {

@@ -1,0 +1,15 @@
+{# Design System Component: Switch #}
+<div class="ds-switch-container {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <label class="ds-switch">
+    <input type="checkbox"
+           name="{{ name|default('') }}"
+           id="{{ id|default(name) }}"
+           {% if checked %}checked{% endif %}
+           {% if disabled %}disabled{% endif %}
+           {% if onchange %}onchange="{{ onchange }}"{% endif %}>
+    <span class="ds-switch-slider"></span>
+  </label>
+  {% if label %}
+  <label for="{{ id|default(name) }}" class="ds-switch-label">{{ label }}</label>
+  {% endif %}
+</div>

@@ -1,0 +1,23 @@
+{# Design System Component: Split Button #}
+{% set variant = variant|default('primary') %}
+<div class="ds-split-btn {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <button type="button" class="ds-btn ds-btn-{{ variant }}" onclick="{{ onclick|default('') }}">
+    {% if icon %}
+    <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 16px; height: 16px;">
+    {% endif %}
+    <span>{{ label|default('Action') }}</span>
+  </button>
+  <div class="ds-dropdown">
+    <button type="button" class="ds-btn ds-btn-{{ variant }} ds-split-btn-toggle" onclick="toggleDsDropdown(this)">
+      ▾
+    </button>
+    <div class="ds-dropdown-menu ds-dropdown-align-right">
+      {% for item in items|default([]) %}
+      <a href="{{ item.href|default('#') }}" class="ds-dropdown-item" {% if item.onclick %}onclick="{{ item.onclick }}"{% endif %}>
+        {{ item.label }}
+      </a>
+      {% endfor %}
+      <!-- MELODI_CHILDREN -->
+    </div>
+  </div>
+</div>

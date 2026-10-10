@@ -3,12 +3,20 @@
 Modifier le rôle : {{ role.name }}
 
 
-<div class="card">
-  <div class="card-body">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <h5 class="mb-0">Configuration du rôle : <strong>{{ role.name }}</strong> (<code>{{ role.slug }}</code>)</h5>
-      <a href="/admin/base/users/roles" class="btn btn-secondary btn-sm">Retour aux rôles</a>
-    </div>
+<div class="ds-page-header mb-4">
+  <div class="mb-2">
+    <a href="/admin/base/users/roles" class="ds-btn ds-btn-ghost ds-btn-sm">
+      <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;">
+      <span>Retour aux rôles</span>
+    </a>
+  </div>
+  <div class="ds-page-header-title-box">
+    <h1 class="ds-page-header-title h4 mb-0">Configuration du rôle : {{ role.name }} <span class="ds-badge ds-badge-neutral font-monospace ms-2">{{ role.slug }}</span></h1>
+  </div>
+</div>
+
+<div class="ds-card">
+  <div class="ds-card-body">
 
     <form method="POST">
       <div class="row mb-4">

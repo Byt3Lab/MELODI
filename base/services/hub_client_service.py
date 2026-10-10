@@ -440,6 +440,18 @@ class HubClientService(Service):
                         if client_name:
                             await repo.set_setting("license_client_name", client_name)
 
+                        # Offline token & authorized modules persistence
+                        private_token = data.get("private_token") or ""
+                        token_expires_at = data.get("token_expires_at") or ""
+                        authorized_modules = data.get("authorized_modules") or []
+                        subscriptions = data.get("subscriptions") or []
+
+                        import json
+                        await repo.set_setting("license_private_token", private_token)
+                        await repo.set_setting("license_token_expires_at", str(token_expires_at))
+                        await repo.set_setting("license_authorized_modules", json.dumps(authorized_modules))
+                        await repo.set_setting("license_subscriptions", json.dumps(subscriptions))
+
                         import datetime
                         now_str = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
                         await repo.set_setting("license_last_synced_at", now_str)
@@ -448,7 +460,10 @@ class HubClientService(Service):
                             "status": "success",
                             "has_license": True,
                             "license": data,
-                            "message": f"Licence '{lic_key}' (Catégorie {lic_category.upper()}, max {max_modules} modules) synchronisée depuis le Hub !",
+                            "authorized_modules": authorized_modules,
+                            "private_token": private_token,
+                            "token_expires_at": token_expires_at,
+                            "message": f"Licence '{lic_key}' validée. Jeton hors-ligne généré ({len(authorized_modules)} modules autorisés) !",
                             "last_synced_at": now_str
                         }
                     else:
@@ -517,5 +532,170 @@ class HubClientService(Service):
                 "licenses": [],
                 "error": f"Impossible de contacter le Hub ({hub_url}) : {str(e)}"
             }
+
+    async def get_offline_license_status(self) -> dict:
+        """
+        Inspects stored offline license token and cached authorization status without calling Hub.
+        Used at startup and runtime to verify module authorization locally.
+        """
+        import json
+        import time
+        import base64
+
+        repo = SettingRepository(self.module)
+        token = await repo.get_setting("license_private_token", "")
+        expires_at_str = await repo.get_setting("license_token_expires_at", "")
+        raw_modules = await repo.get_setting("license_authorized_modules", "[]")
+        license_key = await repo.get_setting("license_key", "")
+        license_status = await repo.get_setting("license_status", "inactive")
+
+        try:
+            stored_modules = json.loads(raw_modules) if raw_modules else []
+        except Exception:
+            stored_modules = []
+
+        if not token:
+            return {
+                "has_token": False,
+                "is_valid": False,
+                "license_key": license_key,
+                "authorized_modules": stored_modules or ["base"],
+                "reason": "Aucun jeton hors-ligne enregistré."
+            }
+
+        try:
+            parts = token.split(".")
+            if len(parts) != 3:
+                return {
+                    "has_token": True,
+                    "is_valid": False,
+                    "license_key": license_key,
+                    "authorized_modules": stored_modules or ["base"],
+                    "reason": "Format de jeton JWT invalide."
+                }
+
+            payload_b64 = parts[1]
+            rem = len(payload_b64) % 4
+            if rem > 0:
+                payload_b64 += "=" * (4 - rem)
+            payload_json = base64.urlsafe_b64decode(payload_b64.encode()).decode("utf-8")
+            payload = json.loads(payload_json)
+
+            exp = payload.get("exp")
+            now = int(time.time())
+            if exp and now > exp:
+                return {
+                    "has_token": True,
+                    "is_valid": False,
+                    "license_key": license_key,
+                    "authorized_modules": stored_modules or ["base"],
+                    "reason": "Le jeton hors-ligne a expiré."
+                }
+
+            modules = payload.get("modules") or stored_modules
+            if "base" not in modules:
+                modules.append("base")
+
+            return {
+                "has_token": True,
+                "is_valid": True,
+                "license_key": payload.get("license_key") or license_key,
+                "instance_uuid": payload.get("instance_uuid"),
+                "authorized_modules": modules,
+                "expires_at": expires_at_str or exp,
+                "exp": exp,
+                "payload": payload
+            }
+        except Exception as e:
+            return {
+                "has_token": True,
+                "is_valid": False,
+                "license_key": license_key,
+                "authorized_modules": stored_modules or ["base"],
+                "reason": f"Erreur de décodage du jeton: {str(e)}"
+            }
+
+    async def get_offline_authorized_modules(self) -> list[str]:
+        """
+        Returns list of authorized module slugs locally without HTTP call.
+        """
+        status = await self.get_offline_license_status()
+        modules = status.get("authorized_modules", [])
+        if "base" not in modules:
+            modules.append("base")
+        return modules
+
+    async def is_module_authorized(self, module_slug: str) -> bool:
+        """
+        Checks whether a module is authorized based on local offline license status.
+        Core/base system modules are always authorized.
+        """
+        if module_slug in ["base", "core", "auth", "admin"]:
+            return True
+        authorized = await self.get_offline_authorized_modules()
+        return module_slug in authorized
+
+
+    async def search_languages(self, module_slug: str | None = None, lang_code: str | None = None) -> list[dict]:
+        """
+        Interroge l'API du Hub pour trouver des langues publiées pour un module ou langue donnée.
+        """
+        hub_url = await self.get_hub_url()
+        endpoint = f"{hub_url}/api/melodi_hub/v1/languages/store"
+        params = {}
+        if module_slug:
+            params["module"] = module_slug
+        if lang_code:
+            params["lang"] = lang_code
+
+        headers = await self.get_auth_headers()
+        try:
+            async with httpx.AsyncClient(timeout=10.0, follow_redirects=True, headers=headers) as client:
+                res = await client.get(endpoint, params=params)
+                if res.status_code == 200:
+                    data = res.json()
+                    return data.get("languages", [])
+        except Exception as e:
+            print(f"Error querying languages from Hub: {e}")
+        return []
+
+    async def download_and_install_language(self, download_url: str, target_module: str, signature_hash: str | None = None) -> tuple[bool, str]:
+        """
+        Télécharge une archive de langue depuis le Hub et l'installe.
+        """
+        from base.services.language_service import LanguageService
+        hub_url = await self.get_hub_url()
+        full_download_url = self.resolve_url(hub_url, download_url)
+
+        temp_id = str(uuid.uuid4())
+        temp_dir = join_paths(self.app.config.PATH_DIR_STORAGE_TEMP, f"hub_lang_{temp_id}")
+        create_dir_if_not_exist(temp_dir, permissions={"read": True, "write": True, "execute": True})
+        temp_filepath = join_paths(temp_dir, f"language_{target_module}.zip")
+
+        headers = await self.get_auth_headers() if (not full_download_url.startswith("http") or hub_url in full_download_url) else {}
+        try:
+            async with httpx.AsyncClient(timeout=60.0, follow_redirects=True, headers=headers) as client:
+                async with client.stream("GET", full_download_url) as response:
+                    if response.status_code != 200:
+                        return False, f"Échec du téléchargement (HTTP {response.status_code})."
+                    with open(temp_filepath, "wb") as f:
+                        async for chunk in response.aiter_bytes():
+                            f.write(chunk)
+
+            file_storage = TempZipFileStorage(filename=os.path.basename(temp_filepath), temp_filepath=temp_filepath)
+            lang_service = LanguageService(self.module)
+            success, msg, _ = await lang_service.install_language_zip(
+                file_storage,
+                target_module=target_module,
+                options={"signature_hash": signature_hash}
+            )
+            return success, msg
+        except Exception as e:
+            return False, f"Erreur réseau lors de l'installation de la langue : {str(e)}"
+        finally:
+            try:
+                shutil.rmtree(temp_dir)
+            except Exception:
+                pass
 
 __all__ = ["HubClientService", "DEFAULT_HUB_URL"]

@@ -1,20 +1,22 @@
 <!-- Header & Navigation -->
-<div class="mb-4">
-  <a href="/admin/base/settings" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1 mb-2">
-    <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> Retour aux paramètres
-  </a>
-  <div class="d-flex align-items-center gap-3">
-    <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: rgba(33, 37, 41, 0.05); border: 1px solid rgba(0,0,0,0.08);">
-      <img src="/static_base_icons?name=business&fill=212529" style="width: 24px; height: 24px;">
-    </div>
-    <div>
-      <h4 class="mb-0 fw-bold">Représentation de l'organisation</h4>
-      <p class="text-muted small mb-0">Sélectionnez l'établissement/agence représentant légalement le siège de votre organisation.</p>
+<div class="ds-page-header mb-4">
+  <div class="ds-page-header-content">
+    <a href="/admin/base/settings" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1 mb-2">
+      <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> Retour aux paramètres
+    </a>
+    <div class="d-flex align-items-center gap-3">
+      <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: rgba(33, 37, 41, 0.05); border: 1px solid rgba(0,0,0,0.08);">
+        <img src="/static_base_icons?name=business&fill=212529" style="width: 24px; height: 24px;">
+      </div>
+      <div>
+        <h4 class="ds-page-header-title mb-0 fw-bold">Représentation de l'organisation</h4>
+        <p class="ds-page-header-subtitle text-muted small mb-0">Sélectionnez l'établissement/agence représentant légalement le siège de votre organisation.</p>
+      </div>
     </div>
   </div>
 </div>
 
-<div class="card shadow-sm border-0 rounded-3 mb-4" style="max-width: 860px;">
+<div class="ds-card mb-4" style="max-width: 860px;">
   <div class="card-body p-4">
     <form action="/admin/base/settings/org" method="POST" enctype="multipart/form-data">
       <div class="row g-4">

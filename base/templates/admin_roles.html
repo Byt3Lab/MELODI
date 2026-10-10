@@ -1,43 +1,49 @@
+<div class="ds-page-header mb-4">
+  <div class="ds-page-header-title-box">
+    <h1 class="ds-page-header-title h4 mb-1">Rôles & Permissions</h1>
+    <p class="ds-page-header-subtitle mb-0">Définissez les rôles métier et configurez les droits d'accès granulaires par module.</p>
+  </div>
+</div>
 
-
-Gestion des rôles et permissions
-
-
-<div class="row">
+<div class="row g-4">
   <!-- Créer un rôle -->
-  <div class="col-md-4 mb-4">
-    <div class="card">
-      <div class="card-body">
-        <h5 class="card-title mb-3">Créer un rôle</h5>
+  <div class="col-md-4">
+    <div class="ds-card">
+      <div class="ds-card-header">
+        <h3 class="ds-card-title h6 mb-0">Créer un nouveau rôle</h3>
+      </div>
+      <div class="ds-card-body">
         <form method="POST">
           <div class="mb-3">
-            <label for="name" class="form-label">Nom du rôle</label>
-            <input type="text" class="form-control form-control-sm" id="name" name="name" required placeholder="ex: RH, Manager...">
+            <label for="name" class="ds-form-label">Nom du rôle <span class="required-star">*</span></label>
+            <input type="text" class="ds-input ds-input-sm" id="name" name="name" required placeholder="ex: Responsable RH">
           </div>
           <div class="mb-3">
-            <label for="slug" class="form-label">Slug (Identifiant unique)</label>
-            <input type="text" class="form-control form-control-sm" id="slug" name="slug" required placeholder="ex: hr, manager...">
+            <label for="slug" class="ds-form-label">Identifiant unique (slug) <span class="required-star">*</span></label>
+            <input type="text" class="ds-input ds-input-sm font-monospace" id="slug" name="slug" required placeholder="ex: rh_manager">
           </div>
           <div class="mb-3">
-            <label for="description" class="form-label">Description</label>
-            <textarea class="form-control form-control-sm" id="description" name="description" rows="3" placeholder="Description du rôle..."></textarea>
+            <label for="description" class="ds-form-label">Description</label>
+            <textarea class="ds-form-control" id="description" name="description" rows="3" placeholder="Description des attributions..."></textarea>
           </div>
           <div class="mb-3">
-            <label class="form-label"><strong>Permissions</strong></label>
-            <div class="input-group input-group-sm mb-2">
-              <span class="input-group-text bg-light"><i class="bi bi-filter"></i></span>
-              <input type="text" class="form-control form-control-sm" id="permissionFilter" placeholder="Filtrer les permissions..." onkeyup="filterPermissions()">
+            <label class="ds-form-label">Permissions associées</label>
+            <div class="ds-input-icon-wrapper mb-2">
+              <span class="ds-input-icon"><img src="/static_base_icons?name=search" style="width: 14px; height: 14px;"></span>
+              <input type="text" class="ds-input ds-input-sm ds-input-with-icon" id="permissionFilter" placeholder="Filtrer les permissions..." onkeyup="filterPermissions()">
             </div>
-            <div id="permissionsContainer" style="max-height: 250px; overflow-y: auto; border: 1px solid #dee2e6; padding: 10px; border-radius: 4px; background: #fff;">
+            <div id="permissionsContainer" style="max-height: 250px; overflow-y: auto; border: 1px solid var(--ds-color-border); padding: 10px; border-radius: var(--ds-radius-md); background: var(--ds-color-surface);">
               {% for module_name, permissions in grouped_permissions.items() %}
-              <div class="mb-2 module-section">
-                <small class="text-uppercase fw-bold text-muted d-block" style="font-size: 0.75rem;">Module: {{ module_name }}</small>
+              <div class="mb-3 module-section">
+                <span class="ds-badge ds-badge-neutral ds-badge-pill mb-1 d-inline-block" style="font-size: 0.7rem;">Module: {{ module_name }}</span>
                 {% for p in permissions %}
-                <div class="form-check my-1 permission-item" data-text="{{ p.permission_id.split('.')[-1] | lower }} {{ p.description | lower }}">
-                  <input class="form-check-input" type="checkbox" name="permissions" value="{{ p.permission_id }}" id="permCheck_{{ p.permission_id }}">
-                  <label class="form-check-label" for="permCheck_{{ p.permission_id }}" style="font-size: 0.85rem;">
-                    <code>{{ p.permission_id.split('.')[-1] }}</code><br>
-                    <span class="text-muted" style="font-size: 0.75rem;">{{ p.description }}</span>
+                <div class="ds-checkbox-wrapper d-block my-1 permission-item" data-text="{{ p.permission_id.split('.')[-1] | lower }} {{ p.description | lower }}">
+                  <label class="ds-checkbox-label">
+                    <input class="ds-checkbox" type="checkbox" name="permissions" value="{{ p.permission_id }}" id="permCheck_{{ p.permission_id }}">
+                    <span class="ds-checkbox-text">
+                      <code class="small fw-semibold">{{ p.permission_id.split('.')[-1] }}</code>
+                      <span class="text-muted d-block" style="font-size: 0.75rem;">{{ p.description }}</span>
+                    </span>
                   </label>
                 </div>
                 {% endfor %}
@@ -45,41 +51,53 @@ Gestion des rôles et permissions
               {% endfor %}
             </div>
           </div>
-          <button type="submit" class="btn btn-dark btn-sm w-100">Créer</button>
+          <button type="submit" class="ds-btn ds-btn-primary ds-btn-sm w-100">
+            <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 14px; height: 14px;">
+            <span>Créer le rôle</span>
+          </button>
         </form>
       </div>
     </div>
   </div>
 
   <!-- Liste des rôles -->
-  <div class="col-md-8 mb-4">
-    <div class="card">
-      <div class="card-body">
-        <h5 class="card-title mb-3">Rôles existants</h5>
+  <div class="col-md-8">
+    <div class="ds-card">
+      <div class="ds-card-header">
+        <h3 class="ds-card-title h6 mb-0">Rôles configurés</h3>
+      </div>
+      <div class="ds-card-body p-0">
         <div class="table-responsive">
-          <table class="table table-striped align-middle">
-            <thead>
+          <table class="ds-table ds-table-hover mb-0">
+            <thead class="table-light">
               <tr>
-                <th>Nom</th>
-                <th>Slug</th>
+                <th class="ps-4">Nom</th>
+                <th>Identifiant (Slug)</th>
                 <th>Description</th>
-                <th>Actions</th>
+                <th class="text-end pe-4">Actions</th>
               </tr>
             </thead>
             <tbody>
               {% for r in roles %}
               <tr>
-                <td><strong>{{ r.name }}</strong></td>
-                <td><code class="text-dark">{{ r.slug }}</code></td>
-                <td><small>{{ r.description or '-' }}</small></td>
-                <td>
-                  <a href="/admin/base/users/roles/edit?role_id={{ r.role_id }}" class="btn btn-sm btn-outline-primary">
-                    Permissions
-                  </a>
-                  <a href="/admin/base/users/roles/delete?role_id={{ r.role_id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce rôle ?')">
-                    Supprimer
-                  </a>
+                <td class="ps-4"><strong>{{ r.name }}</strong></td>
+                <td><code class="ds-badge ds-badge-neutral">{{ r.slug }}</code></td>
+                <td><span class="text-muted small">{{ r.description or '-' }}</span></td>
+                <td class="text-end pe-4">
+                  <div class="d-flex justify-content-end gap-1">
+                    <a href="/admin/base/users/roles/edit?role_id={{ r.role_id }}" class="ds-btn ds-btn-secondary ds-btn-sm">
+                      <img src="/static_base_icons?name=lock_open" alt="" style="width: 14px; height: 14px;">
+                      <span>Permissions</span>
+                    </a>
+                    <a href="/admin/base/users/roles/delete?role_id={{ r.role_id }}" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm text-danger" onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce rôle ?')" title="Supprimer">
+                      <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 16px; height: 16px;">
+                    </a>
+                  </div>
                 </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted small">Aucun rôle défini.</td>
               </tr>
               {% endfor %}
             </tbody>
@@ -98,22 +116,10 @@ Gestion des rôles et permissions
     items.forEach(item => {
       const text = item.getAttribute('data-text') || '';
       if (text.includes(query)) {
-        item.classList.remove('d-none');
+        item.style.display = 'block';
       } else {
-        item.classList.add('d-none');
-      }
-    });
-
-    // Cache module section if no permissions inside are visible
-    const sections = document.querySelectorAll('.module-section');
-    sections.forEach(sec => {
-      const visible = sec.querySelectorAll('.permission-item:not(.d-none)');
-      if (visible.length > 0) {
-        sec.classList.remove('d-none');
-      } else {
-        sec.classList.add('d-none');
+        item.style.display = 'none';
       }
     });
   }
 </script>
-

@@ -1,0 +1,19 @@
+{# Design System Component: ERP Record Details Card #}
+<div class="ds-record-details ds-card {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if title %}
+  <div class="ds-card-header">
+    <h5 class="ds-card-title mb-0">{{ title }}</h5>
+  </div>
+  {% endif %}
+  <div class="ds-card-body">
+    <div class="row g-3">
+      {% for field in fields|default([]) %}
+      <div class="col-12 col-md-{{ field.col|default(6) }}">
+        <div class="text-muted small mb-1">{{ field.label }}</div>
+        <div class="fw-medium text-break">{{ field.value|default('-') }}</div>
+      </div>
+      {% endfor %}
+      <!-- MELODI_CHILDREN -->
+    </div>
+  </div>
+</div>

@@ -20,7 +20,7 @@ class MediaWebController:
         all_services = await registry.list_services_enriched(repo)
 
         content = Component(
-            module_name="base",
+            module_name=request.module.dirname,
             name="admin_media",
             context={
                 "active_storage_services": [s.to_dict() for s in active_services],

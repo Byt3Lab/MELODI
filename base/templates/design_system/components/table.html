@@ -1,0 +1,17 @@
+{# Design System Component: Base Table #}
+<div class="ds-table-container {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <table class="ds-table {% if striped %}ds-table-striped{% endif %} {% if hover|default(true) %}ds-table-hover{% endif %} {% if borderless %}ds-table-borderless{% endif %}">
+    {% if headers %}
+    <thead>
+      <tr>
+        {% for h in headers %}
+        <th class="{{ h.class|default('') }}">{{ h.label if h.label is defined else h }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    {% endif %}
+    <tbody>
+      <!-- MELODI_CHILDREN -->
+    </tbody>
+  </table>
+</div>

@@ -30,13 +30,11 @@ class TestHubModule(unittest.TestCase):
             module_id="mod-1",
             name="Treasury",
             slug="melodi_treasury",
-            version="1.0.0",
-            download_url="http://example.com/mod.zip",
-            is_published=True
+            category="free"
         )
         self.assertEqual(module_model.name, "Treasury")
         self.assertEqual(module_model.slug, "melodi_treasury")
-        self.assertEqual(module_model.version, "1.0.0")
+        self.assertEqual(module_model.category, "free")
 
 
 if __name__ == "__main__":

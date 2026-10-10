@@ -1,0 +1,43 @@
+{# Design System Component: Pagination #}
+{% set current = current_page|default(1) %}
+{% set total = total_pages|default(1) %}
+<nav class="ds-pagination {{ css_class|default('') }}" aria-label="Pagination" {{ extra_attrs|default('') }}>
+  <ul class="ds-pagination-list">
+    <!-- Précédent -->
+    <li class="ds-pagination-item {% if current <= 1 %}disabled{% endif %}">
+      <a href="{% if current > 1 %}{{ base_url|default('?') }}page={{ current - 1 }}{% else %}#{% endif %}"
+         class="ds-pagination-link"
+         aria-label="Précédent"
+         {% if current <= 1 %}tabindex="-1" aria-disabled="true"{% endif %}>
+        ‹ Précédent
+      </a>
+    </li>
+
+    <!-- Numéros de pages -->
+    {% for p in range(1, total + 1) %}
+      {% if p == 1 or p == total or (p >= current - 2 and p <= current + 2) %}
+        <li class="ds-pagination-item {% if p == current %}active{% endif %}">
+          <a href="{{ base_url|default('?') }}page={{ p }}"
+             class="ds-pagination-link"
+             {% if p == current %}aria-current="page"{% endif %}>
+            {{ p }}
+          </a>
+        </li>
+      {% elif p == current - 3 or p == current + 3 %}
+        <li class="ds-pagination-item disabled">
+          <span class="ds-pagination-ellipsis">&hellip;</span>
+        </li>
+      {% endif %}
+    {% endfor %}
+
+    <!-- Suivant -->
+    <li class="ds-pagination-item {% if current >= total %}disabled{% endif %}">
+      <a href="{% if current < total %}{{ base_url|default('?') }}page={{ current + 1 }}{% else %}#{% endif %}"
+         class="ds-pagination-link"
+         aria-label="Suivant"
+         {% if current >= total %}tabindex="-1" aria-disabled="true"{% endif %}>
+        Suivant ›
+      </a>
+    </li>
+  </ul>
+</nav>

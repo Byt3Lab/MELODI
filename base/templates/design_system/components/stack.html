@@ -1,0 +1,9 @@
+{# Design System Component: Stack #}
+{% set direction = direction|default('vertical') %}
+{% set gap = gap|default(3) %}
+{% set align = align|default('stretch') %}
+{% set justify = justify|default('start') %}
+<div class="ds-stack ds-stack-{{ direction }} ds-gap-{{ gap }} ds-align-{{ align }} ds-justify-{{ justify }} {{ css_class|default('') }}"
+     {{ extra_attrs|default('') }}>
+  <!-- MELODI_CHILDREN -->
+</div>

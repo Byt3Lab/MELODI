@@ -1,0 +1,57 @@
+{# Design System Component: Form Field with input/select #}
+{% set field_type = type|default('text') %}
+{% set is_required = required|default(false) %}
+
+<div class="ds-form-group {{ css_class|default('') }}">
+  {% if label %}
+  <label for="{{ id|default(name) }}" class="ds-form-label">
+    {{ label }}
+    {% if is_required %}<span class="required-star">*</span>{% endif %}
+  </label>
+  {% endif %}
+
+  {% if field_type == 'textarea' %}
+    <textarea id="{{ id|default(name) }}"
+              name="{{ name }}"
+              class="ds-form-control {{ input_class|default('') }}"
+              style="height: auto; min-height: 80px;"
+              placeholder="{{ placeholder|default('') }}"
+              {% if is_required %}required{% endif %}
+              {% if disabled %}disabled{% endif %}
+              {% if readonly %}readonly{% endif %}>{{ value|default('') }}</textarea>
+  {% elif field_type == 'select' %}
+    <select id="{{ id|default(name) }}"
+            name="{{ name }}"
+            class="ds-form-control {{ input_class|default('') }}"
+            {% if is_required %}required{% endif %}
+            {% if disabled %}disabled{% endif %}>
+      {% if placeholder %}
+      <option value="" disabled {% if not value %}selected{% endif %}>{{ placeholder }}</option>
+      {% endif %}
+      {% for opt in options|default([]) %}
+      <option value="{{ opt.value if opt.value is defined else opt }}"
+              {% if (opt.value if opt.value is defined else opt) == value %}selected{% endif %}>
+        {{ opt.label if opt.label is defined else opt }}
+      </option>
+      {% endfor %}
+    </select>
+  {% else %}
+    <input type="{{ field_type }}"
+           id="{{ id|default(name) }}"
+           name="{{ name }}"
+           value="{{ value|default('') }}"
+           class="ds-form-control {{ input_class|default('') }}"
+           placeholder="{{ placeholder|default('') }}"
+           {% if is_required %}required{% endif %}
+           {% if disabled %}disabled{% endif %}
+           {% if readonly %}readonly{% endif %}>
+  {% endif %}
+
+  {% if hint %}
+  <div class="ds-form-hint">{{ hint }}</div>
+  {% endif %}
+
+  {% if error %}
+  <div class="ds-form-error">{{ error }}</div>
+  {% endif %}
+</div>

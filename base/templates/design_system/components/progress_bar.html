@@ -1,0 +1,19 @@
+{# Design System Component: Progress Bar #}
+{% set val = value|default(0) %}
+{% set variant = variant|default('primary') %}
+<div class="ds-progress-wrapper {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if label or show_percentage %}
+  <div class="ds-progress-header d-flex justify-content-between align-items-center mb-1">
+    {% if label %}<span class="ds-progress-label small fw-medium">{{ label }}</span>{% endif %}
+    {% if show_percentage|default(true) %}<span class="ds-progress-value small text-muted">{{ val }}%</span>{% endif %}
+  </div>
+  {% endif %}
+  <div class="ds-progress-track">
+    <div class="ds-progress-bar ds-progress-bar-{{ variant }} {% if animated %}ds-progress-bar-animated{% endif %}"
+         role="progressbar"
+         style="width: {{ val }}%;"
+         aria-valuenow="{{ val }}"
+         aria-valuemin="0"
+         aria-valuemax="100"></div>
+  </div>
+</div>

@@ -1,0 +1,22 @@
+{# Design System Component: Timeline #}
+<div class="ds-timeline {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% for item in items|default([]) %}
+  <div class="ds-timeline-item">
+    <div class="ds-timeline-marker {% if item.variant %}ds-timeline-marker-{{ item.variant }}{% endif %}">
+      {% if item.icon %}
+      <img src="/static_base_icons?name={{ item.icon }}" alt="" style="width: 12px; height: 12px;">
+      {% endif %}
+    </div>
+    <div class="ds-timeline-content">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <h6 class="ds-timeline-title mb-0 small fw-semibold">{{ item.title }}</h6>
+        <span class="ds-timeline-time text-muted" style="font-size: 11px;">{{ item.time|default('') }}</span>
+      </div>
+      {% if item.description %}
+      <p class="ds-timeline-desc text-muted small mb-0">{{ item.description }}</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  <!-- MELODI_CHILDREN -->
+</div>

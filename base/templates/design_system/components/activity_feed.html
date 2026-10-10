@@ -1,0 +1,25 @@
+{# Design System Component: ERP Activity Feed #}
+<div class="ds-activity-feed {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if title %}
+  <h5 class="mb-3 fw-bold small text-uppercase text-muted">{{ title }}</h5>
+  {% endif %}
+  <div class="ds-feed-list d-flex flex-column gap-3">
+    {% for act in activities|default([]) %}
+    <div class="ds-feed-item d-flex gap-3 align-items-start">
+      <div class="ds-feed-avatar">
+        <div class="ds-avatar ds-avatar-sm ds-avatar-rounded">
+          <span>{{ (act.user|default('U'))[0]|upper }}</span>
+        </div>
+      </div>
+      <div class="ds-feed-content flex-grow-1 border-bottom pb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="fw-semibold small">{{ act.user|default('Système') }}</span>
+          <span class="text-muted" style="font-size: 11px;">{{ act.time|default('') }}</span>
+        </div>
+        <p class="small text-muted mb-0">{{ act.text }}</p>
+      </div>
+    </div>
+    {% endfor %}
+    <!-- MELODI_CHILDREN -->
+  </div>
+</div>

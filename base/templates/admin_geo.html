@@ -1,48 +1,48 @@
 <!-- Header & Navigation -->
-<div class="mb-4">
-  <a href="/admin/base/settings" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1 mb-2">
-    <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> Retour aux paramètres
-  </a>
-  <div class="d-flex justify-content-between align-items-center">
+<div class="ds-page-header mb-4">
+  <div class="ds-page-header-content">
+    <a href="/admin/base/settings" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1 mb-2">
+      <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> Retour aux paramètres
+    </a>
     <div class="d-flex align-items-center gap-3">
       <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: rgba(33, 37, 41, 0.05); border: 1px solid rgba(0,0,0,0.08);">
         <img src="/static_base_icons?name=public&fill=212529" style="width: 24px; height: 24px;">
       </div>
       <div>
-        <h4 class="mb-0 fw-bold">Structure Géographique</h4>
-        <p class="text-muted small mb-0">Gérez la hiérarchie administrative (Pays → Régions → Villes) et les zones commerciales.</p>
+        <h4 class="ds-page-header-title mb-0 fw-bold">Structure Géographique</h4>
+        <p class="ds-page-header-subtitle text-muted small mb-0">Gérez la hiérarchie administrative (Pays → Régions → Villes) et les zones commerciales.</p>
       </div>
     </div>
-    <div>
-      {% if active_tab == 'countries' %}
-        <button class="btn btn-dark btn-sm shadow-sm px-3 rounded-2 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddCountry">
-          <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter un pays
-        </button>
-      {% elif active_tab == 'regions' %}
-        <button class="btn btn-dark btn-sm shadow-sm px-3 rounded-2 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddRegion">
-          <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter une région
-        </button>
-      {% elif active_tab == 'cities' %}
-        <button class="btn btn-dark btn-sm shadow-sm px-3 rounded-2 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddCity">
-          <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter une ville
-        </button>
-      {% elif active_tab == 'zones' %}
-        <button class="btn btn-dark btn-sm shadow-sm px-3 rounded-2 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddZone">
-          <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter une zone
-        </button>
-      {% endif %}
-    </div>
+  </div>
+  <div class="ds-page-header-actions">
+    {% if active_tab == 'countries' %}
+      <button class="ds-btn ds-btn-primary ds-btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddCountry">
+        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter un pays
+      </button>
+    {% elif active_tab == 'regions' %}
+      <button class="ds-btn ds-btn-primary ds-btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddRegion">
+        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter une région
+      </button>
+    {% elif active_tab == 'cities' %}
+      <button class="ds-btn ds-btn-primary ds-btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddCity">
+        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter une ville
+      </button>
+    {% elif active_tab == 'zones' %}
+      <button class="ds-btn ds-btn-primary ds-btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddZone">
+        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter une zone
+      </button>
+    {% endif %}
   </div>
 </div>
 
 {% if error %}
-<div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4 small d-flex align-items-center gap-2">
+<div class="ds-alert ds-alert-danger mb-4 small d-flex align-items-center gap-2">
   <img src="/static_base_icons?name=warning&fill=dc3545" style="width:18px;height:18px;">
   <span>{{ error }}</span>
 </div>
 {% endif %}
 {% if success %}
-<div class="alert alert-success border-0 shadow-sm rounded-3 mb-4 small d-flex align-items-center gap-2">
+<div class="ds-alert ds-alert-success mb-4 small d-flex align-items-center gap-2">
   <img src="/static_base_icons?name=check_circle&fill=198754" style="width:18px;height:18px;">
   <span>{{ success }}</span>
 </div>
@@ -93,10 +93,10 @@
 
 <!-- TAB : COUNTRIES -->
 {% if active_tab == 'countries' %}
-<div class="card shadow-sm border-0 rounded-3 mb-4">
+<div class="ds-card mb-4">
   <div class="card-body p-0">
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="ds-table table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
             <th class="ps-4" style="width:100px;">Code ISO</th>
@@ -292,10 +292,10 @@
   </form>
 </div>
 
-<div class="card shadow-sm border-0 rounded-3 mb-4">
+<div class="ds-card mb-4">
   <div class="card-body p-0">
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="ds-table table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
             <th class="ps-4" style="width:80px;">ID</th>
@@ -433,10 +433,10 @@
   </form>
 </div>
 
-<div class="card shadow-sm border-0 rounded-3 mb-4">
+<div class="ds-card mb-4">
   <div class="card-body p-0">
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="ds-table table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
             <th class="ps-4" style="width:80px;">ID</th>
@@ -571,10 +571,10 @@
 
 <!-- TAB : ZONES COMMERCIALES -->
 {% elif active_tab == 'zones' %}
-<div class="card shadow-sm border-0 rounded-3 mb-4">
+<div class="ds-card mb-4">
   <div class="card-body p-0">
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="ds-table table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
             <th class="ps-4" style="width:80px;">ID</th>

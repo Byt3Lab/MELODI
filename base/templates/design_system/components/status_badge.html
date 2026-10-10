@@ -1,0 +1,20 @@
+{# Design System Component: Status Badge (Semantic Status Mapper) #}
+{% set st = (status|default('neutral'))|lower %}
+{% if st in ['active', 'actif', 'paid', 'payé', 'success', 'approved', 'approuvé', 'completed', 'terminé', 'online'] %}
+  {% set variant = 'success' %}
+{% elif st in ['pending', 'en_attente', 'warning', 'in_progress', 'en_cours', 'draft', 'brouillon'] %}
+  {% set variant = 'warning' %}
+{% elif st in ['inactive', 'désactivé', 'failed', 'échoué', 'danger', 'cancelled', 'annulé', 'rejected', 'rejeté', 'error', 'offline'] %}
+  {% set variant = 'danger' %}
+{% elif st in ['info', 'processing', 'traitement', 'new', 'nouveau'] %}
+  {% set variant = 'info' %}
+{% else %}
+  {% set variant = 'neutral' %}
+{% endif %}
+
+<span class="ds-badge ds-badge-{{ variant }} {% if pill|default(true) %}ds-badge-pill{% endif %} {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if dot|default(true) %}
+  <span class="ds-badge-dot" aria-hidden="true"></span>
+  {% endif %}
+  <span>{{ label|default(status) }}</span>
+</span>

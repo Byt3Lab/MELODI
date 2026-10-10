@@ -17,16 +17,20 @@ Macro : icône d'un item de navigation
 Paramètres : item (dict), size (px string, ex. "20px")
 ───────────────────────────────────────────────────────────────── #}
 {% macro nav_icon(item, size="18px") %}
+<span class="ds-nav-icon-wrapper d-inline-flex align-items-center justify-content-center me-2" style="width:20px;height:20px;flex-shrink:0;">
 {% if item.get('icon_url') %}
-<img src="{{ item.icon_url }}" class="me-2" style="width:{{ size }};height:{{ size }};object-fit:contain;">
+<img src="{{ item.icon_url }}" class="ds-sidebar-icon-img" style="width:{{ size }};height:{{ size }};object-fit:contain;">
 {% elif item.get('icon') %}
 {% if 'name=' in item.icon %}
-<img src="/static_base_icons?{{ item.icon }}" class="me-2"
+<img src="/static_base_icons?{{ item.icon }}" class="ds-sidebar-icon-img"
     style="width:{{ size }};height:{{ size }};object-fit:contain;">
 {% else %}
-<i class="{{ item.icon }} me-2" style="font-size:{{ size }};"></i>
+<i class="{{ item.icon }}" style="font-size:{{ size }};"></i>
 {% endif %}
+{% else %}
+<span class="ds-sidebar-icon-placeholder" style="width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0.4;"></span>
 {% endif %}
+</span>
 {% endmacro %}
 
 {# ─────────────────────────────────────────────────────────────────
@@ -38,7 +42,7 @@ Macro : rendu récursif des tooltips flyouts (niveaux 1 à N)
     {% if not child.get('required_role') or user.get('role') == child.get('required_role') %}
     {% set child_has_kids = child.get('children') and child.children|length > 0 %}
     <li class="flyout-item {% if child_has_kids %}has-flyout{% endif %}">
-        <a href="{{ child.url or '#' }}" class="flyout-link {% if request.path == child.url %}active{% endif %}">
+        <a href="{{ child.url or '#' }}" class="flyout-link {% if request and request.path == child.url %}active{% endif %}">
             {{ nav_icon(child, "14px") }}
             <span>{{ child.label | safe }}</span>
             {% if child_has_kids %}
@@ -87,7 +91,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
         </a>
 
         <div class="collapse" id="{{ l1_id }}">
-            <ul class="nav flex-column ms-2">
+            <ul class="nav flex-column sidebar-subnav">
                 {% for child in item.children %}
                 {% if not child.get('required_role') or user.get('role') == child.get('required_role') %}
                 {% set l2_id = l1_id ~ '_' ~ loop.index %}
@@ -97,23 +101,23 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                     {# ── Niveau 2 : parent avec enfants ── #}
                     {% if child_has_kids %}
                     <a class="nav-link collapsed py-1.5" data-bs-toggle="collapse" href="#{{ l2_id }}" role="button"
-                        aria-expanded="false" aria-controls="{{ l2_id }}" style="font-size:0.85em;padding-left:1.1rem;">
+                        aria-expanded="false" aria-controls="{{ l2_id }}" style="font-size:0.85em;">
                         {{ nav_icon(child, "15px") }}
                         <span>{{ child.label | safe }}</span>
-                        <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto"
-                            style="width:13px;height:13px;transition:transform .2s;">
+                        <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto collapse-arrow"
+                            style="width:13px;height:13px;">
                     </a>
 
                     <div class="collapse" id="{{ l2_id }}">
-                        <ul class="nav flex-column ms-2">
+                        <ul class="nav flex-column sidebar-subnav">
                             {% for grandchild in child.children %}
                             {% if not grandchild.get('required_role') or user.get('role') ==
                             grandchild.get('required_role') %}
                             <li class="nav-item">
                                 {# ── Niveau 3 : toujours un lien ── #}
                                 <a href="{{ grandchild.url or '#' }}"
-                                    class="nav-link py-1 {% if request.path == grandchild.url %}active{% endif %}"
-                                    style="font-size:0.8em;padding-left:1.5rem;">
+                                    class="nav-link py-1 {% if request and request.path == grandchild.url %}active{% endif %}"
+                                    style="font-size:0.8em;">
                                     {{ nav_icon(grandchild, "13px") }}
                                     <span>{{ grandchild.label | safe }}</span>
                                 </a>
@@ -126,8 +130,8 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                     {% else %}
                     {# ── Niveau 2 : lien simple ── #}
                     <a href="{{ child.url or '#' }}"
-                        class="nav-link py-1.5 {% if request.path == child.url %}active{% endif %}"
-                        style="font-size:0.85em;padding-left:1.1rem;">
+                        class="nav-link py-1.5 {% if request and request.path == child.url %}active{% endif %}"
+                        style="font-size:0.85em;">
                         {{ nav_icon(child, "15px") }}
                         <span>{{ child.label | safe }}</span>
                     </a>
@@ -157,7 +161,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
 
         {% else %}
         {# ── Niveau 1 : lien simple ── #}
-        <a href="{{ item.url or '#' }}" class="nav-link {% if request.path == item.url %}active{% endif %}">
+        <a href="{{ item.url or '#' }}" class="nav-link {% if request and request.path == item.url %}active{% endif %}">
             {{ nav_icon(item, "18px") }}
             <span>{{ item.label | safe }}</span>
         </a>
@@ -174,9 +178,9 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
 Macro : pied de sidebar (mini-profil)
 ───────────────────────────────────────────────────────────────── #}
 {% macro sidebar_footer_profile() %}
-<div class="sidebar-footer">
+<div class="sidebar-footer ds-sidebar-footer">
     <a href="/admin/base/profile" class="user-mini-profile">
-        <div class="avatar bg-primary rounded-circle d-flex align-items-center
+        <div class="avatar ds-avatar ds-avatar-primary rounded-circle d-flex align-items-center
                     justify-content-center text-white fw-bold" style="width:34px;height:34px;">
             {{ user.username[0]|upper if user.username else 'A' }}
         </div>
@@ -189,11 +193,11 @@ Macro : pied de sidebar (mini-profil)
 {% endmacro %}
 
 {# ═══════════════════════════════════════════════════════════════
-SIDEBAR MOBILE (Offcanvas Bootstrap)
+SIDEBAR MOBILE (Offcanvas / Drawer)
 ═══════════════════════════════════════════════════════════════ #}
-<div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
+<div class="offcanvas offcanvas-start ds-offcanvas ds-offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
 
-    <div class="offcanvas-header border-bottom border-secondary">
+    <div class="offcanvas-header ds-offcanvas-header border-bottom border-secondary">
         <div class="d-flex align-items-center gap-2" style="min-width: 0; flex: 1;">
             <img src="{{ org_logo_path }}" alt="{{ org_name }}" class="flex-shrink-0 bg-white p-1"
                 style="width:40px;height:40px; border-radius: 10px; object-fit: contain;">
@@ -204,11 +208,11 @@ SIDEBAR MOBILE (Offcanvas Bootstrap)
                 <span style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap;">Business Management</span>
             </div>
         </div>
-        <button type="button" class="btn-close text-reset ms-2 flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        <button type="button" class="btn-close ds-icon-btn ds-icon-btn-ghost text-reset ms-2 flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="Close">✕</button>
     </div>
 
-    <div class="offcanvas-body p-0 d-flex flex-column">
-        <div class="sidebar-menu">
+    <div class="offcanvas-body ds-offcanvas-body p-0 d-flex flex-column">
+        <div class="sidebar-menu ds-sidebar-menu">
             {{ nav_menu(registry.get_zone('navigation'), 'mob_') }}
         </div>
         {{ sidebar_footer_profile() }}
@@ -216,21 +220,21 @@ SIDEBAR MOBILE (Offcanvas Bootstrap)
 </div>
 
 {# ═══════════════════════════════════════════════════════════════
-SIDEBAR DESKTOP (nav fixe)
+SIDEBAR DESKTOP (nav fixe Design System)
 ═══════════════════════════════════════════════════════════════ #}
-<nav id="admin-sidebar" class="d-none d-lg-flex">
-    <div class="sidebar-brand" style="overflow: hidden;">
-        <img src="{{ org_logo_path }}" alt="{{ org_name }}" class="bg-white p-1 flex-shrink-0"
+<nav id="admin-sidebar" class="ds-sidebar d-none d-lg-flex">
+    <div class="sidebar-brand ds-sidebar-brand" style="overflow: hidden;">
+        <img src="{{ org_logo_path }}" alt="{{ org_name }}" class="ds-sidebar-brand-logo bg-white p-1 flex-shrink-0"
              style="width:40px; height:40px; border-radius: 10px; object-fit: contain;">
-        <div style="min-width: 0; overflow: hidden; flex: 1;">
-            <span style="font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 600;
+        <div class="ds-sidebar-brand-info" style="min-width: 0; overflow: hidden; flex: 1;">
+            <span class="ds-sidebar-brand-title" style="font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 600;
                          letter-spacing: 0.02em; display: block;
                          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ org_name }}</span>
-            <span style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap; display: block;">Business Management</span>
+            <span class="ds-sidebar-brand-subtitle" style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap; display: block;">Business Management</span>
         </div>
     </div>
 
-    <div class="sidebar-menu">
+    <div class="sidebar-menu ds-sidebar-menu">
         {{ nav_menu(registry.get_zone('navigation'), 'dsk_') }}
     </div>
 

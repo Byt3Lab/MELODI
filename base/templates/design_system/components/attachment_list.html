@@ -1,0 +1,25 @@
+{# Design System Component: Attachment List #}
+<div class="ds-attachment-list {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if title %}
+  <h6 class="ds-attachment-title mb-2 small fw-bold">{{ title }}</h6>
+  {% endif %}
+  <div class="ds-attachment-items d-flex flex-column gap-2">
+    {% for file in files|default([]) %}
+    <div class="ds-file-preview d-flex align-items-center p-2 rounded border bg-light">
+      <div class="ds-file-icon me-2">
+        <img src="/static_base_icons?name=attach_file" alt="" style="width: 20px; height: 20px;">
+      </div>
+      <div class="ds-file-info flex-grow-1 overflow-hidden">
+        <div class="fw-medium small text-truncate">{{ file.name }}</div>
+        <div class="text-muted" style="font-size: 11px;">{{ file.size|default('') }}</div>
+      </div>
+      {% if file.url %}
+      <a href="{{ file.url }}" download class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" title="Télécharger">
+        <img src="/static_base_icons?name=download" alt="" style="width: 14px; height: 14px;">
+      </a>
+      {% endif %}
+    </div>
+    {% endfor %}
+    <!-- MELODI_CHILDREN -->
+  </div>
+</div>

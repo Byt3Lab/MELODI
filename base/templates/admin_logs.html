@@ -1,107 +1,96 @@
+<div class="ds-page-header mb-4">
+    <div class="ds-page-header-title-box">
+        <h1 class="ds-page-header-title h4 mb-1">Journaux Système & Audit</h1>
+        <p class="ds-page-header-subtitle mb-0">Consultez l'historique des événements, actions utilisateurs et erreurs applicatives.</p>
+    </div>
+</div>
 
+<!-- Filtres -->
+<div class="ds-card mb-4">
+    <div class="p-3 bg-light border-bottom">
+        <form class="row g-2 align-items-center" method="GET" action="/admin/base/logs">
+            <!-- Filtre niveau -->
+            <div class="col-md-3">
+                <select name="level" class="ds-select ds-select-sm">
+                    <option value="">Tous les niveaux</option>
+                    <option value="info">Info</option>
+                    <option value="warning">Warning</option>
+                    <option value="error">Erreur</option>
+                </select>
+            </div>
 
-Logs Admin
+            <!-- Filtre utilisateur -->
+            <div class="col-md-3">
+                <input type="text" name="user" class="ds-input ds-input-sm" placeholder="Nom d'utilisateur...">
+            </div>
 
+            <!-- Filtre date -->
+            <div class="col-md-3">
+                <input type="date" name="date" class="ds-input ds-input-sm">
+            </div>
 
-
-<div class="container mt-4">
-
-    <h1 class="mb-4 d-flex align-items-center">
-        <i class="bi bi-journal-text me-2"></i> Journaux système
-    </h1>
-
-    <!-- Filtres -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-
-            <form class="row g-3" method="GET" action="/admin/base/logs">
-                
-                <!-- Filtre niveau -->
-                <div class="col-md-3">
-                    <label class="form-label">Niveau</label>
-                    <select name="level" class="form-select">
-                        <option value="">Tous</option>
-                        <option value="info">Info</option>
-                        <option value="warning">Warning</option>
-                        <option value="error">Erreur</option>
-                    </select>
-                </div>
-
-                <!-- Filtre utilisateur -->
-                <div class="col-md-3">
-                    <label class="form-label">Utilisateur</label>
-                    <input type="text" name="user" class="form-control" placeholder="nom utilisateur">
-                </div>
-
-                <!-- Filtre date -->
-                <div class="col-md-3">
-                    <label class="form-label">Date</label>
-                    <input type="date" name="date" class="form-control">
-                </div>
-
-                <!-- Bouton Search -->
-                <div class="col-md-3 d-flex align-items-end">
-                    <button class="btn btn-primary w-100">
-                        <i class="bi bi-search me-1"></i> Filtrer
-                    </button>
-                </div>
-
-            </form>
-
-        </div>
+            <!-- Bouton Search -->
+            <div class="col-md-3 d-flex gap-1">
+                <button type="submit" class="ds-btn ds-btn-primary ds-btn-sm w-100">
+                    <img src="/static_base_icons?name=filter_alt&fill=white" alt="" style="width: 14px; height: 14px;">
+                    <span>Filtrer</span>
+                </button>
+                <a href="/admin/base/logs" class="ds-btn ds-btn-secondary ds-btn-sm" title="Réinitialiser">
+                    <img src="/static_base_icons?name=clear" alt="Reset" style="width: 14px; height: 14px;">
+                </a>
+            </div>
+        </form>
     </div>
 
-
     <!-- Tableau des logs -->
-    <div class="card shadow-sm">
-        <div class="card-body">
-
-            <table class="table table-hover align-middle">
-                <thead>
+    <div class="ds-card-body p-0">
+        <div class="table-responsive">
+            <table class="ds-table ds-table-hover mb-0">
+                <thead class="table-light">
                     <tr>
-                        <th style="width: 160px;">Date</th>
+                        <th style="width: 160px;" class="ps-4">Date</th>
                         <th style="width: 130px;">Niveau</th>
                         <th style="width: 160px;">Utilisateur</th>
                         <th>Action</th>
-                        <th>Message</th>
+                        <th class="pe-4">Message</th>
                     </tr>
                 </thead>
                 <tbody>
-
                     {% if logs|length == 0 %}
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-4">
-                                Aucun log trouvé.
+                            <td colspan="5" class="text-center py-5">
+                                <div class="ds-empty-state text-center py-4">
+                                    <div class="ds-empty-state-icon mb-2">
+                                        <img src="/static_base_icons?name=history" alt="" style="width: 40px; height: 40px; opacity: 0.5;">
+                                    </div>
+                                    <h4 class="ds-empty-state-title h6">Aucun log trouvé</h4>
+                                    <p class="ds-empty-state-description text-muted small">Aucun événement ne correspond aux critères de filtre.</p>
+                                </div>
                             </td>
                         </tr>
                     {% endif %}
 
                     {% for log in logs %}
                         <tr>
-                            <td>{{ log.date }}</td>
-
+                            <td class="ps-4 font-monospace small text-muted">{{ log.date }}</td>
                             <td>
                                 {% if log.level == "info" %}
-                                    <span class="badge bg-primary">Info</span>
+                                    <span class="ds-badge ds-badge-info ds-badge-pill">Info</span>
                                 {% elif log.level == "warning" %}
-                                    <span class="badge bg-warning text-dark">Warning</span>
+                                    <span class="ds-badge ds-badge-warning ds-badge-pill">Warning</span>
                                 {% elif log.level == "error" %}
-                                    <span class="badge bg-danger">Erreur</span>
+                                    <span class="ds-badge ds-badge-danger ds-badge-pill">Erreur</span>
                                 {% else %}
-                                    <span class="badge bg-secondary">Autre</span>
+                                    <span class="ds-badge ds-badge-neutral ds-badge-pill">{{ log.level }}</span>
                                 {% endif %}
                             </td>
-
-                            <td>{{ log.user or "Système" }}</td>
-                            <td>{{ log.action }}</td>
-                            <td>{{ log.message }}</td>
+                            <td class="fw-medium small">{{ log.user or "Système" }}</td>
+                            <td><code class="small">{{ log.action }}</code></td>
+                            <td class="small pe-4">{{ log.message }}</td>
                         </tr>
                     {% endfor %}
-
                 </tbody>
             </table>
         </div>
     </div>
-
 </div>
-

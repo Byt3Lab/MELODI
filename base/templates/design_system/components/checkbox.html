@@ -1,0 +1,19 @@
+{# Design System Component: Checkbox #}
+<div class="ds-checkbox-wrapper {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <label class="ds-checkbox-label">
+    <input type="checkbox"
+           class="ds-checkbox"
+           name="{{ name|default('') }}"
+           id="{{ id|default(name) }}"
+           value="{{ value|default('1') }}"
+           {% if checked %}checked{% endif %}
+           {% if disabled %}disabled{% endif %}>
+    <span class="ds-checkbox-custom"></span>
+    <span class="ds-checkbox-text">
+      <span class="ds-checkbox-title">{{ label|default('') }}</span>
+      {% if description %}
+      <span class="ds-checkbox-desc">{{ description }}</span>
+      {% endif %}
+    </span>
+  </label>
+</div>

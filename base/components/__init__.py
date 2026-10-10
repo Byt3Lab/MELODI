@@ -3,10 +3,19 @@ from ..config import MODULE_NAME
 
 header_comp = lambda: Component(module_name=MODULE_NAME, name="components.header")
 footer_comp = lambda: Component(module_name=MODULE_NAME, name="components.footer")
-layout_comp = lambda: Component(module_name=MODULE_NAME, name="components.layout")
+def layout_comp() -> Component:
+    comp = Component(module_name=MODULE_NAME, name="components.layout")
+    comp.require_css("/static/base/design_system/tokens.css", priority=0)
+    comp.require_css("/static/base/design_system/components.css", priority=10)
+    return comp
 
 # Admin-specific layouts
-layout_admin_comp = lambda: Component(module_name=MODULE_NAME, name="components.layout_admin")
+def layout_admin_comp() -> Component:
+    comp = Component(module_name=MODULE_NAME, name="components.layout_admin")
+    comp.require_css("/static/base/admin.css", priority=15)
+    comp.require_js("/static/base/websocket/websocket_manager.js", priority=15)
+    return comp
+
 layout_admin_sidebar_comp = lambda: Component(module_name=MODULE_NAME, name="components.layout_admin_sidebar")
 layout_admin_header_comp = lambda: Component(module_name=MODULE_NAME, name="components.layout_admin_header")
 layout_admin_scripts_comp = lambda: Component(module_name=MODULE_NAME, name="components.layout_admin_scripts")
@@ -318,3 +327,112 @@ def render_permission_filter(
         "filter_id": filter_id,
         "css_class": css_class,
     })
+
+
+# ── Design System Centralisé — Nouveaux Composants Universels ─────────────────
+from .design_system import (
+    ds_button,
+    ds_badge,
+    ds_card,
+    ds_stat_card,
+    ds_empty_state,
+    ds_data_table,
+    ds_alert,
+    ds_modal,
+    ds_form_field,
+    ds_avatar,
+    ds_spinner,
+    ds_divider,
+    ds_breadcrumb,
+    # Layout & Structure
+    ds_container,
+    ds_row,
+    ds_column,
+    ds_grid,
+    ds_stack,
+    ds_spacer,
+    ds_section,
+    ds_page_header,
+    ds_page_content,
+    ds_page_footer,
+    ds_tabs,
+    ds_accordion,
+    # Navigation
+    ds_sidebar,
+    ds_dropdown_menu,
+    ds_user_menu,
+    ds_notification_center,
+    ds_search_bar,
+    ds_command_palette,
+    ds_back_button,
+    ds_pagination,
+    # Actions
+    ds_icon_button,
+    ds_button_group,
+    ds_link,
+    ds_action_menu,
+    ds_split_button,
+    ds_toggle_button,
+    ds_copy_button,
+    ds_refresh_button,
+    ds_submit_button,
+    # Formulaires
+    ds_form,
+    ds_form_actions,
+    ds_switch,
+    ds_checkbox,
+    ds_radio_group,
+    ds_select,
+    ds_date_picker,
+    ds_file_input,
+    ds_tag_input,
+    # Données & Tableaux
+    ds_table,
+    ds_description_list,
+    ds_progress_bar,
+    ds_status_badge,
+    ds_timeline,
+    ds_tree_view,
+    # Dialogues & Notifications
+    ds_drawer,
+    ds_toast,
+    ds_tooltip,
+    ds_skeleton,
+    ds_error_state,
+    ds_success_state,
+    ds_offline_indicator,
+    ds_confirm_dialog,
+    # Fichiers & Médias
+    ds_file_preview,
+    ds_attachment_list,
+    ds_image_gallery,
+    ds_download_link,
+    # ERP Business
+    ds_record_header,
+    ds_record_details,
+    ds_record_actions,
+    ds_activity_feed,
+    ds_approval_status,
+    ds_audit_log,
+    # Dashboards & Graphiques
+    ds_chart,
+    ds_dashboard_grid,
+    ds_dashboard_widget,
+    ds_date_filter,
+    ds_kpi_widget,
+    # Recherche & Filtres
+    ds_filter_bar,
+    ds_filter_chip,
+    ds_sort_selector,
+    ds_view_switcher,
+    # Permissions & Accès
+    ds_permission_gate,
+    ds_access_denied,
+    # Éléments visuels
+    ds_icon,
+    ds_heading,
+    ds_theme_switcher,
+    ds_language_switcher,
+)
+
+

@@ -1,0 +1,11 @@
+{# Design System Component: Toggle Button #}
+<button type="button"
+        class="ds-btn ds-toggle-btn {% if active %}ds-btn-primary active{% else %}ds-btn-secondary{% endif %} {{ css_class|default('') }}"
+        aria-pressed="{{ 'true' if active else 'false' }}"
+        onclick="this.classList.toggle('active'); this.classList.toggle('ds-btn-primary'); this.classList.toggle('ds-btn-secondary');"
+        {{ extra_attrs|default('') }}>
+  {% if icon %}
+  <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 16px; height: 16px;">
+  {% endif %}
+  <span>{{ label|default('Basculer') }}</span>
+</button>

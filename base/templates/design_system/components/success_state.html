@@ -1,0 +1,16 @@
+{# Design System Component: Success State #}
+<div class="ds-state-view ds-state-success text-center py-5 {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="ds-state-icon mb-3">
+    <img src="/static_base_icons?name=check_circle&fill=green" alt="" style="width: 56px; height: 56px;">
+  </div>
+  <h4 class="ds-state-title fw-bold">{{ title|default('Opération réussie !') }}</h4>
+  <p class="ds-state-message text-muted mx-auto mb-4" style="max-width: 460px;">
+    {{ message|default("L'opération a été effectuée avec succès.") }}
+  </p>
+  <div class="ds-state-actions d-flex justify-content-center gap-2">
+    {% if action_url %}
+    <a href="{{ action_url }}" class="ds-btn ds-btn-primary">{{ action_label|default('Continuer') }}</a>
+    {% endif %}
+    <!-- MELODI_CHILDREN -->
+  </div>
+</div>

@@ -1,11 +1,11 @@
 <style>
     :root {
-        --primary-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-        --accent-gradient: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        --primary-gradient: linear-gradient(135deg, var(--ds-color-bg-dark, #0f172a) 0%, #1e293b 100%);
+        --accent-gradient: linear-gradient(135deg, var(--ds-color-danger, #ef4444) 0%, #dc2626 100%);
         --glass-bg: rgba(255, 255, 255, 0.05);
         --glass-border: rgba(255, 255, 255, 0.1);
-        --text-primary: #f8fafc;
-        --text-secondary: #94a3b8;
+        --text-primary: var(--ds-color-text-light, #f8fafc);
+        --text-secondary: var(--ds-color-text-muted, #94a3b8);
     }
 
     body {

@@ -1,19 +1,21 @@
 <div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="mb-1 text-dark fw-bold">Gestion des Widgets</h4>
-            <p class="text-muted mb-0 small">Activez ou désactivez les widgets de votre tableau de bord</p>
+    <div class="ds-page-header mb-4">
+        <div class="ds-page-header-content">
+            <h4 class="ds-page-header-title mb-1 text-dark fw-bold">Gestion des Widgets</h4>
+            <p class="ds-page-header-subtitle text-muted mb-0 small">Activez ou désactivez les widgets de votre tableau de bord</p>
         </div>
-        <a href="/admin/base" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-            <i class="fas fa-arrow-left me-2"></i>Retour au Dashboard
-        </a>
+        <div class="ds-page-header-actions">
+            <a href="/admin/base" class="ds-btn ds-btn-secondary ds-btn-sm rounded-pill px-3">
+                <i class="fas fa-arrow-left me-2"></i>Retour au Dashboard
+            </a>
+        </div>
     </div>
 
     <div class="row justify-content-center">
         <div class="col-lg-8">
-            <div class="card card-admin border-0 shadow-sm mb-4">
-                <div class="card-header bg-white py-3">
-                    <h6 class="mb-0 fw-bold text-primary">
+            <div class="ds-card mb-4">
+                <div class="ds-card-header bg-transparent py-3 border-bottom">
+                    <h6 class="ds-card-title mb-0 fw-bold text-primary">
                         <i class="fas fa-cube me-2"></i>Widgets du système
                     </h6>
                 </div>
@@ -49,7 +51,7 @@
             </div>
 
             <div class="text-center mt-4">
-                <button id="reset-widgets" class="btn btn-link text-muted btn-sm text-decoration-none">
+                <button id="reset-widgets" class="ds-btn ds-btn-link text-muted ds-btn-sm text-decoration-none">
                     <i class="fas fa-undo me-1"></i> Rétablir la configuration par défaut
                 </button>
             </div>

@@ -3,22 +3,25 @@
 {% if contact %}Modifier le contact{% else %}Nouveau contact{% endif %}
 
 
-<div class="mb-4 d-flex align-items-center justify-content-between">
-  <div>
-    <a href="/admin/base/contacts" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1">
-      <i class="bi bi-arrow-left-short"></i> Retour à la liste des contacts
+<div class="ds-page-header mb-4">
+  <div class="mb-2">
+    <a href="/admin/base/contacts" class="ds-btn ds-btn-ghost ds-btn-sm">
+      <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;">
+      <span>Retour à la liste des contacts</span>
     </a>
-    <h4 class="mt-2 mb-0">
+  </div>
+  <div class="ds-page-header-title-box">
+    <h1 class="ds-page-header-title h4 mb-0">
       {% if contact %}
         <span class="text-muted fw-light">Modifier :</span> {{ contact.name }}
       {% else %}
         Créer un nouveau contact
       {% endif %}
-    </h4>
+    </h1>
   </div>
 </div>
 
-<div class="card shadow-sm border-0">
+<div class="ds-card">
   <!-- Onglets de Navigation en haut de la carte -->
   <div class="card-header bg-white border-0 pt-3 pb-0 px-4">
     <ul class="nav nav-tabs card-header-tabs border-bottom-0 gap-1" id="contactTab" role="tablist">

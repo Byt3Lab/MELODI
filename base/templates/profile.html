@@ -2,9 +2,11 @@
 {% set full_name = (contact.first_name ~ ' ' ~ contact.last_name) if contact and (contact.first_name or
 contact.last_name) else profile_user.username %}
 
-<div class="mb-4">
-  <h4 class="mt-1 mb-0 fw-bold">Mon Profil</h4>
-  <p class="text-muted small mb-0">Gérez vos informations personnelles, vos préférences et votre sécurité.</p>
+<div class="ds-page-header mb-4">
+  <div class="ds-page-header-title-box">
+    <h1 class="ds-page-header-title h4 mb-1">Mon Profil</h1>
+    <p class="ds-page-header-subtitle mb-0">Gérez vos informations personnelles, vos préférences et votre sécurité.</p>
+  </div>
 </div>
 
 <div class="row g-4">

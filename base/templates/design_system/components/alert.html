@@ -1,0 +1,19 @@
+{# Design System Component: Alert #}
+{% set variant = variant|default('info') %}
+<div class="ds-alert ds-alert-{{ variant }} {{ css_class|default('') }}" role="alert">
+  {% if icon %}
+  <div class="flex-shrink-0">
+    <img src="/static_base_icons?name={{ icon }}" style="width: 20px; height: 20px;" alt="">
+  </div>
+  {% endif %}
+  <div class="flex-grow-1">
+    {% if title %}
+    <div class="ds-alert-title">{{ title }}</div>
+    {% endif %}
+    <div>{{ message|default('') }}</div>
+    <!-- MELODI_CHILDREN -->
+  </div>
+  {% if dismissible %}
+  <button type="button" class="btn-close btn-close-sm ms-2" data-bs-dismiss="alert" aria-label="Fermer" onclick="this.closest('.ds-alert').remove();"></button>
+  {% endif %}
+</div>

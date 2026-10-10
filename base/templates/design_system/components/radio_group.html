@@ -1,0 +1,20 @@
+{# Design System Component: Radio Group #}
+<div class="ds-radio-group {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if group_label %}
+  <label class="ds-label mb-2 d-block">{{ group_label }}</label>
+  {% endif %}
+  <div class="ds-radio-options {% if inline %}ds-radio-inline{% endif %}">
+    {% for opt in options|default([]) %}
+    <label class="ds-radio-label">
+      <input type="radio"
+             class="ds-radio"
+             name="{{ name|default('') }}"
+             value="{{ opt.value }}"
+             {% if (selected and selected == opt.value) or (opt.checked) %}checked{% endif %}
+             {% if opt.disabled %}disabled{% endif %}>
+      <span class="ds-radio-custom"></span>
+      <span class="ds-radio-text">{{ opt.label }}</span>
+    </label>
+    {% endfor %}
+  </div>
+</div>

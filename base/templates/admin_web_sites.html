@@ -1,11 +1,11 @@
-<div class="card p-4 shadow-sm">
-    <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-3">
-        <div>
-            <h1 class="h3 mb-1">Gestion des sites web</h1>
-            <p class="text-muted mb-0">Sélectionnez le site web à activer ou réinitialisez vers le site par défaut.</p>
+<div class="ds-card p-4 mb-4">
+    <div class="ds-page-header mb-4 pb-3 border-bottom">
+        <div class="ds-page-header-content">
+            <h1 class="ds-page-header-title h3 mb-1">Gestion des sites web</h1>
+            <p class="ds-page-header-subtitle text-muted mb-0">Sélectionnez le site web à activer ou réinitialisez vers le site par défaut.</p>
         </div>
-        <div>
-            <a href="/admin/base/settings/web_sites_clear" class="btn btn-outline-danger btn-sm"
+        <div class="ds-page-header-actions">
+            <a href="/admin/base/settings/web_sites_clear" class="ds-btn ds-btn-danger ds-btn-sm"
                 onclick="return confirm('Voulez-vous vraiment réinitialiser la configuration pour réactiver le site base par défaut ?')">
                 <i class="bi bi-arrow-counterclockwise me-1"></i>Réinitialiser par défaut
             </a>
@@ -15,16 +15,16 @@
     <!-- Résumé et État -->
     <div class="row g-3 mb-4">
         <div class="col-md-6">
-            <div class="p-3 bg-light rounded border d-flex align-items-center justify-content-between">
+            <div class="ds-card p-3 d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted d-block small">Nombre de sites enregistrés</span>
                     <strong class="fs-4 text-primary">{{ sites_len }}</strong>
                 </div>
-                <span class="badge bg-primary px-3 py-2">Actifs & Disponibles</span>
+                <span class="ds-badge ds-badge-primary">Actifs &amp; Disponibles</span>
             </div>
         </div>
         <div class="col-md-6">
-            <div class="p-3 bg-light rounded border d-flex align-items-center justify-content-between">
+            <div class="ds-card p-3 d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted d-block small">Site actif actuellement</span>
                     <strong class="fs-5 text-success">
@@ -35,20 +35,20 @@
                         {% endif %}
                     </strong>
                 </div>
-                <span class="badge bg-success px-3 py-2">En ligne</span>
+                <span class="ds-badge ds-badge-success">En ligne</span>
             </div>
         </div>
     </div>
 
     <!-- Liste des sites -->
-    <div class="card shadow-none border">
-        <div class="card-header bg-white py-3">
-            <h5 class="card-title mb-0">Liste des sites déclarés par les modules</h5>
+    <div class="ds-card">
+        <div class="ds-card-header bg-transparent py-3 border-bottom">
+            <h5 class="ds-card-title mb-0">Liste des sites déclarés par les modules</h5>
         </div>
         <div class="table-responsive">
             {% if sites %}
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+            <table class="ds-table table table-hover align-middle mb-0">
+                <thead>
                     <tr>
                         <th class="ps-4">Module</th>
                         <th>Titre / Nom descriptif</th>
@@ -69,7 +69,7 @@
                         <td>
                             <span class="fw-semibold">{{ site_title }}</span>
                             {% if site_name == site_active %}
-                            <span class="badge bg-success ms-2 small">Actif</span>
+                            <span class="ds-badge ds-badge-success ms-2">Actif</span>
                             {% endif %}
                         </td>
                         <td class="text-muted small">
@@ -78,7 +78,7 @@
                         <td class="pe-4 text-end">
                             {% if site_name != site_active %}
                             <a href="/admin/base/settings/web_sites/on?web_site={{ site_name }}"
-                                class="btn btn-primary btn-sm">
+                                class="ds-btn ds-btn-primary ds-btn-sm">
                                 <i class="bi bi-check-circle me-1"></i>Activer ce site
                             </a>
                             {% else %}

@@ -1,17 +1,20 @@
-<div class="container-fluid py-4">
-  <!-- Dashboard Header -->
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-      <h4 class="mb-1 text-dark fw-bold">Tableau de Bord</h4>
-      <p class="text-muted mb-0 small">Aperçu général de votre application</p>
+<div class="container-fluid py-4 ds-page-content">
+  <!-- Dashboard Header with Design System classes -->
+  <div class="ds-page-header d-flex justify-content-between align-items-center mb-4">
+    <div class="ds-page-header-title-box">
+      <h1 class="ds-page-header-title h4 mb-1">Tableau de Bord</h1>
+      <p class="ds-page-header-subtitle mb-0">Aperçu général de votre application</p>
     </div>
-    <a href="/admin/base/settings/widgets" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-      <i class="fas fa-sliders-h me-2"></i>Personnaliser
-    </a>
+    <div class="ds-page-header-actions">
+      <a href="/admin/base/settings/widgets" class="ds-btn ds-btn-secondary ds-btn-sm">
+        <img src="/static_base_icons?name=tune" alt="" style="width: 14px; height: 14px;">
+        <span>Personnaliser</span>
+      </a>
+    </div>
   </div>
 
   <!-- Widgets Grid -->
-  <div id="dashboard-widgets-conatainer" class="row g-4">
+  <div id="dashboard-widgets-container" class="row g-4">
     {% for item in registry.get_zone('dashboard') %}
     {% if not item.get('required_role') or user.get('role') == item.get('required_role') %}
     {% set w = item.get('dimensions', {}).get('w', 4) %}
@@ -20,7 +23,7 @@
 
     <div class="widget-item {{ col_class }}" data-widget-id="{{ item.title | replace(' ', '_') | lower }}"
       style="display: none;">
-      <div class="h-100 position-relative">
+      <div class="h-100 position-relative ds-card">
         {% if item.component is callable %}
         {{ item.component() | safe }}
         {% else %}
@@ -32,14 +35,14 @@
     {% endfor %}
   </div>
 
-  <!-- Empty State (Hidden by default) -->
-  <div id="dashboard-empty-state" class="text-center py-5 d-none">
-    <div class="mb-3 text-muted opacity-50">
-      <i class="fas fa-th-large fa-3x"></i>
+  <!-- Empty State (Hidden by default) with Design System Empty State -->
+  <div id="dashboard-empty-state" class="ds-empty-state text-center py-5 d-none">
+    <div class="ds-empty-state-icon mb-3">
+      <img src="/static_base_icons?name=dashboard_customize" alt="" style="width: 48px; height: 48px; opacity: 0.5;">
     </div>
-    <h5 class="text-muted">Aucun widget visible</h5>
-    <p class="text-muted small mb-3">Personnalisez votre tableau de bord pour afficher des données.</p>
-    <a href="/admin/base/settings/widgets" class="btn btn-primary btn-sm rounded-pill">
+    <h3 class="ds-empty-state-title h5">Aucun widget visible</h3>
+    <p class="ds-empty-state-description text-muted small mb-3">Personnalisez votre tableau de bord pour afficher des données.</p>
+    <a href="/admin/base/settings/widgets" class="ds-btn ds-btn-primary ds-btn-sm">
       Gérer les widgets
     </a>
   </div>

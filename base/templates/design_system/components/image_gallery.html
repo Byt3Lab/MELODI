@@ -1,0 +1,16 @@
+{# Design System Component: Image Gallery #}
+{% set cols = cols|default(4) %}
+<div class="ds-image-gallery ds-grid ds-grid-cols-{{ cols }} ds-gap-3 {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% for img in images|default([]) %}
+  <div class="ds-gallery-item rounded overflow-hidden border">
+    <img src="{{ img.url if img.url is defined else img }}"
+         alt="{{ img.caption if img.caption is defined else '' }}"
+         style="width: 100%; height: 140px; object-fit: cover; display: block;"
+         loading="lazy">
+    {% if img.caption %}
+    <div class="p-1 small text-muted text-center text-truncate bg-white">{{ img.caption }}</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <!-- MELODI_CHILDREN -->
+</div>

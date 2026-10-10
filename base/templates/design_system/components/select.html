@@ -1,0 +1,33 @@
+{# Design System Component: Select Dropdown #}
+<div class="ds-select-wrapper {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if label %}
+  <label for="{{ id|default(name) }}" class="ds-label">
+    {{ label }}
+    {% if required %}<span class="text-danger">*</span>{% endif %}
+  </label>
+  {% endif %}
+  <div class="position-relative">
+    <select name="{{ name|default('') }}"
+            id="{{ id|default(name) }}"
+            class="ds-select {% if error %}ds-input-error{% endif %}"
+            {% if required %}required{% endif %}
+            {% if disabled %}disabled{% endif %}
+            {% if onchange %}onchange="{{ onchange }}"{% endif %}>
+      {% if placeholder %}
+      <option value="" {% if not selected %}selected{% endif %}>{{ placeholder }}</option>
+      {% endif %}
+      {% for opt in options|default([]) %}
+      <option value="{{ opt.value if opt.value is defined else opt[0] }}"
+              {% if (selected and (selected == opt.value or selected == opt[0])) %}selected{% endif %}>
+        {{ opt.label if opt.label is defined else opt[1] }}
+      </option>
+      {% endfor %}
+    </select>
+    <span class="ds-select-arrow">▾</span>
+  </div>
+  {% if error %}
+  <p class="ds-field-error">{{ error }}</p>
+  {% elif help_text %}
+  <p class="ds-field-help">{{ help_text }}</p>
+  {% endif %}
+</div>

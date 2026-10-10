@@ -1,0 +1,38 @@
+{# Design System Component: User Menu #}
+<div class="ds-user-menu ds-dropdown {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <button type="button" class="ds-user-menu-trigger" onclick="toggleDsDropdown(this)">
+    <div class="ds-avatar ds-avatar-sm ds-avatar-rounded">
+      {% if avatar_url %}
+        <img src="{{ avatar_url }}" alt="{{ user_name|default('User') }}">
+      {% else %}
+        <span>{{ (user_name|default('U'))[0]|upper }}</span>
+      {% endif %}
+    </div>
+    <div class="ds-user-menu-info text-start d-none d-md-block">
+      <div class="ds-user-menu-name">{{ user_name|default('Utilisateur') }}</div>
+      {% if user_role %}
+      <div class="ds-user-menu-role">{{ user_role }}</div>
+      {% endif %}
+    </div>
+    <span class="ds-dropdown-arrow">▾</span>
+  </button>
+  <div class="ds-dropdown-menu ds-dropdown-align-right">
+    <div class="ds-dropdown-header px-3 py-2 border-bottom">
+      <div class="fw-bold">{{ user_name|default('Utilisateur') }}</div>
+      <div class="text-muted small">{{ user_email|default('') }}</div>
+    </div>
+    <a href="/admin/base/profile" class="ds-dropdown-item">
+      <img src="/static_base_icons?name=person" alt="" style="width: 14px; height: 14px;">
+      <span>Mon profil</span>
+    </a>
+    <a href="/admin/base/settings" class="ds-dropdown-item">
+      <img src="/static_base_icons?name=settings" alt="" style="width: 14px; height: 14px;">
+      <span>Paramètres</span>
+    </a>
+    <div class="ds-dropdown-divider"></div>
+    <a href="/logout" class="ds-dropdown-item ds-dropdown-item-danger">
+      <img src="/static_base_icons?name=logout&fill=red" alt="" style="width: 14px; height: 14px;">
+      <span>Déconnexion</span>
+    </a>
+  </div>
+</div>

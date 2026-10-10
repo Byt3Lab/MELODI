@@ -1,0 +1,29 @@
+{# Design System Layout: Authentication Shell #}
+<div class="d-flex align-items-center justify-content-center min-vh-100 py-5" style="background-color: var(--ds-color-bg);">
+  <div class="container" style="max-width: 480px;">
+    <div class="text-center mb-4">
+      <img src="{{ org_logo_path|default('/static/base/melodi.png') }}" alt="{{ org_name|default('MELODI') }}" style="max-height: 52px;" class="mb-2">
+      {% if auth_title %}
+      <h2 class="fw-bold fs-4 text-dark">{{ auth_title }}</h2>
+      {% endif %}
+      {% if auth_subtitle %}
+      <p class="text-muted small">{{ auth_subtitle }}</p>
+      {% endif %}
+    </div>
+
+    <div class="ds-card shadow-md">
+      <div class="ds-card-body p-4 p-md-5">
+        <!-- MELODI_CHILDREN -->
+      </div>
+      {% if has_footer_slot %}
+      <div class="ds-card-footer text-center justify-content-center">
+        <!-- MELODI_CHILDREN:footer -->
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="text-center mt-4 text-muted small">
+      &copy; {{ current_year|default('2025') }} MELODI ERP &bull; Tous droits réservés.
+    </div>
+  </div>
+</div>

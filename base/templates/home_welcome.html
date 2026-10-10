@@ -1,11 +1,11 @@
 <style>
     :root {
-        --mw-bg-dark: #0f172a;
-        --mw-card-bg: rgba(30, 41, 59, 0.7);
-        --mw-border: rgba(255, 255, 255, 0.1);
-        --mw-accent: #3b82f6;
-        --mw-accent-glow: rgba(59, 130, 246, 0.3);
-        --mw-text-muted: #94a3b8;
+        --mw-bg-dark: var(--ds-color-bg, #0f172a);
+        --mw-card-bg: var(--ds-color-surface, rgba(30, 41, 59, 0.7));
+        --mw-border: var(--ds-color-border, rgba(255, 255, 255, 0.1));
+        --mw-accent: var(--ds-color-primary, #3b82f6);
+        --mw-accent-glow: var(--ds-color-focus-ring, rgba(59, 130, 246, 0.3));
+        --mw-text-muted: var(--ds-color-text-muted, #94a3b8);
     }
 
     .welcome-wrapper {

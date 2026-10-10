@@ -1,0 +1,16 @@
+{# Design System Component: Access Denied (403) #}
+<div class="ds-access-denied text-center py-5 {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="mb-3">
+    <img src="/static_base_icons?name=lock&fill=red" alt="" style="width: 56px; height: 56px;">
+  </div>
+  <h3 class="fw-bold">{{ title|default('Accès refusé') }}</h3>
+  <p class="text-muted mx-auto mb-4" style="max-width: 440px;">
+    {{ message|default("Vous ne disposez pas des autorisations nécessaires pour accéder à cette ressource.") }}
+  </p>
+  <div>
+    <a href="{{ return_url|default('/admin') }}" class="ds-btn ds-btn-primary">
+      <img src="/static_base_icons?name=arrow_back&fill=white" alt="" style="width: 14px; height: 14px;">
+      <span>Retour au tableau de bord</span>
+    </a>
+  </div>
+</div>

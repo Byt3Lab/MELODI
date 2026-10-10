@@ -1,0 +1,7 @@
+{# Design System Component: Date Preset Filter #}
+<div class="ds-date-filter-presets ds-btn-group {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <a href="?range=today" class="ds-btn ds-btn-sm {% if active_range == 'today' %}ds-btn-primary{% else %}ds-btn-secondary{% endif %}">Aujourd'hui</a>
+  <a href="?range=7d" class="ds-btn ds-btn-sm {% if active_range == '7d' or not active_range %}ds-btn-primary{% else %}ds-btn-secondary{% endif %}">7 jours</a>
+  <a href="?range=30d" class="ds-btn ds-btn-sm {% if active_range == '30d' %}ds-btn-primary{% else %}ds-btn-secondary{% endif %}">30 jours</a>
+  <a href="?range=year" class="ds-btn ds-btn-sm {% if active_range == 'year' %}ds-btn-primary{% else %}ds-btn-secondary{% endif %}">Cette année</a>
+</div>

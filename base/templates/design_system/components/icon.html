@@ -1,0 +1,7 @@
+{# Design System Component: Icon #}
+{% set sz = size|default('18') %}
+<span class="ds-icon-wrapper d-inline-flex align-items-center justify-content-center {{ css_class|default('') }}" style="width: {{ sz }}px; height: {{ sz }}px;" {{ extra_attrs|default('') }}>
+  <img src="/static_base_icons?name={{ name }}{% if fill %}&fill={{ fill }}{% endif %}"
+       alt="{{ name }}"
+       style="width: 100%; height: 100%; vertical-align: middle;">
+</span>

@@ -1,0 +1,16 @@
+{# Design System Component: Chart Container #}
+<div class="ds-chart-container {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if title %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="ds-chart-title mb-0 fw-semibold">{{ title }}</h6>
+    {% if subtitle %}
+    <span class="text-muted small">{{ subtitle }}</span>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="ds-chart-canvas-wrapper" style="position: relative; height: {{ height|default('280px') }}; width: 100%;">
+    <canvas id="{{ id|default('ds-chart-canvas') }}"
+            data-chart-type="{{ type|default('line') }}"
+            data-chart-data='{{ data|tojson if data is defined else "{}" }}'></canvas>
+  </div>
+</div>

@@ -30,6 +30,7 @@ lea
 learn.py
 todo.md
 static/
+!base/static/
 models.txt
 
 # Distribution / packaging

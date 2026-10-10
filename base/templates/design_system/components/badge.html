@@ -1,0 +1,8 @@
+{# Design System Component: Badge #}
+{% set variant = variant|default('neutral') %}
+{% set is_pill = pill|default(false) %}
+{% set has_dot = dot|default(false) %}
+
+<span class="ds-badge ds-badge-{{ variant }} {% if is_pill %}ds-badge-pill{% endif %} {% if has_dot %}ds-badge-dot{% endif %} {{ css_class|default('') }}">
+  {{ label|default('') }}
+</span>

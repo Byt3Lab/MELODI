@@ -1,0 +1,27 @@
+{# Design System Component: Button #}
+{% set variant = variant|default('primary') %}
+{% set size = size|default('md') %}
+{% set is_disabled = disabled|default(false) %}
+{% set btn_type = type|default('button') %}
+
+{% if href %}
+<a href="{{ href }}"
+   class="ds-btn ds-btn-{{ variant }} {% if size != 'md' %}ds-btn-{{ size }}{% endif %} {{ css_class|default('') }}"
+   {% if is_disabled %}aria-disabled="true" tabindex="-1"{% endif %}
+   {{ extra_attrs|default('') }}>
+  {% if icon %}
+    <img src="/static_base_icons?name={{ icon }}" style="width: 16px; height: 16px; vertical-align: middle;" alt="">
+  {% endif %}
+  <span>{{ label|default('Bouton') }}</span>
+</a>
+{% else %}
+<button type="{{ btn_type }}"
+        class="ds-btn ds-btn-{{ variant }} {% if size != 'md' %}ds-btn-{{ size }}{% endif %} {{ css_class|default('') }}"
+        {% if is_disabled %}disabled{% endif %}
+        {{ extra_attrs|default('') }}>
+  {% if icon %}
+    <img src="/static_base_icons?name={{ icon }}" style="width: 16px; height: 16px; vertical-align: middle;" alt="">
+  {% endif %}
+  <span>{{ label|default('Bouton') }}</span>
+</button>
+{% endif %}

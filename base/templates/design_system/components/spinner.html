@@ -1,0 +1,7 @@
+{# Design System Component: Spinner #}
+<div class="d-inline-flex align-items-center gap-2 {{ css_class|default('') }}">
+  <div class="ds-spinner" role="status"></div>
+  {% if label %}
+  <span class="text-muted small">{{ label }}</span>
+  {% endif %}
+</div>

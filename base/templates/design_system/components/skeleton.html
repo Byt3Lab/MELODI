@@ -1,0 +1,8 @@
+{# Design System Component: Skeleton Loader #}
+{% set shape = shape|default('rect') %}
+{% set width = width|default('100%') %}
+{% set height = height|default('1rem') %}
+<div class="ds-skeleton ds-skeleton-{{ shape }} {{ css_class|default('') }}"
+     style="width: {{ width }}; height: {{ height }};"
+     aria-hidden="true"
+     {{ extra_attrs|default('') }}></div>

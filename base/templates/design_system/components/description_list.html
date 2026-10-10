@@ -1,0 +1,10 @@
+{# Design System Component: Description List (Key-Value) #}
+<dl class="ds-dl {% if horizontal|default(true) %}ds-dl-horizontal{% endif %} {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% for item in items|default([]) %}
+  <div class="ds-dl-row">
+    <dt class="ds-dl-term">{{ item.label if item.label is defined else item[0] }}</dt>
+    <dd class="ds-dl-def">{{ item.value if item.value is defined else item[1] }}</dd>
+  </div>
+  {% endfor %}
+  <!-- MELODI_CHILDREN -->
+</dl>

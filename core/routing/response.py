@@ -20,9 +20,63 @@ class Response:
         self.module = module
 
     async def render_page(self, page:Page):
-        self.global_template_context.update(self.module.app.default_global_template_context)
-        self.global_template_context.update(self.module.module_template_context)
-        
+        if self.module and self.module.app:
+            self.global_template_context.update(getattr(self.module.app, "default_global_template_context", {}))
+        if self.module:
+            self.global_template_context.update(getattr(self.module, "module_template_context", {}))
+
+        # Inject theme preference from session if set
+        try:
+            user_theme = self.session.get("theme")
+            if user_theme:
+                self.global_template_context.setdefault("theme", user_theme)
+        except Exception:
+            pass
+
+        # Resolve current active language
+        active_lang = "fr"
+        try:
+            active_lang = self.session.get("lang")
+        except Exception:
+            active_lang = None
+        if not active_lang and self.module and self.module.app and hasattr(self.module.app, "config"):
+            active_lang = getattr(self.module.app.config, "LANG", "fr")
+        if not active_lang:
+            active_lang = "fr"
+
+        self.global_template_context["current_lang"] = active_lang
+
+        # Build dynamic translation helper t() and _()
+        def t_helper(key: str, default: str | None = None, module: str | None = None, filename: str | None = None, lang: str | None = None):
+            target_lang = lang or active_lang
+            # 1. Target requested module if provided
+            if module and self.module and self.module.app:
+                mod_instance = self.module.app.module_manager.modules.get(module)
+                if mod_instance:
+                    return mod_instance.t(key, default=default, filename=filename, lang=target_lang)
+
+            # 2. Try current module
+            if self.module:
+                val = self.module.t(key, default=None, filename=filename, lang=target_lang)
+                if val is not None:
+                    return val
+
+            # 3. Fallback to base module
+            if self.module and self.module.app:
+                base_mod = self.module.app.module_manager.modules.get("base")
+                if base_mod and base_mod != self.module:
+                    val = base_mod.t(key, default=None, filename=filename, lang=target_lang)
+                    if val is not None:
+                        return val
+
+            return default if default is not None else key
+
+        def gettext_helper(text: str, default: str | None = None):
+            return t_helper(key=text, default=default or text)
+
+        self.global_template_context["t"] = t_helper
+        self.global_template_context["_"] = gettext_helper
+
         # Inject base user context dynamically
         if self.module and self.module.app:
             base_mod = self.module.app.module_manager.modules.get("base")

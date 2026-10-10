@@ -1,0 +1,36 @@
+{# Design System Component: ERP Audit Log #}
+<div class="ds-audit-log ds-card {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="ds-card-header">
+    <h5 class="ds-card-title mb-0">{{ title|default('Journal d\'audit') }}</h5>
+  </div>
+  <div class="table-responsive">
+    <table class="ds-table ds-table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Date & Heure</th>
+          <th>Utilisateur</th>
+          <th>Action</th>
+          <th>Détails</th>
+          <th>Adresse IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs|default([]) %}
+        <tr>
+          <td class="text-nowrap small text-muted">{{ log.created_at }}</td>
+          <td class="fw-medium small">{{ log.user_name }}</td>
+          <td>
+            <span class="ds-badge ds-badge-neutral ds-badge-pill">{{ log.action }}</span>
+          </td>
+          <td class="small">{{ log.details }}</td>
+          <td class="small text-muted font-monospace">{{ log.ip_address|default('-') }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="text-center py-4 text-muted small">Aucun événement d'audit enregistré.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

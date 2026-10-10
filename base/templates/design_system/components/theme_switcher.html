@@ -1,0 +1,29 @@
+{# Design System Component: Theme Switcher #}
+<div class="ds-theme-switcher ds-dropdown {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <button type="button" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" onclick="toggleDsDropdown(this)" title="Changer de thème">
+    <img src="/static_base_icons?name=palette" alt="Thème" style="width: 16px; height: 16px;">
+  </button>
+  <div class="ds-dropdown-menu ds-dropdown-align-right" style="min-width: 140px;">
+    <button type="button" class="ds-dropdown-item w-100 border-0 bg-transparent text-start" onclick="setDsTheme('melodi')">
+      <img src="/static_base_icons?name=brightness_auto" alt="" style="width: 14px; height: 14px;">
+      <span>Par défaut</span>
+    </button>
+    <button type="button" class="ds-dropdown-item w-100 border-0 bg-transparent text-start" onclick="setDsTheme('light')">
+      <img src="/static_base_icons?name=light_mode" alt="" style="width: 14px; height: 14px;">
+      <span>Clair</span>
+    </button>
+    <button type="button" class="ds-dropdown-item w-100 border-0 bg-transparent text-start" onclick="setDsTheme('dark')">
+      <img src="/static_base_icons?name=dark_mode" alt="" style="width: 14px; height: 14px;">
+      <span>Sombre</span>
+    </button>
+  </div>
+</div>
+
+<script>
+if (typeof setDsTheme === 'undefined') {
+  function setDsTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('melodi_theme', theme);
+  }
+}
+</script>

@@ -1,0 +1,33 @@
+{# Design System Component: File Input & Uploader #}
+<div class="ds-file-uploader {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if label %}
+  <label class="ds-label mb-2 d-block">{{ label }}</label>
+  {% endif %}
+  <div class="ds-file-dropzone" onclick="this.querySelector('input[type=file]').click()">
+    <input type="file"
+           name="{{ name|default('file') }}"
+           id="{{ id|default(name) }}"
+           {% if accept %}accept="{{ accept }}"{% endif %}
+           {% if multiple %}multiple{% endif %}
+           style="display: none;"
+           onchange="updateDsFileName(this)">
+    <div class="ds-file-dropzone-content">
+      <img src="/static_base_icons?name=cloud_upload" alt="" style="width: 36px; height: 36px;" class="mb-2 opacity-75">
+      <div class="fw-semibold small">{{ hint|default('Glissez-déposez vos fichiers ici, ou cliquez pour parcourir') }}</div>
+      <span class="text-muted" style="font-size: 11px;">{{ formats_hint|default('Tous formats acceptés') }}</span>
+      <div class="ds-file-selected-name mt-2 text-primary fw-medium small" style="display: none;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+if (typeof updateDsFileName === 'undefined') {
+  function updateDsFileName(input) {
+    const nameEl = input.closest('.ds-file-dropzone').querySelector('.ds-file-selected-name');
+    if (input.files && input.files.length > 0) {
+      nameEl.innerText = Array.from(input.files).map(f => f.name).join(', ');
+      nameEl.style.display = 'block';
+    }
+  }
+}
+</script>

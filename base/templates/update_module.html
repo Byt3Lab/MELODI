@@ -2,14 +2,14 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
 
 <style>
     :root {
-        --melodi-primary: #002a4e;
-        --melodi-accent: #0395D1;
-        --melodi-dark: #001f3b;
-        --melodi-gradient: linear-gradient(135deg, #002a4e 0%, #0395D1 100%);
-        --radius-lg: 1.25rem;
-        --radius-md: 0.85rem;
-        --shadow-premium: 0 10px 30px rgba(0, 0, 0, 0.08);
-        --terminal-bg: #0f172a;
+        --melodi-primary: var(--ds-color-primary, #002a4e);
+        --melodi-accent: var(--ds-color-secondary, #0395D1);
+        --melodi-dark: var(--ds-color-bg-dark, #001f3b);
+        --melodi-gradient: linear-gradient(135deg, var(--ds-color-primary, #002a4e) 0%, var(--ds-color-secondary, #0395D1) 100%);
+        --radius-lg: var(--ds-radius-lg, 1.25rem);
+        --radius-md: var(--ds-radius-md, 0.85rem);
+        --shadow-premium: var(--ds-shadow-lg, 0 10px 30px rgba(0, 0, 0, 0.08));
+        --terminal-bg: var(--ds-color-bg-dark, #0f172a);
         --terminal-text: #38bdf8;
     }
 

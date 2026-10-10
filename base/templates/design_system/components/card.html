@@ -1,0 +1,28 @@
+{# Design System Component: Card with slots #}
+<div class="ds-card {{ css_class|default('') }}">
+  {% if title or subtitle or has_header_actions %}
+  <div class="ds-card-header">
+    <div>
+      {% if title %}
+      <h3 class="ds-card-title">{{ title }}</h3>
+      {% endif %}
+      {% if subtitle %}
+      <p class="text-muted small mb-0">{{ subtitle }}</p>
+      {% endif %}
+    </div>
+    <div>
+      <!-- MELODI_CHILDREN:actions -->
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="ds-card-body">
+    <!-- MELODI_CHILDREN -->
+  </div>
+
+  {% if has_footer %}
+  <div class="ds-card-footer">
+    <!-- MELODI_CHILDREN:footer -->
+  </div>
+  {% endif %}
+</div>

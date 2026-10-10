@@ -1,0 +1,11 @@
+{# Design System Component: Link #}
+<a href="{{ href|default('#') }}"
+   class="ds-link {% if variant %}ds-link-{{ variant }}{% endif %} {% if underline %}ds-link-underline{% endif %} {{ css_class|default('') }}"
+   {% if target %}target="{{ target }}"{% endif %}
+   {{ extra_attrs|default('') }}>
+  {% if icon %}
+  <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 14px; height: 14px; vertical-align: middle;">
+  {% endif %}
+  <span>{{ label|default('') }}</span>
+  <!-- MELODI_CHILDREN -->
+</a>

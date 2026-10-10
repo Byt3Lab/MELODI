@@ -1,32 +1,30 @@
-
-
-Gestion des Agences
-
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h4 class="mb-1">Agences & Établissements</h4>
-    <p class="text-muted small mb-0">Visualisez et configurez les agences, entrepôts, usines ou magasins de l'entreprise.</p>
+<div class="ds-page-header d-flex justify-content-between align-items-center mb-4">
+  <div class="ds-page-header-title-box">
+    <h1 class="ds-page-header-title h4 mb-1">Agences & Établissements</h1>
+    <p class="ds-page-header-subtitle mb-0">Visualisez et configurez les agences, entrepôts, usines ou magasins de l'entreprise.</p>
   </div>
-  <a href="/admin/base/branches/add" class="btn btn-dark btn-sm shadow-sm">
-    <i class="bi bi-plus-lg me-1"></i>Nouvelle agence
-  </a>
+  <div class="ds-page-header-actions">
+    <a href="/admin/base/branches/add" class="ds-btn ds-btn-primary ds-btn-sm">
+      <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 14px; height: 14px;">
+      <span>Nouvelle agence</span>
+    </a>
+  </div>
 </div>
 
 <!-- Filtres avancés -->
-<div class="card shadow-sm border-0 mb-4">
-  <div class="card-body p-3 bg-light-subtle">
-    <form method="GET" class="row g-2">
+<div class="ds-card mb-4">
+  <div class="p-3 bg-light border-bottom">
+    <form method="GET" class="row g-2 align-items-center">
       <!-- Recherche -->
       <div class="col-md-3">
-        <div class="input-group input-group-sm">
-          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-          <input type="text" name="search" class="form-control form-control-sm" placeholder="Rechercher par nom, description, code..." value="{{ active_search or '' }}">
+        <div class="ds-input-icon-wrapper">
+          <span class="ds-input-icon"><img src="/static_base_icons?name=search" style="width: 14px; height: 14px;"></span>
+          <input type="text" name="search" class="ds-input ds-input-sm ds-input-with-icon" placeholder="Rechercher par nom, code..." value="{{ active_search or '' }}">
         </div>
       </div>
       <!-- Type/Catégorie -->
       <div class="col-md-2">
-        <select name="type" class="form-select form-select-sm">
+        <select name="type" class="ds-select ds-select-sm">
           <option value="">Tous les types</option>
           {% for t in branch_types %}
             <option value="{{ t.slug }}" {% if active_type == t.slug %}selected{% endif %}>{{ t.name }}</option>
@@ -35,7 +33,7 @@ Gestion des Agences
       </div>
       <!-- Statut -->
       <div class="col-md-2">
-        <select name="status" class="form-select form-select-sm">
+        <select name="status" class="ds-select ds-select-sm">
           <option value="">Tous les statuts</option>
           <option value="active" {% if active_status == 'active' %}selected{% endif %}>Active</option>
           <option value="inactive" {% if active_status == 'inactive' %}selected{% endif %}>Inactive</option>
@@ -47,7 +45,7 @@ Gestion des Agences
       </div>
       <!-- Devise -->
       <div class="col-md-2">
-        <select name="currency" class="form-select form-select-sm">
+        <select name="currency" class="ds-select ds-select-sm">
           <option value="">Toutes les devises</option>
           {% for currency in currencies_list %}
             <option value="{{ currency }}" {% if active_currency == currency %}selected{% endif %}>{{ currency }}</option>
@@ -56,17 +54,19 @@ Gestion des Agences
       </div>
       <!-- Boutons -->
       <div class="col-md-1 d-flex gap-1">
-        <button type="submit" class="btn btn-dark btn-sm w-100" title="Filtrer">Filtrer</button>
-        <a href="/admin/base/branches" class="btn btn-outline-secondary btn-sm" title="Réinitialiser" onclick="try { sessionStorage.removeItem('melodi.active_geo.branches_geo_filter'); } catch(e) {}"><img src="/static_base_icons?name=clear" alt="Reset" style="width: 18px; height: 18px;"></a>
+        <button type="submit" class="ds-btn ds-btn-primary ds-btn-sm w-100" title="Filtrer">
+          <img src="/static_base_icons?name=filter_alt&fill=white" alt="Filtrer" style="width: 14px; height: 14px;">
+        </button>
+        <a href="/admin/base/branches" class="ds-btn ds-btn-secondary ds-btn-sm" title="Réinitialiser" onclick="try { sessionStorage.removeItem('melodi.active_geo.branches_geo_filter'); } catch(e) {}">
+          <img src="/static_base_icons?name=clear" alt="Reset" style="width: 14px; height: 14px;">
+        </a>
       </div>
     </form>
   </div>
-</div>
 
-<div class="card shadow-sm border-0">
-  <div class="card-body p-0">
+  <div class="ds-card-body p-0">
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="ds-table ds-table-hover mb-0">
         <thead class="table-light">
           <tr>
             <th class="ps-4">Code</th>
@@ -86,14 +86,12 @@ Gestion des Agences
             <td class="ps-4 font-monospace fw-bold">{{ b.code }}</td>
             <td>
               <div>
-                <h6 class="mb-0">
-                  {{ b.name }}
-                  {% if b.branch_id == org_branch_id %}
-                    <span class="badge bg-primary-subtle text-primary border ms-1" style="font-size: 0.65rem;">Siège</span>
-                  {% endif %}
-                </h6>
+                <span class="fw-semibold">{{ b.name }}</span>
+                {% if b.branch_id == org_branch_id %}
+                  <span class="ds-badge ds-badge-primary ds-badge-pill ms-1" style="font-size: 0.65rem;">Siège</span>
+                {% endif %}
                 {% if b.description %}
-                <span class="text-muted small">{{ b.description }}</span>
+                <span class="text-muted small d-block">{{ b.description }}</span>
                 {% endif %}
               </div>
             </td>
@@ -101,7 +99,7 @@ Gestion des Agences
               <div class="d-flex flex-wrap gap-1">
                 {% for t in branch_types %}
                 {% if t.slug in b.types_list %}
-                <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle d-inline-flex align-items-center gap-1">
+                <span class="ds-badge ds-badge-neutral ds-badge-pill">
                   {{ t.name }}
                 </span>
                 {% endif %}
@@ -109,7 +107,7 @@ Gestion des Agences
               </div>
             </td>
             <td>
-              <span class="badge bg-secondary-subtle text-dark border px-2 py-1 font-monospace" style="font-size: 0.75rem;">
+              <span class="ds-badge ds-badge-neutral font-monospace">
                 {{ b.currency_code }}
               </span>
             </td>
@@ -117,52 +115,56 @@ Gestion des Agences
             <td>{{ b.phone or '-' }}</td>
             <td>
               {% if b.is_active %}
-              <span class="badge bg-success-subtle text-success border border-success">Active</span>
+              <span class="ds-badge ds-badge-success ds-badge-pill">
+                <span class="ds-badge-dot"></span> Active
+              </span>
               {% else %}
-              <span class="badge bg-danger-subtle text-danger border border-danger">Inactive</span>
+              <span class="ds-badge ds-badge-danger ds-badge-pill">
+                <span class="ds-badge-dot"></span> Inactive
+              </span>
               {% endif %}
             </td>
             <td class="text-end pe-4">
               <div class="d-flex justify-content-end align-items-center gap-1">
-                <a href="/admin/base/branches/view?branch_id={{ b.branch_id }}" class="btn btn-sm btn-light border-0" title="Détails">
-                  <img src="/static_base_icons?name=visibility" alt="Détails" style="width: 18px; height: 18px;">
+                <a href="/admin/base/branches/view?branch_id={{ b.branch_id }}" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" title="Détails">
+                  <img src="/static_base_icons?name=visibility" alt="Détails" style="width: 16px; height: 16px;">
                 </a>
-                <a href="/admin/base/branches/edit?branch_id={{ b.branch_id }}" class="btn btn-sm btn-light border-0" title="Modifier">
-                  <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 18px; height: 18px;">
+                <a href="/admin/base/branches/edit?branch_id={{ b.branch_id }}" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" title="Modifier">
+                  <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 16px; height: 16px;">
                 </a>
 
                  <!-- Toggle activation -->
                  {% if b.branch_id == org_branch_id %}
-                 <button type="button" class="btn btn-sm btn-light border-0" disabled title="Le siège de l'organisation doit rester actif.">
-                   <img src="/static_base_icons?name=toggle_on&fill=green" alt="Désactiver" style="width: 20px; height: 20px; vertical-align: middle; opacity: 0.5;">
+                 <button type="button" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" disabled title="Le siège de l'organisation doit rester actif.">
+                   <img src="/static_base_icons?name=toggle_on&fill=green" alt="Désactiver" style="width: 18px; height: 18px; opacity: 0.5;">
                  </button>
                  {% else %}
                  <form action="/admin/base/branches/toggle" method="POST" class="d-inline m-0">
                    <input type="hidden" name="branch_id" value="{{ b.branch_id }}">
-                   <button type="submit" class="btn btn-sm btn-light border-0" title="{% if b.is_active %}Désactiver l'agence{% else %}Activer l'agence{% endif %}">
+                   <button type="submit" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" title="{% if b.is_active %}Désactiver l'agence{% else %}Activer l'agence{% endif %}">
                      {% if b.is_active %}
-                       <img src="/static_base_icons?name=toggle_on&fill=green" alt="Désactiver" style="width: 20px; height: 20px; vertical-align: middle;">
+                       <img src="/static_base_icons?name=toggle_on&fill=green" alt="Désactiver" style="width: 18px; height: 18px;">
                      {% else %}
-                       <img src="/static_base_icons?name=toggle_off&fill=gray" alt="Activer" style="width: 20px; height: 20px; vertical-align: middle;">
+                       <img src="/static_base_icons?name=toggle_off&fill=gray" alt="Activer" style="width: 18px; height: 18px;">
                      {% endif %}
                    </button>
                  </form>
                  {% endif %}
                  
                  {% if b.branch_id == org_branch_id %}
-                 <button type="button" class="btn btn-sm btn-light border-0" disabled title="Impossible de supprimer l'agence du siège de l'organisation.">
-                   <img src="/static_base_icons?name=delete" alt="Supprimer" style="width: 18px; height: 18px; opacity: 0.3;">
+                 <button type="button" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" disabled title="Impossible de supprimer l'agence du siège de l'organisation.">
+                   <img src="/static_base_icons?name=delete" alt="Supprimer" style="width: 16px; height: 16px; opacity: 0.3;">
                  </button>
                  {% elif b.is_active %}
-                 <button type="button" class="btn btn-sm btn-light border-0" disabled title="Désactivez d'abord l'agence pour pouvoir la supprimer.">
-                   <img src="/static_base_icons?name=delete" alt="Supprimer" style="width: 18px; height: 18px; opacity: 0.3;">
+                 <button type="button" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" disabled title="Désactivez d'abord l'agence pour pouvoir la supprimer.">
+                   <img src="/static_base_icons?name=delete" alt="Supprimer" style="width: 16px; height: 16px; opacity: 0.3;">
                  </button>
                  {% else %}
                  <form action="/admin/base/branches/delete" method="POST" class="d-inline m-0"
                    onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette agence ? Toutes les affectations associées seront révoquées.');">
                    <input type="hidden" name="branch_id" value="{{ b.branch_id }}">
-                   <button type="submit" class="btn btn-sm btn-light border-0" title="Supprimer">
-                     <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 18px; height: 18px;">
+                   <button type="submit" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" title="Supprimer">
+                     <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 16px; height: 16px;">
                    </button>
                  </form>
                  {% endif %}
@@ -172,9 +174,14 @@ Gestion des Agences
           {% endfor %}
           {% else %}
           <tr>
-            <td colspan="8" class="text-center py-5 text-muted">
-              <i class="bi bi-building-fill-x display-6 mb-3 d-block text-muted"></i>
-              Aucune agence trouvée.
+            <td colspan="8" class="text-center py-5">
+              <div class="ds-empty-state text-center py-4">
+                <div class="ds-empty-state-icon mb-2">
+                  <img src="/static_base_icons?name=domain_disabled" alt="" style="width: 40px; height: 40px; opacity: 0.5;">
+                </div>
+                <h4 class="ds-empty-state-title h6">Aucune agence trouvée</h4>
+                <p class="ds-empty-state-description text-muted small">Aucun établissement ne correspond aux filtres appliqués.</p>
+              </div>
             </td>
           </tr>
           {% endif %}
@@ -183,22 +190,3 @@ Gestion des Agences
     </div>
   </div>
 </div>
-
-<style>
-  /* Adoucir le style et réduire la taille des textes du tableau */
-  .table-responsive table.table {
-    font-size: 0.85rem;
-  }
-  .table-responsive table.table th {
-    font-size: 0.8rem;
-    color: #555555;
-  }
-  .table-responsive table.table td {
-    color: #495057;
-  }
-  .table-responsive table.table h6 {
-    font-size: 0.875rem;
-    color: #2c3034; /* Soft black */
-    font-weight: 600;
-  }
-</style>

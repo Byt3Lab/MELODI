@@ -1,0 +1,214 @@
+{# Design System Component: Sidebar (Desktop & Mobile) #}
+{% macro nav_icon(item, size="18px") %}
+<span class="ds-nav-icon-wrapper d-inline-flex align-items-center justify-content-center me-2" style="width:20px;height:20px;flex-shrink:0;">
+{% if item.get('icon_url') %}
+<img src="{{ item.icon_url }}" class="ds-sidebar-icon-img" style="width:{{ size }};height:{{ size }};object-fit:contain;">
+{% elif item.get('icon') %}
+{% if 'name=' in item.icon %}
+<img src="/static_base_icons?{{ item.icon }}" class="ds-sidebar-icon-img" style="width:{{ size }};height:{{ size }};object-fit:contain;">
+{% else %}
+<i class="{{ item.icon }}" style="font-size:{{ size }};"></i>
+{% endif %}
+{% else %}
+<span class="ds-sidebar-icon-placeholder" style="width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0.4;"></span>
+{% endif %}
+</span>
+{% endmacro %}
+
+{% macro render_flyout_menu(menu_items) %}
+<ul class="flyout-menu-list">
+    {% for child in menu_items %}
+    {% if not child.get('required_role') or user.get('role') == child.get('required_role') %}
+    {% set child_has_kids = child.get('children') and child.children|length > 0 %}
+    <li class="flyout-item {% if child_has_kids %}has-flyout{% endif %}">
+        <a href="{{ child.url or '#' }}" class="flyout-link {% if request and request.path == child.url %}active{% endif %}">
+            {{ nav_icon(child, "14px") }}
+            <span>{{ child.label | safe }}</span>
+            {% if child_has_kids %}
+            <img src="/static_base_icons?name=chevron_right&fill=white" class="ms-auto sub-arrow"
+                style="width:12px;height:12px;opacity:0.6;">
+            {% endif %}
+        </a>
+
+        {% if child_has_kids %}
+        <div class="sidebar-flyout-tooltip ds-sidebar-flyout">
+            <div class="flyout-header">
+                {{ nav_icon(child, "14px") }}
+                <span>{{ child.label | safe }}</span>
+            </div>
+            {{ render_flyout_menu(child.children) }}
+        </div>
+        {% endif %}
+    </li>
+    {% endif %}
+    {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro nav_menu(items, prefix) %}
+<ul class="nav flex-column ds-sidebar-nav">
+    {% for item in (items or []) %}
+    {% if not item.get('required_role') or user.get('role') == item.get('required_role') %}
+    {% set has_children = item.get('children') and item.children|length > 0 %}
+    <li class="nav-item ds-sidebar-item {% if has_children and prefix == 'dsk_' %}has-flyout{% endif %}">
+        {% set l1_id = prefix ~ (item.id or loop.index) %}
+
+        {% if has_children %}
+        <a class="nav-link ds-sidebar-link collapsed" data-bs-toggle="collapse" href="#{{ l1_id }}" role="button" aria-expanded="false"
+            aria-controls="{{ l1_id }}">
+            {{ nav_icon(item, "18px") }}
+            <span>{{ item.label | safe }}</span>
+            <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto collapse-arrow"
+                style="width:14px;height:14px;">
+        </a>
+
+        <div class="collapse" id="{{ l1_id }}">
+            <ul class="nav flex-column sidebar-subnav">
+                {% for child in item.children %}
+                {% if not child.get('required_role') or user.get('role') == child.get('required_role') %}
+                {% set l2_id = l1_id ~ '_' ~ loop.index %}
+                {% set child_has_kids = child.get('children') and child.children|length > 0 %}
+                <li class="nav-item ds-sidebar-item {% if child_has_kids and prefix == 'dsk_' %}has-flyout{% endif %}">
+
+                    {% if child_has_kids %}
+                    <a class="nav-link ds-sidebar-link collapsed py-1.5" data-bs-toggle="collapse" href="#{{ l2_id }}" role="button"
+                        aria-expanded="false" aria-controls="{{ l2_id }}" style="font-size:0.85em;">
+                        {{ nav_icon(child, "15px") }}
+                        <span>{{ child.label | safe }}</span>
+                        <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto collapse-arrow"
+                            style="width:13px;height:13px;">
+                    </a>
+
+                    <div class="collapse" id="{{ l2_id }}">
+                        <ul class="nav flex-column sidebar-subnav">
+                            {% for grandchild in child.children %}
+                            {% if not grandchild.get('required_role') or user.get('role') == grandchild.get('required_role') %}
+                            <li class="nav-item ds-sidebar-item">
+                                <a href="{{ grandchild.url or '#' }}"
+                                    class="nav-link ds-sidebar-link py-1 {% if request and request.path == grandchild.url %}active{% endif %}"
+                                    style="font-size:0.8em;">
+                                    {{ nav_icon(grandchild, "13px") }}
+                                    <span>{{ grandchild.label | safe }}</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    {% else %}
+                    <a href="{{ child.url or '#' }}"
+                        class="nav-link ds-sidebar-link py-1.5 {% if request and request.path == child.url %}active{% endif %}"
+                        style="font-size:0.85em;">
+                        {{ nav_icon(child, "15px") }}
+                        <span>{{ child.label | safe }}</span>
+                    </a>
+                    {% endif %}
+
+                </li>
+                {% endif %}
+                {% endfor %}
+            </ul>
+        </div>
+
+        {% if prefix == 'dsk_' %}
+        <div class="sidebar-flyout-tooltip ds-sidebar-flyout">
+            <div class="flyout-header">
+                {{ nav_icon(item, "16px") }}
+                <span>{{ item.label | safe }}</span>
+            </div>
+            {{ render_flyout_menu(item.children) }}
+        </div>
+        {% endif %}
+
+        {% elif item.get('type') == 'header' %}
+        <div class="text-uppercase small fw-bold mt-3 mb-2 px-3" style="font-size:0.65rem;letter-spacing:1px;color:rgba(255,255,255,0.4);">
+            {{ item.label | safe }}
+        </div>
+
+        {% else %}
+        <a href="{{ item.url or '#' }}" class="nav-link ds-sidebar-link {% if request and request.path == item.url %}active{% endif %}">
+            {{ nav_icon(item, "18px") }}
+            <span>{{ item.label | safe }}</span>
+        </a>
+
+        {% endif %}
+
+    </li>
+    {% endif %}
+    {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro sidebar_footer_profile() %}
+<div class="sidebar-footer ds-sidebar-footer">
+    <a href="/admin/base/profile" class="user-mini-profile">
+        <div class="avatar ds-avatar ds-avatar-primary rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
+             style="width:34px;height:34px;">
+            {{ user.username[0]|upper if user and user.username else 'A' }}
+        </div>
+        <div class="d-flex flex-column">
+            <span class="fw-medium text-white" style="font-size:0.85rem;">{{ user.username if user else 'Utilisateur' }}</span>
+            <span style="font-size:0.7rem; opacity:0.75;">Administrateur</span>
+        </div>
+    </a>
+</div>
+{% endmacro %}
+
+{% if is_mobile %}
+{# ── Mode Drawer Mobile ── #}
+<div class="offcanvas offcanvas-start ds-offcanvas ds-offcanvas-start {{ css_class|default('') }}"
+     tabindex="-1"
+     id="{{ id|default('mobileSidebar') }}"
+     aria-labelledby="{{ id|default('mobileSidebar') }}Label"
+     {{ extra_attrs|default('') }}>
+
+    <div class="offcanvas-header ds-offcanvas-header border-bottom border-secondary">
+        <div class="d-flex align-items-center gap-2" style="min-width: 0; flex: 1;">
+            {% if org_logo_path %}
+            <img src="{{ org_logo_path }}" alt="{{ org_name|default('MELODI') }}" class="flex-shrink-0 bg-white p-1"
+                style="width:40px;height:40px; border-radius: 10px; object-fit: contain;">
+            {% endif %}
+            <div style="min-width: 0; overflow: hidden;">
+                <h5 class="offcanvas-title text-white fw-semibold mb-0" id="{{ id|default('mobileSidebar') }}Label"
+                    style="font-family: 'Inter', sans-serif; font-size: 0.85rem; letter-spacing: 0.02em;
+                           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ org_name|default('MELODI ERP') }}</h5>
+                <span style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap;">Business Management</span>
+            </div>
+        </div>
+        <button type="button" class="btn-close ds-icon-btn ds-icon-btn-ghost text-reset ms-2 flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="Close">✕</button>
+    </div>
+
+    <div class="offcanvas-body ds-offcanvas-body p-0 d-flex flex-column">
+        <div class="sidebar-menu ds-sidebar-menu">
+            {{ nav_menu(items or (registry.get_zone('navigation') if registry else []), 'mob_') }}
+            <!-- MELODI_CHILDREN -->
+        </div>
+        {{ sidebar_footer_profile() }}
+    </div>
+</div>
+{% else %}
+{# ── Mode Desktop Fixe ── #}
+<nav id="{{ id|default('admin-sidebar') }}"
+     class="ds-sidebar d-none d-lg-flex {{ css_class|default('') }}"
+     {{ extra_attrs|default('') }}>
+
+    <div class="sidebar-brand ds-sidebar-brand" style="overflow: hidden;">
+        {% if org_logo_path %}
+        <img src="{{ org_logo_path }}" alt="{{ org_name|default('MELODI') }}" class="ds-sidebar-brand-logo bg-white p-1 flex-shrink-0"
+             style="width:40px; height:40px; border-radius: 10px; object-fit: contain;">
+        {% endif %}
+        <div class="ds-sidebar-brand-info" style="min-width: 0; overflow: hidden; flex: 1;">
+            <span class="ds-sidebar-brand-title" style="display: block;">{{ org_name|default('MELODI ERP') }}</span>
+            <span class="ds-sidebar-brand-subtitle" style="display: block;">Business Management</span>
+        </div>
+    </div>
+
+    <div class="sidebar-menu ds-sidebar-menu">
+        {{ nav_menu(items or (registry.get_zone('navigation') if registry else []), 'dsk_') }}
+        <!-- MELODI_CHILDREN -->
+    </div>
+
+    {{ sidebar_footer_profile() }}
+</nav>
+{% endif %}

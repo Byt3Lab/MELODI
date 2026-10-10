@@ -1,0 +1,8 @@
+{# Design System Component: Form Container #}
+<form action="{{ action|default('') }}"
+      method="{{ method|default('POST') }}"
+      class="ds-form {{ css_class|default('') }}"
+      {% if enctype %}enctype="{{ enctype }}"{% endif %}
+      {{ extra_attrs|default('') }}>
+  <!-- MELODI_CHILDREN -->
+</form>

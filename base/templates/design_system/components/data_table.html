@@ -1,0 +1,37 @@
+{# Design System Component: Data Table #}
+<div class="ds-data-table-container {{ css_class|default('') }}">
+  <table class="ds-data-table">
+    <thead>
+      <tr>
+        {% for col in columns %}
+        <th style="{% if col.align %}text-align: {{ col.align }};{% endif %}{% if col.width %}width: {{ col.width }};{% endif %}">
+          {{ col.label }}
+        </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% if rows and rows|length > 0 %}
+        {% for row in rows %}
+        <tr>
+          {% for col in columns %}
+          <td style="{% if col.align %}text-align: {{ col.align }};{% endif %}">
+            {% if col.key in row %}
+              {{ row[col.key]|safe }}
+            {% else %}
+              -
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="{{ columns|length }}" class="text-center py-5 text-muted">
+            {{ empty_message|default('Aucune donnée enregistrée.') }}
+          </td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>

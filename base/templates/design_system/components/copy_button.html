@@ -1,0 +1,29 @@
+{# Design System Component: Copy Button #}
+<button type="button"
+        class="ds-btn ds-btn-secondary ds-btn-sm ds-copy-btn {{ css_class|default('') }}"
+        data-clipboard-text="{{ text|default('') }}"
+        onclick="copyDsText(this)"
+        title="Copier"
+        {{ extra_attrs|default('') }}>
+  <img src="/static_base_icons?name=content_copy" alt="" style="width: 14px; height: 14px;">
+  <span class="ds-copy-label">{{ label|default('Copier') }}</span>
+</button>
+
+<script>
+if (typeof copyDsText === 'undefined') {
+  function copyDsText(btn) {
+    const text = btn.getAttribute('data-clipboard-text');
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const label = btn.querySelector('.ds-copy-label');
+      const original = label ? label.innerText : '';
+      if (label) label.innerText = 'Copié !';
+      btn.classList.add('ds-btn-success');
+      setTimeout(() => {
+        if (label) label.innerText = original;
+        btn.classList.remove('ds-btn-success');
+      }, 2000);
+    });
+  }
+}
+</script>

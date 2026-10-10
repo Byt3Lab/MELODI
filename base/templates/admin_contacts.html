@@ -1,89 +1,83 @@
-
-
-Gestion des Contacts
-
-
-{% set error_msg = request.args.get('error') if (request is defined and request and hasattr(request, 'args')) else None %}
+{% set error_msg = request.args.get('error') if (request is defined and request and request.args is defined) else None %}
 {% if error_msg %}
-<div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm d-flex align-items-center mb-4"
-  role="alert">
-  <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
-  <div>
+<div class="ds-alert ds-alert-danger mb-4">
+  <div class="ds-alert-icon">
+    <img src="/static_base_icons?name=warning&fill=red" style="width: 18px; height: 18px;" class="me-2">
+  </div>
+  <div class="ds-alert-content">
     <strong>Erreur :</strong> {{ error_msg }}
   </div>
-  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
 </div>
 {% endif %}
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h4 class="mb-1">Carnet d'adresses centralisé</h4>
-    <p class="text-muted small mb-0">Recherchez, filtrez et gérez vos clients, fournisseurs, employés et contacts
-      d'entreprises.</p>
+<div class="ds-page-header d-flex justify-content-between align-items-center mb-4">
+  <div class="ds-page-header-title-box">
+    <h1 class="ds-page-header-title h4 mb-1">Carnet d'adresses centralisé</h1>
+    <p class="ds-page-header-subtitle mb-0">Recherchez, filtrez et gérez vos clients, fournisseurs, employés et contacts d'entreprises.</p>
   </div>
-  <a href="/admin/base/contacts/add" class="btn btn-dark btn-sm shadow-sm">
-    <i class="bi bi-person-plus-fill me-2"></i>Nouveau contact
-  </a>
+  <div class="ds-page-header-actions">
+    <a href="/admin/base/contacts/add" class="ds-btn ds-btn-primary ds-btn-sm">
+      <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 14px; height: 14px;">
+      <span>Nouveau contact</span>
+    </a>
+  </div>
 </div>
 
-<div class="row mb-4">
-  <div class="col-md-12">
-    <div class="card shadow-sm border-0">
-      <div class="card-body p-3">
-        <form method="GET" class="row g-2">
-          <!-- Recherche -->
-          <div class="col-md-3">
-            <div class="input-group input-group-sm">
-              <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
-              <input type="text" name="search" class="form-control form-control-sm border-start-0"
-                placeholder="Rechercher par nom, email..." value="{{ search_query or '' }}">
-            </div>
-          </div>
-          <!-- Type de contact -->
-          <div class="col-md-2">
-            <select name="type" class="form-select form-select-sm" onchange="this.form.submit()">
-              <option value="">Tous les types</option>
-              <option value="person" {% if active_type=='person' %}selected{% endif %}>Particuliers (Personnes)</option>
-              <option value="company" {% if active_type=='company' %}selected{% endif %}>Sociétés (Entreprises)</option>
-            </select>
-          </div>
-          <!-- Catégorie de contact -->
-          <div class="col-md-2">
-            <select name="role" class="form-select form-select-sm" onchange="this.form.submit()">
-              <option value="">Toutes les catégories</option>
-              {% for cat in categories %}
-              <option value="{{ cat.slug }}" {% if active_role==cat.slug or (active_role=='customer' and
-                cat.slug=='client' ) or (active_role=='supplier' and cat.slug=='fournisseur' ) %}selected{% endif %}>{{
-                cat.name }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <!-- Filtre par Société -->
-          <div class="col-md-3">
-            <select name="company" class="form-select form-select-sm" onchange="this.form.submit()">
-              <option value="">Toutes les entreprises rattachées</option>
-              {% for comp in companies %}
-              <option value="{{ comp.contact_id }}" {% if active_company==comp.contact_id %}selected{% endif %}>{{
-                comp.name }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <!-- Boutons -->
-          <div class="col-md-2 d-flex gap-2">
-            <button type="submit" class="btn btn-light btn-sm w-100 border">Filtrer</button>
-            <a href="/admin/base/contacts" class="btn btn-outline-secondary btn-sm" title="Réinitialiser"><img
-                src="/static_base_icons?name=clear" alt="Reset" style="width: 18px; height: 18px;"></a>
-          </div>
-        </form>
+<div class="ds-card mb-4">
+  <div class="p-3 bg-light border-bottom">
+    <form method="GET" class="row g-2 align-items-center">
+      <!-- Recherche -->
+      <div class="col-md-3">
+        <div class="ds-input-icon-wrapper">
+          <span class="ds-input-icon">
+            <img src="/static_base_icons?name=search" style="width: 14px; height: 14px;">
+          </span>
+          <input type="text" name="search" class="ds-input ds-input-sm ds-input-with-icon"
+            placeholder="Rechercher par nom, email..." value="{{ search_query or '' }}">
+        </div>
       </div>
-    </div>
+      <!-- Type de contact -->
+      <div class="col-md-2">
+        <select name="type" class="ds-select ds-select-sm" onchange="this.form.submit()">
+          <option value="">Tous les types</option>
+          <option value="person" {% if active_type=='person' %}selected{% endif %}>Particuliers (Personnes)</option>
+          <option value="company" {% if active_type=='company' %}selected{% endif %}>Sociétés (Entreprises)</option>
+        </select>
+      </div>
+      <!-- Catégorie de contact -->
+      <div class="col-md-2">
+        <select name="role" class="ds-select ds-select-sm" onchange="this.form.submit()">
+          <option value="">Toutes les catégories</option>
+          {% for cat in categories %}
+          <option value="{{ cat.slug }}" {% if active_role==cat.slug or (active_role=='customer' and cat.slug=='client' ) or (active_role=='supplier' and cat.slug=='fournisseur' ) %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <!-- Filtre par Société -->
+      <div class="col-md-3">
+        <select name="company" class="ds-select ds-select-sm" onchange="this.form.submit()">
+          <option value="">Toutes les entreprises rattachées</option>
+          {% for comp in companies %}
+          <option value="{{ comp.contact_id }}" {% if active_company==comp.contact_id %}selected{% endif %}>{{ comp.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <!-- Boutons -->
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="ds-btn ds-btn-primary ds-btn-sm w-100">
+          <img src="/static_base_icons?name=filter_alt&fill=white" alt="Filtrer" style="width: 14px; height: 14px;">
+          <span>Filtrer</span>
+        </button>
+        <a href="/admin/base/contacts" class="ds-btn ds-btn-secondary ds-btn-sm" title="Réinitialiser">
+          <img src="/static_base_icons?name=clear" alt="Reset" style="width: 14px; height: 14px;">
+        </a>
+      </div>
+    </form>
   </div>
-</div>
 
-<div class="card shadow-sm border-0">
-  <div class="card-body p-0">
+  <div class="ds-card-body p-0">
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="ds-table ds-table-hover mb-0">
         <thead class="table-light">
           <tr>
             <th class="ps-4">Nom</th>
@@ -101,26 +95,22 @@ Gestion des Contacts
           <tr>
             <td class="ps-4">
               <div class="d-flex align-items-center">
-                <div
-                  class="avatar me-3 bg-light text-dark rounded-circle d-flex align-items-center justify-content-center"
-                  style="width: 38px; height: 38px; font-weight: bold; border: 1px solid #e9ecef;">
+                <div class="ds-avatar ds-avatar-sm ds-avatar-rounded me-3">
                   {% if c.avatar %}
-                  <img src="{{ c.avatar }}" alt="" class="rounded-circle"
-                    style="width: 100%; height: 100%; object-fit: cover;">
+                  <img src="{{ c.avatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover;">
                   {% else %}
-                  {{ c.name[0] | upper }}
+                  <span>{{ c.name[0] | upper }}</span>
                   {% endif %}
                 </div>
                 <div>
-                  <h6 class="mb-0">{{ c.name }}</h6>
+                  <div class="fw-semibold">{{ c.name }}</div>
                   {% if c.job_title %}
                   <span class="text-muted small d-block">{{ c.job_title }}</span>
                   {% endif %}
                   {% if c.companies %}
                   <div class="mt-1">
                     {% for comp in c.companies %}
-                    <span class="badge bg-light text-dark border me-1" style="font-size: 0.75rem;"><i
-                        class="bi bi-building me-1"></i>{{ comp.name }}</span>
+                    <span class="ds-badge ds-badge-neutral ds-badge-pill me-1" style="font-size: 0.75rem;">{{ comp.name }}</span>
                     {% endfor %}
                   </div>
                   {% endif %}
@@ -129,11 +119,9 @@ Gestion des Contacts
             </td>
             <td>
               {% if c.type == 'company' %}
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i
-                  class="bi bi-building me-1"></i>Société</span>
+              <span class="ds-badge ds-badge-primary ds-badge-pill">Société</span>
               {% else %}
-              <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle"><i
-                  class="bi bi-person me-1"></i>Particulier</span>
+              <span class="ds-badge ds-badge-neutral ds-badge-pill">Particulier</span>
               {% endif %}
             </td>
             <td>{{ c.email or '-' }}</td>
@@ -141,20 +129,20 @@ Gestion des Contacts
             <td>
               {% if c.user %}
               <a href="/admin/base/users/view?user_id={{ c.user.user_id }}" class="text-decoration-none">
-                <span class="badge bg-success-subtle text-success border border-success-subtle">
-                  <img src="/static_base_icons?name=verified_user" style="width: 14px; height: 14px;" class="me-1">
+                <span class="ds-badge ds-badge-success ds-badge-pill">
+                  <img src="/static_base_icons?name=verified_user" style="width: 12px; height: 12px;" class="me-1">
                   Actif ({{ c.user.username }})
                 </span>
               </a>
               {% else %}
-              <span class="badge bg-light text-muted border">Aucun</span>
+              <span class="text-muted small">Aucun</span>
               {% endif %}
             </td>
             <td>
               <div class="d-flex flex-wrap gap-1">
                 {% for cat in categories %}
                 {% if cat.slug in c.roles_list %}
-                <span class="badge bg-secondary-subtle text-dark border">
+                <span class="ds-badge ds-badge-neutral ds-badge-pill">
                   {{ cat.name }}
                 </span>
                 {% endif %}
@@ -163,21 +151,21 @@ Gestion des Contacts
             </td>
             <td class="text-end pe-4">
               <div class="d-flex justify-content-end align-items-center gap-1">
-                <a href="/admin/base/contacts/view?contact_id={{ c.contact_id }}" class="btn btn-sm btn-light border-0"
+                <a href="/admin/base/contacts/view?contact_id={{ c.contact_id }}" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm"
                   title="Détails">
-                  <img src="/static_base_icons?name=visibility" alt="Détails" style="width: 18px; height: 18px;">
+                  <img src="/static_base_icons?name=visibility" alt="Détails" style="width: 16px; height: 16px;">
                 </a>
-                <a href="/admin/base/contacts/edit?contact_id={{ c.contact_id }}" class="btn btn-sm btn-light border-0"
+                <a href="/admin/base/contacts/edit?contact_id={{ c.contact_id }}" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm"
                   title="Modifier">
-                  <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 18px; height: 18px;">
+                  <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 16px; height: 16px;">
                 </a>
                 {% if not c.user %}
                 <form action="/admin/base/contacts/delete" method="POST" class="d-inline m-0"
                   onsubmit="return confirm('Supprimer ce contact ?');">
                   <input type="hidden" name="contact_id" value="{{ c.contact_id }}">
-                  <button type="submit" class="btn btn-sm btn-light border-0" title="Supprimer">
+                  <button type="submit" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" title="Supprimer">
                     <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer"
-                      style="width: 18px; height: 18px;">
+                      style="width: 16px; height: 16px;">
                   </button>
                 </form>
                 {% endif %}
@@ -187,9 +175,14 @@ Gestion des Contacts
           {% endfor %}
           {% else %}
           <tr>
-            <td colspan="7" class="text-center py-5 text-muted">
-              <i class="bi bi-person-x-fill display-6 mb-3 d-block text-muted"></i>
-              Aucun contact trouvé.
+            <td colspan="7" class="text-center py-5">
+              <div class="ds-empty-state text-center py-4">
+                <div class="ds-empty-state-icon mb-2">
+                  <img src="/static_base_icons?name=person_off" alt="" style="width: 40px; height: 40px; opacity: 0.5;">
+                </div>
+                <h4 class="ds-empty-state-title h6">Aucun contact trouvé</h4>
+                <p class="ds-empty-state-description text-muted small">Aucun contact ne correspond aux critères de recherche actuels.</p>
+              </div>
             </td>
           </tr>
           {% endif %}
@@ -198,21 +191,3 @@ Gestion des Contacts
     </div>
   </div>
 </div>
-<style>
-  /* Adoucir le style et réduire la taille des textes du tableau */
-  .table-responsive table.table {
-    font-size: 0.85rem;
-  }
-  .table-responsive table.table th {
-    font-size: 0.8rem;
-    color: #555555;
-  }
-  .table-responsive table.table td {
-    color: #495057;
-  }
-  .table-responsive table.table h6 {
-    font-size: 0.875rem;
-    color: #2c3034; /* Soft black */
-    font-weight: 600;
-  }
-</style>

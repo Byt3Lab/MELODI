@@ -1,0 +1,24 @@
+{# Design System Component: Language Switcher #}
+<div class="ds-language-switcher ds-dropdown {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <button type="button" class="ds-btn ds-btn-ghost ds-btn-sm" onclick="toggleDsDropdown(this)" title="Changer de langue">
+    <img src="/static_base_icons?name=language" alt="" style="width: 15px; height: 15px;">
+    <span>{{ current_lang|default('fr')|upper }}</span>
+    <span class="ds-dropdown-arrow">▾</span>
+  </button>
+  <div class="ds-dropdown-menu ds-dropdown-align-right" style="min-width: 140px;">
+    {% if available_languages and available_languages|length > 0 %}
+      {% for l in available_languages %}
+        <a href="/set-language?lang={{ l.code }}&redirect={{ request.path if request else '/' }}" class="ds-dropdown-item">
+          <span style="margin-right: 6px;">{{ l.flag or '🌐' }}</span> {{ l.name }}
+        </a>
+      {% endfor %}
+    {% else %}
+      <a href="/set-language?lang=fr&redirect={{ request.path if request else '/' }}" class="ds-dropdown-item">
+        <span style="margin-right: 6px;">🇫🇷</span> Français
+      </a>
+      <a href="/set-language?lang=en&redirect={{ request.path if request else '/' }}" class="ds-dropdown-item">
+        <span style="margin-right: 6px;">🇬🇧</span> English
+      </a>
+    {% endif %}
+  </div>
+</div>

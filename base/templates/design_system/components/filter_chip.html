@@ -1,0 +1,8 @@
+{# Design System Component: Filter Chip #}
+<span class="ds-filter-chip d-inline-flex align-items-center gap-1 px-2 py-1 bg-light rounded-pill border small {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <span class="text-muted" style="font-size: 11px;">{{ label }}:</span>
+  <span class="fw-medium">{{ value }}</span>
+  {% if remove_url %}
+  <a href="{{ remove_url }}" class="ds-chip-remove text-muted text-decoration-none ms-1" title="Supprimer le filtre">×</a>
+  {% endif %}
+</span>
