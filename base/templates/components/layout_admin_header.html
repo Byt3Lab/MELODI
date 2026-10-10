@@ -74,6 +74,31 @@ Inclus depuis layout_admin.html uniquement.
             </span>
         </button>
 
+        {# Language switcher #}
+        <div class="dropdown ms-1">
+            <button class="btn btn-icon d-flex align-items-center justify-content-center gap-1" type="button" data-bs-toggle="dropdown" aria-label="Changer de langue" title="Langue d'interface ({{ current_lang|upper }})" style="min-width: 44px;">
+                <img src="/static_base_icons?name=language" style="width:18px;height:18px;">
+                <span class="small fw-bold text-uppercase" style="font-size:0.75rem;">{{ current_lang|default('fr')|upper }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2" style="min-width: 150px;">
+                {% if available_languages and available_languages|length > 0 %}
+                    {% for l in available_languages %}
+                    <li>
+                        <a class="dropdown-item py-2 small d-flex align-items-center justify-content-between {% if l.code == current_lang %}active fw-bold{% endif %}" href="/set-language?lang={{ l.code }}&redirect={{ request.path if request else '/admin/base' }}">
+                            <span><span class="me-2">{{ l.flag or '🌐' }}</span>{{ l.name }}</span>
+                            {% if l.code == current_lang %}<span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.65rem;">Actif</span>{% endif %}
+                        </a>
+                    </li>
+                    {% endfor %}
+                {% else %}
+                    <li><a class="dropdown-item py-2 small" href="/set-language?lang=fr&redirect={{ request.path if request else '/admin/base' }}">🇫🇷 Français</a></li>
+                    <li><a class="dropdown-item py-2 small" href="/set-language?lang=en&redirect={{ request.path if request else '/admin/base' }}">🇬🇧 English</a></li>
+                {% endif %}
+                <li><hr class="dropdown-divider my-1"></li>
+                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/languages"><img src="/static_base_icons?name=tune" class="me-2" style="width:14px;height:14px;"> Gérer les langues</a></li>
+            </ul>
+        </div>
+
         {# Theme switcher #}
         <div class="dropdown ms-1">
             <button class="btn btn-icon" type="button" data-bs-toggle="dropdown" aria-label="Changer de thème" title="Thème d'interface">

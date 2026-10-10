@@ -1,0 +1,8 @@
+{
+  "dashboard.title": "Tableau de Bord",
+  "dashboard.subtitle": "Aperçu général de votre application",
+  "dashboard.customize": "Personnaliser",
+  "dashboard.empty_title": "Aucun widget visible",
+  "dashboard.empty_desc": "Personnalisez votre tableau de bord pour afficher des données.",
+  "dashboard.manage_widgets": "Gérer les widgets"
+}

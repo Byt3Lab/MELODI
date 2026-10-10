@@ -46,6 +46,17 @@ class Response:
 
         self.global_template_context["current_lang"] = active_lang
 
+        # Inject available languages list for language switcher
+        try:
+            available_langs = []
+            if self.module and self.module.app:
+                base_mod = self.module.app.module_manager.modules.get("base")
+                if base_mod and hasattr(base_mod, "translation") and base_mod.translation:
+                    available_langs = base_mod.translation.list_available_languages()
+            self.global_template_context["available_languages"] = available_langs
+        except Exception:
+            self.global_template_context["available_languages"] = []
+
         # Build dynamic translation helper t() and _()
         def t_helper(key: str, default: str | None = None, module: str | None = None, filename: str | None = None, lang: str | None = None):
             target_lang = lang or active_lang

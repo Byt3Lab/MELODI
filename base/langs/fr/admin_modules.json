@@ -1,0 +1,13 @@
+{
+  "modules.title": "Gestion des modules",
+  "modules.installed_count": "modules installés",
+  "modules.updates_available": "Des mises à jour de modules sont disponibles sur le Hub !",
+  "modules.open_hub": "Ouvrir le Magasin Hub",
+  "modules.view_table": "Tableau",
+  "modules.view_grid": "Grille",
+  "modules.add_module": "Ajouter un module",
+  "modules.activate": "Activer",
+  "modules.deactivate": "Désactiver",
+  "modules.delete": "Supprimer le module",
+  "modules.update": "Mettre à jour"
+}

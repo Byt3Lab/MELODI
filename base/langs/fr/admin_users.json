@@ -1,0 +1,13 @@
+{
+  "users.title": "Utilisateurs & Agences",
+  "users.subtitle": "Gestion centralisée des comptes, permissions et affectations",
+  "users.add_user": "Ajouter un utilisateur",
+  "users.search_placeholder": "Rechercher...",
+  "users.all_types": "Tous les types",
+  "users.type_person": "Humain",
+  "users.type_robot": "Robot",
+  "users.all_statuses": "Tous les statuts",
+  "users.status_active": "Actif",
+  "users.status_inactive": "Désactivé",
+  "users.all_roles": "Tous les rôles"
+}

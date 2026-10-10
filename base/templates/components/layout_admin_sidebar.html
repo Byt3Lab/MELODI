@@ -44,7 +44,7 @@ Macro : rendu récursif des tooltips flyouts (niveaux 1 à N)
     <li class="flyout-item {% if child_has_kids %}has-flyout{% endif %}">
         <a href="{{ child.url or '#' }}" class="flyout-link {% if request and request.path == child.url %}active{% endif %}">
             {{ nav_icon(child, "14px") }}
-            <span>{{ child.label | safe }}</span>
+            <span>{{ _(child.label) | safe }}</span>
             {% if child_has_kids %}
             <img src="/static_base_icons?name=chevron_right&fill=white" class="ms-auto sub-arrow"
                 style="width:12px;height:12px;opacity:0.6;">
@@ -55,7 +55,7 @@ Macro : rendu récursif des tooltips flyouts (niveaux 1 à N)
         <div class="sidebar-flyout-tooltip">
             <div class="flyout-header">
                 {{ nav_icon(child, "14px") }}
-                <span>{{ child.label | safe }}</span>
+                <span>{{ _(child.label) | safe }}</span>
             </div>
             {{ render_flyout_menu(child.children) }}
         </div>
@@ -85,7 +85,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
         <a class="nav-link collapsed" data-bs-toggle="collapse" href="#{{ l1_id }}" role="button" aria-expanded="false"
             aria-controls="{{ l1_id }}">
             {{ nav_icon(item, "18px") }}
-            <span>{{ item.label | safe }}</span>
+            <span>{{ _(item.label) | safe }}</span>
             <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto collapse-arrow"
                 style="width:14px;height:14px;transition:transform .2s;">
         </a>
@@ -103,7 +103,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                     <a class="nav-link collapsed py-1.5" data-bs-toggle="collapse" href="#{{ l2_id }}" role="button"
                         aria-expanded="false" aria-controls="{{ l2_id }}" style="font-size:0.85em;">
                         {{ nav_icon(child, "15px") }}
-                        <span>{{ child.label | safe }}</span>
+                        <span>{{ _(child.label) | safe }}</span>
                         <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto collapse-arrow"
                             style="width:13px;height:13px;">
                     </a>
@@ -119,7 +119,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                                     class="nav-link py-1 {% if request and request.path == grandchild.url %}active{% endif %}"
                                     style="font-size:0.8em;">
                                     {{ nav_icon(grandchild, "13px") }}
-                                    <span>{{ grandchild.label | safe }}</span>
+                                    <span>{{ _(grandchild.label) | safe }}</span>
                                 </a>
                             </li>
                             {% endif %}
@@ -133,7 +133,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                         class="nav-link py-1.5 {% if request and request.path == child.url %}active{% endif %}"
                         style="font-size:0.85em;">
                         {{ nav_icon(child, "15px") }}
-                        <span>{{ child.label | safe }}</span>
+                        <span>{{ _(child.label) | safe }}</span>
                     </a>
                     {% endif %}
 
@@ -157,13 +157,13 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
         {# ── Niveau 1 : en-tête de section ── #}
         {% elif item.get('type') == 'header' %}
         <div class="text-uppercase small fw-bold mt-3 mb-2 px-3" style="font-size:0.65rem;letter-spacing:1px;">{{
-            item.label | safe }}</div>
+            _(item.label) | safe }}</div>
 
         {% else %}
         {# ── Niveau 1 : lien simple ── #}
         <a href="{{ item.url or '#' }}" class="nav-link {% if request and request.path == item.url %}active{% endif %}">
             {{ nav_icon(item, "18px") }}
-            <span>{{ item.label | safe }}</span>
+            <span>{{ _(item.label) | safe }}</span>
         </a>
 
         {% endif %}

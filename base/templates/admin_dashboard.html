@@ -2,13 +2,13 @@
   <!-- Dashboard Header with Design System classes -->
   <div class="ds-page-header d-flex justify-content-between align-items-center mb-4">
     <div class="ds-page-header-title-box">
-      <h1 class="ds-page-header-title h4 mb-1">Tableau de Bord</h1>
-      <p class="ds-page-header-subtitle mb-0">Aperçu général de votre application</p>
+      <h1 class="ds-page-header-title h4 mb-1">{{ t('dashboard.title', 'Tableau de Bord') }}</h1>
+      <p class="ds-page-header-subtitle mb-0">{{ t('dashboard.subtitle', 'Aperçu général de votre application') }}</p>
     </div>
     <div class="ds-page-header-actions">
       <a href="/admin/base/settings/widgets" class="ds-btn ds-btn-secondary ds-btn-sm">
         <img src="/static_base_icons?name=tune" alt="" style="width: 14px; height: 14px;">
-        <span>Personnaliser</span>
+        <span>{{ t('dashboard.customize', 'Personnaliser') }}</span>
       </a>
     </div>
   </div>
@@ -40,10 +40,10 @@
     <div class="ds-empty-state-icon mb-3">
       <img src="/static_base_icons?name=dashboard_customize" alt="" style="width: 48px; height: 48px; opacity: 0.5;">
     </div>
-    <h3 class="ds-empty-state-title h5">Aucun widget visible</h3>
-    <p class="ds-empty-state-description text-muted small mb-3">Personnalisez votre tableau de bord pour afficher des données.</p>
+    <h3 class="ds-empty-state-title h5">{{ t('dashboard.empty_title', 'Aucun widget visible') }}</h3>
+    <p class="ds-empty-state-description text-muted small mb-3">{{ t('dashboard.empty_desc', 'Personnalisez votre tableau de bord pour afficher des données.') }}</p>
     <a href="/admin/base/settings/widgets" class="ds-btn ds-btn-primary ds-btn-sm">
-      Gérer les widgets
+      {{ t('dashboard.manage_widgets', 'Gérer les widgets') }}
     </a>
   </div>
 </div>

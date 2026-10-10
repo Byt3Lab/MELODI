@@ -1,0 +1,13 @@
+{
+  "modules.title": "Module Management",
+  "modules.installed_count": "installed modules",
+  "modules.updates_available": "Module updates are available on the Hub!",
+  "modules.open_hub": "Open Hub Store",
+  "modules.view_table": "Table",
+  "modules.view_grid": "Grid",
+  "modules.add_module": "Add Module",
+  "modules.activate": "Activate",
+  "modules.deactivate": "Deactivate",
+  "modules.delete": "Delete Module",
+  "modules.update": "Update"
+}
