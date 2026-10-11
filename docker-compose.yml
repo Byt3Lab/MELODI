@@ -1,5 +1,6 @@
 services:
   melodi_app:
+    image: byt3lab/melodi:1.0.0
     build:
       context: .
       dockerfile: Dockerfile

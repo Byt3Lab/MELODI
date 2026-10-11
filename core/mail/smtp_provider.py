@@ -498,11 +498,19 @@ class SMTPProvider(MailProvider):
         ValueError
             Si aucune configuration SMTP n'est trouvable.
         """
-        from core.utils import join_paths, path_exist, read_file
+        from core.utils import join_paths, path_exist, read_file, get_config
         import json as _json
 
-        path_mail = join_paths(config.PATH_DIR_CONFIG, "mail_conf.json")
+        conf_raw = get_config("mail_conf")
+        if conf_raw:
+            try:
+                conf_dict = _json.loads(conf_raw)
+                smtp_conf = conf_dict.get("smtp") or conf_dict
+                return cls.from_dict(smtp_conf)
+            except Exception as exc:
+                logger.warning("[SMTPProvider] Impossible de parser la config mail : %s", exc)
 
+        path_mail = join_paths(config.PATH_DIR_CONFIG, "mail_conf.json")
         if path_exist(path_mail):
             try:
                 raw = read_file(path_file=path_mail)

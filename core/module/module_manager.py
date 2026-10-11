@@ -47,6 +47,15 @@ class ModuleManager:
         self.run_func_when_module_loaded_list[module_name].append(func)
 
     def load_modules_on(self):
+        from core.utils import get_config
+        val = get_config("modules_on")
+        if val:
+            try:
+                self.modules_on = json.loads(val)
+                return
+            except:
+                pass
+
         path = join_paths(self.app.config.PATH_DIR_CONFIG, "modules_on.json")
         if not path_exist(path):
             self.modules_on = [] 
@@ -345,10 +354,12 @@ class ModuleManager:
         return depends_by
     
     def set_file_modules_on(self):
-        PATH_FILE_MODULES_ON = self.app.config.PATH_DIR_CONFIG + "/modules_on.json"
+        from core.utils import save_config
+        content = json.dumps(self.modules_on, indent=4, ensure_ascii=False)
+        save_config("modules_on", content)
 
+        PATH_FILE_MODULES_ON = self.app.config.PATH_DIR_CONFIG + "/modules_on.json"
         with open(PATH_FILE_MODULES_ON, "w", encoding="utf-8") as fh:
-            content = json.dumps(self.modules_on, indent=4, ensure_ascii=False)
             fh.write(f"{content}")
 
     def add_module(self, module: Module, name_module:str):

@@ -12,35 +12,16 @@ from core.email import EmailManager
 from core.db.migration import Migration
 from core.prefix_table import PrefixTable
 from core.page_builder import ComponentRegistry
-
 from core.tasks import TaskManager
 
 class Application:
     def __init__(self):
-        self.env = "dev"
-        self.running_port = None
-        self.process_manager_port = None
-        self.process_manager_token = None
-        self.websocket_port = None
-        self.websocket_secret = None
+        self.running_config = None
+        self.process_manager_config = None
+        self.websocket_config = None
         self.server = Server()
         self.init()
 
-    @property
-    def sidecar_port(self):
-        return self.process_manager_port
-
-    @sidecar_port.setter
-    def sidecar_port(self, value):
-        self.process_manager_port = value
-
-    @property
-    def sidecar_token(self):
-        return self.process_manager_token
-
-    @sidecar_token.setter
-    def sidecar_token(self, value):
-        self.process_manager_token = value
 
     def init(self):
         self.config = Config()
@@ -101,36 +82,12 @@ class Application:
         scripts.start.start(port=port, env=env, service_name=get_service_name())
 
     def stop(self):
-        pm_enabled = getattr(self.config, "PROCESS_MANAGER_ENABLED", None)
-        if pm_enabled is None:
-            pm_enabled = getattr(self.config, "SIDECAR_ENABLED", "true")
-        if str(pm_enabled).lower() in ["false", "0", "off", "disabled"]:
-            print("[Melodi] Process Manager is disabled. Server stop from dashboard/API is prevented. Access server directly.")
-            return False
-        import scripts.stop
-        from core.utils import get_service_name
-        port = getattr(self, "running_port", 3000)
-        env = getattr(self, "env", "dev")
-        scripts.stop.stop(port=port, env=env, service_name=get_service_name())
         return True
 
     def reload(self):
-        pm_enabled = getattr(self.config, "PROCESS_MANAGER_ENABLED", None)
-        if pm_enabled is None:
-            pm_enabled = getattr(self.config, "SIDECAR_ENABLED", "true")
-        if str(pm_enabled).lower() in ["false", "0", "off", "disabled"]:
-            print("[Melodi] Process Manager is disabled. Reloading from dashboard is prevented.")
-            return {
-                "status": "error",
-                "message": "Le Process Manager est désactivé. Le rechargement et l'arrêt depuis le tableau de bord ne sont plus disponibles. Veuillez accéder directement au serveur."
-            }
-        from scripts.reload import reload
-        port = self.process_manager_port or ((self.running_port + 1) if self.running_port else 8001)
-        token = self.process_manager_token or "melodi_secret_token_123"
-        return reload(port, token)
-
+        return
+    
     async def inject_org_settings(self):
-
         logo_path = "/static/base/melodi.png"
         favicon_url = "/static/base/icon.png"
         org_name = "MELODI"
@@ -211,10 +168,14 @@ class Application:
                     self.config.CUSTOM_EMAIL_MODULE = settings["custom_email_module"]
                 if "task_backend" in settings:
                     self.config.TASK_BACKEND = settings["task_backend"]
-                if "celery_broker_url" in settings:
-                    self.config.CELERY_BROKER_URL = settings["celery_broker_url"]
-                if "celery_result_backend" in settings:
-                    self.config.CELERY_RESULT_BACKEND = settings["celery_result_backend"]
+                if "taskiq_broker_url" in settings or "celery_broker_url" in settings:
+                    broker_val = settings.get("taskiq_broker_url") or settings.get("celery_broker_url", "")
+                    self.config.TASKIQ_BROKER_URL = broker_val
+                    self.config.CELERY_BROKER_URL = broker_val
+                if "taskiq_result_backend" in settings or "celery_result_backend" in settings:
+                    res_val = settings.get("taskiq_result_backend") or settings.get("celery_result_backend", "")
+                    self.config.TASKIQ_RESULT_BACKEND = res_val
+                    self.config.CELERY_RESULT_BACKEND = res_val
                 if "custom_task_module" in settings:
                     self.config.CUSTOM_TASK_MODULE = settings["custom_task_module"]
 
@@ -242,6 +203,8 @@ class Application:
             org_theme = "melodi"
             pass
         self.default_global_template_context.update(dict(org_name=org_name, org_logo_path=logo_path, org_favicon_url=favicon_url, org_theme=org_theme))
+        if getattr(self, "running_config", None):
+            self.default_global_template_context["running_config"] = self.running_config
 
     async def build(self): 
         if not self.app_is_installed:
@@ -319,18 +282,7 @@ class Application:
         base_module._run()
         self.register_routers()
         
-    @property
-    def running_port(self):
-        if hasattr(self, "_running_port") and self._running_port is not None:
-            return self._running_port
-        return self.config.PORT
-
-    @running_port.setter
-    def running_port(self, value):
-        self._running_port = value
-
-    def run(self, host="0.0.0.0", port=5000, debug=True):
-        self._running_port = port
+    def run(self, host="0.0.0.0", port="3000", debug=True):
         self.server.run(host=host, port=port, debug=debug)
 
     def get_server(self):

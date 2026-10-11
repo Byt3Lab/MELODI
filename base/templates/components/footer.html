@@ -48,6 +48,27 @@
     color: #ffffff;
     transform: translateY(-2px);
   }
+
+  .running-config-bar {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    font-size: 0.82rem;
+  }
+
+  .running-config-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 0.74rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 0.2rem 0.55rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
 </style>
 
 <footer class="mt-auto footer-custom">
@@ -156,8 +177,62 @@
 
     </div>
 
+    <!-- Running Configuration -->
+    {% if running_config is defined and running_config %}
+    <div class="row mt-4 pt-2">
+      <div class="col-12">
+        <div class="running-config-bar d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div class="d-flex align-items-center gap-2">
+            <span class="d-inline-flex align-items-center justify-content-center" style="width: 20px; height: 20px; border-radius: 50%; background: rgba(59, 130, 246, 0.15); color: #60a5fa;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </span>
+            <span class="text-white small fw-semibold">Configuration Runtime</span>
+            <span class="badge rounded-pill {% if running_config.env == 'prod' %}bg-success{% else %}bg-primary{% endif %} px-2 py-1" style="font-size: 0.68rem; letter-spacing: 0.04em;">
+              {{ (running_config.env|default('dev'))|upper }}
+            </span>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if running_config.host is defined %}
+            <span class="running-config-tag" title="Hôte d'écoute">
+              <span class="text-secondary">Host:</span>
+              <span>{{ running_config.host }}</span>
+            </span>
+            {% endif %}
+
+            {% if running_config.port is defined %}
+            <span class="running-config-tag" title="Port d'écoute">
+              <span class="text-secondary">Port:</span>
+              <span class="text-warning">{{ running_config.port }}</span>
+            </span>
+            {% endif %}
+
+            {% if running_config.plateform is defined %}
+            <span class="running-config-tag" title="Système d'exploitation">
+              <span class="text-secondary">OS:</span>
+              <span>{{ running_config.plateform }}</span>
+            </span>
+            {% endif %}
+
+            {% if running_config.debug is defined %}
+            <span class="running-config-tag" title="Mode Debug">
+              <span class="text-secondary">Debug:</span>
+              <span class="{% if running_config.debug %}text-info{% else %}text-secondary{% endif %}">
+                {{ "ON" if running_config.debug else "OFF" }}
+              </span>
+            </span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
     <!-- Bottom Copyright -->
-    <div class="row mt-5 pt-4" style="border-top: 1px solid rgba(255, 255, 255, 0.08);">
+    <div class="row mt-4 pt-3" style="border-top: 1px solid rgba(255, 255, 255, 0.08);">
       <div class="col-md-6 text-center text-md-start text-secondary mb-3 mb-md-0 small">
         &copy; {{ current_year if current_year else "2026" }} MELODI ERP | BY <strong class="text-white"> <a
             href="http://byt3lab.com" target="_blank" rel="noopener noreferrer">BYT3LAB</a> </strong>.

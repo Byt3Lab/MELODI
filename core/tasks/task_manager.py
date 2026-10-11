@@ -8,6 +8,7 @@ from core.tasks.status import TaskStatus
 from core.tasks.registry import TaskRegistry, task
 from core.tasks.backends.internal_backend import InternalTaskBackend
 from core.tasks.backends.celery_backend import CeleryTaskBackend
+from core.tasks.backends.taskiq_backend import TaskiqTaskBackend
 from core.tasks.backends.custom_backend import CustomTaskBackend
 
 if TYPE_CHECKING:
@@ -45,7 +46,8 @@ class TaskManager:
 
         # Register default backends
         self.register_backend("internal", InternalTaskBackend())
-        self.register_backend("celery", CeleryTaskBackend())
+        self.register_backend("taskiq", TaskiqTaskBackend())
+        self.register_backend("celery", TaskiqTaskBackend())
 
     def register_backend(self, name: str, backend: TaskBackend):
         """Register a new task execution engine backend."""
@@ -88,15 +90,15 @@ class TaskManager:
 
     def reload_backend(self, name: str = "internal", **kwargs):
         """Reconfigure or re-initialize backend with updated parameters."""
-        if name == "celery":
+        if name in ("taskiq", "celery"):
             redis_host = kwargs.get("redis_host") or getattr(self.app.config, "REDIS_HOST", "localhost") if self.app else "localhost"
             redis_port = int(kwargs.get("redis_port") or getattr(self.app.config, "REDIS_PORT", 6379)) if self.app else 6379
             redis_db = int(kwargs.get("redis_db") or getattr(self.app.config, "REDIS_DB", 0)) if self.app else 0
             redis_password = kwargs.get("redis_password") or getattr(self.app.config, "REDIS_PASSWORD", None) if self.app else None
-            broker_url = kwargs.get("broker_url") or getattr(self.app.config, "CELERY_BROKER_URL", None) if self.app else None
-            result_backend = kwargs.get("result_backend") or getattr(self.app.config, "CELERY_RESULT_BACKEND", None) if self.app else None
+            broker_url = kwargs.get("broker_url") or getattr(self.app.config, "TASKIQ_BROKER_URL", None) or getattr(self.app.config, "CELERY_BROKER_URL", None) if self.app else None
+            result_backend = kwargs.get("result_backend") or getattr(self.app.config, "TASKIQ_RESULT_BACKEND", None) or getattr(self.app.config, "CELERY_RESULT_BACKEND", None) if self.app else None
 
-            celery_backend = CeleryTaskBackend(
+            taskiq_backend = TaskiqTaskBackend(
                 broker_url=broker_url,
                 result_backend=result_backend,
                 redis_host=redis_host,
@@ -104,7 +106,8 @@ class TaskManager:
                 redis_db=redis_db,
                 redis_password=redis_password
             )
-            self.register_backend("celery", celery_backend)
+            self.register_backend("taskiq", taskiq_backend)
+            self.register_backend("celery", taskiq_backend)
 
         elif name == "internal":
             num_workers = int(kwargs.get("num_workers") or kwargs.get("task_internal_workers") or 2)
@@ -183,12 +186,14 @@ class TaskManager:
         """Diagnostic health check for specified or active backend."""
         target_name = name or self.active_backend_name
         
-        if kwargs and target_name == "celery":
+        if kwargs and target_name in ("taskiq", "celery"):
             redis_host = kwargs.get("redis_host", "localhost")
             redis_port = int(kwargs.get("redis_port", 6379))
             redis_db = int(kwargs.get("redis_db", 0))
             redis_password = kwargs.get("redis_password") or None
-            test_backend = CeleryTaskBackend(
+            broker_url = kwargs.get("broker_url") or kwargs.get("taskiq_broker_url") or kwargs.get("celery_broker_url") or None
+            test_backend = TaskiqTaskBackend(
+                broker_url=broker_url,
                 redis_host=redis_host,
                 redis_port=redis_port,
                 redis_db=redis_db,

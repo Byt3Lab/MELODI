@@ -1,69 +1,97 @@
 import os
-import sys
 import subprocess
+import sys
 
-# Auto-activate venv
-base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-venv_bin = os.path.join(base_dir, "venv", "bin")
-os.environ["PATH"] = venv_bin + os.path.pathsep + os.environ.get("PATH", "")
+from core.utils import join_paths, path_exist, read_file, save_config, get_config
 
-activate_this = os.path.join(venv_bin, "activate_this.py")
-if os.path.exists(activate_this):
-    with open(activate_this) as f:
-        exec(f.read(), {'__file__': activate_this})
-else:
-    import site
-    lib_dir = os.path.join(base_dir, "venv", "lib")
-    if os.path.exists(lib_dir):
-        for subdir in os.listdir(lib_dir):
-            site_pack = os.path.join(lib_dir, subdir, "site-packages")
-            if os.path.exists(site_pack):
-                site.addsitedir(site_pack)
+def start_server(host, port, env, plateform, service_name):
+    from core import PATH_DIR_RACINE
 
-from core.utils import get_os_type, get_cpu_count, get_service_name
-from scripts.utils import is_service_installed
+    num_workers = get_config("num_workers", default=1)
+    base_dir = PATH_DIR_RACINE
+    executable = sys.executable
 
-os_type = get_os_type()
-cpu_count = get_cpu_count()
+    save_config("env", env)
+    save_config("plateform", plateform)
+    save_config("port", port)
+    save_config("service_name", service_name)
+    save_config("host", host)
+    
+    def start_on_linux():
+        if env == "prod":
+            subprocess.run(
+                [
+                    executable,
+                    "-m",
+                    "hypercorn",
+                    "main:app",
+                    "--workers",
+                    str(num_workers),
+                    "--bind",
+                    f"0.0.0.0:{port}",
+                ],
+                cwd=base_dir,
+                check=True,
+            )
+            return
 
-def start_on_linux(port, env, service_name):
-    if env == "dev":
-        subprocess.Popen(["./dev.sh", "--port", str(port)])
-        return
+        subprocess.run(
+                [
+                    executable,
+                    "main.py",
+                    "--port",
+                    str(port),
+                ],
+                cwd=base_dir,
+                check=True,
+            )
 
-    if is_service_installed(service_name, os_type):
-        return
-        
-    from scripts.start_server import start_server
-    start_server(port)
+    def start_on_windows():
+        subprocess.run(
+            [
+                executable,
+                "main.py",
+            ],
+            cwd=base_dir,
+            check=True,
+        )
 
-def start_on_windows(port, env, service_name):
-    if env == "dev":
-        subprocess.run(["powershell.exe", "-File", "dev.ps1", "--port", str(port)])
-        return
-    from scripts.start_server import start_server
-    start_server(port)
-        
-def start(port=None, env=None, service_name=None):
-    if port is None:
-        port = 3000
-    if env is None:
-        env = "dev"
-    if service_name is None:
-        service_name = get_service_name()
-    if os_type == "linux":
-        start_on_linux(port, env, service_name)
-    elif os_type == "windows":
-        start_on_windows(port, env, service_name)
+    def start_on_docker():
+        start_on_linux()
+
+    if plateform == "auto":
+        if sys.platform.startswith("linux"):
+            plateform = "linux"
+        elif sys.platform.startswith("win"):
+            plateform = "windows"
+        else:
+            print(f"OS not supported: {sys.platform}")
+            return
+
+    print("Starting server ...")
+    print(f"Port: {port}, Environment: {env}, Platform: {plateform}")
+
+    if plateform == "linux":
+        start_on_linux()
+    elif plateform == "windows":
+        start_on_windows()
+    elif plateform == "docker":
+        start_on_docker()
     else:
-        print(f"OS not supported: {os_type}")
+        print(f"OS not supported: {plateform}")
 
+def get_service_name():
+    service_name = get_config("service_name")
+    return str(service_name).strip() if service_name else "melodi"
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="Start Melodi")
-    parser.add_argument("--port", type=int, default=5000, help="Melodi port to start")
-    parser.add_argument("--env", type=str, default="prod", help="Melodi service name")
+    parser = argparse.ArgumentParser(description="Start Melodi Server")
+    parser.add_argument("--host", type=str, default="0.0.0.0", help="Melodi server host")
+    parser.add_argument("--port", type=int, default=3000, help="Melodi server port")
+    parser.add_argument("--env", type=str, default="dev", help="Melodi server environment")
+    parser.add_argument("--plateform", type=str, default="auto", help="Melodi server platform")
     parser.add_argument("--service_name", type=str, default=get_service_name(), help="Melodi service name")
     args, unknown = parser.parse_known_args()
-    start(port=args.port, env=args.env, service_name=args.service_name)
+    
+    start_server(args.host, args.port, args.env, args.plateform, args.service_name)

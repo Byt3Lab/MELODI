@@ -76,5 +76,14 @@
   "auth.no_account": "Pas de compte ?",
   "auth.request_access": "Demander un accès",
   "demo.welcome_user": "Bienvenue [username], vous avez [count] tâches en attente.",
-  "demo.order_status": "La commande [order_id] a été expédiée à [customer]."
+  "demo.order_status": "La commande [order_id] a été expédiée à [customer].",
+  "home.system_operational": "Système opérationnel",
+  "home.tagline": "Plateforme de gestion d'entreprise modulaire, légère et asynchrone.",
+  "home.access_admin": "Console d'administration",
+  "home.manage_modules": "Modules",
+  "home.manage_modules_desc": "Activer ou configurer vos modules métier",
+  "home.dashboard_card": "Tableau de bord",
+  "home.dashboard_desc": "Indicateurs clés, activités et supervision",
+  "home.settings_card": "Paramètres",
+  "home.settings_desc": "Organisation, devises et configuration système"
 }

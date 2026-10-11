@@ -1,350 +1,295 @@
 <style>
-    :root {
-        --m-bg-dark: var(--ds-color-bg, #090d16);
-        --m-bg-card: var(--ds-color-surface, rgba(15, 23, 42, 0.65));
-        --m-border: var(--ds-color-border, rgba(255, 255, 255, 0.08));
-        --m-border-hover: var(--ds-color-border-strong, rgba(59, 130, 246, 0.4));
-        --m-accent: var(--ds-color-primary, #3b82f6);
-        --m-accent-glow: var(--ds-color-focus-ring, rgba(59, 130, 246, 0.25));
-        --m-text-muted: var(--ds-color-text-muted, #94a3b8);
+  .mel-home-wrapper {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ds-space-12, 3rem) var(--ds-space-4, 1rem) var(--ds-space-12, 3rem);
+    box-sizing: border-box;
+  }
+
+  .mel-home-container {
+    max-width: 820px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* Brand Icon */
+  .mel-brand-badge {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--ds-radius-xl, 16px);
+    background-color: var(--ds-color-surface, #ffffff);
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    box-shadow: var(--ds-shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.08));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ds-space-3, 0.75rem);
+    margin-bottom: var(--ds-space-5, 1.25rem);
+    transition: transform var(--ds-transition-fast, 0.15s ease);
+  }
+
+  .mel-brand-badge:hover {
+    transform: translateY(-2px);
+  }
+
+  .mel-brand-badge img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  /* Status Pill */
+  .mel-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-2, 0.5rem);
+    padding: 0.35rem 0.95rem;
+    border-radius: var(--ds-radius-full, 9999px);
+    background-color: var(--ds-color-surface, #ffffff);
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    font-size: var(--ds-font-size-xs, 0.75rem);
+    font-weight: var(--ds-font-weight-medium, 500);
+    color: var(--ds-color-text-muted, #64748b);
+    margin-bottom: var(--ds-space-4, 1rem);
+    box-shadow: var(--ds-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.04));
+  }
+
+  .mel-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--ds-color-success, #059669);
+    box-shadow: 0 0 6px rgba(5, 150, 105, 0.45);
+    flex-shrink: 0;
+  }
+
+  /* Title & Tagline */
+  .mel-home-title {
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    font-weight: var(--ds-font-weight-bold, 700);
+    color: var(--ds-color-primary, #002a4e);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    margin: 0 0 var(--ds-space-3, 0.75rem) 0;
+  }
+
+  .mel-home-tagline {
+    font-size: var(--ds-font-size-base, 1rem);
+    color: var(--ds-color-text-muted, #64748b);
+    line-height: 1.6;
+    margin: 0 0 var(--ds-space-6, 1.5rem) 0;
+    max-width: 540px;
+  }
+
+  /* Main Action Buttons */
+  .mel-home-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-3, 0.75rem);
+    flex-wrap: wrap;
+    margin-bottom: var(--ds-space-10, 2.5rem);
+    width: 100%;
+  }
+
+  /* Quick Navigation Cards Grid */
+  .mel-home-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--ds-space-4, 1rem);
+    width: 100%;
+    margin-top: var(--ds-space-4, 1rem);
+    text-align: left;
+  }
+
+  .mel-home-card {
+    background-color: var(--ds-color-surface, #ffffff);
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    border-radius: var(--ds-radius-lg, 12px);
+    padding: var(--ds-space-5, 1.25rem);
+    text-decoration: none;
+    color: var(--ds-color-text, #0f172a);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2, 0.5rem);
+    transition: all var(--ds-transition-fast, 0.15s ease);
+    box-shadow: var(--ds-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.04));
+  }
+
+  .mel-home-card:hover {
+    border-color: var(--ds-color-accent, #3b82f6);
+    transform: translateY(-2px);
+    box-shadow: var(--ds-shadow-md, 0 4px 6px -1px rgba(15, 23, 42, 0.08));
+  }
+
+  .mel-home-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mel-home-card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--ds-radius-md, 8px);
+    background-color: var(--ds-color-surface-subtle, #f8fafc);
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ds-color-primary, #002a4e);
+  }
+
+  .mel-home-card:hover .mel-home-card-icon {
+    background-color: var(--ds-primitive-blue-50, #eff6ff);
+    color: var(--ds-color-accent, #3b82f6);
+    border-color: var(--ds-primitive-blue-200, #bfdbfe);
+  }
+
+  .mel-home-card-arrow {
+    color: var(--ds-color-text-subtle, #94a3b8);
+    transition: transform var(--ds-transition-fast, 0.15s ease);
+  }
+
+  .mel-home-card:hover .mel-home-card-arrow {
+    color: var(--ds-color-accent, #3b82f6);
+    transform: translateX(3px);
+  }
+
+  .mel-home-card-title {
+    font-size: var(--ds-font-size-sm, 0.875rem);
+    font-weight: var(--ds-font-weight-semibold, 600);
+    color: var(--ds-color-text, #0f172a);
+    margin: 0;
+  }
+
+  .mel-home-card-desc {
+    font-size: var(--ds-font-size-xs, 0.75rem);
+    color: var(--ds-color-text-muted, #64748b);
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  @media (max-width: 768px) {
+    .mel-home-grid {
+      grid-template-columns: 1fr;
     }
 
-    .home-wrapper {
-        background: radial-gradient(circle at 50% -20%, #1e293b 0%, #0f172a 50%, #090d16 100%);
-        color: #f8fafc;
-        min-height: calc(100vh - 70px - 250px);
-        padding: 4.5rem 1rem 5.5rem;
-        position: relative;
-        overflow: hidden;
+    .mel-home-actions {
+      flex-direction: column;
     }
 
-    /* Ambient Glow background */
-    .home-glow {
-        position: absolute;
-        top: -150px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 600px;
-        height: 400px;
-        background: radial-gradient(circle, rgba(37, 99, 235, 0.18) 0%, rgba(0, 0, 0, 0) 70%);
-        pointer-events: none;
-        z-index: 0;
+    .mel-home-actions .ds-btn {
+      width: 100%;
     }
-
-    .home-container {
-        position: relative;
-        z-index: 1;
-        max-width: 1100px;
-        margin: 0 auto;
-    }
-
-    /* Status Badge */
-    .status-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.4rem 1rem;
-        border-radius: 9999px;
-        background: rgba(15, 23, 42, 0.8);
-        border: 1px solid var(--m-border);
-        font-size: 0.85rem;
-        font-weight: 500;
-        color: #cbd5e1;
-        margin-bottom: 1.5rem;
-        backdrop-filter: blur(10px);
-    }
-
-    .pulse-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background-color: #10b981;
-        box-shadow: 0 0 10px #10b981;
-        animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
-
-    @keyframes pulse-ring {
-
-        0%,
-        100% {
-            opacity: 1;
-            transform: scale(1);
-        }
-
-        50% {
-            opacity: 0.5;
-            transform: scale(1.2);
-        }
-    }
-
-    /* Hero Section */
-    .hero-heading {
-        font-size: clamp(2.2rem, 4vw, 3.5rem);
-        font-weight: 800;
-        line-height: 1.15;
-        letter-spacing: -0.02em;
-        margin-bottom: 1.25rem;
-        background: linear-gradient(135deg, #ffffff 30%, #94a3b8 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-
-    .hero-lead {
-        font-size: 1.15rem;
-        color: var(--m-text-muted);
-        max-width: 650px;
-        margin: 0 auto 2.5rem;
-        line-height: 1.6;
-    }
-
-    /* CTA Buttons */
-    .btn-primary-glow {
-        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-        color: #ffffff !important;
-        font-weight: 600;
-        padding: 0.85rem 2rem;
-        border-radius: 0.75rem;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        box-shadow: 0 8px 25px rgba(37, 99, 235, 0.35);
-        transition: all 0.25s ease;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.6rem;
-        text-decoration: none;
-    }
-
-    .btn-primary-glow:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 30px rgba(37, 99, 235, 0.5);
-        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-    }
-
-    .btn-secondary-dark {
-        background: rgba(255, 255, 255, 0.05);
-        color: #e2e8f0 !important;
-        font-weight: 500;
-        padding: 0.85rem 1.75rem;
-        border-radius: 0.75rem;
-        border: 1px solid var(--m-border);
-        transition: all 0.25s ease;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        text-decoration: none;
-        backdrop-filter: blur(10px);
-    }
-
-    .btn-secondary-dark:hover {
-        background: rgba(255, 255, 255, 0.1);
-        border-color: rgba(255, 255, 255, 0.2);
-        color: #ffffff !important;
-        transform: translateY(-2px);
-    }
-
-    /* Grid Features Cards */
-    .features-grid {
-        margin-top: 4rem;
-    }
-
-    .m-card {
-        background: var(--m-bg-card);
-        border: 1px solid var(--m-border);
-        border-radius: 1.25rem;
-        padding: 2rem;
-        height: 100%;
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        backdrop-filter: blur(16px);
-        display: flex;
-        flex-direction: column;
-        text-align: left;
-    }
-
-    .m-card:hover {
-        transform: translateY(-5px);
-        border-color: var(--m-border-hover);
-        box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5), 0 0 20px var(--m-accent-glow);
-    }
-
-    .icon-box {
-        width: 3rem;
-        height: 3rem;
-        border-radius: 0.85rem;
-        background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(37, 99, 235, 0.05) 100%);
-        border: 1px solid rgba(59, 130, 246, 0.2);
-        color: #60a5fa;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 1.25rem;
-    }
-
-    .m-card-title {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: #f1f5f9;
-        margin-bottom: 0.6rem;
-    }
-
-    .m-card-text {
-        font-size: 0.95rem;
-        color: var(--m-text-muted);
-        line-height: 1.55;
-        margin: 0;
-    }
-
-    /* Quick Shortcuts Section */
-    .quick-bar {
-        margin-top: 3.5rem;
-        background: rgba(15, 23, 42, 0.4);
-        border: 1px solid var(--m-border);
-        border-radius: 1rem;
-        padding: 1.25rem 1.75rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .quick-item {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        color: #cbd5e1;
-        font-size: 0.9rem;
-        font-weight: 500;
-        text-decoration: none;
-        transition: color 0.2s ease;
-    }
-
-    .quick-item:hover {
-        color: #60a5fa;
-    }
+  }
 </style>
 
-<div class="home-wrapper">
-    <div class="home-glow"></div>
-    <div class="home-container text-center">
+<div class="mel-home-wrapper">
+  <div class="mel-home-container">
 
-        <!-- Status Badge -->
-        <div class="status-badge">
-            <span class="pulse-dot"></span>
-            Système MELODI Actif & Opérationnel
-        </div>
-
-        <!-- Main Title & Subtitle -->
-        <h1 class="hero-heading">Portail de Gestion ERP</h1>
-        <p class="hero-lead">
-            Plateforme modulaire, légère et sécurisée. Pilotez vos opérations, vos stocks et vos équipes depuis un
-            espace centralisé.
-        </p>
-
-        <!-- CTAs -->
-        <div class="d-flex gap-3 justify-content-center flex-wrap mb-2">
-            <a href="/admin" class="btn-primary-glow">
-                Accéder à l'espace de gestion
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-            </a>
-            <a href="/admin/modules" class="btn-secondary-dark">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                    <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-                    <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-                </svg>
-                Gestion des Modules
-            </a>
-        </div>
-
-        <!-- Features Section -->
-        <div class="row g-4 features-grid">
-            <!-- Card 1 -->
-            <div class="col-md-4">
-                <div class="m-card">
-                    <div class="icon-box">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path
-                                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
-                            </path>
-                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                            <line x1="12" y1="22.08" x2="12" y2="12"></line>
-                        </svg>
-                    </div>
-                    <div class="m-card-title">Architecture Modulaire</div>
-                    <p class="m-card-text">Activez ou désactivez à la volée les modules métier dont vous avez besoin
-                        pour garder une interface ultra-rapide.</p>
-                </div>
-            </div>
-
-            <!-- Card 2 -->
-            <div class="col-md-4">
-                <div class="m-card">
-                    <div class="icon-box">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                        </svg>
-                    </div>
-                    <div class="m-card-title">Sécurité & Contrôle</div>
-                    <p class="m-card-text">Gestion fine des permissions et traçabilité des opérations pour protéger la
-                        confidentialité de vos données.</p>
-                </div>
-            </div>
-
-            <!-- Card 3 -->
-            <div class="col-md-4">
-                <div class="m-card">
-                    <div class="icon-box">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                        </svg>
-                    </div>
-                    <div class="m-card-title">Moteur Asynchrone</div>
-                    <p class="m-card-text">Propulsé par Python async et PostgreSQL pour garantir une réactivité maximale
-                        et une charge optimale.</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Quick Shortcuts Bar -->
-        <div class="quick-bar">
-            <span class="text-secondary small fw-medium">Raccourcis rapides :</span>
-            <div class="d-flex gap-4 flex-wrap align-items-center">
-                <a href="/admin" class="quick-item">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="3" y="3" width="7" height="7"></rect>
-                        <rect x="14" y="3" width="7" height="7"></rect>
-                        <rect x="14" y="14" width="7" height="7"></rect>
-                        <rect x="3" y="14" width="7" height="7"></rect>
-                    </svg>
-                    Tableau de bord
-                </a>
-                <a href="/admin/settings" class="quick-item">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path
-                            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
-                        </path>
-                    </svg>
-                    Paramètres
-                </a>
-                <a href="/admin/users" class="quick-item">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                    </svg>
-                    Utilisateurs
-                </a>
-            </div>
-        </div>
-
+    <!-- Brand mark -->
+    <div class="mel-brand-badge">
+      <img src="{{ org_logo_path|default('/static/base/icon.png') }}" alt="{{ org_name|default('MELODI ERP') }}">
     </div>
+
+    <!-- Operational status -->
+    <div class="mel-status-pill">
+      <span class="mel-status-dot"></span>
+      <span>{{ t('home.system_operational', 'Système opérationnel') }}</span>
+    </div>
+
+    <!-- Heading -->
+    <h1 class="mel-home-title">{{ org_name|default('MELODI ERP') }}</h1>
+
+    <!-- Subtitle -->
+    <p class="mel-home-tagline">
+      {{ t('home.tagline', "Plateforme de gestion d'entreprise modulaire, légère et asynchrone.") }}
+    </p>
+
+    <!-- Primary CTAs -->
+    <div class="mel-home-actions">
+      <a href="/admin" class="ds-btn ds-btn-primary ds-btn-lg">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        </svg>
+        <span>{{ t('home.access_admin', "Console d'administration") }}</span>
+      </a>
+
+      <a href="/admin/modules" class="ds-btn ds-btn-secondary ds-btn-lg">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+          <line x1="12" y1="22.08" x2="12" y2="12"></line>
+        </svg>
+        <span>{{ t('home.manage_modules', 'Modules') }}</span>
+      </a>
+    </div>
+
+    <!-- Quick Navigation Cards -->
+    <div class="mel-home-grid">
+      <!-- Card 1: Dashboard -->
+      <a href="/admin" class="mel-home-card">
+        <div class="mel-home-card-header">
+          <div class="mel-home-card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"></path>
+              <path d="m19 9-5 5-4-4-3 3"></path>
+            </svg>
+          </div>
+          <svg class="mel-home-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </div>
+        <h3 class="mel-home-card-title">{{ t('home.dashboard_card', 'Tableau de bord') }}</h3>
+        <p class="mel-home-card-desc">{{ t('home.dashboard_desc', 'Indicateurs clés, activités et supervision') }}</p>
+      </a>
+
+      <!-- Card 2: Modules -->
+      <a href="/admin/modules" class="mel-home-card">
+        <div class="mel-home-card-header">
+          <div class="mel-home-card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <svg class="mel-home-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </div>
+        <h3 class="mel-home-card-title">{{ t('home.manage_modules', 'Modules') }}</h3>
+        <p class="mel-home-card-desc">{{ t('home.manage_modules_desc', 'Activer ou configurer vos modules métier') }}</p>
+      </a>
+
+      <!-- Card 3: Settings -->
+      <a href="/admin/settings" class="mel-home-card">
+        <div class="mel-home-card-header">
+          <div class="mel-home-card-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </div>
+          <svg class="mel-home-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </div>
+        <h3 class="mel-home-card-title">{{ t('home.settings_card', 'Paramètres') }}</h3>
+        <p class="mel-home-card-desc">{{ t('home.settings_desc', 'Organisation, devises et configuration système') }}</p>
+      </a>
+    </div>
+
+  </div>
 </div>

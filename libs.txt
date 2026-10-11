@@ -8,13 +8,11 @@ pip install cryptography
 pip install markdown
 pip install asyncpg
 pip install "python-jose[cryptography]"
-pip install "redis[asyncio]"
 pip install xhtml2pdf
 pip install qrcode[pil]
 pip install python-barcode pillow
-pip install requests
 pip install httpx
 pip install redis
-pip install celery
+pip install taskiq taskiq-redis
 pip install pandas openpyxl
 pip freeze > requirements.txt

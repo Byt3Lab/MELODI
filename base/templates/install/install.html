@@ -140,13 +140,21 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', () => {
+        // Determine default DB host based on running_config from template context
+        const runningConfigPlateform = "{{ running_config.plateform|default('') }}".toLowerCase();
+        const defaultDbHost = (runningConfigPlateform.includes('docker')) ? 'host.docker.internal' : 'localhost';
+
         // Initialize or load state
         let state = JSON.parse(sessionStorage.getItem('melodi_install_state')) || {
-            db_config: { provider: 'postgresql', host: 'localhost', port: '5432', user: '', password: '', name: '' },
+            db_config: { provider: 'postgresql', host: defaultDbHost, port: '5432', user: '', password: '', name: '' },
             admin_user: { username: '', email: '', password: '', first_name: '', last_name: '' },
             installation_status: '',
             app_config: { lang: 'fr', currency: 'XAF', time_zone: 'UTC', prefix_table: 'ml_' }
         };
+
+        if (state.db_config && (!state.db_config.host || state.db_config.host === 'localhost') && defaultDbHost === 'host.docker.internal') {
+            state.db_config.host = defaultDbHost;
+        }
 
         const langSelect = document.getElementById('install_lang');
 
@@ -155,6 +163,13 @@
             .then(res => res.json())
             .then(resData => {
                 const data = resData.data || resData;
+                if (data.default_db_host) {
+                    if (!state.db_config || !state.db_config.host || state.db_config.host === 'localhost') {
+                        state.db_config = state.db_config || {};
+                        state.db_config.host = data.default_db_host;
+                        sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+                    }
+                }
                 if (data.languages && data.languages.length > 0) {
                     langSelect.innerHTML = '';
                     data.languages.forEach(l => {

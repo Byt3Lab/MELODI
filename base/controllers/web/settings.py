@@ -152,11 +152,13 @@ class SettingsWebController:
             if branch_id:
                 branch = await branch_repo.get_branch_by_id(branch_id)
                 if branch:
-                    from core.utils import write_file, join_paths
+                    from core.utils import write_file, join_paths, save_config
                     if branch.currency_code:
+                        cur_code = branch.currency_code.strip().upper()
+                        save_config("currency", cur_code)
                         cur_path = join_paths(request.app.config.PATH_DIR_CONFIG, "currency.txt")
-                        write_file(path_file=cur_path, content=branch.currency_code.strip().upper())
-                        request.app.config.CURRENCY = branch.currency_code.strip().upper()
+                        write_file(path_file=cur_path, content=cur_code)
+                        request.app.config.CURRENCY = cur_code
                         
                     legacy_data = {
                         "name": branch.name,
@@ -167,10 +169,12 @@ class SettingsWebController:
             
             lang_code = form.get("default_language")
             if lang_code:
-                from core.utils import write_file, join_paths
+                from core.utils import write_file, join_paths, save_config
+                clean_lang = lang_code.strip().lower()
+                save_config("lang", clean_lang)
                 lang_path = join_paths(request.app.config.PATH_DIR_CONFIG, "lang.txt")
-                write_file(path_file=lang_path, content=lang_code.strip().lower())
-                request.app.config.LANG = lang_code.strip().lower()
+                write_file(path_file=lang_path, content=clean_lang)
+                request.app.config.LANG = clean_lang
                 
             await request.app.inject_org_settings()
             return response.redirect("/admin/base/settings")
@@ -330,7 +334,8 @@ class SettingsWebController:
             setting_repo = SettingRepository(request.module)
             await setting_repo.set_setting("org_default_currency", code)
             
-            from core.utils import write_file, join_paths
+            from core.utils import write_file, join_paths, save_config
+            save_config("currency", code)
             path = join_paths(request.app.config.PATH_DIR_CONFIG, "currency.txt")
             write_file(path_file=path, content=code)
             request.app.config.CURRENCY = code
@@ -1135,14 +1140,18 @@ class SettingsWebController:
         """Configuration spécifique du serveur de cache Redis."""
         from quart import request as quart_req
         from base.repositories.setting_repository import SettingRepository
+        from core.utils import is_docker
 
         repo = SettingRepository(request.module)
         message = None
         error = None
 
+        is_docker_env = is_docker(request.app)
+        default_redis_host = "host.docker.internal" if is_docker_env else "localhost"
+
         if quart_req.method == "POST":
             form = await quart_req.form
-            redis_host = (form.get("redis_host") or "localhost").strip()
+            redis_host = (form.get("redis_host") or default_redis_host).strip()
             redis_port = (form.get("redis_port") or "6379").strip()
             redis_password = (form.get("redis_password") or "").strip()
             redis_db = (form.get("redis_db") or "0").strip()
@@ -1173,6 +1182,8 @@ class SettingsWebController:
         settings = await repo.get_all_settings()
         content = Component(module_name="base", name="admin_settings_cache_redis", context={
             "settings": settings,
+            "default_redis_host": default_redis_host,
+            "is_docker": is_docker_env,
             "message": message,
             "error": error
         })
@@ -1314,16 +1325,20 @@ class SettingsWebController:
         """Configuration spécifique du moteur de tâches interne (asyncio)."""
         from quart import request as quart_req
         from base.repositories.setting_repository import SettingRepository
+        from core.utils import is_docker
 
         repo = SettingRepository(request.module)
         message = None
         error = None
 
+        is_docker_env = is_docker(request.app)
+        default_redis_host = "host.docker.internal" if is_docker_env else "localhost"
+
         if quart_req.method == "POST":
             form = await quart_req.form
             workers = (form.get("task_internal_workers") or "2").strip()
             queue_mode = (form.get("task_internal_queue_mode") or "auto").strip().lower()
-            redis_host = (form.get("task_internal_redis_host") or "localhost").strip()
+            redis_host = (form.get("task_internal_redis_host") or default_redis_host).strip()
             redis_port = (form.get("task_internal_redis_port") or "6379").strip()
             redis_password = (form.get("task_internal_redis_password") or "").strip()
             redis_db = (form.get("task_internal_redis_db") or "0").strip()
@@ -1373,6 +1388,8 @@ class SettingsWebController:
 
         content = Component(module_name="base", name="admin_settings_tasks_internal", context={
             "settings": settings,
+            "default_redis_host": default_redis_host,
+            "is_docker": is_docker_env,
             "stats": stats,
             "message": message,
             "error": error
@@ -1382,56 +1399,72 @@ class SettingsWebController:
 
     @staticmethod
     @require_permission("base.settings:write")
-    async def admin_settings_tasks_celery(request: Request, response: Response):
-        """Configuration spécifique du moteur de tâches Celery + Redis."""
+    async def admin_settings_tasks_taskiq(request: Request, response: Response):
+        """Configuration spécifique du moteur de tâches distribué Taskiq + Redis."""
         from quart import request as quart_req
         from base.repositories.setting_repository import SettingRepository
+        from core.utils import is_docker
 
         repo = SettingRepository(request.module)
         message = None
         error = None
 
+        is_docker_env = is_docker(request.app)
+        default_redis_host = "host.docker.internal" if is_docker_env else "localhost"
+
         if quart_req.method == "POST":
             form = await quart_req.form
-            redis_host = (form.get("redis_host") or "localhost").strip()
+            redis_host = (form.get("redis_host") or default_redis_host).strip()
             redis_port = (form.get("redis_port") or "6379").strip()
             redis_password = (form.get("redis_password") or "").strip()
             redis_db = (form.get("redis_db") or "0").strip()
-            celery_broker_url = (form.get("celery_broker_url") or "").strip()
+            taskiq_broker_url = (form.get("taskiq_broker_url") or form.get("celery_broker_url") or "").strip()
 
             await repo.set_setting("redis_host", redis_host)
             await repo.set_setting("redis_port", redis_port)
             await repo.set_setting("redis_password", redis_password)
             await repo.set_setting("redis_db", redis_db)
-            await repo.set_setting("celery_broker_url", celery_broker_url)
+            await repo.set_setting("taskiq_broker_url", taskiq_broker_url)
+            await repo.set_setting("celery_broker_url", taskiq_broker_url)
 
             request.app.config.REDIS_HOST = redis_host
             request.app.config.REDIS_PORT = redis_port
             request.app.config.REDIS_PASSWORD = redis_password
             request.app.config.REDIS_DB = redis_db
-            request.app.config.CELERY_BROKER_URL = celery_broker_url
+            request.app.config.TASKIQ_BROKER_URL = taskiq_broker_url
+            request.app.config.CELERY_BROKER_URL = taskiq_broker_url
 
             active_task = await repo.get_setting("active_task_backend") or await repo.get_setting("task_backend")
-            if active_task == "celery" and hasattr(request.app, "task_manager") and hasattr(request.app.task_manager, "reload_backend"):
+            if active_task in ("taskiq", "celery") and hasattr(request.app, "task_manager") and hasattr(request.app.task_manager, "reload_backend"):
                 request.app.task_manager.reload_backend(
-                    name="celery",
+                    name=active_task,
                     redis_host=redis_host,
                     redis_port=int(redis_port) if redis_port.isdigit() else 6379,
                     redis_password=redis_password or None,
                     redis_db=int(redis_db) if redis_db.isdigit() else 0,
-                    broker_url=celery_broker_url or None
+                    broker_url=taskiq_broker_url or None
                 )
 
-            message = "Paramètres Celery & Redis enregistrés avec succès."
+            message = "Paramètres Taskiq & Redis enregistrés avec succès."
 
         settings = await repo.get_all_settings()
-        content = Component(module_name="base", name="admin_settings_tasks_celery", context={
+        content = Component(module_name="base", name="admin_settings_tasks_taskiq", context={
             "settings": settings,
+            "default_redis_host": default_redis_host,
+            "is_docker": is_docker_env,
             "message": message,
             "error": error
         })
-        page = Page("Configuration Celery + Redis", admin_layout(content))
+        page = Page("Configuration Taskiq + Redis", admin_layout(content))
         return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_tasks_celery(request: Request, response: Response):
+        """Redirection / compatibilité ascendante pour l'ancienne route Celery."""
+        from quart import redirect
+        return redirect("/admin/base/settings/tasks/taskiq")
+
 
     @staticmethod
     @require_permission("base.settings:write")
@@ -1650,7 +1683,11 @@ class SettingsWebController:
         from quart import request as quart_req, jsonify
         from core.cache import Cache
         from core.file_management import Storage
+        from core.utils import is_docker
         import httpx
+
+        is_docker_env = is_docker(request.app)
+        default_redis_host = "host.docker.internal" if is_docker_env else "localhost"
 
         data = await quart_req.get_json(silent=True) or {}
         if not data:
@@ -1661,7 +1698,8 @@ class SettingsWebController:
 
         if target_type == "cache":
             mode_cache = data.get("mode_cache") or "local_memory"
-            redis_host = (data.get("redis_host") or "localhost").strip()
+            raw_host = (data.get("redis_host") or "").strip()
+            redis_host = default_redis_host if (not raw_host or (is_docker_env and raw_host == "localhost")) else raw_host
             redis_port = data.get("redis_port") or "6379"
             redis_password = (data.get("redis_password") or "").strip()
             redis_db = data.get("redis_db") or "0"
@@ -1783,7 +1821,8 @@ class SettingsWebController:
 
         elif target_type in ["tasks", "task", "tasks_internal"]:
             task_backend = data.get("task_backend") or ("internal" if target_type == "tasks_internal" else "internal")
-            redis_host = (data.get("redis_host") or "localhost").strip()
+            raw_task_host = (data.get("redis_host") or "").strip()
+            redis_host = default_redis_host if (not raw_task_host or (is_docker_env and raw_task_host == "localhost")) else raw_task_host
             redis_port = int(data.get("redis_port", 6379)) if str(data.get("redis_port")).isdigit() else 6379
             redis_password = (data.get("redis_password") or "").strip()
             redis_db = int(data.get("redis_db", 0)) if str(data.get("redis_db")).isdigit() else 0
@@ -1792,9 +1831,12 @@ class SettingsWebController:
             num_workers = int(data.get("num_workers") or data.get("task_internal_workers") or 2)
             redis_queue_key = (data.get("redis_queue_key") or data.get("task_internal_redis_key") or "melodi:tasks:internal_queue").strip()
 
+            broker_url = (data.get("broker_url") or data.get("taskiq_broker_url") or data.get("celery_broker_url") or "").strip()
+
             if hasattr(request.app, "task_manager"):
                 result = await request.app.task_manager.test_backend(
                     name=task_backend,
+                    broker_url=broker_url or None,
                     redis_host=redis_host,
                     redis_port=redis_port,
                     redis_password=redis_password,

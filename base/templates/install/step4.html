@@ -304,9 +304,12 @@
     document.addEventListener('DOMContentLoaded', () => {
         const state = JSON.parse(sessionStorage.getItem('melodi_install_state')) || {};
 
+        const runningConfigPlateform = "{{ running_config.plateform|default('') }}".toLowerCase();
+        const defaultHost = (runningConfigPlateform.includes('docker')) ? 'host.docker.internal' : 'localhost';
+
         // Summary elements
         document.getElementById('summary-db').textContent = state.db_config?.provider || 'PostgreSQL';
-        document.getElementById('summary-host').textContent = `${state.db_config?.host || 'localhost'}:${state.db_config?.port || '5432'}`;
+        document.getElementById('summary-host').textContent = `${state.db_config?.host || defaultHost}:${state.db_config?.port || '5432'}`;
         document.getElementById('summary-name').textContent = state.db_config?.name || '';
         document.getElementById('summary-admin').textContent = state.admin_user?.username || '';
         document.getElementById('summary-email').textContent = state.admin_user?.email || '';

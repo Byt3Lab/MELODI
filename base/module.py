@@ -328,7 +328,7 @@ class Base(ApplicationModule):
         )
 
     def _register_default_task_services(self):
-        """Enregistre les deux moteurs de tâches natifs du système MELODI."""
+        """Enregistre les moteurs de tâches natifs du système MELODI."""
         from base.services.task_service_registry import TaskServiceRegistry
         registry = TaskServiceRegistry.get_instance(self.app)
         registry.register_service(
@@ -341,13 +341,13 @@ class Base(ApplicationModule):
             backend_type="native"
         )
         registry.register_service(
-            id="celery",
-            name="Celery + Redis",
-            description="Moteur de tâches distribué haute scalabilité avec workers Celery autonomes.",
+            id="taskiq",
+            name="Taskiq + Redis",
+            description="Moteur de tâches distribué asynchrone haute performance propulsé par Taskiq et Redis.",
             icon="tune",
-            config_url="/admin/base/settings/tasks/celery",
+            config_url="/admin/base/settings/tasks/taskiq",
             module="base",
-            backend_type="celery"
+            backend_type="taskiq"
         )
 
     def _register_actions(self):
@@ -450,6 +450,7 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/settings/tasks", SettingsWebController.admin_settings_tasks, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/tasks/activate", SettingsWebController.admin_settings_tasks_activate, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/tasks/internal", SettingsWebController.admin_settings_tasks_internal, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/tasks/taskiq", SettingsWebController.admin_settings_tasks_taskiq, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/tasks/celery", SettingsWebController.admin_settings_tasks_celery, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/email", SettingsWebController.admin_settings_email, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/email/ses", SettingsWebController.admin_settings_email_ses, methods=["GET", "POST"])

@@ -242,14 +242,16 @@ class AdminWebController:
     @require_permission("base.settings:write")
     async def admin_regenerate_secret(request: Request, response: Response):
         import os
-        from core.utils import join_paths, write_file
+        from core.utils import join_paths, write_file, save_config
         
         new_secret_key = os.urandom(24).hex()
         new_jwt_secret = os.urandom(24).hex()
         
+        save_config("secret_key", new_secret_key)
+        save_config("jwt_secret_key", new_jwt_secret)
+
         secret_path = join_paths(request.app.config.PATH_DIR_CONFIG, "secret_key.txt")
         jwt_path = join_paths(request.app.config.PATH_DIR_CONFIG, "jwt_secret_key.txt")
-        
         write_file(path_file=secret_path, content=new_secret_key)
         write_file(path_file=jwt_path, content=new_jwt_secret)
         

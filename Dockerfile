@@ -34,4 +34,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD curl -f http://localhost:8000/ || exit 1
 
 # Commande de démarrage par défaut avec Hypercorn (serveur ASGI de production)
-CMD ["hypercorn", "-b", "0.0.0.0:8000", "-w", "4", "main:app"]
+# CMD ["hypercorn", "-b", "0.0.0.0:8000", "-w", "4", "main:app"]
+CMD ["python3", "-m", "scripts.start", "--plateform", "docker", "--env", "prod", "--port", "8000", "--service_name", "melodi_app", "--host", "0.0.0.0"]

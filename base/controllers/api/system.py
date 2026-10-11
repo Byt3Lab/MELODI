@@ -71,11 +71,17 @@ class SystemAPIController:
     @staticmethod
     async def install_init_data_api(request: Request, response: Response):
         from core.utils import load_countries, load_languages, load_timezones, load_currencies
+        running_config = getattr(request.module.app, "running_config", None) or {}
+        plateform = str(running_config.get("plateform", "")).lower()
+        default_db_host = "host.docker.internal" if "docker" in plateform else "localhost"
+
         data = {
             "countries": load_countries(),
             "languages": load_languages(),
             "timezones": load_timezones(),
-            "currencies": load_currencies()
+            "currencies": load_currencies(),
+            "running_config": running_config,
+            "default_db_host": default_db_host
         }
         return response.render_json(data)
 

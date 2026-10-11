@@ -16,19 +16,15 @@ class WebSiteManager:
         self.load_site_active()
 
     def load_site_active(self):
-        path_file = os.path.join(self.PATH_DIR_CONFIG, "site_active.txt")
-        if os.path.exists(path_file):
-            with open(path_file, "r", encoding="utf-8") as f:
-                self.site_active = f.read().strip()
-        else:
-            self.site_active = "base"
+        from core.utils import get_config
+        val = get_config("site_active")
+        self.site_active = str(val).strip() if val else "base"
     
     def set_site_active(self, module_name:str):
         if module_name not in self.list_sites:
             raise ValueError(f"Module name {module_name} not found")
-        path_file = os.path.join(self.PATH_DIR_CONFIG, "site_active.txt")
-        with open(path_file, "w", encoding="utf-8") as f:
-            f.write(module_name)
+        from core.utils import save_config
+        save_config("site_active", module_name)
         
         old_router = self.get_active_router()
         self.site_active = module_name
@@ -41,6 +37,8 @@ class WebSiteManager:
                     break
 
     def clear(self):
+        from core.utils import save_config
+        save_config("site_active", "base")
         path_file = os.path.join(self.PATH_DIR_CONFIG, "site_active.txt")
         if os.path.exists(path_file):
             try:

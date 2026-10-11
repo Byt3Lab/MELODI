@@ -22,6 +22,8 @@ class Response:
     async def render_page(self, page:Page):
         if self.module and self.module.app:
             self.global_template_context.update(getattr(self.module.app, "default_global_template_context", {}))
+            if getattr(self.module.app, "running_config", None):
+                self.global_template_context.setdefault("running_config", self.module.app.running_config)
         if self.module:
             self.global_template_context.update(getattr(self.module, "module_template_context", {}))
 

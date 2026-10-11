@@ -12,46 +12,142 @@
     --nav-height: 70px;
 }
 
-* {
-    font-family: "Roboto", sans-serif;
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
 }
 
-/* Header Styles */
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+body {
+    font-family: var(--ds-font-sans, "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Header & Navbar Styles */
+.sticky-top {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+}
+
 .navbar-custom {
-    background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand-light) 100%);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    padding: 0.5rem 0;
-    transition: all 0.3s ease;
+    background: var(--ds-color-surface, #ffffff);
+    border-bottom: 1px solid var(--ds-color-border, #e2e8f0);
+    box-shadow: var(--ds-shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.04));
+    padding: 0.75rem 0;
+    transition: all var(--ds-transition-normal, 0.25s ease);
 }
 
-.navbar-brand-text {
+.navbar-custom .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 var(--ds-space-4, 1rem);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.navbar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-decoration: none;
+    color: var(--ds-color-text, #0f172a);
+}
+
+.logo-box {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--ds-radius-md, 8px);
+    background: var(--ds-color-surface-subtle, #f8fafc);
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    overflow: hidden;
+}
+
+.brand-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.brand-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ds-color-primary, #002a4e);
+    letter-spacing: -0.01em;
     line-height: 1.2;
 }
 
+.brand-subtitle {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--ds-color-text-muted, #64748b);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
 .navbar-custom .nav-link {
-    color: rgba(255, 255, 255, 0.85) !important;
+    color: var(--ds-color-text-muted, #64748b) !important;
     font-weight: 500;
-    padding: 0.5rem 1rem;
-    transition: color 0.2s ease, transform 0.2s ease;
+    font-size: 0.88rem;
+    padding: 0.5rem 0.85rem;
+    border-radius: var(--ds-radius-md, 8px);
+    text-decoration: none;
+    transition: all var(--ds-transition-fast, 0.15s ease);
 }
 
 .navbar-custom .nav-link:hover,
 .navbar-custom .nav-link.active {
-    color: #fff !important;
+    color: var(--ds-color-primary, #002a4e) !important;
+    background-color: var(--ds-color-surface-hover, #f1f5f9);
+}
+
+.btn-header-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--ds-color-primary, #002a4e);
+    color: #ffffff !important;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 0.5rem 1.1rem;
+    border-radius: var(--ds-radius-md, 8px);
+    text-decoration: none;
+    transition: all var(--ds-transition-fast, 0.15s ease);
+    border: 1px solid var(--ds-color-primary, #002a4e);
+    box-shadow: var(--ds-shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.05));
+}
+
+.btn-header-cta:hover {
+    background-color: var(--ds-color-primary-hover, #1e40af);
+    border-color: var(--ds-color-primary-hover, #1e40af);
     transform: translateY(-1px);
+    box-shadow: var(--ds-shadow-sm, 0 2px 4px rgba(0, 0, 0, 0.08));
 }
 
 .btn-nav-action {
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: #fff;
+    background: var(--ds-color-surface-subtle, #f8fafc);
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    color: var(--ds-color-text, #0f172a);
     transition: all 0.2s;
+    border-radius: var(--ds-radius-md, 8px);
 }
 
 .btn-nav-action:hover {
-    background: rgba(255, 255, 255, 0.2);
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.4);
+    background: var(--ds-color-surface-hover, #f1f5f9);
+    color: var(--ds-color-primary, #002a4e);
 }
 
 /* Footer Styles */

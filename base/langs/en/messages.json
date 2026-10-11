@@ -76,5 +76,14 @@
   "auth.no_account": "Don't have an account?",
   "auth.request_access": "Request Access",
   "demo.welcome_user": "Welcome [username], [count] tasks are waiting for you.",
-  "demo.order_status": "To [customer], order [order_id] was successfully dispatched."
+  "demo.order_status": "To [customer], order [order_id] was successfully dispatched.",
+  "home.system_operational": "System operational",
+  "home.tagline": "Modular, lightweight, and asynchronous business management platform.",
+  "home.access_admin": "Admin Console",
+  "home.manage_modules": "Modules",
+  "home.manage_modules_desc": "Activate or configure your business modules",
+  "home.dashboard_card": "Dashboard",
+  "home.dashboard_desc": "Key indicators, activities, and system monitoring",
+  "home.settings_card": "Settings",
+  "home.settings_desc": "Organization, currencies, and system setup"
 }

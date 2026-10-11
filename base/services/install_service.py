@@ -1,6 +1,6 @@
 from core.service import Service
 from base.repositories import UserRepository
-from core.utils import join_paths, path_exist, write_file, read_file
+from core.utils import join_paths, path_exist, write_file, read_file, get_config, save_config
 import json
 import os
 
@@ -93,6 +93,7 @@ class InstallService(Service):
                 "first_name": self.admin_first_name,
                 "last_name": self.admin_last_name
             }
+            save_config("admin_temp", json.dumps(admin_data, indent=4))
             admin_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "admin_temp.json")
             write_file(admin_conf_path, json.dumps(admin_data, indent=4))
             
@@ -108,6 +109,7 @@ class InstallService(Service):
                 "hq_region_code": self.hq_region_code,
                 "hq_city_code": self.hq_city_code
             }
+            save_config("hq_temp", json.dumps(hq_data, indent=4))
             hq_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "hq_temp.json")
             write_file(hq_conf_path, json.dumps(hq_data, indent=4))
         except Exception as e:
@@ -115,6 +117,7 @@ class InstallService(Service):
 
         # Write "installing" into install.lock
         try:
+            save_config("install", "installing")
             install_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "install.lock")
             write_file(install_lock_path, "installing")
         except Exception as e:
@@ -128,43 +131,66 @@ class InstallService(Service):
         if not self.app.config.is_installing():
             return self.response(data={"message": "L'application n'est pas en cours d'installation."}, status_code=400)
 
-        admin_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "admin_temp.json")
-        if not path_exist(admin_conf_path):
-            return self.response(data={"message": "Identifiants administrateurs temporaires introuvables."}, status_code=400)
+        admin_data = None
+        raw_admin = get_config("admin_temp")
+        if raw_admin:
+            try:
+                admin_data = json.loads(raw_admin)
+            except Exception:
+                admin_data = None
 
-        try:
-            admin_data = json.loads(read_file(admin_conf_path))
-            self.admin_username = admin_data.get('username')
-            self.admin_email = admin_data.get('email')
-            self.admin_password = admin_data.get('password')
-            self.admin_first_name = admin_data.get('first_name')
-            self.admin_last_name = admin_data.get('last_name')
-        except Exception as e:
-            return self.response(data={"message": f"Erreur lors de la lecture des données admin: {str(e)}"}, status_code=500)
+        admin_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "admin_temp.json")
+        if not admin_data:
+            if not path_exist(admin_conf_path):
+                return self.response(data={"message": "Identifiants administrateurs temporaires introuvables."}, status_code=400)
+            try:
+                admin_data = json.loads(read_file(admin_conf_path))
+            except Exception as e:
+                return self.response(data={"message": f"Erreur lors de la lecture des données admin: {str(e)}"}, status_code=500)
+
+        self.admin_username = admin_data.get('username')
+        self.admin_email = admin_data.get('email')
+        self.admin_password = admin_data.get('password')
+        self.admin_first_name = admin_data.get('first_name')
+        self.admin_last_name = admin_data.get('last_name')
 
         self.currency = self.app.config.CURRENCY
         self.time_zone = self.app.config.TIME_ZONE
         self.lang = self.app.config.LANG
 
-        country_path = join_paths(self.app.config.PATH_DIR_CONFIG, "country.txt")
-        self.country = read_file(country_path).strip() if path_exist(country_path) else "CM"
+        country_val = get_config("country")
+        if country_val:
+            self.country = str(country_val).strip()
+        else:
+            country_path = join_paths(self.app.config.PATH_DIR_CONFIG, "country.txt")
+            self.country = read_file(country_path).strip() if path_exist(country_path) else "CM"
 
         hq_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "hq_temp.json")
-        if path_exist(hq_conf_path):
+        hq_data = None
+        raw_hq = get_config("hq_temp")
+        if raw_hq:
+            try:
+                hq_data = json.loads(raw_hq)
+            except Exception:
+                hq_data = None
+
+        if not hq_data and path_exist(hq_conf_path):
             try:
                 hq_data = json.loads(read_file(hq_conf_path))
-                self.hq_name = hq_data.get('hq_name', 'Siège Principal')
-                self.hq_code = hq_data.get('hq_code', 'SIEGE')
-                self.hq_email = hq_data.get('hq_email')
-                self.hq_phone = hq_data.get('hq_phone')
-                self.hq_city = hq_data.get('hq_city', 'Ville Principale')
-                self.hq_state = hq_data.get('hq_state', 'Région Principale')
-                self.hq_street = hq_data.get('hq_street')
-                self.hq_zip_code = hq_data.get('hq_zip_code')
-                self.hq_region_code = hq_data.get('hq_region_code')
-                self.hq_city_code = hq_data.get('hq_city_code')
             except Exception as e:
                 return self.response(data={"message": f"Erreur lors de la lecture des données HQ temporaires: {str(e)}"}, status_code=500)
+
+        if hq_data:
+            self.hq_name = hq_data.get('hq_name', 'Siège Principal')
+            self.hq_code = hq_data.get('hq_code', 'SIEGE')
+            self.hq_email = hq_data.get('hq_email')
+            self.hq_phone = hq_data.get('hq_phone')
+            self.hq_city = hq_data.get('hq_city', 'Ville Principale')
+            self.hq_state = hq_data.get('hq_state', 'Région Principale')
+            self.hq_street = hq_data.get('hq_street')
+            self.hq_zip_code = hq_data.get('hq_zip_code')
+            self.hq_region_code = hq_data.get('hq_region_code')
+            self.hq_city_code = hq_data.get('hq_city_code')
         else:
             self.hq_name = self.app.config.infos_org.get("name", "Siège Principal")
             self.hq_code = "SIEGE"
@@ -188,6 +214,7 @@ class InstallService(Service):
         try:
             sudo_exists = await self.app.verify_user_sudo_exist()
             if sudo_exists:
+                save_config("install", "finish")
                 instal_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "install.lock")
                 write_file(instal_lock_path, "finish")
                 
@@ -326,6 +353,7 @@ class InstallService(Service):
 
         # 4. Lock installation
         try:
+            save_config("install", "finish")
             instal_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "install.lock")
             write_file(instal_lock_path, "finish")
             
@@ -389,37 +417,50 @@ class InstallService(Service):
             "db_port": self.db_port,
             "db_name": self.db_name
         }
+        content = json.dumps(mapping, indent=4)
+        save_config("db_conf", content)
         db_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "db_conf.json")
-        write_file(db_conf_path, json.dumps(mapping, indent=4))
+        write_file(db_conf_path, content)
         self.app.config.set_db_config(mapping)
 
     def _save_app_config(self):
         cfg_path = self.app.config.PATH_DIR_CONFIG
 
         country = (self.country or 'CM').strip().upper()
+        save_config("country", country)
         write_file(join_paths(cfg_path, 'country.txt'), country)
 
         lang = (self.lang or 'fr').strip()
+        save_config("lang", lang)
         write_file(join_paths(cfg_path, 'lang.txt'), lang)
         self.app.config.LANG = lang
 
         tz = (self.time_zone or 'UTC').strip()
+        save_config("time_zone", tz)
         write_file(join_paths(cfg_path, 'time_zone.txt'), tz)
         self.app.config.TIME_ZONE = tz
 
         prefix = (self.prefix_table or 'ml_').strip().lower()
         if not prefix.endswith('_'):
             prefix += '_'
+        save_config("prefix_table", prefix)
         write_file(join_paths(cfg_path, 'prefix_table.txt'), prefix)
         self.app.config.PREFIX_TABLE = prefix
 
         cur = (self.currency or 'XAF').strip()
+        save_config("currency", cur)
         write_file(join_paths(cfg_path, 'currency.txt'), cur)
         self.app.config.CURRENCY = cur
 
         infos_org_path = join_paths(cfg_path, 'infos_org.json')
         org_data = {}
-        if path_exist(infos_org_path):
+        raw_org = get_config("infos_org")
+        if raw_org:
+            try:
+                org_data = json.loads(raw_org)
+            except Exception:
+                org_data = {}
+        elif path_exist(infos_org_path):
             try:
                 org_data = json.loads(read_file(infos_org_path))
             except Exception:
@@ -428,12 +469,16 @@ class InstallService(Service):
         org_data["country"] = country
         org_data["currency"] = cur
         org_data["timezone"] = tz
-        write_file(infos_org_path, json.dumps(org_data, indent=4))
+        org_content = json.dumps(org_data, indent=4)
+        save_config("infos_org", org_content)
+        write_file(infos_org_path, org_content)
         self.app.config.infos_org = org_data
 
         import secrets
         new_secret_key = secrets.token_hex(24)
         new_jwt_key = secrets.token_hex(24)
+        save_config("secret_key", new_secret_key)
+        save_config("jwt_secret_key", new_jwt_key)
         write_file(join_paths(cfg_path, 'secret_key.txt'), new_secret_key)
         write_file(join_paths(cfg_path, 'jwt_secret_key.txt'), new_jwt_key)
 

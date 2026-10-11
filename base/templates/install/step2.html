@@ -230,14 +230,30 @@
         const dbPassConfirm = document.getElementById('db_password_confirm');
         const dbName = document.getElementById('db_name');
 
+        // Determine default host according to running_config
+        const runningConfigPlateform = "{{ running_config.plateform|default('') }}".toLowerCase();
+        const defaultHost = (runningConfigPlateform.includes('docker')) ? 'host.docker.internal' : 'localhost';
+
+        // Update placeholder
+        if (dbHost) {
+            dbHost.placeholder = defaultHost;
+        }
+
         // Populate fields from state
         if (state.db_config) {
-            dbHost.value = state.db_config.host || 'localhost';
+            let initialHost = state.db_config.host;
+            if (!initialHost || (initialHost === 'localhost' && defaultHost === 'host.docker.internal')) {
+                initialHost = defaultHost;
+            }
+            dbHost.value = initialHost;
             dbPort.value = state.db_config.port || '5432';
             dbUser.value = state.db_config.user || '';
             dbPass.value = state.db_config.password || '';
             dbPassConfirm.value = state.db_config.password || '';
             dbName.value = state.db_config.name || '';
+        } else {
+            dbHost.value = defaultHost;
+            dbPort.value = '5432';
         }
 
         // Form submission logic

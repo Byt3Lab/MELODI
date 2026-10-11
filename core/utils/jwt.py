@@ -2,16 +2,15 @@ from jose import jwt, JWTError # ou 'import jwt' si tu utilises PyJWT
 from datetime import datetime, timedelta, timezone
 
 def get_secret_key():
-    from core.utils import read_file, join_paths, path_exist, write_file
-    from core import PATH_DIR_CONFIG
+    from core.utils import get_config, save_config
 
-    path_file = join_paths(PATH_DIR_CONFIG, "jwt_secret_key.txt")
-    if path_exist(path_file):
-        return read_file(path_file).strip()
+    key = get_config("jwt_secret_key")
+    if key and str(key).strip():
+        return str(key).strip()
     else:
         from core.utils import generate
         key = generate.random_password(128)
-        write_file(path_file, key)
+        save_config("jwt_secret_key", key)
         return key
 
 class JwtUtils:

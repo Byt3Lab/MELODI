@@ -1,5 +1,5 @@
 import pathlib
-from core.utils import join_paths, path_exist, read_file
+from core.utils import join_paths, path_exist, read_file, get_config, save_config
 
 PATH_DIR_RACINE = pathlib.Path(__file__).parent.parent.resolve()
 PATH_DIR_CONFIG = join_paths(PATH_DIR_RACINE, "config")
@@ -12,12 +12,12 @@ def get_prefix_table(module_name: str | None = None) -> str:
     Génère le préfixe unique et nettoyé pour les tables SQL d'un module spécifique.
     Garantit un format strict sans doublon d'underscores : "melodi_suku_"
     """
-    path_global = join_paths(PATH_DIR_CONFIG, "prefix_table.txt")
     prefix_global = ""
     
-    # 1. Récupération et nettoyage strict du préfixe global (on retire les underscores aux extrémités)
-    if path_exist(path_global):
-        prefix_global = read_file(path_file=path_global).strip().lower().strip("_")
+    # 1. Récupération et nettoyage strict du préfixe global via get_config
+    global_val = get_config("prefix_table")
+    if global_val:
+        prefix_global = str(global_val).strip().lower().strip("_")
 
     # 2. Si aucun module n'est spécifié, on applique le global seul avec son suffixe
     if module_name is None:
@@ -54,6 +54,8 @@ __all__ = [
     "Application",
     "Config",
     "get_prefix_table",
+    "save_config",
+    "get_config",
     "PATH_DIR_BASE_MODULE",
     "PATH_DIR_MODULES",
     "PATH_DIR_CORE",

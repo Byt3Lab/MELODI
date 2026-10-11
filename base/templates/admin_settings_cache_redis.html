@@ -52,7 +52,16 @@
                         <div class="row g-3">
                             <div class="col-md-8">
                                 <label class="form-label text-muted small fw-semibold">Hôte ou IP du serveur Redis</label>
-                                <input type="text" class="form-control" name="redis_host" id="redis_host" value="{{ settings.get('redis_host', 'localhost') }}" placeholder="127.0.0.1 ou redis.interne">
+                                {% set current_redis_host = settings.get('redis_host') %}
+                                {% set fallback_host = default_redis_host|default('localhost') %}
+                                {% set final_host = fallback_host if (not current_redis_host or (is_docker and current_redis_host == 'localhost')) else current_redis_host %}
+                                <input type="text" class="form-control" name="redis_host" id="redis_host" value="{{ final_host }}" placeholder="{{ fallback_host }}">
+                                {% if is_docker %}
+                                <div class="form-text text-muted small mt-1">
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle me-1">Docker</span>
+                                    Hôte par défaut pour joindre la machine hôte : <code>host.docker.internal</code>
+                                </div>
+                                {% endif %}
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label text-muted small fw-semibold">Port d'écoute</label>

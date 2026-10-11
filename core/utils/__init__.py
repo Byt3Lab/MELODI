@@ -107,7 +107,26 @@ def get_storage_info(path = "/"):
 def get_datetime():
     return datetime.now()
 
+def is_docker(app=None) -> bool:
+    if os.path.exists("/.dockerenv") or os.environ.get("IS_DOCKER") == "1" or os.environ.get("DOCKER_CONTAINER") == "1":
+        return True
+    if app and hasattr(app, "running_config") and isinstance(app.running_config, dict):
+        if "docker" in str(app.running_config.get("plateform", "")).lower():
+            return True
+    try:
+        from core.config import PATH_DIR_CONFIG
+        p = join_paths(PATH_DIR_CONFIG, "core_plateform.config")
+        if path_exist(p):
+            val = read_file(p)
+            if "docker" in str(val or "").lower():
+                return True
+    except Exception:
+        pass
+    return False
+
 def get_os_type():
+    if is_docker():
+        return "docker"
     if os.name == "nt":
         return "windows"
     elif os.name == "posix":
@@ -115,26 +134,37 @@ def get_os_type():
     else:
         return "unknown"
 
-def get_port():
+def save_config(param_name, param_value, prefix="core"):
     from core.config import PATH_DIR_CONFIG
-    path_file = join_paths(PATH_DIR_CONFIG, "port.txt")
+
+    os.makedirs(PATH_DIR_CONFIG, exist_ok=True)
+    with open(join_paths(PATH_DIR_CONFIG, f"{prefix}_{param_name}.config"), "w") as f:
+        f.write(str(param_value))
+
+def get_config(param_name, prefix="core", default=None):
+    from core.config import PATH_DIR_CONFIG
+
+    path_file = join_paths(PATH_DIR_CONFIG, f"{prefix}_{param_name}.config")
     if path_exist(path_file):
-        return int(read_file(path_file))
+        return read_file(path_file)
+    return default
+
+def get_port():
+    val = get_config("port")
+    if val:
+        try:
+            return int(str(val).strip())
+        except ValueError:
+            pass
     return 8000
 
 def get_service_name():
-    from core.config import PATH_DIR_CONFIG
-    path_file = join_paths(PATH_DIR_CONFIG, "service_name.txt")
-    if path_exist(path_file):
-        return read_file(path_file)
-    return "melodi"
+    val = get_config("service_name")
+    return str(val).strip() if val else "melodi"
 
 def get_env_state():
-    from core.config import PATH_DIR_CONFIG
-    path_file = join_paths(PATH_DIR_CONFIG, "env.txt")
-    if path_exist(path_file):
-        return read_file(path_file)
-    return "dev"
+    val = get_config("env")
+    return str(val).strip() if val else "dev"
 
 from .timer_manager import TimerManager   
 from .middleware_manager import MiddlewareManager 
@@ -151,6 +181,8 @@ __all__ = [
     "read_file",
     "read_binary_file",
     "write_file",
+    "save_config",
+    "get_config",
     "join_paths",
     "path_exist",
     "file_exists",
@@ -164,6 +196,7 @@ __all__ = [
     "get_storage_info",
     "get_datetime",
     "get_os_type",
+    "is_docker",
     "get_port",
     "get_service_name",
     "TimerManager",

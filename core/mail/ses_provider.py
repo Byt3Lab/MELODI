@@ -491,11 +491,20 @@ class SESProvider(MailProvider):
         ValueError
             Si aucune configuration SES n'est trouvable.
         """
-        from core.utils import join_paths, path_exist, read_file
+        from core.utils import join_paths, path_exist, read_file, get_config
         import json as _json
 
-        path_mail = join_paths(config.PATH_DIR_CONFIG, "mail_conf.json")
+        conf_raw = get_config("mail_conf")
+        if conf_raw:
+            try:
+                conf_dict = _json.loads(conf_raw)
+                ses_conf = conf_dict.get("ses")
+                if ses_conf:
+                    return cls.from_dict(ses_conf)
+            except Exception as exc:
+                logger.warning("[SESProvider] Impossible de lire mail_conf : %s", exc)
 
+        path_mail = join_paths(config.PATH_DIR_CONFIG, "mail_conf.json")
         if path_exist(path_mail):
             try:
                 raw = read_file(path_file=path_mail)

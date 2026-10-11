@@ -123,7 +123,16 @@
                             <div class="row g-3 mb-3">
                                 <div class="col-md-8">
                                     <label class="form-label text-muted small fw-semibold">Hôte Redis</label>
-                                    <input type="text" class="form-control" name="task_internal_redis_host" id="task_internal_redis_host" value="{{ settings.get('task_internal_redis_host') or settings.get('redis_host', 'localhost') }}" placeholder="localhost">
+                                    {% set current_task_redis_host = settings.get('task_internal_redis_host') or settings.get('redis_host') %}
+                                    {% set fallback_task_host = default_redis_host|default('localhost') %}
+                                    {% set final_task_host = fallback_task_host if (not current_task_redis_host or (is_docker and current_task_redis_host == 'localhost')) else current_task_redis_host %}
+                                    <input type="text" class="form-control" name="task_internal_redis_host" id="task_internal_redis_host" value="{{ final_task_host }}" placeholder="{{ fallback_task_host }}">
+                                    {% if is_docker %}
+                                    <div class="form-text text-muted small mt-1">
+                                        <span class="badge bg-info-subtle text-info border border-info-subtle me-1">Docker</span>
+                                        Hôte par défaut pour joindre la machine hôte : <code>host.docker.internal</code>
+                                    </div>
+                                    {% endif %}
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label text-muted small fw-semibold">Port Redis</label>
@@ -216,7 +225,7 @@
                 </div>
                 <div class="card-body p-3">
                     <p class="small text-muted mb-2">
-                        Contrairement à Celery qui nécessite des processus workers distincts, le <strong>Moteur Interne</strong> exécute vos tâches asynchrones directement au cœur du serveur MELODI.
+                        Contrairement aux moteurs distribués externes comme <strong>Taskiq</strong> qui nécessitent des brokers et workers distincts, le <strong>Moteur Interne</strong> exécute vos tâches asynchrones directement au cœur du serveur MELODI.
                     </p>
                     <p class="small text-muted mb-0">
                         Si <strong>Redis</strong> est actif, la file d'attente bénéficie de la persistance mémoire et de la résilience aux redémarrages. S'il est éteint, le système bascule immédiatement sur la RAM sans bloquer vos traitements.

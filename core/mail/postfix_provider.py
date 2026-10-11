@@ -171,11 +171,20 @@ class PostfixProvider(SMTPProvider):
         PostfixProvider
             Instance configurée (ou instance par défaut).
         """
-        from core.utils import join_paths, path_exist, read_file
+        from core.utils import join_paths, path_exist, read_file, get_config
         import json as _json
 
-        path_mail = join_paths(config.PATH_DIR_CONFIG, "mail_conf.json")
+        conf_raw = get_config("mail_conf")
+        if conf_raw:
+            try:
+                conf_dict = _json.loads(conf_raw)
+                postfix_conf = conf_dict.get("postfix")
+                if postfix_conf:
+                    return cls.from_dict(postfix_conf)
+            except Exception as exc:
+                logger.warning("[PostfixProvider] Impossible de lire mail_conf : %s", exc)
 
+        path_mail = join_paths(config.PATH_DIR_CONFIG, "mail_conf.json")
         if path_exist(path_mail):
             try:
                 raw = read_file(path_file=path_mail)
