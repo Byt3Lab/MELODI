@@ -217,6 +217,13 @@
             </span>
             {% endif %}
 
+            {% if running_config.workers is defined %}
+            <span class="running-config-tag" title="Nombre de workers Hypercorn">
+              <span class="text-secondary">Workers:</span>
+              <span class="text-success">{{ running_config.workers }}</span>
+            </span>
+            {% endif %}
+
             {% if running_config.debug is defined %}
             <span class="running-config-tag" title="Mode Debug">
               <span class="text-secondary">Debug:</span>

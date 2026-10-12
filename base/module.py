@@ -452,6 +452,8 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/settings/tasks/internal", SettingsWebController.admin_settings_tasks_internal, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/tasks/taskiq", SettingsWebController.admin_settings_tasks_taskiq, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/tasks/celery", SettingsWebController.admin_settings_tasks_celery, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/server", SettingsWebController.admin_settings_server, methods=["GET", "POST"])
+        self.admin_router.add_route("/settings/workers", SettingsWebController.admin_settings_workers, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/email", SettingsWebController.admin_settings_email, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/email/ses", SettingsWebController.admin_settings_email_ses, methods=["GET", "POST"])
         self.admin_router.add_route("/settings/email/postfix", SettingsWebController.admin_settings_email_postfix, methods=["GET", "POST"])

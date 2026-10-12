@@ -13,12 +13,19 @@ env = get_config("env", default="dev")
 plateform = get_config("plateform", default=get_os_type())
 debug = False if env == "prod" else True
 
+workers_cfg = get_config("num_workers", default=1)
+try:
+    workers = int(str(workers_cfg).strip())
+except (ValueError, TypeError):
+    workers = 1
+
 app.running_config = {
     "host": host,
     "port": port,
     "env": env,
     "plateform": plateform,
-    "debug": debug
+    "debug": debug,
+    "workers": workers
 }
 
 if __name__ == "__main__":

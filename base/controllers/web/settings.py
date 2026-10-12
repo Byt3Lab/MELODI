@@ -1851,5 +1851,78 @@ class SettingsWebController:
 
         return jsonify({"success": False, "message": "Type de test non pris en charge.", "ping_ms": 0})
 
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_server(request: Request, response: Response):
+        """Configuration du serveur ASGI Hypercorn et du nombre de workers."""
+        from quart import request as quart_req
+        from base.repositories.setting_repository import SettingRepository
+        from core.utils import get_config, save_config, get_cpu_count, get_memory_info
+
+        repo = SettingRepository(request.module)
+        message = None
+        error = None
+
+        cpu_count = get_cpu_count() or 1
+        try:
+            mem = get_memory_info()
+            ram_total_gb = round(mem.total / (1024 ** 3), 1)
+            ram_available_gb = round(mem.available / (1024 ** 3), 1)
+        except Exception:
+            ram_total_gb = 2.0
+            ram_available_gb = 1.0
+
+        recommended_workers = max(1, min(cpu_count * 2, max(1, cpu_count)))
+
+        if quart_req.method == "POST":
+            form = await quart_req.form
+            raw_workers = form.get("num_workers", "1").strip()
+            try:
+                num_workers = max(1, min(64, int(raw_workers)))
+            except ValueError:
+                num_workers = 1
+
+            # Sauvegarde dans le fichier de configuration (lu au boot par scripts/start.py)
+            save_config("num_workers", num_workers)
+            # Sauvegarde dans la base de données
+            await repo.set_setting("num_workers", str(num_workers))
+
+            # Mise à jour immédiate dans running_config
+            if hasattr(request.app, "running_config") and isinstance(request.app.running_config, dict):
+                request.app.running_config["workers"] = num_workers
+
+            message = f"Nombre de workers Hypercorn enregistré avec succès ({num_workers} worker{'s' if num_workers > 1 else ''}). Veuillez redémarrer l'instance serveur pour appliquer cette modification."
+
+        db_workers = await repo.get_setting("num_workers")
+        file_workers = get_config("num_workers")
+        running_workers = getattr(request.app, "running_config", {}).get("workers") if hasattr(request.app, "running_config") and isinstance(request.app.running_config, dict) else None
+
+        current_workers = 1
+        for val in [db_workers, file_workers, running_workers]:
+            if val is not None:
+                try:
+                    current_workers = int(str(val).strip())
+                    break
+                except (ValueError, TypeError):
+                    continue
+
+        content = Component(module_name="base", name="admin_settings_server", context={
+            "num_workers": current_workers,
+            "cpu_count": cpu_count,
+            "ram_total_gb": ram_total_gb,
+            "ram_available_gb": ram_available_gb,
+            "recommended_workers": recommended_workers,
+            "message": message,
+            "error": error
+        })
+        page = Page("Serveur ASGI & Workers Hypercorn", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def admin_settings_workers(request: Request, response: Response):
+        """Redirection de commodité / alias pour la gestion des workers."""
+        return response.redirect("/admin/base/settings/server")
+
 
 

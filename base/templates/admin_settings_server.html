@@ -1,0 +1,218 @@
+<div class="p-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Serveur ASGI & Workers Hypercorn</li>
+                </ol>
+            </nav>
+            <h3 class="fw-bold mb-0">Gestion des Workers Hypercorn (Serveur ASGI)</h3>
+            <p class="text-muted small mb-0">Ajustez le niveau de parallélisme du serveur asynchrone MELODI selon les ressources de votre machine.</p>
+        </div>
+        <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux paramètres
+        </a>
+    </div>
+
+    {% if message %}
+    <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=check_circle&fill=%2315803d" alt="Succès" style="width: 20px; height: 20px;">
+        <div>{{ message }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4 d-flex align-items-center gap-2" role="alert">
+        <img src="/static_base_icons?name=error&fill=%23b91c1c" alt="Erreur" style="width: 20px; height: 20px;">
+        <div>{{ error }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <!-- Colonne gauche : Formulaire de configuration -->
+        <div class="col-lg-7">
+            <form method="POST" action="/admin/base/settings/server" id="server-workers-form">
+                <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+                    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="/static_base_icons?name=dns&fill=%2316a34a" style="width: 22px; height: 22px;">
+                            <h5 class="fw-bold mb-0 text-dark">Nombre de Workers Simultanés</h5>
+                        </div>
+                        <span class="badge bg-success-subtle text-success font-monospace px-2 py-1" style="font-size: 0.75rem;">
+                            Actuel : {{ num_workers }} worker{{ 's' if num_workers > 1 else '' }}
+                        </span>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <div class="mb-4">
+                            <label for="num_workers" class="form-label text-dark fw-semibold">
+                                Nombre de processus workers à lancer
+                            </label>
+                            <div class="input-group input-group-lg mb-2">
+                                <span class="input-group-text bg-light border-end-0">
+                                    <img src="/static_base_icons?name=tune&fill=%2364748b" style="width: 20px; height: 20px;">
+                                </span>
+                                <input type="number" class="form-control border-start-0 ps-0 fw-bold font-monospace" 
+                                       name="num_workers" id="num_workers" 
+                                       value="{{ num_workers }}" min="1" max="64" step="1" required>
+                                <button type="button" class="btn btn-outline-secondary px-3" onclick="adjustWorkers(-1)">-</button>
+                                <button type="button" class="btn btn-outline-secondary px-3" onclick="adjustWorkers(1)">+</button>
+                            </div>
+                            <div class="form-text text-muted small">
+                                Nombre de processus indépendants démarrés par Hypercorn (<code>hypercorn --workers X main:app</code>).
+                            </div>
+                        </div>
+
+                        <!-- Préréglages rapides -->
+                        <div class="mb-4">
+                            <label class="form-label text-muted small fw-semibold d-block mb-2">Préréglages recommandés :</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="setPreset(1)">
+                                    <strong>1</strong> &mdash; Minimal / Dev (1 cœur)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="setPreset(2)">
+                                    <strong>2</strong> &mdash; Standard (2 cœurs)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 {% if recommended_workers == 4 %}border-primary{% endif %}" onclick="setPreset(4)">
+                                    <strong>4</strong> &mdash; PME Recommandé (4 cœurs)
+                                </button>
+                                {% if cpu_count >= 8 %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="setPreset(8)">
+                                    <strong>8</strong> &mdash; Haute Capacité (8 cœurs+)
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Alerte redémarrage -->
+                        <div class="alert alert-warning border-0 bg-warning bg-opacity-10 d-flex align-items-start gap-2 py-3 px-3 rounded-3 mb-4">
+                            <img src="/static_base_icons?name=info&fill=%23d97706" style="width: 20px; height: 20px;" class="mt-0.5 flex-shrink-0">
+                            <div class="small">
+                                <strong>Prise en compte du réglage :</strong> La modification du nombre de workers modifie la configuration de lancement. Elle prendra effet dès le prochain <strong>redémarrage du serveur</strong> (via <code>./restart.sh</code> ou <code>docker compose restart app</code>).
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                            <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm px-3 rounded-2">Annuler</a>
+                            <button type="submit" class="btn btn-success btn-sm px-4 rounded-2 d-inline-flex align-items-center gap-1.5 shadow-sm fw-semibold">
+                                <img src="/static_base_icons?name=save&fill=white" style="width: 16px; height: 16px;">
+                                Enregistrer la configuration
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Diagnostic matériel -->
+            <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <img src="/static_base_icons?name=memory&fill=%230284c7" style="width: 20px; height: 20px;">
+                    <h6 class="fw-bold mb-0 text-dark">Ressources Système Détectées</h6>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-sm-4">
+                            <div class="p-3 bg-light rounded-3 text-center border">
+                                <div class="text-muted small mb-1">Cœurs CPU</div>
+                                <div class="fs-4 fw-bold text-dark font-monospace">{{ cpu_count }}</div>
+                                <div class="text-secondary small" style="font-size: 0.72rem;">Détectés par l'OS</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-3 bg-light rounded-3 text-center border">
+                                <div class="text-muted small mb-1">RAM Totale</div>
+                                <div class="fs-4 fw-bold text-dark font-monospace">{{ ram_total_gb }} Go</div>
+                                <div class="text-secondary small" style="font-size: 0.72rem;">Disponible: {{ ram_available_gb }} Go</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-3 bg-light rounded-3 text-center border">
+                                <div class="text-muted small mb-1">Recommandation</div>
+                                <div class="fs-4 fw-bold text-primary font-monospace">{{ recommended_workers }}</div>
+                                <div class="text-secondary small" style="font-size: 0.72rem;">Optimale pour Quart</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne droite : Guide, Conséquences et Recommandations -->
+        <div class="col-lg-5">
+            <!-- Pédagogie : Conséquences et Recommandations -->
+            <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <img src="/static_base_icons?name=lightbulb&fill=%23d97706" style="width: 20px; height: 20px;">
+                    <h6 class="fw-bold mb-0 text-dark">Guide & Recommandations</h6>
+                </div>
+                <div class="card-body p-4">
+                    <h6 class="fw-bold text-dark d-flex align-items-center gap-1.5 mb-2">
+                        <span>⚡ Comment fonctionne Hypercorn ?</span>
+                    </h6>
+                    <p class="small text-muted mb-4" style="line-height: 1.6;">
+                        <strong>Hypercorn</strong> est le serveur ASGI qui propulse MELODI. Chaque worker est un <em>processus système Python indépendant</em> avec sa propre boucle d'événements <code>asyncio</code>. Multiplier les workers permet à MELODI d'exploiter plusieurs cœurs processeur en parallèle pour les calculs intensifs.
+                    </p>
+
+                    <h6 class="fw-bold text-danger d-flex align-items-center gap-1.5 mb-2">
+                        <span>⚠️ Conséquences si le nombre est TROP ÉLEVÉ :</span>
+                    </h6>
+                    <ul class="small text-muted ps-3 mb-4" style="line-height: 1.6;">
+                        <li class="mb-2">
+                            <strong>Consommation RAM accrue :</strong> Chaque worker charge l'interpréteur Python, le cœur MELODI et tous les modules actifs en mémoire (~120 à 250 Mo par processus).
+                        </li>
+                        <li class="mb-2">
+                            <strong>Saturation de PostgreSQL :</strong> Chaque worker maintient son propre pool de connexions SQL (<code>asyncpg</code>). 8 workers peuvent rapidement saturer la limite <code>max_connections</code> de PostgreSQL.
+                        </li>
+                        <li class="mb-0">
+                            <strong>Ralentissements par commutation de contexte :</strong> Dépasser largement le nombre de cœurs CPU physiques provoque une perte de performance due aux alternances incessantes de processus.
+                        </li>
+                    </ul>
+
+                    <h6 class="fw-bold text-warning d-flex align-items-center gap-1.5 mb-2">
+                        <span>⚠️ Conséquences si le nombre est TROP FAIBLE (1 worker) :</span>
+                    </h6>
+                    <ul class="small text-muted ps-3 mb-4" style="line-height: 1.6;">
+                        <li class="mb-2">
+                            <strong>Monocœur :</strong> L'ERP n'utilise qu'un seul cœur CPU, quel que soit le processeur de votre machine.
+                        </li>
+                        <li class="mb-0">
+                            <strong>Sensibilité aux tâches CPU :</strong> Si une tâche synchrone lourde (génération PDF, compression volumineuse) s'exécute, elle peut monopoliser le thread principal et ralentir les autres utilisateurs.
+                        </li>
+                    </ul>
+
+                    <h6 class="fw-bold text-success d-flex align-items-center gap-1.5 mb-2">
+                        <span>💡 Règle de dimensionnement conseillée :</span>
+                    </h6>
+                    <div class="p-3 bg-light rounded-3 border small text-muted">
+                        <div class="fw-bold text-dark mb-1">Formule recommandée pour MELODI :</div>
+                        <div class="font-monospace text-primary fw-bold mb-2">Workers = Cœurs CPU (ou Cœurs CPU x 2 pour charges mixtes)</div>
+                        <ul class="mb-0 ps-3">
+                            <li><strong>Développement / Petits conteneurs (&lt; 2 Go RAM) :</strong> <code>1</code> à <code>2</code> workers.</li>
+                            <li><strong>Production Standard (2 à 4 vCPU, 4 à 8 Go RAM) :</strong> <code>2</code> à <code>4</code> workers.</li>
+                            <li><strong>Serveur Dédié Puissant (&gt; 8 vCPU, &gt; 16 Go RAM) :</strong> <code>4</code> à <code>8</code> workers.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function adjustWorkers(delta) {
+    const input = document.getElementById('num_workers');
+    if (!input) return;
+    let val = parseInt(input.value) || 1;
+    val = Math.max(1, Math.min(64, val + delta));
+    input.value = val;
+}
+
+function setPreset(val) {
+    const input = document.getElementById('num_workers');
+    if (!input) return;
+    input.value = val;
+}
+</script>

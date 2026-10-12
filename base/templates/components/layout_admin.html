@@ -59,6 +59,12 @@ admin_content → contenu principal de la page
                     </span>
                     {% endif %}
 
+                    {% if running_config.workers is defined %}
+                    <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Nombre de workers Hypercorn paramétrés">
+                        <span class="text-muted">Workers:</span> <strong class="text-success">{{ running_config.workers }}</strong>
+                    </span>
+                    {% endif %}
+
                     {% if running_config.debug is defined %}
                     <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Mode Debug">
                         <span class="text-muted">Debug:</span> <span class="{% if running_config.debug %}text-warning fw-bold{% else %}text-muted{% endif %}">{{ "ON" if running_config.debug else "OFF" }}</span>
