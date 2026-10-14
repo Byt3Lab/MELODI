@@ -56,8 +56,8 @@
         </button>
       </div>
       <div id="admin-upload-progress" class="d-none mt-3">
-        <div class="progress" style="height: 6px;">
-          <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%"></div>
+        <div class="ds-progress progress" style="height: 6px;">
+          <div class="ds-progress-bar progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%"></div>
         </div>
         <span class="small text-muted mt-2 d-block upload-status-text">Téléversement en cours...</span>
       </div>
@@ -166,24 +166,24 @@
   <!-- Pagination -->
   <div class="card-footer bg-light py-2 px-3 d-flex justify-content-between align-items-center" id="media-pagination-container">
     <span class="small text-muted" id="media-pagination-info">0 médias</span>
-    <nav>
-      <ul class="pagination pagination-sm mb-0" id="media-pagination-ul"></ul>
+    <nav aria-label="Pagination des médias">
+      <ul class="ds-pagination pagination pagination-sm mb-0" id="media-pagination-ul"></ul>
     </nav>
   </div>
 </div>
 
 <!-- Modal Détails & Édition d'un Média -->
-<div class="modal fade" id="mediaDetailModal" tabindex="-1" aria-labelledby="mediaDetailModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
-    <div class="modal-content border-0 shadow">
-      <div class="modal-header bg-light py-2.5 px-3">
-        <h6 class="modal-title fw-bold d-flex align-items-center gap-2" id="mediaDetailModalLabel">
+<div class="ds-modal modal fade" id="mediaDetailModal" tabindex="-1" aria-labelledby="mediaDetailModalLabel" aria-hidden="true">
+  <div class="ds-modal-dialog modal-dialog modal-lg modal-dialog-centered">
+    <div class="ds-modal-content modal-content">
+      <div class="ds-modal-header modal-header">
+        <h6 class="ds-modal-title modal-title fw-bold d-flex align-items-center gap-2" id="mediaDetailModalLabel">
           <img src="/static_base_icons?name=info" style="width: 18px; height: 18px;">
           <span>Détails du Média</span>
         </h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+        <button type="button" class="ds-btn-close btn-close" data-bs-dismiss="modal" data-ds-dismiss="modal" aria-label="Fermer"></button>
       </div>
-      <div class="modal-body p-3">
+      <div class="ds-modal-body modal-body p-3">
         <div class="row g-3">
           <!-- Colonne Aperçu -->
           <div class="col-md-5 text-center bg-light rounded p-3 d-flex flex-column align-items-center justify-content-center" style="min-height: 250px;">

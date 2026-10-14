@@ -1,0 +1,19 @@
+{# Design System Component: Navbar #}
+{% set brand = brand|default('MELODI') %}
+{% set brand_url = brand_url|default('/') %}
+{% set brand_logo = brand_logo|default('') %}
+
+<nav class="ds-navbar navbar navbar-expand-lg {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="container-fluid">
+    <a class="ds-navbar-brand navbar-brand" href="{{ brand_url }}">
+      {% if brand_logo %}
+        <img src="{{ brand_logo }}" alt="" style="height: 28px; width: auto;">
+      {% endif %}
+      <span>{{ brand }}</span>
+    </a>
+
+    <div class="ds-navbar-collapse navbar-collapse">
+      <!-- MELODI_CHILDREN -->
+    </div>
+  </div>
+</nav>

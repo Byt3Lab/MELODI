@@ -1,0 +1,14 @@
+{# Design System Component: ScrollSpy Container #}
+{% set target = target|default('#navbar-example') %}
+{% set offset = offset|default(10) %}
+
+<div class="ds-scrollspy scrollspy-example {{ css_class|default('') }}"
+     data-bs-spy="scroll"
+     data-ds-spy="scroll"
+     data-bs-target="{{ target }}"
+     data-ds-target="{{ target }}"
+     data-bs-offset="{{ offset }}"
+     tabindex="0"
+     {{ extra_attrs|default('') }}>
+  <!-- MELODI_CHILDREN -->
+</div>

@@ -2,12 +2,13 @@
 <div class="ds-page-content" style="padding: var(--ds-space-6, 24px); max-width: 1200px; margin: 0 auto;">
 
   {# En-tête avec fil d'ariane #}
-  <div style="margin-bottom: 24px;">
-    <div style="display: flex; gap: 8px; font-size: 0.85rem; color: var(--ds-color-text-muted, #64748b); margin-bottom: 8px;">
-      <a href="/admin/base/themes" style="color: var(--ds-color-primary, #002a4e); text-decoration: none;">Thèmes</a>
-      <span>/</span>
-      <span>{% if is_new %}Créer un nouveau thème{% else %}Personnaliser le thème{% endif %}</span>
-    </div>
+  <div class="mb-4">
+    <nav aria-label="breadcrumb">
+      <ol class="ds-breadcrumb breadcrumb mb-2">
+        <li class="ds-breadcrumb-item breadcrumb-item"><a href="/admin/base/themes">Thèmes</a></li>
+        <li class="ds-breadcrumb-item breadcrumb-item active" aria-current="page">{% if is_new %}Créer un nouveau thème{% else %}Personnaliser le thème{% endif %}</li>
+      </ol>
+    </nav>
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
       <div>
         <h2 style="margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--ds-color-text, #0f172a);">

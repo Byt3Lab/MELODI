@@ -1,0 +1,9 @@
+{# Design System Component: Close Button #}
+{% set aria_label = aria_label|default('Fermer') %}
+{% set dismiss = dismiss|default('') %}
+
+<button type="button"
+        class="ds-btn-close btn-close {{ css_class|default('') }}"
+        aria-label="{{ aria_label }}"
+        {% if dismiss %}data-bs-dismiss="{{ dismiss }}" data-ds-dismiss="{{ dismiss }}"{% endif %}
+        {{ extra_attrs|default('') }}></button>

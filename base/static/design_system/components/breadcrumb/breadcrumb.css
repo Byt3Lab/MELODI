@@ -1,0 +1,52 @@
+/**
+ * Design System Component: Breadcrumb Styles
+ */
+.breadcrumb,
+.ds-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  margin-bottom: 1rem;
+  list-style: none;
+  font-size: var(--ds-font-size-sm);
+  color: var(--ds-color-text-subtle);
+  align-items: center;
+}
+
+.breadcrumb-item,
+.ds-breadcrumb-item {
+  display: flex;
+  align-items: center;
+}
+
+.breadcrumb-item + .breadcrumb-item,
+.ds-breadcrumb-item + .ds-breadcrumb-item {
+  padding-left: var(--ds-space-2);
+}
+
+.breadcrumb-item + .breadcrumb-item::before,
+.ds-breadcrumb-item + .ds-breadcrumb-item::before {
+  float: left;
+  padding-right: var(--ds-space-2);
+  color: var(--ds-color-text-subtle);
+  content: var(--ds-breadcrumb-divider, "/");
+}
+
+.breadcrumb-item a,
+.ds-breadcrumb-item a {
+  color: var(--ds-color-primary);
+  text-decoration: none;
+  transition: color var(--ds-transition-fast);
+}
+
+.breadcrumb-item a:hover,
+.ds-breadcrumb-item a:hover {
+  color: var(--ds-color-primary-hover);
+  text-decoration: underline;
+}
+
+.breadcrumb-item.active,
+.ds-breadcrumb-item.active {
+  color: var(--ds-color-text-subtle);
+  font-weight: var(--ds-font-weight-medium);
+}

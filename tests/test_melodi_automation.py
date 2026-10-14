@@ -16,6 +16,9 @@ from modules.melodi_automation.services.action_registry_service import ActionReg
 from modules.melodi_automation.services.execution_engine import ExecutionEngine
 from modules.melodi_automation.services.automation_service import AutomationService
 from modules.melodi_automation.services.executor_interface import AsyncInternalExecutor
+from modules.melodi_automation.nodes.builtin.integration_nodes import HttpRequestNode
+from modules.melodi_automation.nodes.builtin.trigger_nodes import WebhookTriggerNode
+from modules.melodi_automation.services.payload_validator import PayloadValidator
 
 
 class InMemoryAsyncSession:
@@ -2844,8 +2847,370 @@ class TestTriggerPayloadValidationAndErrorRouting(unittest.IsolatedAsyncioTestCa
             self.assertNotIn("secret_test_value", trig_output)
 
 
+class TestN8nStyleAutomationImprovements(unittest.IsolatedAsyncioTestCase):
+    """
+    Tests de vérification des améliorations inspirées de n8n :
+    - HttpRequestNode avancé (Query Params, Headers Key/Value, API Key auth, formats)
+    - WebhookTriggerNode sécurisé (Méthodes GET/POST, protection par Header Secret et Query Secret)
+    - Exécution unitaire de nœud (execute_single_node) avec détection et badges de variables
+    - Inférence précise des types de variables (string, number, boolean, array, object)
+    """
+
+    def setUp(self):
+        self.app = MagicMock()
+        self.app.db = MagicMock()
+        mock_session = AsyncMock()
+        self.app.db.get_session.return_value.__aenter__.return_value = mock_session
+
+    async def test_http_request_node_advanced_query_headers_auth(self):
+        """Vérifie que HttpRequestNode résout correctement les Query params, les Headers et l'auth Bearer/API Key."""
+        node = HttpRequestNode()
+        config = {
+            "method": "GET",
+            "url": "https://api.example.com/items",
+            "query_params": [
+                {"key": "search", "value": "{order.keyword}"},
+                {"key": "limit", "value": "10"},
+            ],
+            "headers_mode": "key_value",
+            "headers_key_value": [
+                {"key": "X-Custom-Trace", "value": "trace-{order.id}"},
+            ],
+            "auth_type": "bearer",
+            "auth_token": "my-secret-jwt-token",
+            "timeout": 15,
+            "fail_on_error": True,
+        }
+        context = {
+            "order": {"id": "12345", "keyword": "laptop"}
+        }
+
+        # Mock de httpx.AsyncClient.request
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {"results": [{"id": 1, "name": "Laptop Pro"}]}
+        mock_resp.headers = {"content-type": "application/json"}
+        mock_resp.url = "https://api.example.com/items?search=laptop&limit=10"
+
+        with patch("httpx.AsyncClient.request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = mock_resp
+            res = await node.execute({}, config, context, self.app)
+
+            self.assertEqual(res.active_ports, ["main"])
+            self.assertEqual(res.output_data["status_code"], 200)
+            self.assertEqual(res.output_data["data"]["results"][0]["name"], "Laptop Pro")
+
+            # Vérifier l'appel à request
+            call_kwargs = mock_request.call_args.kwargs
+            self.assertEqual(call_kwargs["params"], {"search": "laptop", "limit": "10"})
+            self.assertEqual(call_kwargs["headers"]["X-Custom-Trace"], "trace-12345")
+            self.assertEqual(call_kwargs["headers"]["Authorization"], "Bearer my-secret-jwt-token")
+
+    async def test_webhook_trigger_node_get_method_and_header_security(self):
+        """Vérifie le déclencheur webhook avec méthode GET et protection par Header Secret."""
+        node = WebhookTriggerNode()
+
+        # 1. Cas rejet : mauvais secret
+        config_protected = {
+            "method": "GET",
+            "security_mode": "header_secret",
+            "security_header_name": "X-Webhook-Secret",
+            "security_header_value": "super_secret_token",
+            "validation_mode": "any",
+        }
+        context_unauthorized = {
+            "webhook": {
+                "method": "GET",
+                "headers": {"x-webhook-secret": "mauvais_secret"},
+                "query": {"user_id": "99"},
+            },
+            "payload": {"user_id": "99"},
+        }
+        res_fail = await node.execute(None, config_protected, context_unauthorized, self.app)
+        self.assertIn("error", res_fail.active_ports)
+        self.assertIn("Accès refusé", res_fail.output_data.get("error", ""))
+
+        # 2. Cas succès : secret valide et méthode GET
+        context_authorized = {
+            "webhook": {
+                "method": "GET",
+                "headers": {"x-webhook-secret": "super_secret_token"},
+                "query": {"user_id": "99", "status": "active"},
+            },
+            "payload": {"user_id": "99", "status": "active"},
+        }
+        res_ok = await node.execute(None, config_protected, context_authorized, self.app)
+        self.assertEqual(res_ok.active_ports, ["main"])
+        self.assertEqual(res_ok.output_data["user_id"], "99")
+        self.assertIn("$request", context_authorized)
+        self.assertEqual(context_authorized["$request"]["method"], "GET")
+
+    async def test_webhook_trigger_node_method_restriction(self):
+        """Vérifie que le webhook rejette les requêtes avec une méthode HTTP non autorisée."""
+        node = WebhookTriggerNode()
+        config = {
+            "method": "POST",
+            "security_mode": "none",
+            "validation_mode": "any",
+        }
+        context_get = {
+            "webhook": {"method": "GET", "headers": {}, "query": {}},
+            "payload": {"test": True},
+        }
+        res = await node.execute(None, config, context_get, self.app)
+        self.assertIn("error", res.active_ports)
+        self.assertIn("Méthode HTTP non autorisée", res.output_data.get("error", ""))
+
+    async def test_single_node_test_execution_and_type_extraction(self):
+        """Vérifie l'exécution unitaire de nœud (execute_single_node) et l'extraction précise des types n8n."""
+        node_config = {
+            "fields": [
+                {"key": "product_name", "value": "MacBook", "type": "string"},
+                {"key": "price", "value": 1299.99, "type": "number"},
+                {"key": "in_stock", "value": True, "type": "boolean"},
+                {"key": "tags", "value": ["apple", "laptop"], "type": "json"},
+            ]
+        }
+        res = await ExecutionEngine.execute_single_node(
+            node_id="test_node_42",
+            node_type="core.set_fields",
+            node_config=node_config,
+            input_data={"initial": "data"},
+            context={},
+            app=self.app,
+        )
+
+        self.assertEqual(res["status"], "success")
+        self.assertEqual(res["node_id"], "test_node_42")
+        out_vars = {v["name"]: v for v in res["output_variables"]}
+
+        self.assertIn("product_name", out_vars)
+        self.assertEqual(out_vars["product_name"]["type"], "string")
+
+        self.assertIn("price", out_vars)
+        self.assertEqual(out_vars["price"]["type"], "number")
+
+        self.assertIn("in_stock", out_vars)
+        self.assertEqual(out_vars["in_stock"]["type"], "boolean")
+
+        self.assertIn("tags", out_vars)
+        self.assertEqual(out_vars["tags"]["type"], "array")
+
+    async def test_conditional_schema_and_sections_metadata(self):
+        """Vérifie que les nœuds déclarent des sections et des règles conditionnelles display_if."""
+        http_node = HttpRequestNode()
+        http_sections = http_node.get_sections()
+        self.assertTrue(len(http_sections) >= 5)
+        section_ids = [s["id"] for s in http_sections]
+        self.assertIn("general", section_ids)
+        self.assertIn("auth", section_ids)
+        self.assertIn("body", section_ids)
+        self.assertIn("advanced", section_ids)
+
+        http_schema = http_node.get_schema()
+        # Vérifier la présence de section et display_if
+        self.assertEqual(http_schema["auth_token"].get("section"), "auth")
+        self.assertEqual(http_schema["auth_token"].get("display_if"), {"field": "auth_type", "operator": "==", "value": "bearer"})
+        self.assertEqual(http_schema["body_type"].get("section"), "body")
+        self.assertEqual(http_schema["body_type"].get("display_if"), {"field": "method", "operator": "in", "value": ["POST", "PUT", "PATCH", "DELETE"]})
+        self.assertEqual(http_schema["max_retries"].get("section"), "advanced")
+        self.assertEqual(http_schema["max_retries"].get("display_if"), {"field": "retry_on_failure", "operator": "==", "value": True})
+
+        webhook_node = WebhookTriggerNode()
+        webhook_sections = webhook_node.get_sections()
+        self.assertTrue(len(webhook_sections) >= 3)
+        wh_section_ids = [s["id"] for s in webhook_sections]
+        self.assertIn("security", wh_section_ids)
+        self.assertIn("validation", wh_section_ids)
+
+        wh_schema = webhook_node.get_schema()
+        self.assertEqual(wh_schema["security_header_name"].get("section"), "security")
+        self.assertEqual(wh_schema["security_header_name"].get("display_if"), {"field": "security_mode", "operator": "==", "value": "header_secret"})
+        self.assertEqual(wh_schema["payload_schema"].get("section"), "validation")
+        self.assertEqual(wh_schema["payload_schema"].get("display_if"), {"field": "validation_mode", "operator": "==", "value": "strict"})
+
+        # Vérifier l'exportation dans to_dict()
+        node_dict = http_node.to_dict()
+        self.assertIn("sections", node_dict)
+        self.assertEqual(len(node_dict["sections"]), len(http_sections))
+
+    async def test_custom_types_extended_primitives_and_nested_validation(self):
+        """Test des types primitifs étendus (integer, email, date) et des types personnalisés imbriqués."""
+        custom_types = [
+            {
+                "id": "type_address",
+                "name": "Address",
+                "label": "Adresse",
+                "fields": [
+                    {"key": "street", "type": "string", "required": True},
+                    {"key": "zip_code", "type": "string", "required": False, "default": "75000"},
+                    {"key": "city", "type": "string", "required": True},
+                ]
+            },
+            {
+                "id": "type_customer",
+                "name": "Customer",
+                "label": "Client",
+                "fields": [
+                    {"key": "id", "type": "string", "required": True},
+                    {"key": "email", "type": "email", "required": True},
+                    {"key": "age", "type": "integer", "required": True},
+                    {"key": "address", "type": "custom", "custom_type": "Address", "required": True},
+                ]
+            }
+        ]
+
+        schema = [
+            {"key": "order_id", "type": "string", "required": True},
+            {"key": "customer", "type": "custom", "custom_type": "Customer", "required": True},
+        ]
+
+        # Cas 1 : Payload valide avec type personnalisé imbriqué
+        valid_payload = {
+            "order_id": "ORD-123",
+            "customer": {
+                "id": "CUST-1",
+                "email": "client@example.com",
+                "age": 28,
+                "address": {
+                    "street": "10 Rue de la Paix",
+                    "city": "Paris"
+                }
+            }
+        }
+
+        is_valid, errors, enriched = PayloadValidator.apply_defaults_and_validate(
+            payload=valid_payload,
+            schema_definition=schema,
+            validation_mode="strict",
+            custom_types=custom_types,
+        )
+        self.assertTrue(is_valid)
+        self.assertEqual(len(errors), 0)
+        # Vérifier que le défaut 'zip_code' de Address a été injecté
+        self.assertEqual(enriched["customer"]["address"]["zip_code"], "75000")
+
+        # Cas 2 : Erreur de sous-champ dans le type imbriqué (email invalide, âge non entier, ville manquante)
+        invalid_payload = {
+            "order_id": "ORD-123",
+            "customer": {
+                "id": "CUST-1",
+                "email": "adresse_pas_un_email",
+                "age": "trente",
+                "address": {
+                    "street": "10 Rue de la Paix"
+                    # missing city
+                }
+            }
+        }
+
+        is_valid_inv, errors_inv = PayloadValidator.validate(
+            payload=invalid_payload,
+            schema_definition=schema,
+            validation_mode="strict",
+            custom_types=custom_types,
+        )
+        self.assertFalse(is_valid_inv)
+        err_fields = [e["field"] for e in errors_inv]
+        self.assertIn("customer.email", err_fields)
+        self.assertIn("customer.age", err_fields)
+        self.assertIn("customer.address.city", err_fields)
+
+    async def test_custom_types_array_of_structs_validation(self):
+        """Test de validation d'une liste d'objets d'un type personnalisé."""
+        custom_types = [
+            {
+                "id": "type_item",
+                "name": "OrderItem",
+                "fields": [
+                    {"key": "sku", "type": "string", "required": True},
+                    {"key": "quantity", "type": "integer", "required": True},
+                    {"key": "price", "type": "number", "required": True},
+                ]
+            }
+        ]
+
+        schema = [
+            {"key": "items", "type": "array", "item_type": "OrderItem", "required": True}
+        ]
+
+        # Valide
+        payload_ok = {
+            "items": [
+                {"sku": "PROD-1", "quantity": 2, "price": 19.99},
+                {"sku": "PROD-2", "quantity": 1, "price": 49.50},
+            ]
+        }
+        is_ok, errs = PayloadValidator.validate(payload_ok, schema, "strict", custom_types=custom_types)
+        self.assertTrue(is_ok)
+
+        # Invalide (quantité flottante ou prix manquant au 2ème élément)
+        payload_bad = {
+            "items": [
+                {"sku": "PROD-1", "quantity": 2, "price": 19.99},
+                {"sku": "PROD-2", "quantity": "non_nombre"},
+            ]
+        }
+        is_bad, errs_bad = PayloadValidator.validate(payload_bad, schema, "strict", custom_types=custom_types)
+        self.assertFalse(is_bad)
+        bad_fields = [e["field"] for e in errs_bad]
+        self.assertIn("items[1].quantity", bad_fields)
+        self.assertIn("items[1].price", bad_fields)
+
+    async def test_workflow_custom_types_persistence_export_import(self):
+        """Test que custom_types est correctement persisté, versionné, exporté et réimporté."""
+        custom_types_data = [
+            {
+                "id": "type_product",
+                "name": "Product",
+                "fields": [
+                    {"key": "id", "type": "string", "required": True},
+                    {"key": "title", "type": "string", "required": True},
+                ]
+            }
+        ]
+
+        app = MockApp()
+        service = AutomationService(app)
+        wf = await service.create_workflow(
+            name="Workflow avec Types Personnalisés",
+            description="Test structs",
+            trigger_module="commerce",
+            trigger_event="product.created",
+            nodes=[],
+            connections=[],
+            custom_types=custom_types_data,
+        )
+
+        self.assertEqual(len(wf.custom_types), 1)
+        self.assertEqual(wf.custom_types[0]["name"], "Product")
+        self.assertEqual(wf.to_dict()["custom_types"][0]["name"], "Product")
+
+        # Test mise à jour
+        new_types = list(wf.custom_types) + [{
+            "id": "type_category",
+            "name": "Category",
+            "fields": [{"key": "name", "type": "string", "required": True}]
+        }]
+        updated_wf = await service.update_workflow(wf.id, custom_types=new_types)
+        self.assertEqual(len(updated_wf.custom_types), 2)
+        self.assertEqual(updated_wf.version, 2)
+
+        # Simulation avec custom_types
+        sim_res = await ExecutionEngine.simulate_graph(
+            nodes_list=[],
+            connections_list=[],
+            initial_payload={"test": 123},
+            custom_types=new_types,
+            app=app,
+        )
+        self.assertEqual(sim_res["status"], "success")
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
 
 
 

@@ -498,6 +498,149 @@ class TestDesignSystem(unittest.IsolatedAsyncioTestCase):
         self.assertIn("collapse-arrow", rendered_html)
         self.assertIn("ds-sidebar", rendered_html)
 
+    def test_23_modular_assets_auto_loading(self):
+        """23. Vérifie que chaque composant charge automatiquement son CSS et JS dédié."""
+        btn = ds_button("Test Button")
+        # Vérification des assets attachés au composant
+        css_paths = list(btn.assets._css_assets.keys())
+        js_paths = list(btn.assets._js_assets.keys())
+
+        # Doit contenir les assets communs
+        self.assertIn("/static/base/design_system/tokens.css", css_paths)
+        self.assertIn("/static/base/design_system/common.css", css_paths)
+        self.assertIn("/static/base/design_system/common.js", js_paths)
+
+        # Doit contenir les assets modulaires dédiés
+        self.assertIn("/static/base/design_system/components/button/button.css", css_paths)
+        self.assertIn("/static/base/design_system/components/button/button.js", js_paths)
+
+        # Vérification d'un composant modal
+        from base.components import ds_modal
+        modal = ds_modal(modal_id="test_m", title="Test Modal")
+        modal_css = list(modal.assets._css_assets.keys())
+        modal_js = list(modal.assets._js_assets.keys())
+        self.assertIn("/static/base/design_system/components/modal/modal.css", modal_css)
+        self.assertIn("/static/base/design_system/components/modal/modal.js", modal_js)
+
+    async def test_24_common_and_bootstrap_compatibility_assets(self):
+        """24. Vérifie l'intégration dans Page.render sans duplication et avec ordre de priorité."""
+        btn = ds_button("Test Page Render")
+        page = Page("Test Modular Render", admin_layout(btn), context={"user_is_authenticated": True})
+        html = await page.render()
+
+        # Vérification de la présence des liens sans duplication
+        self.assertIn('href="/static/base/design_system/tokens.css', html)
+        self.assertIn('href="/static/base/design_system/common.css', html)
+        self.assertIn('src="/static/base/design_system/common.js', html)
+        self.assertIn('href="/static/base/design_system/components/button/button.css', html)
+        self.assertIn('src="/static/base/design_system/components/button/button.js', html)
+
+        # Vérifie qu'il n'y a pas de double inclusion de common.css ou common.js
+        self.assertEqual(html.count('href="/static/base/design_system/common.css'), 1)
+        self.assertEqual(html.count('src="/static/base/design_system/common.js'), 1)
+
+
+    async def test_25_all_bootstrap_components_coverage(self):
+        """25. Vérifie la disponibilité et l'auto-chargement modulaire des 23 composants Bootstrap."""
+        from base.components import (
+            ds_accordion, ds_alert, ds_badge, ds_breadcrumb, ds_button,
+            ds_button_group, ds_card, ds_close_button, ds_collapse,
+            ds_dropdown_menu, ds_list_group, ds_modal, ds_tabs,
+            ds_navbar, ds_drawer, ds_pagination, ds_popover,
+            ds_progress_bar, ds_scrollspy, ds_spinner, ds_toast,
+            ds_tooltip, ds_carousel
+        )
+
+        # 1. Accordion & Collapse
+        acc = ds_accordion(items=[{"title": "Section 1", "content": "Corps 1"}])
+        self.assertIn("/static/base/design_system/components/collapse/collapse.css", acc.assets._css_assets)
+        self.assertIn("/static/base/design_system/components/collapse/collapse.js", acc.assets._js_assets)
+
+        # 2. Alert
+        alert = ds_alert("Alerte info")
+        self.assertIn("/static/base/design_system/components/alert/alert.css", alert.assets._css_assets)
+
+        # 3. Badge
+        badge = ds_badge("Statut")
+        self.assertIn("/static/base/design_system/components/badge/badge.css", badge.assets._css_assets)
+
+        # 4. Breadcrumb
+        bc = ds_breadcrumb(items=[{"label": "Accueil", "url": "/"}])
+        self.assertIn("/static/base/design_system/components/breadcrumb/breadcrumb.css", bc.assets._css_assets)
+
+        # 5. Buttons & Button Group
+        btn = ds_button("Action")
+        self.assertIn("/static/base/design_system/components/button/button.css", btn.assets._css_assets)
+        bg = ds_button_group()
+        self.assertIn("/static/base/design_system/components/button_group/button_group.css", bg.assets._css_assets)
+
+        # 6. Card
+        card = ds_card(title="Titre Carte")
+        self.assertIn("/static/base/design_system/components/card/card.css", card.assets._css_assets)
+
+        # 7. Close button
+        cb = ds_close_button()
+        self.assertIn("/static/base/design_system/components/close_button/close_button.css", cb.assets._css_assets)
+
+        # 8. Dropdown
+        dd = ds_dropdown_menu(label="Options")
+        self.assertIn("/static/base/design_system/components/dropdown/dropdown.css", dd.assets._css_assets)
+
+        # 9. List group
+        lg = ds_list_group(items=[{"label": "Élément 1"}])
+        self.assertIn("/static/base/design_system/components/list_group/list_group.css", lg.assets._css_assets)
+
+        # 10. Modal
+        modal = ds_modal(modal_id="m1")
+        self.assertIn("/static/base/design_system/components/modal/modal.css", modal.assets._css_assets)
+
+        # 11. Navs & tabs
+        tabs = ds_tabs(tabs=[{"id": "t1", "label": "Onglet 1"}])
+        self.assertIn("/static/base/design_system/components/tabs/tabs.css", tabs.assets._css_assets)
+
+        # 12. Navbar
+        nav = ds_navbar(brand="MonERP")
+        self.assertIn("/static/base/design_system/components/navbar/navbar.css", nav.assets._css_assets)
+
+        # 13. Offcanvas / Drawer
+        drawer = ds_drawer(id="d1")
+        self.assertIn("/static/base/design_system/components/drawer/drawer.css", drawer.assets._css_assets)
+
+        # 14. Pagination
+        pag = ds_pagination(current_page=1, total_pages=5)
+        self.assertIn("/static/base/design_system/components/pagination/pagination.css", pag.assets._css_assets)
+
+        # 15. Popover
+        pop = ds_popover(title="Titre", content="Contenu")
+        self.assertIn("/static/base/design_system/components/popover/popover.css", pop.assets._css_assets)
+        self.assertIn("/static/base/design_system/components/popover/popover.js", pop.assets._js_assets)
+
+        # 16. Progress
+        prog = ds_progress_bar(value=50)
+        self.assertIn("/static/base/design_system/components/progress_bar/progress_bar.css", prog.assets._css_assets)
+
+        # 17. Scrollspy
+        spy = ds_scrollspy(target="#nav1")
+        self.assertIn("/static/base/design_system/components/scrollspy/scrollspy.css", spy.assets._css_assets)
+        self.assertIn("/static/base/design_system/components/scrollspy/scrollspy.js", spy.assets._js_assets)
+
+        # 18. Spinner
+        spin = ds_spinner()
+        self.assertIn("/static/base/design_system/components/spinner/spinner.css", spin.assets._css_assets)
+
+        # 19. Toast
+        toast = ds_toast(title="Notification", message="Ok")
+        self.assertIn("/static/base/design_system/components/toast/toast.css", toast.assets._css_assets)
+
+        # 20. Tooltip
+        tt = ds_tooltip(text="Infobulle")
+        self.assertIn("/static/base/design_system/components/tooltip/tooltip.css", tt.assets._css_assets)
+
+        # 21. Carousel
+        car = ds_carousel(slides=[{"title": "Slide 1"}])
+        self.assertIn("/static/base/design_system/components/carousel/carousel.css", car.assets._css_assets)
+        self.assertIn("/static/base/design_system/components/carousel/carousel.js", car.assets._js_assets)
+
 
 if __name__ == "__main__":
     unittest.main()

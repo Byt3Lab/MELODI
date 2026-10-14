@@ -1,0 +1,13 @@
+{# Design System Component: Popover wrapper #}
+{% set title = title|default('') %}
+{% set content = content|default('') %}
+
+<span class="ds-popover-wrapper {{ css_class|default('') }}"
+      data-bs-toggle="popover"
+      data-ds-toggle="popover"
+      {% if title %}data-bs-title="{{ title }}" data-ds-title="{{ title }}"{% endif %}
+      data-bs-content="{{ content }}"
+      data-ds-content="{{ content }}"
+      {{ extra_attrs|default('') }}>
+  <!-- MELODI_CHILDREN -->
+</span>

@@ -1,0 +1,21 @@
+{# Design System Component: List Group #}
+{% set flush = flush|default(false) %}
+
+<ul class="ds-list-group list-group {% if flush %}list-group-flush ds-list-group-flush{% endif %} {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% if items %}
+    {% for item in items %}
+      <li class="ds-list-group-item list-group-item {% if item.active %}active{% endif %} {% if item.disabled %}disabled{% endif %}">
+        {% if item.url %}
+          <a href="{{ item.url }}" class="text-decoration-none text-reset flex-grow-1">{{ item.label }}</a>
+        {% else %}
+          <span>{{ item.label }}</span>
+        {% endif %}
+        {% if item.badge %}
+          <span class="ds-badge ds-badge-primary">{{ item.badge }}</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  {% else %}
+    <!-- MELODI_CHILDREN -->
+  {% endif %}
+</ul>

@@ -102,7 +102,7 @@
             <td class="ps-4">
               <strong>{{ u.username }}</strong>
               {% if u.is_sudo %}
-                <span class="badge bg-danger ms-1" style="font-size: 0.7rem;">Sudo</span>
+                <span class="ds-badge ds-badge-danger ms-1" style="font-size: 0.7rem;">Sudo</span>
               {% endif %}
               {% if u.contact and u.contact.companies %}
                 {% for comp in u.contact.companies %}
@@ -112,23 +112,25 @@
             </td>
             <td>
               {% if u.is_person %}
-                <span class="badge bg-info-subtle text-info border border-info-subtle"><i class="bi bi-person-fill"></i> Humain</span>
+                <span class="ds-badge ds-badge-info"><i class="bi bi-person-fill me-1"></i>Humain</span>
               {% else %}
-                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle"><i class="bi bi-cpu"></i> Robot / Système</span>
+                <span class="ds-badge ds-badge-neutral"><i class="bi bi-cpu me-1"></i>Robot / Système</span>
               {% endif %}
             </td>
             <td>{{ u.contact.email if u.contact else '-' }}</td>
             <td>
               {% if u.is_sudo %}
-                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Toutes les permissions</span>
+                <span class="ds-badge ds-badge-danger ds-badge-pill">Toutes les permissions</span>
               {% else %}
                 {% set u_roles = user_roles_map.get(u.user_id, []) %}
                 {% if u_roles %}
+                  <div class="d-flex flex-wrap gap-1">
                   {% for r in roles %}
                     {% if r.role_id in u_roles %}
-                      <span class="badge bg-dark-subtle text-dark border border-dark-subtle">{{ r.name }}</span>
+                      <span class="ds-badge ds-badge-neutral">{{ r.name }}</span>
                     {% endif %}
                   {% endfor %}
+                  </div>
                 {% else %}
                   <span class="text-muted small">Aucun rôle</span>
                 {% endif %}
@@ -136,19 +138,21 @@
             </td>
             <td>
               {% if u.is_sudo %}
-                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Toutes les agences</span>
+                <span class="ds-badge ds-badge-neutral ds-badge-pill">Toutes les agences</span>
               {% else %}
                 {% set u_branches = user_branches_map.get(u.user_id, []) %}
                 {% set def_branch = user_default_branch_map.get(u.user_id) %}
                 {% if u_branches %}
+                  <div class="d-flex flex-wrap gap-1">
                   {% for b in branches %}
                     {% if b.branch_id in u_branches %}
-                      <span class="badge {% if b.branch_id == def_branch %}bg-success{% else %}bg-light text-dark border{% endif %}">
+                      <span class="ds-badge {% if b.branch_id == def_branch %}ds-badge-success{% else %}ds-badge-neutral{% endif %}">
                         {{ b.name }}
                         {% if b.branch_id == def_branch %}<i class="bi bi-star-fill ms-1" style="font-size: 0.75rem;"></i>{% endif %}
                       </span>
                     {% endif %}
                   {% endfor %}
+                  </div>
                 {% else %}
                   <span class="text-danger small"><i class="bi bi-exclamation-triangle-fill me-1"></i>Aucune agence</span>
                 {% endif %}
@@ -200,15 +204,15 @@
           </tr>
 
           <!-- Modal pour modifier les accès (Rôles & Agences) de l'utilisateur -->
-          <div class="modal fade" id="editRolesModal{{ u.user_id }}" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
-              <div class="modal-content border-0 shadow-lg">
+          <div class="ds-modal modal fade" id="editRolesModal{{ u.user_id }}" tabindex="-1" aria-hidden="true">
+            <div class="ds-modal-dialog modal-dialog modal-lg">
+              <div class="ds-modal-content modal-content">
                 <form action="/admin/base/users/edit_roles?user_id={{ u.user_id }}" method="POST">
-                  <div class="modal-header bg-light">
-                    <h5 class="modal-title">Gérer les accès de <strong>{{ u.username }}</strong></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  <div class="ds-modal-header modal-header">
+                    <h5 class="ds-modal-title modal-title">Gérer les accès de <strong>{{ u.username }}</strong></h5>
+                    <button type="button" class="ds-btn-close btn-close" data-bs-dismiss="modal" data-ds-dismiss="modal" aria-label="Close"></button>
                   </div>
-                  <div class="modal-body p-4">
+                  <div class="ds-modal-body modal-body p-4">
                     <div class="row">
                        <!-- Section Rôles -->
                        <div class="col-md-6 border-end">

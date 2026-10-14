@@ -5,10 +5,43 @@ from core.page_builder import Component
 MODULE_NAME = "base"
 
 
-def _with_design_system_assets(comp: Component) -> Component:
-    """Ensure core tokens and component stylesheets are attached to the component."""
+import os
+from core import PATH_DIR_BASE_MODULE
+from core.utils import join_paths, path_exist
+
+STATIC_COMPONENTS_DIR = join_paths(PATH_DIR_BASE_MODULE, "static", "design_system", "components")
+
+def _with_design_system_assets(comp: Component, comp_name: str | None = None) -> Component:
+    """
+    Ensure core tokens, common modular framework, and dedicated component stylesheets/scripts
+    are automatically attached to the component.
+    """
+    # 1. Assets communs de base (dédupliqués automatiquement avec ordre de priorité garanti)
     comp.require_css("/static/base/design_system/tokens.css", priority=0)
-    comp.require_css("/static/base/design_system/components.css", priority=20)
+    comp.require_css("/static/base/design_system/common.css", priority=5)
+    comp.require_js("/static/base/design_system/common.js", priority=5)
+    comp.require_css("/static/base/design_system/components.css", priority=10)
+
+    # 2. Détermination du nom du composant (ex: 'button', 'modal', etc.)
+    target_name = comp_name
+    if not target_name and comp.name.startswith("design_system.components."):
+        raw_name = comp.name.split(".")[-1]
+        aliases = {
+            "dropdown_menu": "dropdown",
+            "accordion": "collapse",
+        }
+        target_name = aliases.get(raw_name, raw_name)
+
+    # 3. Chargement automatique des fichiers dédiés CSS et JS s'ils existent
+    if target_name:
+        css_file = join_paths(STATIC_COMPONENTS_DIR, target_name, f"{target_name}.css")
+        if path_exist(css_file):
+            comp.require_css(f"/static/base/design_system/components/{target_name}/{target_name}.css", priority=20)
+
+        js_file = join_paths(STATIC_COMPONENTS_DIR, target_name, f"{target_name}.js")
+        if path_exist(js_file):
+            comp.require_js(f"/static/base/design_system/components/{target_name}/{target_name}.js", priority=20)
+
     return comp
 
 
@@ -380,7 +413,11 @@ def ds_accordion(items: list[dict[str, Any]] | None = None, css_class: str = "")
         module_name=MODULE_NAME,
         name="design_system.components.accordion",
         context={"items": items or [], "css_class": css_class}
-    ))
+    ), comp_name="collapse")
+
+def ds_collapse(items: list[dict[str, Any]] | None = None, css_class: str = "") -> Component:
+    """Factory helper for Bootstrap-style Collapse component."""
+    return ds_accordion(items=items, css_class=css_class)
 
 
 # ── Category 2: Navigation ────────────────────────────────────────────────────
@@ -876,4 +913,54 @@ def ds_language_switcher(current_lang: str = "FR", css_class: str = "") -> Compo
         name="design_system.components.language_switcher",
         context={"current_lang": current_lang, "css_class": css_class}
     ))
+
+
+# ── Category 13: Composants inspirés de Bootstrap 5 ──────────────────────────
+def ds_close_button(aria_label: str = "Fermer", dismiss: str = "", css_class: str = "", extra_attrs: str = "") -> Component:
+    """Factory helper for Bootstrap-style Close Button."""
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.close_button",
+        context={"aria_label": aria_label, "dismiss": dismiss, "css_class": css_class, "extra_attrs": extra_attrs}
+    ), comp_name="close_button")
+
+def ds_list_group(items: list[dict[str, Any]] | None = None, flush: bool = False, css_class: str = "", extra_attrs: str = "") -> Component:
+    """Factory helper for Bootstrap-style List Group."""
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.list_group",
+        context={"items": items or [], "flush": flush, "css_class": css_class, "extra_attrs": extra_attrs}
+    ), comp_name="list_group")
+
+def ds_navbar(brand: str = "MELODI", brand_url: str = "/", brand_logo: str = "", css_class: str = "", extra_attrs: str = "") -> Component:
+    """Factory helper for Bootstrap-style Navbar."""
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.navbar",
+        context={"brand": brand, "brand_url": brand_url, "brand_logo": brand_logo, "css_class": css_class, "extra_attrs": extra_attrs}
+    ), comp_name="navbar")
+
+def ds_carousel(carousel_id: str = "dsCarousel", slides: list[dict[str, Any]] | None = None, interval: int = 5000, css_class: str = "", extra_attrs: str = "") -> Component:
+    """Factory helper for Bootstrap-style Carousel."""
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.carousel",
+        context={"carousel_id": carousel_id, "slides": slides or [], "interval": interval, "css_class": css_class, "extra_attrs": extra_attrs}
+    ), comp_name="carousel")
+
+def ds_popover(title: str = "", content: str = "", css_class: str = "", extra_attrs: str = "") -> Component:
+    """Factory helper for Bootstrap-style Popover."""
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.popover",
+        context={"title": title, "content": content, "css_class": css_class, "extra_attrs": extra_attrs}
+    ), comp_name="popover")
+
+def ds_scrollspy(target: str = "#navbar-example", offset: int = 10, css_class: str = "", extra_attrs: str = "") -> Component:
+    """Factory helper for Bootstrap-style ScrollSpy."""
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.scrollspy",
+        context={"target": target, "offset": offset, "css_class": css_class, "extra_attrs": extra_attrs}
+    ), comp_name="scrollspy")
 

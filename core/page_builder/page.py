@@ -58,8 +58,10 @@ class Page:
         version_param = self.context.get("app_version")
         version_suffix = f"?v={version_param}" if version_param else ""
         assets.add_css(f"/static/base/design_system/tokens.css{version_suffix}", priority=0)
-        assets.add_css(f"{theme_stylesheet}{version_suffix}", priority=5)
+        assets.add_css(f"/static/base/design_system/common.css{version_suffix}", priority=5)
+        assets.add_css(f"{theme_stylesheet}{version_suffix}", priority=8)
         assets.add_css(f"/static/base/design_system/components.css{version_suffix}", priority=10)
+        assets.add_js(f"/static/base/design_system/common.js{version_suffix}", priority=5)
 
         # 5. Render root component hierarchy passing current context
         template, comp_ctx = await self.root_component.render(parent_context=self.context)

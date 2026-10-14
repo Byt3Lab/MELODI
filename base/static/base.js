@@ -546,13 +546,13 @@
         Dropdown,
         Offcanvas,
         Drawer: Offcanvas,
-        Tooltip: class {
+        Tooltip: (window.MelodiUI && window.MelodiUI.Tooltip) ? window.MelodiUI.Tooltip : class {
             constructor() {}
             show() {}
             hide() {}
             dispose() {}
         },
-        Toast: class {
+        Toast: (window.MelodiUI && window.MelodiUI.Toast) ? window.MelodiUI.Toast : class {
             constructor() {}
             show() {}
             hide() {}

@@ -1,0 +1,44 @@
+{# Design System Component: Carousel #}
+{% set carousel_id = carousel_id|default('dsCarousel') %}
+{% set interval = interval|default(5000) %}
+
+<div id="{{ carousel_id }}" class="ds-carousel carousel slide {{ css_class|default('') }}" data-bs-ride="carousel" data-ds-ride="carousel" data-bs-interval="{{ interval }}" {{ extra_attrs|default('') }}>
+  {% if slides and slides|length > 1 %}
+  <div class="ds-carousel-indicators carousel-indicators">
+    {% for slide in slides %}
+      <button type="button" data-bs-target="#{{ carousel_id }}" data-ds-target="#{{ carousel_id }}" data-bs-slide-to="{{ loop.index0 }}" class="{% if loop.first %}active{% endif %}" aria-current="{% if loop.first %}true{% else %}false{% endif %}"></button>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="ds-carousel-inner carousel-inner">
+    {% if slides %}
+      {% for slide in slides %}
+        <div class="ds-carousel-item carousel-item {% if loop.first %}active{% endif %}">
+          {% if slide.image %}
+            <img src="{{ slide.image }}" class="d-block w-100" alt="{{ slide.title|default('') }}">
+          {% endif %}
+          {% if slide.title or slide.description %}
+            <div class="carousel-caption d-none d-md-block">
+              {% if slide.title %}<h5>{{ slide.title }}</h5>{% endif %}
+              {% if slide.description %}<p>{{ slide.description }}</p>{% endif %}
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <!-- MELODI_CHILDREN -->
+    {% endif %}
+  </div>
+
+  {% if slides and slides|length > 1 %}
+  <button class="ds-carousel-control-prev carousel-control-prev" type="button" data-bs-target="#{{ carousel_id }}" data-ds-target="#{{ carousel_id }}" data-bs-slide="prev" data-ds-slide="prev">
+    <span class="ds-carousel-control-prev-icon carousel-control-prev-icon" aria-hidden="true"></span>
+    <span class="visually-hidden">Précédent</span>
+  </button>
+  <button class="ds-carousel-control-next carousel-control-next" type="button" data-bs-target="#{{ carousel_id }}" data-ds-target="#{{ carousel_id }}" data-bs-slide="next" data-ds-slide="next">
+    <span class="ds-carousel-control-next-icon carousel-control-next-icon" aria-hidden="true"></span>
+    <span class="visually-hidden">Suivant</span>
+  </button>
+  {% endif %}
+</div>

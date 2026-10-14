@@ -1,7 +1,9 @@
 /**
  * MELODI ERP — Central Design System Components Stylesheet
- * Fully powered by Semantic Design Tokens
+ * Fully powered by Semantic Design Tokens & Modular Common Architecture
  */
+@import url('/static/base/design_system/common.css');
+
 
 /* ── 1. Boutons (Buttons) ─────────────────────────────────────────────────── */
 .ds-btn {

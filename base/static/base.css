@@ -39,12 +39,24 @@ body {
     z-index: 1030;
 }
 
+.mel-site-header {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
 .navbar-custom {
-    background: var(--ds-color-surface, #ffffff);
+    background: rgba(255, 255, 255, 0.92);
     border-bottom: 1px solid var(--ds-color-border, #e2e8f0);
-    box-shadow: var(--ds-shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.04));
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     padding: 0.75rem 0;
     transition: all var(--ds-transition-normal, 0.25s ease);
+}
+
+[data-theme="dark"] .navbar-custom {
+    background: rgba(15, 23, 42, 0.92);
 }
 
 .navbar-custom .container {
@@ -114,6 +126,38 @@ body {
     background-color: var(--ds-color-surface-hover, #f1f5f9);
 }
 
+.mel-navbar-toggle-icon {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 24px;
+    height: 24px;
+}
+
+.mel-navbar-toggle-icon span {
+    display: block;
+    width: 100%;
+    height: 2px;
+    background-color: var(--ds-color-text, #0f172a);
+    border-radius: 2px;
+    transition: all 0.2s ease;
+}
+
+.mel-lang-btn {
+    background: var(--ds-color-surface-subtle, #f8fafc);
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    color: var(--ds-color-text, #0f172a);
+    padding: 0.4rem 0.65rem;
+    border-radius: var(--ds-radius-md, 8px);
+    font-weight: 600;
+}
+
+.mel-lang-btn:hover {
+    background: var(--ds-color-surface-hover, #f1f5f9);
+    border-color: var(--ds-color-border-strong, #cbd5e1);
+}
+
 .btn-header-cta {
     display: inline-flex;
     align-items: center;
@@ -135,6 +179,28 @@ body {
     border-color: var(--ds-color-primary-hover, #1e40af);
     transform: translateY(-1px);
     box-shadow: var(--ds-shadow-sm, 0 2px 4px rgba(0, 0, 0, 0.08));
+}
+
+@media (max-width: 991px) {
+    .navbar-custom .navbar-collapse {
+        background: var(--ds-color-surface, #ffffff);
+        border: 1px solid var(--ds-color-border, #e2e8f0);
+        border-radius: var(--ds-radius-xl, 16px);
+        padding: 1.25rem;
+        margin-top: 0.75rem;
+        box-shadow: var(--ds-shadow-lg, 0 10px 15px -3px rgba(15, 23, 42, 0.08));
+    }
+    .mel-header-actions {
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--ds-color-border-subtle, #f1f5f9);
+        width: 100%;
+        justify-content: space-between;
+    }
+    .mel-header-actions .btn-header-cta {
+        flex: 1;
+        justify-content: center;
+    }
 }
 
 .btn-nav-action {

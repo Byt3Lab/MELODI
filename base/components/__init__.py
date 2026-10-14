@@ -433,6 +433,14 @@ from .design_system import (
     ds_heading,
     ds_theme_switcher,
     ds_language_switcher,
+    # Composants inspirés de Bootstrap 5
+    ds_close_button,
+    ds_list_group,
+    ds_navbar,
+    ds_carousel,
+    ds_popover,
+    ds_scrollspy,
+    ds_collapse,
 )
 
 
