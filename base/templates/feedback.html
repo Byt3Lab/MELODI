@@ -194,11 +194,11 @@ Feedback & Support Hub | MELODI ERP
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
         <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm fw-bold d-inline-flex align-items-center gap-1">
             <img src="/static_base_icons?name=arrow_back" style="width: 16px; height: 16px;">
-            <span>Retour</span>
+            <span>{{ t('base.retour', 'Retour') }}</span>
         </a>
         <div class="small text-muted bg-white px-3 py-1.5 rounded-pill border shadow-sm d-flex align-items-center gap-1">
             <img src="/static_base_icons?name=cloud_done&fill=%230395D1" style="width: 16px; height: 16px;">
-            <span>Serveur Hub :</span>
+            <span>{{ t('base.serveur_hub', 'Serveur Hub :') }}</span>
             <code class="text-primary fw-bold">{{ hub_url|default('https://melodi.byt3lab.com') }}</code>
         </div>
     </div>
@@ -211,18 +211,18 @@ Feedback & Support Hub | MELODI ERP
                 <div>
                     <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1.5 x-small fw-bold mb-2 shadow-sm d-inline-flex align-items-center gap-1">
                         <img src="/static_base_icons?name=send&fill=white" style="width: 14px; height: 14px;">
-                        Communication Hub MELODI
+                        {{ t('base.communication_hub_melodi', 'Communication Hub MELODI') }}
                     </span>
                     <h3 class="fw-bold mb-1 text-white d-flex align-items-center gap-2" id="pageTitleText">
                         {% if feedback_type == 'bug' %}
                             <img src="/static_base_icons?name=bug_report&fill=red" style="width: 28px; height: 28px;">
-                            <span>Signaler un Bug au Hub</span>
+                            <span>{{ t('base.signaler_un_bug_au', 'Signaler un Bug au Hub') }}</span>
                         {% else %}
                             <img src="/static_base_icons?name=rate_review" style="width: 28px; height: 28px;">
-                            <span>Donner un Avis sur le Hub</span>
+                            <span>{{ t('base.donner_un_avis_sur', 'Donner un Avis sur le Hub') }}</span>
                         {% endif %}
                     </h3>
-                    <p class="text-white-50 small mb-0">Vos retours contribuent directement à l'amélioration de l'écosystème MELODI ERP pour toute la communauté.</p>
+                    <p class="text-white-50 small mb-0">{{ t('base.vos_retours_contribuent_directement', 'Vos retours contribuent directement à l\'amélioration de l\'écosystème MELODI ERP pour toute la communauté.') }}</p>
                 </div>
 
                 <div>
@@ -235,7 +235,7 @@ Feedback & Support Hub | MELODI ERP
                             {% endif %}
                         </div>
                         <div>
-                            <div class="x-small text-white-50 fw-bold text-uppercase">Cible sélectionnée</div>
+                            <div class="x-small text-white-50 fw-bold text-uppercase">{{ t('base.cible_selectionnee', 'Cible sélectionnée') }}</div>
                             <div class="fw-bold text-white fs-6">
                                 {% if target_mod == 'core' or not target_mod %}
                                     MELODI Core ERP
@@ -255,13 +255,13 @@ Feedback & Support Hub | MELODI ERP
                 <li class="nav-item" role="presentation">
                     <button class="nav-link {% if feedback_type != 'bug' %}active{% endif %} d-flex align-items-center justify-content-center gap-2" id="tab-review-btn" data-bs-toggle="pill" data-bs-target="#tab-review" type="button" role="tab">
                         <img src="/static_base_icons?name=rate_review" style="width: 18px; height: 18px;">
-                        <span>Laisser un Avis / Témoignage</span>
+                        <span>{{ t('base.laisser_un_avis_temoignage', 'Laisser un Avis / Témoignage') }}</span>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link {% if feedback_type == 'bug' %}active{% endif %} d-flex align-items-center justify-content-center gap-2" id="tab-bug-btn" data-bs-toggle="pill" data-bs-target="#tab-bug" type="button" role="tab">
                         <img src="/static_base_icons?name=bug_report&fill=red" style="width: 18px; height: 18px;">
-                        <span>Signaler un Bug</span>
+                        <span>{{ t('base.signaler_un_bug', 'Signaler un Bug') }}</span>
                     </button>
                 </li>
             </ul>
@@ -275,12 +275,12 @@ Feedback & Support Hub | MELODI ERP
                             <div class="form-field-label">
                                 <span class="d-flex align-items-center gap-1.5">
                                     <img src="/static_base_icons?name=layers" style="width: 16px; height: 16px;">
-                                    <span>Composant / Module Cible</span>
+                                    <span>{{ t('base.composant_module_cible', 'Composant / Module Cible') }}</span>
                                 </span>
-                                <span class="badge bg-primary-subtle text-primary border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                                <span class="badge bg-primary-subtle text-primary border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
                             </div>
                             <select id="reviewModuleSelect" class="form-select form-select-lg fw-bold text-dark fs-6">
-                                <option value="core" {% if target_mod == 'core' or not target_mod %}selected{% endif %}>🔌 MELODI Core ERP (Moteur Principal)</option>
+                                <option value="core" {% if target_mod == 'core' or not target_mod %}selected{% endif %}>{{ t('base.melodi_core_erp_moteur', '🔌 MELODI Core ERP (Moteur Principal)') }}</option>
                                 {% for m in modules %}
                                     <option value="{{ m.name }}" {% if target_mod == m.name %}selected{% endif %}>📦 Module : {{ m.infos.title if m.infos else m.name }}</option>
                                 {% endfor %}
@@ -293,9 +293,9 @@ Feedback & Support Hub | MELODI ERP
                                     <div class="form-field-label">
                                         <span class="d-flex align-items-center gap-1.5">
                                             <img src="/static_base_icons?name=person" style="width: 16px; height: 16px;">
-                                            <span>Nom / Pseudo</span>
+                                            <span>{{ t('base.nom_pseudo', 'Nom / Pseudo') }}</span>
                                         </span>
-                                        <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                                        <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
                                     </div>
                                     <input type="text" id="reviewAuthorName" class="form-control" placeholder="ex: Jean Dupont" required>
                                 </div>
@@ -305,9 +305,9 @@ Feedback & Support Hub | MELODI ERP
                                     <div class="form-field-label">
                                         <span class="d-flex align-items-center gap-1.5">
                                             <img src="/static_base_icons?name=badge" style="width: 16px; height: 16px;">
-                                            <span>Poste / Rôle</span>
+                                            <span>{{ t('base.poste_role', 'Poste / Rôle') }}</span>
                                         </span>
-                                        <span class="text-muted x-small">Optionnel</span>
+                                        <span class="text-muted x-small">{{ t('base.optionnel', 'Optionnel') }}</span>
                                     </div>
                                     <input type="text" id="reviewAuthorRole" class="form-control" placeholder="ex: Administrateur ERP / Lead Dev">
                                 </div>
@@ -320,9 +320,9 @@ Feedback & Support Hub | MELODI ERP
                                     <div class="form-field-label">
                                         <span class="d-flex align-items-center gap-1.5">
                                             <img src="/static_base_icons?name=business" style="width: 16px; height: 16px;">
-                                            <span>Entreprise / Organisation</span>
+                                            <span>{{ t('base.entreprise_organisation', 'Entreprise / Organisation') }}</span>
                                         </span>
-                                        <span class="text-muted x-small">Optionnel</span>
+                                        <span class="text-muted x-small">{{ t('base.optionnel', 'Optionnel') }}</span>
                                     </div>
                                     <input type="text" id="reviewAuthorCompany" class="form-control" placeholder="ex: Byt3Lab Inc.">
                                 </div>
@@ -332,9 +332,9 @@ Feedback & Support Hub | MELODI ERP
                                     <div class="form-field-label">
                                         <span class="d-flex align-items-center gap-1.5">
                                             <img src="/static_base_icons?name=star" style="width: 16px; height: 16px;">
-                                            <span>Note Globale</span>
+                                            <span>{{ t('base.note_globale', 'Note Globale') }}</span>
                                         </span>
-                                        <span class="badge bg-warning-subtle text-warning border rounded-pill px-2 py-0.5 x-small fw-bold" id="ratingScoreText">5/5 - Excellent</span>
+                                        <span class="badge bg-warning-subtle text-warning border rounded-pill px-2 py-0.5 x-small fw-bold" id="ratingScoreText">{{ t('base.5_5_excellent', '5/5 - Excellent') }}</span>
                                     </div>
                                     <div class="star-rating-wrapper">
                                         <div class="star-rating-select" id="starRatingPicker">
@@ -354,9 +354,9 @@ Feedback & Support Hub | MELODI ERP
                             <div class="form-field-label">
                                 <span class="d-flex align-items-center gap-1.5">
                                     <img src="/static_base_icons?name=edit_note" style="width: 16px; height: 16px;">
-                                    <span>Votre Avis & Retour d'expérience</span>
+                                    <span>{{ t('base.votre_avis_retour_d', 'Votre Avis & Retour d\'expérience') }}</span>
                                 </span>
-                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
                             </div>
                             <textarea id="reviewContent" class="form-control" rows="5" placeholder="Décrivez votre retour d'expérience, ce qui vous plaît, les performances et l'utilité du module..." required></textarea>
                         </div>
@@ -366,7 +366,7 @@ Feedback & Support Hub | MELODI ERP
                         <div class="d-flex justify-content-end">
                             <button type="submit" id="btnSubmitReview" class="btn btn-gradient-submit d-inline-flex align-items-center justify-content-center gap-2">
                                 <img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;">
-                                <span>Publier l'avis sur le Hub</span>
+                                <span>{{ t('base.publier_l_avis_sur', 'Publier l\'avis sur le Hub') }}</span>
                             </button>
                         </div>
                     </form>
@@ -379,12 +379,12 @@ Feedback & Support Hub | MELODI ERP
                             <div class="form-field-label">
                                 <span class="d-flex align-items-center gap-1.5 text-danger">
                                     <img src="/static_base_icons?name=bug_report&fill=red" style="width: 16px; height: 16px;">
-                                    <span>Composant Concerné par le Bug</span>
+                                    <span>{{ t('base.composant_concerne_par_le', 'Composant Concerné par le Bug') }}</span>
                                 </span>
-                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
                             </div>
                             <select id="bugModuleSelect" class="form-select form-select-lg fw-bold text-dark fs-6">
-                                <option value="core" {% if target_mod == 'core' or not target_mod %}selected{% endif %}>🔌 MELODI Core ERP (Moteur Principal)</option>
+                                <option value="core" {% if target_mod == 'core' or not target_mod %}selected{% endif %}>{{ t('base.melodi_core_erp_moteur', '🔌 MELODI Core ERP (Moteur Principal)') }}</option>
                                 {% for m in modules %}
                                     <option value="{{ m.name }}" {% if target_mod == m.name %}selected{% endif %}>📦 Module : {{ m.infos.title if m.infos else m.name }}</option>
                                 {% endfor %}
@@ -397,9 +397,9 @@ Feedback & Support Hub | MELODI ERP
                                     <div class="form-field-label">
                                         <span class="d-flex align-items-center gap-1.5">
                                             <img src="/static_base_icons?name=description" style="width: 16px; height: 16px;">
-                                            <span>Titre / Résumé du Bug</span>
+                                            <span>{{ t('base.titre_resume_du_bug', 'Titre / Résumé du Bug') }}</span>
                                         </span>
-                                        <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                                        <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
                                     </div>
                                     <input type="text" id="bugTitleInput" class="form-control" placeholder="ex: Dysfonctionnement lors de l'export des factures..." required>
                                 </div>
@@ -409,9 +409,9 @@ Feedback & Support Hub | MELODI ERP
                                     <div class="form-field-label">
                                         <span class="d-flex align-items-center gap-1.5">
                                             <img src="/static_base_icons?name=email" style="width: 16px; height: 16px;">
-                                            <span>Email de Contact</span>
+                                            <span>{{ t('base.email_de_contact', 'Email de Contact') }}</span>
                                         </span>
-                                        <span class="text-muted x-small">Optionnel</span>
+                                        <span class="text-muted x-small">{{ t('base.optionnel', 'Optionnel') }}</span>
                                     </div>
                                     <input type="email" id="bugEmailInput" class="form-control" placeholder="admin@exemple.com">
                                 </div>
@@ -422,9 +422,9 @@ Feedback & Support Hub | MELODI ERP
                             <div class="form-field-label">
                                 <span class="d-flex align-items-center gap-1.5">
                                     <img src="/static_base_icons?name=edit_note" style="width: 16px; height: 16px;">
-                                    <span>Description Détaillée du Problème</span>
+                                    <span>{{ t('base.description_detaillee_du_probleme', 'Description Détaillée du Problème') }}</span>
                                 </span>
-                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">Requis</span>
+                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
                             </div>
                             <textarea id="bugDescInput" class="form-control" rows="4" placeholder="Expliquez les étapes pour reproduire le bug, le résultat attendu et le résultat obtenu..." required></textarea>
                         </div>
@@ -433,9 +433,9 @@ Feedback & Support Hub | MELODI ERP
                             <div class="form-field-label">
                                 <span class="d-flex align-items-center gap-1.5">
                                     <img src="/static_base_icons?name=code" style="width: 16px; height: 16px;">
-                                    <span>Trace d'Erreur / Extrait des Logs</span>
+                                    <span>{{ t('base.trace_d_erreur_extrait', 'Trace d\'Erreur / Extrait des Logs') }}</span>
                                 </span>
-                                <span class="text-muted x-small">Optionnel</span>
+                                <span class="text-muted x-small">{{ t('base.optionnel', 'Optionnel') }}</span>
                             </div>
                             <textarea id="bugLogInput" class="form-control font-monospace x-small" rows="3" placeholder="Collez ici le message d'erreur de la console ou des logs système..."></textarea>
                         </div>
@@ -445,7 +445,7 @@ Feedback & Support Hub | MELODI ERP
                         <div class="d-flex justify-content-end">
                             <button type="submit" id="btnSubmitBug" class="btn btn-danger-submit d-inline-flex align-items-center justify-content-center gap-2">
                                 <img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;">
-                                <span>Envoyer le rapport au Hub</span>
+                                <span>{{ t('base.envoyer_le_rapport_au', 'Envoyer le rapport au Hub') }}</span>
                             </button>
                         </div>
                     </form>
@@ -458,16 +458,16 @@ Feedback & Support Hub | MELODI ERP
                 <div class="mb-3 text-success">
                     <img src="/static_base_icons?name=check_circle&fill=green" style="width: 64px; height: 64px;">
                 </div>
-                <h3 class="fw-bold text-dark mb-2" id="successTitle">Merci pour votre retour !</h3>
-                <p class="text-muted mb-4 max-w-md mx-auto" id="successMessage">Vos données ont été transmises avec succès au serveur Hub MELODI.</p>
+                <h3 class="fw-bold text-dark mb-2" id="successTitle">{{ t('base.merci_pour_votre_retour', 'Merci pour votre retour !') }}</h3>
+                <p class="text-muted mb-4 max-w-md mx-auto" id="successMessage">{{ t('base.vos_donnees_ont_ete', 'Vos données ont été transmises avec succès au serveur Hub MELODI.') }}</p>
                 <div class="d-flex justify-content-center gap-3">
                     <a href="/admin/base/modules" class="btn btn-outline-primary rounded-pill px-4 fw-bold d-inline-flex align-items-center gap-2">
                         <img src="/static_base_icons?name=view_module" style="width: 18px; height: 18px;">
-                        <span>Retour aux Modules</span>
+                        <span>{{ t('base.retour_aux_modules', 'Retour aux Modules') }}</span>
                     </a>
                     <a href="/admin/base/add_module" class="btn btn-outline-secondary rounded-pill px-4 fw-bold d-inline-flex align-items-center gap-2">
                         <img src="/static_base_icons?name=store" style="width: 18px; height: 18px;">
-                        <span>Magasin Hub</span>
+                        <span>{{ t('base.magasin_hub', 'Magasin Hub') }}</span>
                     </a>
                 </div>
             </div>

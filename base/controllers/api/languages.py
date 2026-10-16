@@ -84,5 +84,102 @@ class LanguagesAPIController:
             return response.render_json({"status": "success", "message": message}, status_code=200)
         return response.render_json({"status": "error", "error": message}, status_code=400)
 
+    @staticmethod
+    async def get_languages_api(request: Request, response: Response):
+        """
+        Retourne la liste des langues disponibles et la langue active pour les clients (web, mobile, etc.).
+        """
+        lang_service = LanguageService(request.module)
+        available = lang_service.get_available_languages_list()
+
+        # Déterminer la langue active
+        current_lang = None
+        if request.query and request.query.get("lang"):
+            current_lang = request.query.get("lang").strip().lower()
+        elif request.session and request.session.get("lang"):
+            current_lang = str(request.session.get("lang")).strip().lower()
+        elif request.headers and request.headers.get("Accept-Language"):
+            raw_accept = request.headers.get("Accept-Language")
+            current_lang = raw_accept.split(",")[0].split("-")[0].strip().lower()
+
+        default_lang = getattr(request.app.config, "LANG", "fr")
+        if not current_lang:
+            current_lang = default_lang
+
+        return response.render_json({
+            "success": True,
+            "data": {
+                "current_lang": current_lang,
+                "default_lang": default_lang,
+                "languages": available
+            }
+        }, status_code=200)
+
+    @staticmethod
+    async def get_translations_api(request: Request, response: Response):
+        """
+        Retourne le dictionnaire de traduction pour un client (mobile, SPA, etc.).
+        Paramètres supportés dans la query :
+        - lang: code langue (défaut: langue active ou default_lang)
+        - module: nom du module ('base', 'melodi_automation', ...) ou 'all' (défaut)
+        - filename: fichier ciblé (ex: 'messages') ou None pour fusionner
+        """
+        lang_service = LanguageService(request.module)
+
+        target_lang = None
+        if request.query and request.query.get("lang"):
+            target_lang = request.query.get("lang").strip().lower()
+        elif request.session and request.session.get("lang"):
+            target_lang = str(request.session.get("lang")).strip().lower()
+        elif request.headers and request.headers.get("Accept-Language"):
+            raw_accept = request.headers.get("Accept-Language")
+            target_lang = raw_accept.split(",")[0].split("-")[0].strip().lower()
+
+        default_lang = getattr(request.app.config, "LANG", "fr")
+        if not target_lang:
+            target_lang = default_lang
+
+        target_module = request.query.get("module") if request.query else None
+        target_filename = request.query.get("filename") if request.query else None
+
+        result = lang_service.get_all_translations(
+            lang=target_lang,
+            module_name=target_module,
+            filename=target_filename
+        )
+
+        return response.render_json({
+            "success": True,
+            "data": result
+        }, status_code=200)
+
+    @staticmethod
+    async def switch_language_api(request: Request, response: Response):
+        """
+        Permet au client de changer dynamiquement la langue active de session.
+        """
+        body = request.json or {}
+        lang = body.get("lang") or (request.query.get("lang") if request.query else None)
+        if not lang or not isinstance(lang, str):
+            return response.render_json({
+                "success": False,
+                "error": {
+                    "code": "MISSING_LANG",
+                    "message": "Le paramètre 'lang' est obligatoire."
+                }
+            }, status_code=400)
+
+        lang = lang.strip().lower()
+        response.set_session("lang", lang)
+
+        return response.render_json({
+            "success": True,
+            "data": {
+                "current_lang": lang,
+                "message": f"Active language set to '{lang}'."
+            }
+        }, status_code=200)
+
 
 __all__ = ["LanguagesAPIController"]
+

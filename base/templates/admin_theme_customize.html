@@ -5,7 +5,7 @@
   <div class="mb-4">
     <nav aria-label="breadcrumb">
       <ol class="ds-breadcrumb breadcrumb mb-2">
-        <li class="ds-breadcrumb-item breadcrumb-item"><a href="/admin/base/themes">Thèmes</a></li>
+        <li class="ds-breadcrumb-item breadcrumb-item"><a href="/admin/base/themes">{{ t('base.themes', 'Thèmes') }}</a></li>
         <li class="ds-breadcrumb-item breadcrumb-item active" aria-current="page">{% if is_new %}Créer un nouveau thème{% else %}Personnaliser le thème{% endif %}</li>
       </ol>
     </nav>
@@ -15,12 +15,12 @@
           {% if is_new %}Créer un nouveau thème{% else %}Personnaliser le thème : {{ theme.title }}{% endif %}
         </h2>
         <p style="margin: 4px 0 0; color: var(--ds-color-text-muted, #64748b); font-size: 0.875rem;">
-          Ajustez les tokens de couleur du Design System et visualisez le résultat en temps réel.
+          {{ t('base.ajustez_les_tokens_de', 'Ajustez les tokens de couleur du Design System et visualisez le résultat en temps réel.') }}
         </p>
       </div>
       <div>
         <a href="/admin/base/themes" class="ds-btn ds-btn-outline" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); color: var(--ds-color-text, #0f172a); text-decoration: none; font-size: 0.875rem; font-weight: 600; background: #fff;">
-          ← Retour aux thèmes
+          {{ t('base.retour_aux_themes', '← Retour aux thèmes') }}
         </a>
       </div>
     </div>
@@ -36,29 +36,29 @@
         {# 1. Identité du thème #}
         <div class="ds-card" style="padding: 20px; border-radius: var(--ds-radius-lg, 12px); border: 1px solid var(--ds-color-border, #e2e8f0); background: var(--ds-color-surface, #ffffff);">
           <h3 style="margin: 0 0 14px; font-size: 1rem; font-weight: 700; color: var(--ds-color-text, #0f172a); border-bottom: 1px solid var(--ds-color-border, #e2e8f0); padding-bottom: 8px;">
-            1. Informations Générales
+            {{ t('base.1_informations_generales', '1. Informations Générales') }}
           </h3>
 
           <div style="margin-bottom: 12px;">
             <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--ds-color-text, #0f172a); margin-bottom: 4px;">
-              Identifiant (Code unique en minuscules) *
+              {{ t('base.identifiant_code_unique_en', 'Identifiant (Code unique en minuscules) *') }}
             </label>
             <input type="text" name="name" id="theme_name" required pattern="[a-z0-9_-]+" value="{% if is_new %}{% else %}{{ theme.name }}{% endif %}" placeholder="ex: emerald, corporate_blue, violet" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.875rem;" {% if not is_new and theme.is_system %}disabled title="Le code d'un thème système ne peut être modifié directement. Dupliquez-le sous un autre nom."{% endif %}>
             {% if not is_new and theme.is_system %}
-            <small style="color: var(--ds-color-text-muted, #64748b); font-size: 0.75rem;">Astuce : changez le nom ci-dessous pour enregistrer une copie personnalisée.</small>
+            <small style="color: var(--ds-color-text-muted, #64748b); font-size: 0.75rem;">{{ t('base.astuce_changez_le_nom', 'Astuce : changez le nom ci-dessous pour enregistrer une copie personnalisée.') }}</small>
             {% endif %}
           </div>
 
           <div style="margin-bottom: 12px;">
             <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--ds-color-text, #0f172a); margin-bottom: 4px;">
-              Titre d'affichage *
+              {{ t('base.titre_d_affichage', 'Titre d\'affichage *') }}
             </label>
             <input type="text" name="title" id="theme_title" required value="{% if theme %}{{ theme.title }}{% else %}Mon Thème Personnalisé{% endif %}" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.875rem;">
           </div>
 
           <div style="margin-bottom: 12px;">
             <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--ds-color-text, #0f172a); margin-bottom: 4px;">
-              Description
+              {{ t('base.description', 'Description') }}
             </label>
             <textarea name="description" id="theme_description" rows="2" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.85rem;">{{ theme.description if theme else '' }}</textarea>
           </div>
@@ -66,7 +66,7 @@
           <div>
             <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; color: var(--ds-color-text, #0f172a); cursor: pointer;">
               <input type="checkbox" name="is_dark" id="is_dark" value="1" {% if theme and theme.is_dark %}checked{% endif %} onchange="updateLivePreview()">
-              <span>Mode Sombre (Dark Backgrounds)</span>
+              <span>{{ t('base.mode_sombre_dark_backgrounds', 'Mode Sombre (Dark Backgrounds)') }}</span>
             </label>
           </div>
         </div>
@@ -74,13 +74,13 @@
         {# 2. Palette de Couleurs Fondamentales #}
         <div class="ds-card" style="padding: 20px; border-radius: var(--ds-radius-lg, 12px); border: 1px solid var(--ds-color-border, #e2e8f0); background: var(--ds-color-surface, #ffffff);">
           <h3 style="margin: 0 0 14px; font-size: 1rem; font-weight: 700; color: var(--ds-color-text, #0f172a); border-bottom: 1px solid var(--ds-color-border, #e2e8f0); padding-bottom: 8px;">
-            2. Couleurs Fondamentales & Tokens
+            {{ t('base.2_couleurs_fondamentales_tokens', '2. Couleurs Fondamentales & Tokens') }}
           </h3>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
             {# Primary #}
             <div>
-              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">Couleur Primaire</label>
+              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">{{ t('base.couleur_primaire', 'Couleur Primaire') }}</label>
               <div style="display: flex; gap: 6px; align-items: center;">
                 <input type="color" id="picker_primary" value="{{ tokens.color_primary }}" onchange="syncColor('picker_primary', 'color_primary')" style="width: 38px; height: 38px; border: none; border-radius: 6px; cursor: pointer;">
                 <input type="text" name="color_primary" id="color_primary" value="{{ tokens.color_primary }}" oninput="syncColor('color_primary', 'picker_primary')" style="flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.8rem; font-family: monospace;">
@@ -89,7 +89,7 @@
 
             {# Primary Hover #}
             <div>
-              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">Primaire Survol</label>
+              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">{{ t('base.primaire_survol', 'Primaire Survol') }}</label>
               <div style="display: flex; gap: 6px; align-items: center;">
                 <input type="color" id="picker_primary_hover" value="{{ tokens.color_primary_hover }}" onchange="syncColor('picker_primary_hover', 'color_primary_hover')" style="width: 38px; height: 38px; border: none; border-radius: 6px; cursor: pointer;">
                 <input type="text" name="color_primary_hover" id="color_primary_hover" value="{{ tokens.color_primary_hover }}" oninput="syncColor('color_primary_hover', 'picker_primary_hover')" style="flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.8rem; font-family: monospace;">
@@ -98,7 +98,7 @@
 
             {# Accent #}
             <div>
-              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">Couleur Accent</label>
+              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">{{ t('base.couleur_accent', 'Couleur Accent') }}</label>
               <div style="display: flex; gap: 6px; align-items: center;">
                 <input type="color" id="picker_accent" value="{{ tokens.color_accent }}" onchange="syncColor('picker_accent', 'color_accent')" style="width: 38px; height: 38px; border: none; border-radius: 6px; cursor: pointer;">
                 <input type="text" name="color_accent" id="color_accent" value="{{ tokens.color_accent }}" oninput="syncColor('color_accent', 'picker_accent')" style="flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.8rem; font-family: monospace;">
@@ -107,7 +107,7 @@
 
             {# Accent Hover #}
             <div>
-              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">Accent Survol</label>
+              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">{{ t('base.accent_survol', 'Accent Survol') }}</label>
               <div style="display: flex; gap: 6px; align-items: center;">
                 <input type="color" id="picker_accent_hover" value="{{ tokens.color_accent_hover }}" onchange="syncColor('picker_accent_hover', 'color_accent_hover')" style="width: 38px; height: 38px; border: none; border-radius: 6px; cursor: pointer;">
                 <input type="text" name="color_accent_hover" id="color_accent_hover" value="{{ tokens.color_accent_hover }}" oninput="syncColor('color_accent_hover', 'picker_accent_hover')" style="flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.8rem; font-family: monospace;">
@@ -116,7 +116,7 @@
 
             {# Background #}
             <div>
-              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">Arrière-plan Page</label>
+              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">{{ t('base.arriere_plan_page', 'Arrière-plan Page') }}</label>
               <div style="display: flex; gap: 6px; align-items: center;">
                 <input type="color" id="picker_bg" value="{{ tokens.color_bg }}" onchange="syncColor('picker_bg', 'color_bg')" style="width: 38px; height: 38px; border: none; border-radius: 6px; cursor: pointer;">
                 <input type="text" name="color_bg" id="color_bg" value="{{ tokens.color_bg }}" oninput="syncColor('color_bg', 'picker_bg')" style="flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.8rem; font-family: monospace;">
@@ -125,7 +125,7 @@
 
             {# Surface Card #}
             <div>
-              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">Surface / Cartes</label>
+              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">{{ t('base.surface_cartes', 'Surface / Cartes') }}</label>
               <div style="display: flex; gap: 6px; align-items: center;">
                 <input type="color" id="picker_surface" value="{{ tokens.color_surface }}" onchange="syncColor('picker_surface', 'color_surface')" style="width: 38px; height: 38px; border: none; border-radius: 6px; cursor: pointer;">
                 <input type="text" name="color_surface" id="color_surface" value="{{ tokens.color_surface }}" oninput="syncColor('color_surface', 'picker_surface')" style="flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.8rem; font-family: monospace;">
@@ -134,7 +134,7 @@
 
             {# Text Primary #}
             <div>
-              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">Texte Principal</label>
+              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">{{ t('base.texte_principal', 'Texte Principal') }}</label>
               <div style="display: flex; gap: 6px; align-items: center;">
                 <input type="color" id="picker_text" value="{{ tokens.color_text }}" onchange="syncColor('picker_text', 'color_text')" style="width: 38px; height: 38px; border: none; border-radius: 6px; cursor: pointer;">
                 <input type="text" name="color_text" id="color_text" value="{{ tokens.color_text }}" oninput="syncColor('color_text', 'picker_text')" style="flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.8rem; font-family: monospace;">
@@ -143,7 +143,7 @@
 
             {# Border Color #}
             <div>
-              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">Bordures</label>
+              <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">{{ t('base.bordures', 'Bordures') }}</label>
               <div style="display: flex; gap: 6px; align-items: center;">
                 <input type="color" id="picker_border" value="{{ tokens.color_border }}" onchange="syncColor('picker_border', 'color_border')" style="width: 38px; height: 38px; border: none; border-radius: 6px; cursor: pointer;">
                 <input type="text" name="color_border" id="color_border" value="{{ tokens.color_border }}" oninput="syncColor('color_border', 'picker_border')" style="flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.8rem; font-family: monospace;">
@@ -153,12 +153,12 @@
           </div>
 
           <div style="margin-top: 14px;">
-            <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">Rayon des coins (Border Radius)</label>
+            <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 4px;">{{ t('base.rayon_des_coins_border', 'Rayon des coins (Border Radius)') }}</label>
             <select name="radius_md" id="radius_md" onchange="updateLivePreview()" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--ds-color-border, #cbd5e1); font-size: 0.85rem;">
-              <option value="4px" {% if tokens.radius_md == '4px' %}selected{% endif %}>Compact (4px)</option>
-              <option value="8px" {% if tokens.radius_md == '8px' or not tokens.radius_md %}selected{% endif %}>Standard (8px)</option>
-              <option value="12px" {% if tokens.radius_md == '12px' %}selected{% endif %}>Arrondi (12px)</option>
-              <option value="16px" {% if tokens.radius_md == '16px' %}selected{% endif %}>Doux (16px)</option>
+              <option value="4px" {% if tokens.radius_md == '4px' %}selected{% endif %}>{{ t('base.compact_4px', 'Compact (4px)') }}</option>
+              <option value="8px" {% if tokens.radius_md == '8px' or not tokens.radius_md %}selected{% endif %}>{{ t('base.standard_8px', 'Standard (8px)') }}</option>
+              <option value="12px" {% if tokens.radius_md == '12px' %}selected{% endif %}>{{ t('base.arrondi_12px', 'Arrondi (12px)') }}</option>
+              <option value="16px" {% if tokens.radius_md == '16px' %}selected{% endif %}>{{ t('base.doux_16px', 'Doux (16px)') }}</option>
             </select>
           </div>
         </div>
@@ -166,10 +166,10 @@
         {# Boutons d'action #}
         <div style="display: flex; gap: 12px;">
           <button type="submit" class="ds-btn ds-btn-primary" style="flex: 1; padding: 10px 16px; border-radius: 8px; background: var(--ds-color-primary, #002a4e); color: #fff; font-weight: 700; border: none; cursor: pointer;">
-            💾 Enregistrer le Thème
+            {{ t('base.enregistrer_le_theme', '💾 Enregistrer le Thème') }}
           </button>
           <a href="/admin/base/themes" class="ds-btn ds-btn-outline" style="padding: 10px 16px; border-radius: 8px; border: 1px solid var(--ds-color-border, #cbd5e1); background: #fff; color: var(--ds-color-text, #0f172a); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;">
-            Annuler
+            {{ t('base.annuler', 'Annuler') }}
           </a>
         </div>
 
@@ -180,10 +180,10 @@
         <div class="ds-card" style="padding: 20px; border-radius: var(--ds-radius-lg, 12px); border: 1px solid var(--ds-color-border, #e2e8f0); background: var(--ds-color-surface, #ffffff);">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--ds-color-border, #e2e8f0); padding-bottom: 10px;">
             <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: var(--ds-color-text, #0f172a);">
-              👁️ Prévisualisation en Temps Réel
+              {{ t('base.previsualisation_en_temps_reel', '👁️ Prévisualisation en Temps Réel') }}
             </h3>
             <span style="font-size: 0.75rem; background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 9999px; font-weight: 600;">
-              Live Preview
+              {{ t('base.live_preview', 'Live Preview') }}
             </span>
           </div>
 
@@ -193,35 +193,35 @@
             {# 1. Fausse Navbar / Header #}
             <div id="previewHeader" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-radius: 6px; margin-bottom: 16px;">
               <div style="display: flex; align-items: center; gap: 8px;">
-                <div style="width: 24px; height: 24px; border-radius: 4px; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: #fff;">M</div>
-                <strong style="color: #fff; font-size: 0.9rem;">MELODI ERP</strong>
+                <div style="width: 24px; height: 24px; border-radius: 4px; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: #fff;">{{ t('base.m', 'M') }}</div>
+                <strong style="color: #fff; font-size: 0.9rem;">{{ t('base.melodi_erp', 'MELODI ERP') }}</strong>
               </div>
               <div style="display: flex; gap: 8px;">
-                <span id="previewTag" style="font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: rgba(255,255,255,0.2); color: #fff;">Connecté</span>
+                <span id="previewTag" style="font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: rgba(255,255,255,0.2); color: #fff;">{{ t('base.connecte', 'Connecté') }}</span>
               </div>
             </div>
 
             {# 2. Fausse Carte Métrique #}
             <div id="previewCard" style="padding: 16px; border-radius: 6px; margin-bottom: 16px; border-width: 1px; border-style: solid;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span id="previewCardSub" style="font-size: 0.8rem; font-weight: 500;">Chiffre d'Affaires</span>
+                <span id="previewCardSub" style="font-size: 0.8rem; font-weight: 500;">{{ t('base.chiffre_d_affaires', 'Chiffre d\'Affaires') }}</span>
                 <span id="previewCardBadge" style="font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">+14.2%</span>
               </div>
               <div id="previewCardTitle" style="font-size: 1.4rem; font-weight: 700; margin-bottom: 4px;">
                 128 450,00 €
               </div>
-              <p id="previewCardDesc" style="margin: 0; font-size: 0.75rem;">Mise à jour en temps réel selon les tokens définis.</p>
+              <p id="previewCardDesc" style="margin: 0; font-size: 0.75rem;">{{ t('base.mise_a_jour_en', 'Mise à jour en temps réel selon les tokens définis.') }}</p>
             </div>
 
             {# 3. Boutons et Interactions #}
             <div style="margin-bottom: 16px;">
-              <div style="font-size: 0.75rem; font-weight: 600; margin-bottom: 8px;" id="previewBtnLabel">Actions Disponibles</div>
+              <div style="font-size: 0.75rem; font-weight: 600; margin-bottom: 8px;" id="previewBtnLabel">{{ t('base.actions_disponibles', 'Actions Disponibles') }}</div>
               <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <button type="button" id="previewBtnPrimary" style="padding: 8px 14px; border: none; font-size: 0.8rem; font-weight: 600; cursor: pointer; color: #fff;">
-                  Bouton Primaire
+                  {{ t('base.bouton_primaire', 'Bouton Primaire') }}
                 </button>
                 <button type="button" id="previewBtnAccent" style="padding: 8px 14px; border: none; font-size: 0.8rem; font-weight: 600; cursor: pointer; color: #fff;">
-                  Bouton Accent
+                  {{ t('base.bouton_accent', 'Bouton Accent') }}
                 </button>
               </div>
             </div>
@@ -231,20 +231,20 @@
               <table style="width: 100%; border-collapse: collapse; font-size: 0.75rem;">
                 <thead>
                   <tr id="previewTableHead" style="border-bottom-width: 1px; border-bottom-style: solid;">
-                    <th style="padding: 6px 10px; text-align: left;">Client</th>
-                    <th style="padding: 6px 10px; text-align: left;">Statut</th>
-                    <th style="padding: 6px 10px; text-align: right;">Montant</th>
+                    <th style="padding: 6px 10px; text-align: left;">{{ t('base.client', 'Client') }}</th>
+                    <th style="padding: 6px 10px; text-align: left;">{{ t('base.statut', 'Statut') }}</th>
+                    <th style="padding: 6px 10px; text-align: right;">{{ t('base.montant', 'Montant') }}</th>
                   </tr>
                 </thead>
                 <tbody id="previewTableBody">
                   <tr style="border-bottom-width: 1px; border-bottom-style: solid;">
-                    <td style="padding: 6px 10px;">Acme Corp</td>
-                    <td style="padding: 6px 10px;"><span style="color: #10b981; font-weight: 600;">Validé</span></td>
+                    <td style="padding: 6px 10px;">{{ t('base.acme_corp', 'Acme Corp') }}</td>
+                    <td style="padding: 6px 10px;"><span style="color: #10b981; font-weight: 600;">{{ t('base.valide', 'Validé') }}</span></td>
                     <td style="padding: 6px 10px; text-align: right; font-weight: 600;">4 200 €</td>
                   </tr>
                   <tr>
-                    <td style="padding: 6px 10px;">Tech Solutions</td>
-                    <td style="padding: 6px 10px;"><span style="color: #f59e0b; font-weight: 600;">En attente</span></td>
+                    <td style="padding: 6px 10px;">{{ t('base.tech_solutions', 'Tech Solutions') }}</td>
+                    <td style="padding: 6px 10px;"><span style="color: #f59e0b; font-weight: 600;">{{ t('base.en_attente', 'En attente') }}</span></td>
                     <td style="padding: 6px 10px; text-align: right; font-weight: 600;">1 850 €</td>
                   </tr>
                 </tbody>

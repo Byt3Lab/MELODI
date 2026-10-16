@@ -3,16 +3,16 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item"><a href="/admin/base/settings/websocket" class="text-decoration-none">Serveur WebSocket</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Serveur Natif</li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">{{ t('base.parametres', 'Paramètres') }}</a></li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings/websocket" class="text-decoration-none">{{ t('base.serveur_websocket', 'Serveur WebSocket') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('base.serveur_natif', 'Serveur Natif') }}</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Configuration du Serveur WebSocket Natif</h3>
-            <p class="text-muted small mb-0">Paramètres réseau et sécurité du serveur interne <code>melodi_websocket</code>.</p>
+            <h3 class="fw-bold mb-0">{{ t('base.configuration_du_serveur_websocket', 'Configuration du Serveur WebSocket Natif') }}</h3>
+            <p class="text-muted small mb-0">{{ t('base.parametres_reseau_et_securite', 'Paramètres réseau et sécurité du serveur interne') }} <code>{{ t('base.melodi_websocket', 'melodi_websocket') }}</code>.</p>
         </div>
         <a href="/admin/base/settings/websocket" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour au catalogue
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> {{ t('base.retour_au_catalogue', 'Retour au catalogue') }}
         </a>
     </div>
 
@@ -39,37 +39,37 @@
                     <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <img src="/static_base_icons?name=lan&fill=%230284c7" style="width: 20px; height: 20px;">
-                            <h5 class="fw-bold mb-0 text-dark">Paramètres Réseau & Clé d'Authentification</h5>
+                            <h5 class="fw-bold mb-0 text-dark">{{ t('base.parametres_reseau_cle_d', 'Paramètres Réseau & Clé d\'Authentification') }}</h5>
                         </div>
                         <button type="button" id="btn-test-ws" class="btn btn-outline-primary btn-sm px-3 rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                             <img src="/static_base_icons?name=network_check&fill=%234f46e5" style="width: 16px; height: 16px;">
-                            <span>Tester le serveur</span>
+                            <span>{{ t('base.tester_le_serveur', 'Tester le serveur') }}</span>
                         </button>
                     </div>
                     <div class="card-body p-4">
                         <div id="test-ws-result" class="alert d-none py-2 px-3 small rounded-2 mb-3"></div>
 
                         <div class="mb-3">
-                            <label class="form-label text-muted small fw-semibold">Hôte d'écoute (Bind Host)</label>
+                            <label class="form-label text-muted small fw-semibold">{{ t('base.hote_d_ecoute_bind', 'Hôte d\'écoute (Bind Host)') }}</label>
                             <input type="text" class="form-control" name="websocket_host" id="websocket_host" value="{{ settings.get('websocket_host', '127.0.0.1') }}" placeholder="127.0.0.1">
                         </div>
 
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label class="form-label text-muted small fw-semibold">Port WebSocket</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.port_websocket', 'Port WebSocket') }}</label>
                                 <input type="number" class="form-control" name="websocket_port" id="websocket_port" value="{{ settings.get('websocket_port', '8002') }}" placeholder="8002">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label text-muted small fw-semibold">Clé secrète interne</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.cle_secrete_interne', 'Clé secrète interne') }}</label>
                                 <input type="password" class="form-control" name="websocket_secret" id="websocket_secret" value="{{ settings.get('websocket_secret', 'melodi_ws_secret_456') }}" placeholder="Clé secrète">
                             </div>
                         </div>
 
                         <div class="d-flex align-items-center justify-content-between pt-4 mt-4 border-top">
-                            <a href="/admin/base/settings/websocket" class="btn btn-outline-secondary btn-sm px-3 rounded-2">Annuler</a>
+                            <a href="/admin/base/settings/websocket" class="btn btn-outline-secondary btn-sm px-3 rounded-2">{{ t('base.annuler', 'Annuler') }}</a>
                             <button type="submit" class="btn btn-dark btn-sm px-3 rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                                 <img src="/static_base_icons?name=save&fill=white" style="width: 16px; height: 16px;">
-                                <span>Enregistrer les paramètres</span>
+                                <span>{{ t('base.enregistrer_les_parametres', 'Enregistrer les paramètres') }}</span>
                             </button>
                         </div>
                     </div>
@@ -80,15 +80,15 @@
         <div class="col-lg-4">
             <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
                 <div class="card-header bg-white py-3 border-bottom">
-                    <h6 class="fw-bold mb-0 text-dark">Activation Rapide</h6>
+                    <h6 class="fw-bold mb-0 text-dark">{{ t('base.activation_rapide', 'Activation Rapide') }}</h6>
                 </div>
                 <div class="card-body p-3">
-                    <p class="small text-muted mb-3">Activer le serveur natif comme unique moteur WebSocket du système.</p>
+                    <p class="small text-muted mb-3">{{ t('base.activer_le_serveur_natif', 'Activer le serveur natif comme unique moteur WebSocket du système.') }}</p>
                     <form method="POST" action="/admin/base/settings/websocket/activate" class="m-0">
                         <input type="hidden" name="service_id" value="native">
                         <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center justify-content-center gap-1.5">
                             <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
-                            <span>Activer le WebSocket Natif</span>
+                            <span>{{ t('base.activer_le_websocket_natif', 'Activer le WebSocket Natif') }}</span>
                         </button>
                     </form>
                 </div>

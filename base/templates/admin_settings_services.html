@@ -3,15 +3,15 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Process Manager & WebSocket</li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">{{ t('base.parametres', 'Paramètres') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('base.process_manager_websocket', 'Process Manager & WebSocket') }}</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Services Process Manager & WebSocket</h3>
-            <p class="text-muted small mb-0">Gérez le superviseur autonome Process Manager et le serveur de temps réel WebSocket.</p>
+            <h3 class="fw-bold mb-0">{{ t('base.services_process_manager_websocket', 'Services Process Manager & WebSocket') }}</h3>
+            <p class="text-muted small mb-0">{{ t('base.gerez_le_superviseur_autonome', 'Gérez le superviseur autonome Process Manager et le serveur de temps réel WebSocket.') }}</p>
         </div>
         <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux paramètres
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> {{ t('base.retour_aux_parametres', 'Retour aux paramètres') }}
         </a>
     </div>
 
@@ -43,24 +43,24 @@
                                     <img src="/static_base_icons?name=developer_board&fill=%234f46e5" alt="Process Manager" style="width: 24px; height: 24px;">
                                 </div>
                                 <div>
-                                    <h5 class="card-title fw-bold mb-0">Process Manager</h5>
-                                    <span class="text-muted small">Supervision et contrôle du serveur</span>
+                                    <h5 class="card-title fw-bold mb-0">{{ t('base.process_manager', 'Process Manager') }}</h5>
+                                    <span class="text-muted small">{{ t('base.supervision_et_controle_du', 'Supervision et contrôle du serveur') }}</span>
                                 </div>
                             </div>
                         </div>
 
                         <p class="text-muted small mb-4">
-                            L'application autonome <strong>melodi_process_manager</strong> s'exécute séparément pour superviser l'instance Melodi, autoriser le rechargement à chaud et la gestion du cycle de vie.
+                            {{ t('base.l_application_autonome', 'L\'application autonome') }} <strong>{{ t('base.melodi_process_manager', 'melodi_process_manager') }}</strong> {{ t('base.s_execute_separement_pour', 's\'exécute séparément pour superviser l\'instance Melodi, autoriser le rechargement à chaud et la gestion du cycle de vie.') }}
                         </p>
 
                         <div class="mb-4">
-                            <label class="form-label fw-semibold text-dark">Mode de fonctionnement Process Manager</label>
+                            <label class="form-label fw-semibold text-dark">{{ t('base.mode_de_fonctionnement_process', 'Mode de fonctionnement Process Manager') }}</label>
                             <div class="row g-2">
                                 <div class="col-4">
                                     <div class="form-check card p-2 cursor-pointer border sidecar-mode-card {% if settings.get('process_manager_mode', settings.get('sidecar_mode', 'native')) == 'native' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectSidecarMode('native')">
                                         <input class="form-check-input ms-1" type="radio" name="process_manager_mode" id="sidecar_native" value="native" {% if settings.get('process_manager_mode', settings.get('sidecar_mode', 'native')) == 'native' %}checked{% endif %}>
                                         <label class="form-check-label small fw-semibold ms-1 cursor-pointer" for="sidecar_native">
-                                            Natif / Autonome
+                                            {{ t('base.natif_autonome', 'Natif / Autonome') }}
                                         </label>
                                     </div>
                                 </div>
@@ -68,7 +68,7 @@
                                     <div class="form-check card p-2 cursor-pointer border sidecar-mode-card {% if settings.get('process_manager_mode', settings.get('sidecar_mode')) == 'custom_module' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectSidecarMode('custom_module')">
                                         <input class="form-check-input ms-1" type="radio" name="process_manager_mode" id="sidecar_custom" value="custom_module" {% if settings.get('process_manager_mode', settings.get('sidecar_mode')) == 'custom_module' %}checked{% endif %}>
                                         <label class="form-check-label small fw-semibold ms-1 cursor-pointer" for="sidecar_custom">
-                                            Module Personnalisé
+                                            {{ t('base.module_personnalise', 'Module Personnalisé') }}
                                         </label>
                                     </div>
                                 </div>
@@ -76,7 +76,7 @@
                                     <div class="form-check card p-2 cursor-pointer border sidecar-mode-card {% if settings.get('process_manager_mode', settings.get('sidecar_mode')) == 'disabled' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectSidecarMode('disabled')">
                                         <input class="form-check-input ms-1" type="radio" name="process_manager_mode" id="sidecar_disabled" value="disabled" {% if settings.get('process_manager_mode', settings.get('sidecar_mode')) == 'disabled' %}checked{% endif %}>
                                         <label class="form-check-label small fw-semibold ms-1 cursor-pointer" for="sidecar_disabled">
-                                            Désactivé
+                                            {{ t('base.desactive', 'Désactivé') }}
                                         </label>
                                     </div>
                                 </div>
@@ -87,7 +87,7 @@
                         <div id="sidecar_native_fields" class="{% if settings.get('process_manager_mode', settings.get('sidecar_mode', 'native')) != 'native' %}d-none{% endif %}">
                             <div class="form-check form-switch p-3 bg-light rounded-3 d-flex align-items-center justify-content-between mb-3 me-0">
                                 <label class="form-check-label fw-semibold text-dark mb-0 ms-2" for="sidecar_enabled">
-                                    Activer la communication avec Process Manager
+                                    {{ t('base.activer_la_communication_avec', 'Activer la communication avec Process Manager') }}
                                 </label>
                                 <input class="form-check-input ms-auto" type="checkbox" role="switch" id="sidecar_enabled" name="process_manager_enabled" {% if settings.get('process_manager_enabled', settings.get('sidecar_enabled', 'true')) == 'true' %}checked{% endif %}>
                             </div>
@@ -96,10 +96,10 @@
                         <!-- Configuration Mode Module Personnalisé -->
                         <div id="sidecar_custom_fields" class="{% if settings.get('process_manager_mode', settings.get('sidecar_mode')) != 'custom_module' %}d-none{% endif %}">
                             <div class="mb-3">
-                                <label class="form-label text-muted small fw-semibold">Module Process Manager cible</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.module_process_manager_cible', 'Module Process Manager cible') }}</label>
                                 {% if process_manager_modules or sidecar_modules %}
                                 <select class="form-select" name="custom_process_manager_module">
-                                    <option value="">-- Sélectionner un module --</option>
+                                    <option value="">{{ t('base.selectionner_un_module', '-- Sélectionner un module --') }}</option>
                                     {% for mod in (process_manager_modules or sidecar_modules) %}
                                     <option value="{{ mod }}" {% if settings.get('custom_process_manager_module', settings.get('custom_sidecar_module')) == mod %}selected{% endif %}>{{ mod }}</option>
                                     {% endfor %}
@@ -108,26 +108,26 @@
                                 <div class="alert alert-warning border-0 rounded-3 p-3 small mb-2 d-flex align-items-center gap-2">
                                     <img src="/static_base_icons?name=warning&fill=%23d97706" style="width: 20px; height: 20px;">
                                     <div>
-                                        <strong>Aucun module compatible :</strong> Aucun module installé ne déclare la prise en charge du service Process Manager.
+                                        <strong>{{ t('base.aucun_module_compatible', 'Aucun module compatible :') }}</strong> {{ t('base.aucun_module_installe_ne', 'Aucun module installé ne déclare la prise en charge du service Process Manager.') }}
                                     </div>
                                 </div>
                                 {% endif %}
                                 <div class="form-text small mt-2">
-                                    Seuls les modules déclarant la prise en charge du service <code>"process_manager"</code> sont listés.
+                                    {{ t('base.seuls_les_modules_declarant', 'Seuls les modules déclarant la prise en charge du service') }} <code>{{ t('base.process_manager', '"process_manager"') }}</code> {{ t('base.sont_listes', 'sont listés.') }}
                                 </div>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label text-muted small fw-semibold">URL / Hôte du service Process Manager personnalisé</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.url_hote_du_service', 'URL / Hôte du service Process Manager personnalisé') }}</label>
                                 <input type="text" class="form-control" name="custom_process_manager_url" value="{{ settings.get('custom_process_manager_url', settings.get('custom_sidecar_url', '')) }}" placeholder="http://127.0.0.1:8001">
                                 <div class="form-text small">
-                                    Adresse du service Process Manager externe/personnalisé auquel le module communique.
+                                    {{ t('base.adresse_du_service_process', 'Adresse du service Process Manager externe/personnalisé auquel le module communique.') }}
                                 </div>
                             </div>
                         </div>
                         <div id="sidecar_test_result" class="mt-3 d-none"></div>
                         <div class="mt-3 text-end">
                             <button type="button" onclick="testServiceConnection('process_manager')" id="btn_test_process_manager" class="btn btn-sm btn-outline-primary fw-semibold rounded-2 d-inline-flex align-items-center gap-1">
-                                <img src="/static_base_icons?name=developer_board&fill=%232563eb" style="width: 16px; height: 16px;"> Tester Process Manager
+                                <img src="/static_base_icons?name=developer_board&fill=%232563eb" style="width: 16px; height: 16px;"> {{ t('base.tester_process_manager', 'Tester Process Manager') }}
                             </button>
                         </div>
                     </div>
@@ -144,25 +144,25 @@
                                     <img src="/static_base_icons?name=lan&fill=%230284c7" alt="WebSocket" style="width: 24px; height: 24px;">
                                 </div>
                                 <div>
-                                    <h5 class="card-title fw-bold mb-0">Serveur WebSocket</h5>
-                                    <span class="text-muted small">Notifications et événements en temps réel</span>
+                                    <h5 class="card-title fw-bold mb-0">{{ t('base.serveur_websocket', 'Serveur WebSocket') }}</h5>
+                                    <span class="text-muted small">{{ t('base.notifications_et_evenements_en', 'Notifications et événements en temps réel') }}</span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="mb-4">
-                            <label class="form-label fw-semibold text-dark">Mode de fonctionnement WebSocket</label>
+                            <label class="form-label fw-semibold text-dark">{{ t('base.mode_de_fonctionnement_websocket', 'Mode de fonctionnement WebSocket') }}</label>
                             <div class="d-flex gap-3">
                                 <div class="form-check card p-3 flex-fill mb-0 cursor-pointer border ws-mode-card {% if settings.get('websocket_mode', 'native') == 'native' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectWsMode('native')">
                                     <input class="form-check-input" type="radio" name="websocket_mode" id="ws_native" value="native" {% if settings.get('websocket_mode', 'native') == 'native' %}checked{% endif %}>
                                     <label class="form-check-label fw-semibold ms-2 cursor-pointer" for="ws_native">
-                                        Natif / Interne (melodi_websocket)
+                                        {{ t('base.natif_interne_melodi_websocket', 'Natif / Interne (melodi_websocket)') }}
                                     </label>
                                 </div>
                                 <div class="form-check card p-3 flex-fill mb-0 cursor-pointer border ws-mode-card {% if settings.get('websocket_mode') == 'custom_module' %}border-primary bg-primary bg-opacity-10{% endif %}" onclick="selectWsMode('custom_module')">
                                     <input class="form-check-input" type="radio" name="websocket_mode" id="ws_custom" value="custom_module" {% if settings.get('websocket_mode') == 'custom_module' %}checked{% endif %}>
                                     <label class="form-check-label fw-semibold ms-2 cursor-pointer" for="ws_custom">
-                                        Module Personnalisé
+                                        {{ t('base.module_personnalise', 'Module Personnalisé') }}
                                     </label>
                                 </div>
                             </div>
@@ -171,16 +171,16 @@
                         <!-- Configuration Mode Natif -->
                         <div id="ws_native_fields" class="{% if settings.get('websocket_mode') == 'custom_module' %}d-none{% endif %}">
                             <div class="mb-3">
-                                <label class="form-label text-muted small fw-semibold">Hôte du serveur WebSocket</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.hote_du_serveur_websocket', 'Hôte du serveur WebSocket') }}</label>
                                 <input type="text" class="form-control" name="websocket_host" value="{{ settings.get('websocket_host', '127.0.0.1') }}" placeholder="127.0.0.1">
                             </div>
                             <div class="row g-3">
                                 <div class="col-md-6 mb-3">
-                                    <label class="form-label text-muted small fw-semibold">Port WebSocket</label>
+                                    <label class="form-label text-muted small fw-semibold">{{ t('base.port_websocket', 'Port WebSocket') }}</label>
                                     <input type="number" class="form-control" name="websocket_port" value="{{ settings.get('websocket_port', '8002') }}" placeholder="8002">
                                 </div>
                                 <div class="col-md-6 mb-3">
-                                    <label class="form-label text-muted small fw-semibold">Clé secrète interne</label>
+                                    <label class="form-label text-muted small fw-semibold">{{ t('base.cle_secrete_interne', 'Clé secrète interne') }}</label>
                                     <input type="password" class="form-control" name="websocket_secret" value="{{ settings.get('websocket_secret', 'melodi_ws_secret_456') }}" placeholder="Clé secrète">
                                 </div>
                             </div>
@@ -189,10 +189,10 @@
                         <!-- Configuration Mode Module Personnalisé -->
                         <div id="ws_custom_fields" class="{% if settings.get('websocket_mode') != 'custom_module' %}d-none{% endif %}">
                             <div class="mb-3">
-                                <label class="form-label text-muted small fw-semibold">Module WebSocket cible</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.module_websocket_cible', 'Module WebSocket cible') }}</label>
                                 {% if websocket_modules %}
                                 <select class="form-select" name="custom_websocket_module">
-                                    <option value="">-- Sélectionner un module --</option>
+                                    <option value="">{{ t('base.selectionner_un_module', '-- Sélectionner un module --') }}</option>
                                     {% for mod in websocket_modules %}
                                     <option value="{{ mod }}" {% if settings.get('custom_websocket_module') == mod %}selected{% endif %}>{{ mod }}</option>
                                     {% endfor %}
@@ -201,19 +201,19 @@
                                 <div class="alert alert-warning border-0 rounded-3 p-3 small mb-2 d-flex align-items-center gap-2">
                                     <img src="/static_base_icons?name=warning&fill=%23d97706" style="width: 20px; height: 20px;">
                                     <div>
-                                        <strong>Aucun module compatible :</strong> Aucun module installé ne déclare la prise en charge du service WebSocket (<code>"services": ["websocket"]</code> dans <code>infos.json</code>).
+                                        <strong>{{ t('base.aucun_module_compatible', 'Aucun module compatible :') }}</strong> {{ t('base.aucun_module_installe_ne', 'Aucun module installé ne déclare la prise en charge du service WebSocket (') }}<code>{{ t('base.services_websocket', '"services": ["websocket"]') }}</code> {{ t('base.dans', 'dans') }} <code>{{ t('base.infos_json', 'infos.json') }}</code>).
                                     </div>
                                 </div>
                                 {% endif %}
                                 <div class="form-text small mt-2">
-                                    Seuls les modules déclarant le service <code>"websocket"</code> (ou avec actions <code>websocket_*</code>) sont listés.
+                                    {{ t('base.seuls_les_modules_declarant', 'Seuls les modules déclarant le service') }} <code>{{ t('base.websocket', '"websocket"') }}</code> {{ t('base.ou_avec_actions', '(ou avec actions') }} <code>{{ t('base.websocket', 'websocket_*') }}</code>{{ t('base.sont_listes', ') sont listés.') }}
                                 </div>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label text-muted small fw-semibold">Adresse du serveur WebSocket (URL ou Hôte:Port)</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.adresse_du_serveur_websocket', 'Adresse du serveur WebSocket (URL ou Hôte:Port)') }}</label>
                                 <input type="text" class="form-control" name="custom_websocket_url" value="{{ settings.get('custom_websocket_url', '') }}" placeholder="ws://127.0.0.1:8080 ou http://127.0.0.1:8080">
                                 <div class="form-text small">
-                                    Spécifiez l'adresse ou l'URL du serveur WebSocket distant/personnalisé auquel le module va communiquer.
+                                    {{ t('base.specifiez_l_adresse_ou', 'Spécifiez l\'adresse ou l\'URL du serveur WebSocket distant/personnalisé auquel le module va communiquer.') }}
                                 </div>
                             </div>
                         </div>
@@ -221,7 +221,7 @@
                         <div id="websocket_test_result" class="mt-3 d-none"></div>
                         <div class="mt-3 text-end">
                             <button type="button" onclick="testServiceConnection('websocket')" id="btn_test_websocket" class="btn btn-sm btn-outline-info fw-semibold rounded-2 d-inline-flex align-items-center gap-1">
-                                <img src="/static_base_icons?name=lan&fill=%230284c7" style="width: 16px; height: 16px;"> Tester le WebSocket
+                                <img src="/static_base_icons?name=lan&fill=%230284c7" style="width: 16px; height: 16px;"> {{ t('base.tester_le_websocket', 'Tester le WebSocket') }}
                             </button>
                         </div>
 
@@ -232,7 +232,7 @@
 
         <div class="d-flex justify-content-end mt-4">
             <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-2">
-                <img src="/static_base_icons?name=check_circle&fill=white" alt="Save" style="width: 18px; height: 18px;"> Enregistrer les paramètres
+                <img src="/static_base_icons?name=check_circle&fill=white" alt="Save" style="width: 18px; height: 18px;"> {{ t('base.enregistrer_les_parametres', 'Enregistrer les paramètres') }}
             </button>
         </div>
     </form>

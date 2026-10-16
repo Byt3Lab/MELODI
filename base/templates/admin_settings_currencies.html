@@ -1,14 +1,14 @@
 <div class="mb-4">
   <a href="/admin/base/settings" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1 mb-2">
-    <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> Retour aux paramètres
+    <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> {{ t('base.retour_aux_parametres', 'Retour aux paramètres') }}
   </a>
   <div class="d-flex align-items-center gap-3">
     <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: rgba(33, 37, 41, 0.05); border: 1px solid rgba(0,0,0,0.08);">
       <img src="/static_base_icons?name=payments&fill=212529" style="width: 24px; height: 24px;">
     </div>
     <div>
-      <h4 class="mb-0 fw-bold">Gestion des devises</h4>
-      <p class="text-muted small mb-0">Définissez et gérez les devises utilisées par les agences de votre organisation.</p>
+      <h4 class="mb-0 fw-bold">{{ t('base.gestion_des_devises', 'Gestion des devises') }}</h4>
+      <p class="text-muted small mb-0">{{ t('base.definissez_et_gerez_les', 'Définissez et gérez les devises utilisées par les agences de votre organisation.') }}</p>
     </div>
   </div>
 </div>
@@ -28,7 +28,7 @@
       <div class="card-body p-4">
         <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
           <img src="/static_base_icons?name=currency_exchange&fill=212529" style="width: 18px; height: 18px;">
-          Devises actives dans l'organisation
+          {{ t('base.devises_actives_dans_l', 'Devises actives dans l\'organisation') }}
         </h6>
         
         {% if currencies %}
@@ -36,10 +36,10 @@
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
-                <th scope="col" style="width: 110px;">Code</th>
-                <th scope="col">Nom de la devise</th>
-                <th scope="col" style="width: 90px;" class="text-center">Symbole</th>
-                <th scope="col" style="width: 100px;" class="text-end pe-3">Actions</th>
+                <th scope="col" style="width: 110px;">{{ t('base.code', 'Code') }}</th>
+                <th scope="col">{{ t('base.nom_de_la_devise', 'Nom de la devise') }}</th>
+                <th scope="col" style="width: 90px;" class="text-center">{{ t('base.symbole', 'Symbole') }}</th>
+                <th scope="col" style="width: 100px;" class="text-end pe-3">{{ t('base.actions', 'Actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -48,7 +48,7 @@
                 <td class="font-monospace fw-bold">
                   {{ cur.code }}
                   {% if cur.code == default_currency %}
-                    <span class="badge bg-success-subtle text-success border ms-1" style="font-size: 0.65rem;" title="Devise par défaut de l'organisation">Par défaut</span>
+                    <span class="badge bg-success-subtle text-success border ms-1" style="font-size: 0.65rem;" title="Devise par défaut de l'organisation">{{ t('base.par_defaut', 'Par défaut') }}</span>
                   {% endif %}
                 </td>
                 <td class="fw-semibold">{{ cur.name }}</td>
@@ -88,7 +88,7 @@
                         </div>
                         <div class="modal-body">
                           {% if in_use %}
-                            <p class="small text-muted mb-3">Cette devise est actuellement configurée comme devise locale pour les agences suivantes :</p>
+                            <p class="small text-muted mb-3">{{ t('base.cette_devise_est_actuellement', 'Cette devise est actuellement configurée comme devise locale pour les agences suivantes :') }}</p>
                             <ul class="list-group rounded-3">
                               {% for b in branch_list %}
                                 <li class="list-group-item d-flex justify-content-between align-items-center py-2">
@@ -100,12 +100,12 @@
                           {% else %}
                             <p class="text-muted text-center my-3 small">
                               <img src="/static_base_icons?name=info&fill=6c757d" style="width: 32px; height: 32px;" class="d-block mx-auto mb-2 opacity-50">
-                              Aucune agence n'utilise actuellement cette devise. Elle peut être supprimée en toute sécurité.
+                              {{ t('base.aucune_agence_n_utilise', 'Aucune agence n\'utilise actuellement cette devise. Elle peut être supprimée en toute sécurité.') }}
                             </p>
                           {% endif %}
                         </div>
                         <div class="modal-footer border-top">
-                          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Fermer</button>
+                          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.fermer', 'Fermer') }}</button>
                         </div>
                       </div>
                     </div>
@@ -119,7 +119,7 @@
         {% else %}
         <div class="text-center py-5 text-muted">
           <img src="/static_base_icons?name=payments&fill=6c757d" style="width: 44px; height: 44px;" class="d-block mx-auto mb-3 opacity-50">
-          Aucune devise n'est encore configurée dans la base de données.
+          {{ t('base.aucune_devise_n_est', 'Aucune devise n\'est encore configurée dans la base de données.') }}
         </div>
         {% endif %}
       </div>
@@ -132,14 +132,14 @@
       <div class="card-body p-4">
         <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
           <img src="/static_base_icons?name=add_circle&fill=212529" style="width: 18px; height: 18px;">
-          Ajouter ou modifier une devise
+          {{ t('base.ajouter_ou_modifier_une', 'Ajouter ou modifier une devise') }}
         </h6>
         
         <!-- Standard Currencies Dropdown helper -->
         <div class="mb-3">
-          <label class="form-label fw-bold small text-muted">Importer une devise standard</label>
+          <label class="form-label fw-bold small text-muted">{{ t('base.importer_une_devise_standard', 'Importer une devise standard') }}</label>
           <select id="standard_currencies_select" class="form-select form-select-sm">
-            <option value="">-- Choisir une devise à importer --</option>
+            <option value="">{{ t('base.choisir_une_devise_a', '-- Choisir une devise à importer --') }}</option>
             {% for item in all_standard_currencies %}
               <option value="{{ item.code }}" data-name="{{ item.name }}" data-symbol="{{ item.symbol }}">
                 {{ item.name }} ({{ item.code }} - {{ item.symbol }})
@@ -153,23 +153,23 @@
         <form action="/admin/base/settings/currencies" method="POST">
           <div class="row g-3">
             <div class="col-12">
-              <label class="form-label fw-bold small">Code de la devise (ISO 3 lettres)</label>
+              <label class="form-label fw-bold small">{{ t('base.code_de_la_devise', 'Code de la devise (ISO 3 lettres)') }}</label>
               <input type="text" name="code" id="cur_code" class="form-control form-control-sm font-monospace fw-bold" required maxlength="3" placeholder="Ex: EUR" style="text-transform: uppercase;">
             </div>
             
             <div class="col-12">
-              <label class="form-label fw-bold small">Nom complet</label>
+              <label class="form-label fw-bold small">{{ t('base.nom_complet', 'Nom complet') }}</label>
               <input type="text" name="name" id="cur_name" class="form-control form-control-sm" required placeholder="Ex: Euro">
             </div>
 
             <div class="col-12">
-              <label class="form-label fw-bold small">Symbole</label>
+              <label class="form-label fw-bold small">{{ t('base.symbole', 'Symbole') }}</label>
               <input type="text" name="symbol" id="cur_symbol" class="form-control form-control-sm" required placeholder="Ex: €">
             </div>
 
             <div class="col-12 mt-4 pt-2 border-top d-flex justify-content-end gap-2">
-              <button type="reset" class="btn btn-light btn-sm border">Réinitialiser</button>
-              <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Enregistrer</button>
+              <button type="reset" class="btn btn-light btn-sm border">{{ t('base.reinitialiser', 'Réinitialiser') }}</button>
+              <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">{{ t('base.enregistrer', 'Enregistrer') }}</button>
             </div>
           </div>
         </form>

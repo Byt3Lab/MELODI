@@ -4,7 +4,7 @@
   <div class="mb-2">
     <a href="/admin/base/branches" class="ds-btn ds-btn-ghost ds-btn-sm">
       <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;">
-      <span>Retour à la liste</span>
+      <span>{{ t('base.retour_a_la_liste', 'Retour à la liste') }}</span>
     </a>
   </div>
   <div class="ds-page-header-main d-flex justify-content-between align-items-center">
@@ -14,7 +14,7 @@
     <div class="ds-page-header-actions">
       <a href="/admin/base/branches/edit?branch_id={{ branch.branch_id }}" class="ds-btn ds-btn-primary ds-btn-sm">
         <img src="/static_base_icons?name=edit&fill=white" alt="" style="width: 14px; height: 14px;">
-        <span>Modifier</span>
+        <span>{{ t('base.modifier', 'Modifier') }}</span>
       </a>
     </div>
   </div>
@@ -35,21 +35,21 @@
 
           <div class="d-flex justify-content-center gap-2 mt-3">
             {% if branch.is_active %}
-            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1.5">Actif</span>
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1.5">{{ t('base.actif', 'Actif') }}</span>
             {% else %}
-            <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-1.5">Inactif</span>
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-1.5">{{ t('base.inactif', 'Inactif') }}</span>
             {% endif %}
           </div>
         </div>
 
         <div class="mt-4">
-          <label class="text-muted small fw-bold mb-2 d-block">Catégories d'établissement</label>
+          <label class="text-muted small fw-bold mb-2 d-block">{{ t('base.categories_d_etablissement', 'Catégories d\'établissement') }}</label>
           <div class="d-flex flex-wrap gap-1.5">
-            {% for t in branch_types %}
-            {% if t.slug in branch.types_list %}
+            {% for btype in branch_types %}
+            {% if btype.slug in branch.types_list %}
             <span
               class="badge text-dark border border-secondary d-inline-flex align-items-center gap-1.5 px-2.5 py-1.5">
-              {{ t.name }}
+              {{ btype.name }}
             </span>
             {% endif %}
             {% endfor %}
@@ -58,7 +58,7 @@
 
         {% if branch.description %}
         <div class="mt-4 bg-light p-3 rounded">
-          <label class="text-muted small fw-bold mb-1 d-block">Description</label>
+          <label class="text-muted small fw-bold mb-1 d-block">{{ t('base.description', 'Description') }}</label>
           <p class="mb-0 text-dark small">{{ branch.description }}</p>
         </div>
         {% endif %}
@@ -71,7 +71,7 @@
     <!-- Informations & Coordonnées -->
     <div class="card shadow-sm border-0 mb-4">
       <div class="card-header bg-transparent border-0 pt-4 px-4">
-        <h5 class="mb-0 fw-bold">Coordonnées & Responsabilités</h5>
+        <h5 class="mb-0 fw-bold">{{ t('base.coordonnees_responsabilites', 'Coordonnées & Responsabilités') }}</h5>
       </div>
       <div class="card-body px-4 pb-4">
         <div class="row g-3">
@@ -80,7 +80,7 @@
               <div class="bg-light p-2.5 rounded me-3 text-dark"><img src="/static_base_icons?name=email"
                   style="width: 18px; height: 18px;"></div>
               <div>
-                <label class="text-muted small d-block">Adresse Email</label>
+                <label class="text-muted small d-block">{{ t('base.adresse_email', 'Adresse Email') }}</label>
                 <span class="fw-semibold">{{ branch.email or '-' }}</span>
               </div>
             </div>
@@ -90,7 +90,7 @@
               <div class="bg-light p-2.5 rounded me-3 text-dark"><img src="/static_base_icons?name=phone"
                   style="width: 18px; height: 18px;"></div>
               <div>
-                <label class="text-muted small d-block">Téléphone</label>
+                <label class="text-muted small d-block">{{ t('base.telephone', 'Téléphone') }}</label>
                 <span class="fw-semibold">{{ branch.phone or '-' }}</span>
               </div>
             </div>
@@ -100,12 +100,12 @@
               <div class="bg-light p-2.5 rounded me-3 text-dark"><img src="/static_base_icons?name=person"
                   style="width: 18px; height: 18px;"></div>
               <div>
-                <label class="text-muted small d-block">Responsable / Manager</label>
+                <label class="text-muted small d-block">{{ t('base.responsable_manager', 'Responsable / Manager') }}</label>
                 {% if manager %}
                 <a href="/admin/base/contacts/view?contact_id={{ manager.contact_id }}"
                   class="fw-semibold text-decoration-none text-dark">{{ manager.name }}</a>
                 {% else %}
-                <span class="text-muted small">- Aucun responsable -</span>
+                <span class="text-muted small">{{ t('base.aucun_responsable', '- Aucun responsable -') }}</span>
                 {% endif %}
               </div>
             </div>
@@ -115,7 +115,7 @@
               <div class="bg-light p-2.5 rounded me-3 text-dark"><img src="/static_base_icons?name=pin_drop"
                   style="width: 18px; height: 18px;"></div>
               <div>
-                <label class="text-muted small d-block">Adresse physique</label>
+                <label class="text-muted small d-block">{{ t('base.adresse_physique', 'Adresse physique') }}</label>
                 <span class="fw-semibold small">
                   {% if branch.street or branch.city %}
                   {{ branch.street or '' }} {{ branch.street2 or '' }}, {{ branch.zip_code or '' }} {{ branch.city or ''
@@ -132,7 +132,7 @@
               <div class="bg-light p-2.5 rounded me-3 text-dark"><img src="/static_base_icons?name=payment"
                   style="width: 18px; height: 18px;"></div>
               <div>
-                <label class="text-muted small d-block">Devise par défaut</label>
+                <label class="text-muted small d-block">{{ t('base.devise_par_defaut', 'Devise par défaut') }}</label>
                 <span class="fw-semibold">{{ branch.currency.name if branch.currency else branch.currency_code }} ({{ branch.currency.symbol if branch.currency else '' }})</span>
               </div>
             </div>
@@ -142,7 +142,7 @@
               <div class="bg-light p-2.5 rounded me-3 text-dark"><img src="/static_base_icons?name=schedule"
                   style="width: 18px; height: 18px;"></div>
               <div>
-                <label class="text-muted small d-block">Fuseau horaire</label>
+                <label class="text-muted small d-block">{{ t('base.fuseau_horaire', 'Fuseau horaire') }}</label>
                 <span class="fw-semibold">{{ branch.timezone or 'Africa/Douala' }}</span>
               </div>
             </div>
@@ -154,7 +154,7 @@
     <!-- Utilisateurs affectés -->
     <div class="card shadow-sm border-0">
       <div class="card-header bg-transparent border-0 pt-4 px-4">
-        <h5 class="mb-0 fw-bold">Utilisateurs affectés à l'établissement</h5>
+        <h5 class="mb-0 fw-bold">{{ t('base.utilisateurs_affectes_a_l', 'Utilisateurs affectés à l\'établissement') }}</h5>
       </div>
       <div class="card-body px-4 pb-4">
         {% if users %}
@@ -162,9 +162,9 @@
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
-                <th colspan="2" class="ps-4">Utilisateur</th>
-                <th>Rôles</th>
-                <th class="text-end pe-4">Actions</th>
+                <th colspan="2" class="ps-4">{{ t('base.utilisateur', 'Utilisateur') }}</th>
+                <th>{{ t('base.roles', 'Rôles') }}</th>
+                <th class="text-end pe-4">{{ t('base.actions', 'Actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -184,13 +184,13 @@
                 <td>
                   <div class="d-flex flex-wrap gap-1">
                     {% if u.is_sudo %}
-                    <span class="badge bg-danger text-white">Super-Administrateur (Tous)</span>
+                    <span class="badge bg-danger text-white">{{ t('base.super_administrateur_tous', 'Super-Administrateur (Tous)') }}</span>
                     {% elif user_roles_map.get(u.user_id) %}
                     {% for role in user_roles_map.get(u.user_id) %}
                     <span class="badge bg-dark-subtle text-dark border border-dark-subtle">{{ role.name }}</span>
                     {% endfor %}
                     {% else %}
-                    <span class="text-muted small">Aucun rôle</span>
+                    <span class="text-muted small">{{ t('base.aucun_role', 'Aucun rôle') }}</span>
                     {% endif %}
                   </div>
                 </td>
@@ -216,7 +216,7 @@
         </div>
         {% else %}
         <div class="text-center py-3 bg-light rounded">
-          <span class="text-muted small">Aucun utilisateur affecté à cette agence.</span>
+          <span class="text-muted small">{{ t('base.aucun_utilisateur_affecte_a', 'Aucun utilisateur affecté à cette agence.') }}</span>
         </div>
         {% endif %}
       </div>

@@ -39,11 +39,11 @@
       <select name="{{ _param }}" id="select_{{ _filter_id }}" 
               class="form-select form-select-sm fw-medium border-secondary-subtle shadow-sm melodi-branch-select" 
               style="min-width: 190px; border-radius: 6px;">
-        <option value="">Chargement des agences...</option>
+        <option value="">{{ t('base.chargement_des_agences', 'Chargement des agences...') }}</option>
       </select>
       <div class="melodi-branch-error d-none text-danger small mt-1">
-        <span>Impossible de charger les agences</span>
-        <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-branch">Réessayer</button>
+        <span>{{ t('base.impossible_de_charger_les', 'Impossible de charger les agences') }}</span>
+        <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-branch">{{ t('base.reessayer', 'Réessayer') }}</button>
       </div>
     </div>
   </div>
@@ -58,17 +58,17 @@
           </div>
           <div>
             <h6 class="mb-0 fw-bold fs-6">{{ _label }}</h6>
-            <span class="text-muted small">Filtrer l'affichage par agence d'exploitation</span>
+            <span class="text-muted small">{{ t('base.filtrer_l_affichage_par', 'Filtrer l\'affichage par agence d\'exploitation') }}</span>
           </div>
         </div>
         <div style="min-width: 220px;">
           <select name="{{ _param }}" id="select_{{ _filter_id }}" 
                   class="form-select form-select-sm fw-semibold shadow-sm melodi-branch-select">
-            <option value="">Chargement des agences...</option>
+            <option value="">{{ t('base.chargement_des_agences', 'Chargement des agences...') }}</option>
           </select>
           <div class="melodi-branch-error d-none text-danger small mt-1">
-            <span>Impossible de charger les agences</span>
-            <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-branch">Réessayer</button>
+            <span>{{ t('base.impossible_de_charger_les', 'Impossible de charger les agences') }}</span>
+            <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-branch">{{ t('base.reessayer', 'Réessayer') }}</button>
           </div>
         </div>
       </div>
@@ -84,16 +84,16 @@
             data-bs-toggle="modal" data-bs-target="#modal_{{ _filter_id }}">
       <span class="d-inline-flex align-items-center gap-1.5 text-truncate">
         <img src="/static_base_icons?name=store&fill=%234f46e5" alt="" style="width:16px;height:16px;">
-        <strong class="branch-btn-label text-dark">Chargement des agences...</strong>
+        <strong class="branch-btn-label text-dark">{{ t('base.chargement_des_agences', 'Chargement des agences...') }}</strong>
       </span>
       {% if _is_multi %}
-      <span class="badge bg-primary-subtle text-primary font-monospace ms-auto me-1 branch-multi-badge">Multi</span>
+      <span class="badge bg-primary-subtle text-primary font-monospace ms-auto me-1 branch-multi-badge">{{ t('base.multi', 'Multi') }}</span>
       {% endif %}
       <img src="/static_base_icons?name=arrow_drop_down" alt="" style="width:16px;height:16px;opacity:0.6;">
     </button>
     <div class="melodi-branch-error d-none text-danger small mt-1">
-      <span>Impossible de charger les agences</span>
-      <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-branch">Réessayer</button>
+      <span>{{ t('base.impossible_de_charger_les', 'Impossible de charger les agences') }}</span>
+      <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-branch">{{ t('base.reessayer', 'Réessayer') }}</button>
     </div>
 
     <!-- Modal Popup -->
@@ -117,14 +117,14 @@
               <input type="text" class="form-control form-control-sm search-branch-input" placeholder="Rechercher une agence...">
             </div>
             <div class="list-group list-group-flush border rounded overflow-hidden branch-modal-list" style="max-height:280px; overflow-y:auto;">
-              <div class="text-center py-4 text-muted small">Chargement des agences...</div>
+              <div class="text-center py-4 text-muted small">{{ t('base.chargement_des_agences', 'Chargement des agences...') }}</div>
             </div>
           </div>
           <div class="modal-footer bg-light py-2 px-3 justify-content-between">
-            <span class="small text-muted selection-count-label">0 sélectionné(s)</span>
+            <span class="small text-muted selection-count-label">{{ t('base.0_selectionne_s', '0 sélectionné(s)') }}</span>
             <div>
-              <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-dismiss="modal">Annuler</button>
-              <button type="button" class="btn btn-dark btn-sm px-4 btn-confirm-branch" data-bs-dismiss="modal">Valider la sélection</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+              <button type="button" class="btn btn-dark btn-sm px-4 btn-confirm-branch" data-bs-dismiss="modal">{{ t('base.valider_la_selection', 'Valider la sélection') }}</button>
             </div>
           </div>
         </div>

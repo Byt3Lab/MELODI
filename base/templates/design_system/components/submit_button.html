@@ -8,5 +8,5 @@
   {% if icon %}
   <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 16px; height: 16px;">
   {% endif %}
-  <span>{{ label|default('Enregistrer') }}</span>
+  <span>{{ label|default(t('common.save', 'Enregistrer')) }}</span>
 </button>

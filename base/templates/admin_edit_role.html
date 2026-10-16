@@ -7,7 +7,7 @@ Modifier le rôle : {{ role.name }}
   <div class="mb-2">
     <a href="/admin/base/users/roles" class="ds-btn ds-btn-ghost ds-btn-sm">
       <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;">
-      <span>Retour aux rôles</span>
+      <span>{{ t('base.retour_aux_roles', 'Retour aux rôles') }}</span>
     </a>
   </div>
   <div class="ds-page-header-title-box">
@@ -21,16 +21,16 @@ Modifier le rôle : {{ role.name }}
     <form method="POST">
       <div class="row mb-4">
         <div class="col-md-6 mb-3">
-          <label for="name" class="form-label">Nom du rôle</label>
+          <label for="name" class="form-label">{{ t('base.nom_du_role', 'Nom du rôle') }}</label>
           <input type="text" class="form-control" id="name" name="name" value="{{ role.name }}" required>
         </div>
         <div class="col-md-6 mb-3">
-          <label for="description" class="form-label">Description</label>
+          <label for="description" class="form-label">{{ t('base.description', 'Description') }}</label>
           <input type="text" class="form-control" id="description" name="description" value="{{ role.description or '' }}">
         </div>
       </div>
 
-      <h6 class="mb-3 border-bottom pb-2">Permissions par Module</h6>
+      <h6 class="mb-3 border-bottom pb-2">{{ t('base.permissions_par_module', 'Permissions par Module') }}</h6>
 
       <div class="mb-4">
         <div class="input-group">
@@ -43,7 +43,7 @@ Modifier le rôle : {{ role.name }}
       <div class="card mb-3 border-light module-card">
         <div class="card-header bg-light d-flex justify-content-between align-items-center">
           <h6 class="mb-0 text-capitalize">Module : {{ module_name }}</h6>
-          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="toggleModuleCheckboxes('{{ module_name }}')">Tout cocher/décocher</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="toggleModuleCheckboxes('{{ module_name }}')">{{ t('base.tout_cocher_decocher', 'Tout cocher/décocher') }}</button>
         </div>
         <div class="card-body">
           <div class="row">
@@ -65,8 +65,8 @@ Modifier le rôle : {{ role.name }}
       {% endfor %}
 
       <div class="mt-4 pt-3 border-top d-flex justify-content-end">
-        <a href="/admin/base/users/roles" class="btn btn-secondary me-2">Annuler</a>
-        <button type="submit" class="btn btn-dark">Enregistrer les modifications</button>
+        <a href="/admin/base/users/roles" class="btn btn-secondary me-2">{{ t('base.annuler', 'Annuler') }}</a>
+        <button type="submit" class="btn btn-dark">{{ t('base.enregistrer_les_modifications', 'Enregistrer les modifications') }}</button>
       </div>
     </form>
   </div>

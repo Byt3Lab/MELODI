@@ -184,7 +184,7 @@ Système de Mises à jour du Core | MELODI ERP
                     </div>
                     <div>
                         <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                            <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 x-small fw-bold">Moteur Principal Core</span>
+                            <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 x-small fw-bold">{{ t('base.moteur_principal_core', 'Moteur Principal Core') }}</span>
                             <span class="platform-badge-pill">
                                 {% if target_platform == 'windows' %}
                                   🪟 Windows
@@ -196,28 +196,28 @@ Système de Mises à jour du Core | MELODI ERP
                                 <span class="opacity-75">({{ platform_info.arch|default('x86_64') }})</span>
                             </span>
                         </div>
-                        <h2 class="fw-bold mb-0 text-white">Système de Mises à jour du Core</h2>
+                        <h2 class="fw-bold mb-0 text-white">{{ t('base.systeme_de_mises_a', 'Système de Mises à jour du Core') }}</h2>
                     </div>
                 </div>
-                <p class="text-white-50 small mb-0 ms-1">Maintenance du noyau MELODI ERP — Déploiement à chaud et vérification d'intégrité multi-plateformes</p>
+                <p class="text-white-50 small mb-0 ms-1">{{ t('base.maintenance_du_noyau_melodi', 'Maintenance du noyau MELODI ERP — Déploiement à chaud et vérification d\'intégrité multi-plateformes') }}</p>
             </div>
             <div class="col-md-5 text-md-end mt-3 mt-md-0 d-flex flex-column align-items-md-end gap-3">
                 <div class="bg-white bg-opacity-10 backdrop-blur px-3 py-2 rounded-pill border border-white border-opacity-20 d-inline-flex align-items-center gap-2">
                     <img src="/static_base_icons?name=check_circle&fill=%2322c55e" style="width: 18px; height: 18px;">
-                    <span class="small fw-bold">Version installée : <code class="text-info">v{{ current_version|default('0.1.0') }}</code></span>
+                    <span class="small fw-bold">{{ t('base.version_installee', 'Version installée :') }} <code class="text-info">v{{ current_version|default('0.1.0') }}</code></span>
                 </div>
                 <div class="d-flex gap-2 align-items-center flex-wrap justify-content-end">
                     <a href="/admin/base/feedback?type=review&mod=core" class="btn btn-light btn-sm rounded-pill px-3 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
                         <img src="/static_base_icons?name=rate_review" style="width: 16px; height: 16px;">
-                        <span>Avis</span>
+                        <span>{{ t('base.avis', 'Avis') }}</span>
                     </a>
                     <a href="/admin/base/feedback?type=bug&mod=core" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-bold d-inline-flex align-items-center gap-1">
                         <img src="/static_base_icons?name=bug_report&fill=white" style="width: 16px; height: 16px;">
-                        <span>Signaler bug</span>
+                        <span>{{ t('base.signaler_bug', 'Signaler bug') }}</span>
                     </a>
                     <a href="/admin/base/settings/hub" class="btn btn-outline-light btn-sm px-3 rounded-pill d-inline-flex align-items-center gap-1">
                         <img src="/static_base_icons?name=settings&fill=white" style="width: 16px; height: 16px;">
-                        <span>Serveur Hub</span>
+                        <span>{{ t('base.serveur_hub', 'Serveur Hub') }}</span>
                     </a>
                 </div>
             </div>
@@ -232,7 +232,7 @@ Système de Mises à jour du Core | MELODI ERP
                     <img src="/static_base_icons?name=memory&fill=%230395D1" style="width: 28px; height: 28px;">
                 </div>
                 <div>
-                    <div class="text-muted x-small fw-bold text-uppercase">Version du Core</div>
+                    <div class="text-muted x-small fw-bold text-uppercase">{{ t('base.version_du_core', 'Version du Core') }}</div>
                     <div class="fs-5 fw-bold text-dark">v{{ current_version|default('0.1.0') }}</div>
                 </div>
             </div>
@@ -243,7 +243,7 @@ Système de Mises à jour du Core | MELODI ERP
                     <img src="/static_base_icons?name=computer&fill=%236366f1" style="width: 28px; height: 28px;">
                 </div>
                 <div>
-                    <div class="text-muted x-small fw-bold text-uppercase">Plateforme OS</div>
+                    <div class="text-muted x-small fw-bold text-uppercase">{{ t('base.plateforme_os', 'Plateforme OS') }}</div>
                     <div class="fs-6 fw-bold text-dark text-truncate" style="max-width: 150px;">
                         {% if target_platform == 'windows' %}🪟 Windows
                         {% elif target_platform == 'mac' %}🍎 macOS
@@ -258,8 +258,8 @@ Système de Mises à jour du Core | MELODI ERP
                     <img src="/static_base_icons?name=verified&fill=%2322c55e" style="width: 28px; height: 28px;">
                 </div>
                 <div>
-                    <div class="text-muted x-small fw-bold text-uppercase">État du Système</div>
-                    <div class="fs-6 fw-bold text-success">MELODI Sain & Actif</div>
+                    <div class="text-muted x-small fw-bold text-uppercase">{{ t('base.etat_du_systeme', 'État du Système') }}</div>
+                    <div class="fs-6 fw-bold text-success">{{ t('base.melodi_sain_actif', 'MELODI Sain & Actif') }}</div>
                 </div>
             </div>
         </div>
@@ -269,7 +269,7 @@ Système de Mises à jour du Core | MELODI ERP
                     <img src="/static_base_icons?name=cloud_done&fill=%230ea5e9" style="width: 28px; height: 28px;">
                 </div>
                 <div>
-                    <div class="text-muted x-small fw-bold text-uppercase">Serveur Hub</div>
+                    <div class="text-muted x-small fw-bold text-uppercase">{{ t('base.serveur_hub', 'Serveur Hub') }}</div>
                     <div class="small fw-bold text-truncate text-primary" style="max-width: 160px;" id="statHubUrlLabel">{{ hub_url|default('https://melodi.byt3lab.com') }}</div>
                 </div>
             </div>
@@ -283,7 +283,7 @@ Système de Mises à jour du Core | MELODI ERP
                 <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
                     <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
                         <img src="/static_base_icons?name=cloud_download&fill=white" style="width: 14px; height: 14px;">
-                        MELODI Hub Core Store
+                        {{ t('base.melodi_hub_core_store', 'MELODI Hub Core Store') }}
                     </span>
                     <span class="x-small text-muted font-monospace d-inline-flex align-items-center gap-1">
                         <img src="/static_base_icons?name=language" style="width: 14px; height: 14px;">
@@ -291,28 +291,28 @@ Système de Mises à jour du Core | MELODI ERP
                     </span>
                 </div>
                 <h5 class="fw-bold mb-1 text-melodi-primary" id="hubCoreStatusTitle">
-                    <span class="spinner-border spinner-border-sm me-2 text-melodi-accent"></span>Vérification des mises à jour du Core sur le Hub...
+                    <span class="spinner-border spinner-border-sm me-2 text-melodi-accent"></span>{{ t('base.verification_des_mises_a', 'Vérification des mises à jour du Core sur le Hub...') }}
                 </h5>
-                <p class="text-muted small mb-0" id="hubCoreStatusDesc">Recherche des releases compatibles avec la plateforme active...</p>
+                <p class="text-muted small mb-0" id="hubCoreStatusDesc">{{ t('base.recherche_des_releases_compatibles', 'Recherche des releases compatibles avec la plateforme active...') }}</p>
             </div>
             <div id="hubCoreActionArea" class="d-flex align-items-center gap-2">
                 <select id="hubPlatformFilter" class="form-select form-select-sm rounded-pill fw-bold" style="width: auto;">
-                    <option value="all">Toutes plateformes</option>
+                    <option value="all">{{ t('base.toutes_plateformes', 'Toutes plateformes') }}</option>
                     <option value="{{ target_platform|default('linux') }}" selected>Ma plateforme ({{ system_platform|default('Linux') }})</option>
-                    <option value="windows">🪟 Windows</option>
-                    <option value="linux">🐧 Linux</option>
-                    <option value="mac">🍎 macOS</option>
+                    <option value="windows">{{ t('base.windows', '🪟 Windows') }}</option>
+                    <option value="linux">{{ t('base.linux', '🐧 Linux') }}</option>
+                    <option value="mac">{{ t('base.macos', '🍎 macOS') }}</option>
                 </select>
                 <button id="btnCheckCoreHub" class="btn btn-outline-primary btn-sm rounded-pill px-4 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
                     <img src="/static_base_icons?name=refresh" style="width: 14px; height: 14px;">
-                    <span>Vérifier</span>
+                    <span>{{ t('base.verifier', 'Vérifier') }}</span>
                 </button>
             </div>
         </div>
         <div id="hubCoreNotesBox" class="mt-3 p-3 bg-light rounded-3 border d-none">
             <h6 class="fw-bold x-small text-melodi-primary mb-1 d-flex align-items-center gap-1">
                 <img src="/static_base_icons?name=description" style="width: 14px; height: 14px;">
-                <span>Notes de version Hub Core :</span>
+                <span>{{ t('base.notes_de_version_hub', 'Notes de version Hub Core :') }}</span>
             </h6>
             <div id="hubCoreNotesContent" class="x-small text-muted font-monospace" style="white-space: pre-wrap;"></div>
         </div>
@@ -326,23 +326,23 @@ Système de Mises à jour du Core | MELODI ERP
                 <div>
                     <h5 class="fw-bold mb-3 text-melodi-primary d-flex align-items-center gap-2">
                         <img src="/static_base_icons?name=folder_zip" style="width: 22px; height: 22px;">
-                        <span>Installation Manuelle (.ZIP)</span>
+                        <span>{{ t('base.installation_manuelle_zip', 'Installation Manuelle (.ZIP)') }}</span>
                     </h5>
-                    <p class="text-muted small mb-4">Téléversez une archive officielle de mise à jour du Core MELODI au format <code>.ZIP</code>.</p>
+                    <p class="text-muted small mb-4">{{ t('base.televersez_une_archive_officielle', 'Téléversez une archive officielle de mise à jour du Core MELODI au format') }} <code>{{ t('base.zip', '.ZIP') }}</code>.</p>
 
                     <form id="uploadForm">
                         <div class="mb-4">
-                            <label class="form-label fw-bold small text-primary uppercase">Archive de Mise à Jour</label>
+                            <label class="form-label fw-bold small text-primary uppercase">{{ t('base.archive_de_mise_a', 'Archive de Mise à Jour') }}</label>
                             <div class="upload-box" onclick="document.getElementById('updateFile').click()">
                                 <img src="/static_base_icons?name=folder_zip" style="width: 42px; height: 42px; opacity: 0.7;" class="mb-2">
-                                <div class="fw-bold text-dark small" id="fileNameHint">Sélectionner un fichier .zip</div>
-                                <div class="text-muted x-small">Cliquez ou glissez-déposez le fichier ici</div>
+                                <div class="fw-bold text-dark small" id="fileNameHint">{{ t('base.selectionner_un_fichier_zip', 'Sélectionner un fichier .zip') }}</div>
+                                <div class="text-muted x-small">{{ t('base.cliquez_ou_glissez_deposez', 'Cliquez ou glissez-déposez le fichier ici') }}</div>
                                 <input type="file" id="updateFile" name="file" accept=".zip" required class="d-none" />
                             </div>
                         </div>
 
                         <div class="mb-4">
-                            <label for="hashFile" class="form-label fw-bold small text-primary">Signature SHA-256 (Optionnel)</label>
+                            <label for="hashFile" class="form-label fw-bold small text-primary">{{ t('base.signature_sha_256_optionnel', 'Signature SHA-256 (Optionnel)') }}</label>
                             <input type="text" id="hashFile" name="module_hash" class="form-control rounded-3 font-monospace small" placeholder="ex: 8b1a9953c461...">
                         </div>
 
@@ -350,8 +350,8 @@ Système de Mises à jour du Core | MELODI ERP
                             <label class="checkbox-card" for="backupCheckbox">
                                 <input type="checkbox" id="backupCheckbox" name="allow_backup" checked class="form-check-input">
                                 <div>
-                                    <div class="fw-bold small text-dark">Sauvegarde automatique</div>
-                                    <div class="text-muted x-small">Archiver le Core actuel avant application de la mise à jour</div>
+                                    <div class="fw-bold small text-dark">{{ t('base.sauvegarde_automatique', 'Sauvegarde automatique') }}</div>
+                                    <div class="text-muted x-small">{{ t('base.archiver_le_core_actuel', 'Archiver le Core actuel avant application de la mise à jour') }}</div>
                                 </div>
                             </label>
                         </div>
@@ -360,15 +360,15 @@ Système de Mises à jour du Core | MELODI ERP
                             <label class="checkbox-card border-warning-subtle" for="upgradeCheckbox">
                                 <input type="checkbox" id="upgradeCheckbox" name="allow_upgrade" class="form-check-input">
                                 <div>
-                                    <div class="fw-bold small text-warning">Forcer la version</div>
-                                    <div class="text-muted x-small">Autoriser la réinstallation ou le downgrade du Core</div>
+                                    <div class="fw-bold small text-warning">{{ t('base.forcer_la_version', 'Forcer la version') }}</div>
+                                    <div class="text-muted x-small">{{ t('base.autoriser_la_reinstallation_ou', 'Autoriser la réinstallation ou le downgrade du Core') }}</div>
                                 </div>
                             </label>
                         </div>
 
                         <button type="submit" id="uploadBtn" class="btn btn-gradient-primary w-100 d-inline-flex align-items-center justify-content-center gap-2">
                             <img src="/static_base_icons?name=rocket_launch&fill=white" style="width: 18px; height: 18px;">
-                            <span>Lancer la mise à jour du Core</span>
+                            <span>{{ t('base.lancer_la_mise_a', 'Lancer la mise à jour du Core') }}</span>
                         </button>
                     </form>
                 </div>
@@ -385,16 +385,16 @@ Système de Mises à jour du Core | MELODI ERP
                             <span style="width: 10px; height: 10px; border-radius: 50%; background: #eab308; display: inline-block;"></span>
                             <span style="width: 10px; height: 10px; border-radius: 50%; background: #22c55e; display: inline-block;"></span>
                         </div>
-                        <span class="text-white-50 small font-monospace fw-bold">melodi@server: ~core/updater</span>
+                        <span class="text-white-50 small font-monospace fw-bold">{{ t('base.melodi_server_core_updater', 'melodi@server: ~core/updater') }}</span>
                     </div>
                     <div class="d-flex gap-2">
                         <button type="button" class="btn btn-sm btn-link text-white-50 p-0 text-decoration-none d-flex align-items-center gap-1" onclick="navigator.clipboard.writeText(document.getElementById('outputPane').textContent); alert('Logs copiés dans le presse-papier !');">
                             <img src="/static_base_icons?name=content_copy&fill=white" style="width: 14px; height: 14px; opacity: 0.7;">
-                            <span class="x-small">Copier</span>
+                            <span class="x-small">{{ t('base.copier', 'Copier') }}</span>
                         </button>
                         <button type="button" class="btn btn-sm btn-link text-white-50 p-0 text-decoration-none d-flex align-items-center gap-1" onclick="document.getElementById('outputPane').textContent = '[Console nettoyée]';">
                             <img src="/static_base_icons?name=delete&fill=white" style="width: 14px; height: 14px; opacity: 0.7;">
-                            <span class="x-small">Effacer</span>
+                            <span class="x-small">{{ t('base.effacer', 'Effacer') }}</span>
                         </button>
                     </div>
                 </div>

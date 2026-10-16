@@ -3,16 +3,16 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item"><a href="/admin/base/settings/email" class="text-decoration-none">Transport d'E-mails</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Postfix Local</li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">{{ t('base.parametres', 'Paramètres') }}</a></li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings/email" class="text-decoration-none">{{ t('base.transport_d_e_mails', 'Transport d\'E-mails') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('base.postfix_local', 'Postfix Local') }}</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Configuration Postfix / Sendmail Local</h3>
-            <p class="text-muted small mb-0">Agent de transfert de courrier (MTA) local installé sur le serveur hôte.</p>
+            <h3 class="fw-bold mb-0">{{ t('base.configuration_postfix_sendmail_local', 'Configuration Postfix / Sendmail Local') }}</h3>
+            <p class="text-muted small mb-0">{{ t('base.agent_de_transfert_de', 'Agent de transfert de courrier (MTA) local installé sur le serveur hôte.') }}</p>
         </div>
         <a href="/admin/base/settings/email" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux modes d'email
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> {{ t('base.retour_aux_modes_d', 'Retour aux modes d\'email') }}
         </a>
     </div>
 
@@ -38,29 +38,29 @@
                 <img src="/static_base_icons?name=dns&fill=%230284c7" style="width: 24px; height: 24px;">
             </div>
             <div>
-                <h5 class="fw-bold mb-0">Paramètres du Serveur Postfix Local</h5>
-                <span class="text-muted small">Renseignez l'hôte d'écoute (habituellement <code>localhost</code> ou <code>127.0.0.1</code>) et le port (25).</span>
+                <h5 class="fw-bold mb-0">{{ t('base.parametres_du_serveur_postfix', 'Paramètres du Serveur Postfix Local') }}</h5>
+                <span class="text-muted small">{{ t('base.renseignez_l_hote_d', 'Renseignez l\'hôte d\'écoute (habituellement') }} <code>{{ t('base.localhost', 'localhost') }}</code> {{ t('base.ou', 'ou') }} <code>127.0.0.1</code>{{ t('base.et_le_port_25', ') et le port (25).') }}</span>
             </div>
         </div>
 
         <form method="POST" action="/admin/base/settings/email/postfix">
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label text-dark fw-semibold small">Hôte Postfix</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.hote_postfix', 'Hôte Postfix') }}</label>
                     <input type="text" class="form-control" name="postfix_host" value="{{ settings.get('postfix_host', 'localhost') }}" placeholder="localhost">
-                    <div class="form-text small">Nom d'hôte ou IP locale de la boucle locale.</div>
+                    <div class="form-text small">{{ t('base.nom_d_hote_ou', 'Nom d\'hôte ou IP locale de la boucle locale.') }}</div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label text-dark fw-semibold small">Port SMTP</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.port_smtp', 'Port SMTP') }}</label>
                     <input type="number" class="form-control" name="postfix_port" value="{{ settings.get('postfix_port', '25') }}" placeholder="25">
-                    <div class="form-text small">Port par défaut : 25 (ou 587 si configuré).</div>
+                    <div class="form-text small">{{ t('base.port_par_defaut_25', 'Port par défaut : 25 (ou 587 si configuré).') }}</div>
                 </div>
             </div>
 
             <div class="d-flex justify-content-end mt-4">
                 <button type="submit" class="btn btn-primary px-4 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                     <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
-                    <span>Enregistrer la configuration Postfix</span>
+                    <span>{{ t('base.enregistrer_la_configuration_postfix', 'Enregistrer la configuration Postfix') }}</span>
                 </button>
             </div>
         </form>

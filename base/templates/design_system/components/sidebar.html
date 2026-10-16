@@ -149,7 +149,7 @@
         </div>
         <div class="d-flex flex-column">
             <span class="fw-medium text-white" style="font-size:0.85rem;">{{ user.username if user else 'Utilisateur' }}</span>
-            <span style="font-size:0.7rem; opacity:0.75;">Administrateur</span>
+            <span style="font-size:0.7rem; opacity:0.75;">{{ t('base.administrateur', 'Administrateur') }}</span>
         </div>
     </a>
 </div>
@@ -173,7 +173,7 @@
                 <h5 class="offcanvas-title text-white fw-semibold mb-0" id="{{ id|default('mobileSidebar') }}Label"
                     style="font-family: 'Inter', sans-serif; font-size: 0.85rem; letter-spacing: 0.02em;
                            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ org_name|default('MELODI ERP') }}</h5>
-                <span style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap;">Business Management</span>
+                <span style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap;">{{ t('base.business_management', 'Business Management') }}</span>
             </div>
         </div>
         <button type="button" class="btn-close ds-icon-btn ds-icon-btn-ghost text-reset ms-2 flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="Close">✕</button>
@@ -200,7 +200,7 @@
         {% endif %}
         <div class="ds-sidebar-brand-info" style="min-width: 0; overflow: hidden; flex: 1;">
             <span class="ds-sidebar-brand-title" style="display: block;">{{ org_name|default('MELODI ERP') }}</span>
-            <span class="ds-sidebar-brand-subtitle" style="display: block;">Business Management</span>
+            <span class="ds-sidebar-brand-subtitle" style="display: block;">{{ t('base.business_management', 'Business Management') }}</span>
         </div>
     </div>
 

@@ -3,15 +3,15 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Process Manager</li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">{{ t('common.settings', 'Paramètres') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('base.process_manager', 'Process Manager') }}</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Superviseur Process Manager</h3>
-            <p class="text-muted small mb-0">Gestion autonome des workers, rechargement à chaud et surveillance d'état. <strong>Un seul superviseur est actif à la fois</strong>.</p>
+            <h3 class="fw-bold mb-0">{{ t('settings.process_manager.title', 'Superviseur Process Manager') }}</h3>
+            <p class="text-muted small mb-0">{{ t('settings.process_manager.desc', "Gestion autonome des workers, rechargement à chaud et surveillance d'état. Un seul superviseur est actif à la fois.") }}</p>
         </div>
         <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux paramètres
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> {{ t('common.back', 'Retour aux paramètres') }}
         </a>
     </div>
 
@@ -36,12 +36,12 @@
         <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
             <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
                 <div>
-                    <h5 class="fw-bold mb-0 text-dark">Superviseurs Disponibles</h5>
-                    <span class="text-muted small">Sélectionnez le superviseur actif pour l'instance MELODI.</span>
+                    <h5 class="fw-bold mb-0 text-dark">{{ t('settings.process_manager.supervisors', 'Superviseurs Disponibles') }}</h5>
+                    <span class="text-muted small">{{ t('settings.process_manager.select_desc', "Sélectionnez le superviseur actif pour l'instance MELODI.") }}</span>
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                     <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
-                    <span>Appliquer la sélection</span>
+                    <span>{{ t('settings.process_manager.apply', 'Appliquer la sélection') }}</span>
                 </button>
             </div>
             <div class="card-body p-0">
@@ -49,11 +49,11 @@
                     <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
                         <thead class="table-light">
                             <tr>
-                                <th style="width: 70px;" class="text-center">Actif</th>
-                                <th style="width: 60px;">Icône</th>
-                                <th>Superviseur</th>
-                                <th>Module</th>
-                                <th class="text-end pe-4" style="width: 240px;">Actions</th>
+                                <th style="width: 70px;" class="text-center">{{ t('common.active', 'Actif') }}</th>
+                                <th style="width: 60px;">{{ t('base.icone', 'Icône') }}</th>
+                                <th>{{ t('settings.process_manager.title', 'Superviseur') }}</th>
+                                <th>{{ t('common.modules', 'Module') }}</th>
+                                <th class="text-end pe-4" style="width: 240px;">{{ t('common.actions', 'Actions') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -78,13 +78,13 @@
                                     <div class="fw-bold text-dark d-flex align-items-center gap-2">
                                         <span>{{ service.name }}</span>
                                         {% if service.enabled %}
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 small">Superviseur Actif</span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 small">{{ t('settings.process_manager.active_badge', 'Superviseur Actif') }}</span>
                                         {% else %}
-                                        <span class="badge bg-secondary-subtle text-muted border px-2 py-0.5 small">Inactif</span>
+                                        <span class="badge bg-secondary-subtle text-muted border px-2 py-0.5 small">{{ t('common.inactive', 'Inactif') }}</span>
                                         {% endif %}
                                     </div>
                                     <div class="text-muted small mt-0.5">{{ service.description }}</div>
-                                    <div class="text-muted small" style="font-size: 0.75rem;">Identifiant technique : <code>{{ service.id }}</code></div>
+                                    <div class="text-muted small" style="font-size: 0.75rem;">{{ t('settings.process_manager.tech_id', 'Identifiant technique') }} : <code>{{ service.id }}</code></div>
                                 </td>
 
                                 <!-- Module Propriétaire -->
@@ -98,19 +98,25 @@
                                 <td class="text-end pe-4">
                                     <div class="d-inline-flex align-items-center gap-1.5">
                                         {% if not service.enabled %}
-                                        <button type="submit" name="active_service" value="{{ service.id }}" class="btn btn-outline-success btn-sm px-2.5 rounded-2 d-inline-flex align-items-center gap-1" title="Activer ce superviseur">
+                                        <button type="submit" name="active_service" value="{{ service.id }}" class="btn btn-outline-success btn-sm px-2.5 rounded-2 d-inline-flex align-items-center gap-1" title="{{ t('settings.process_manager.activate', 'Activer ce superviseur') }}">
                                             <img src="/static_base_icons?name=check&fill=%2315803d" style="width: 14px; height: 14px;">
-                                            <span>Activer</span>
+                                            <span>{{ t('settings.process_manager.activate', 'Activer') }}</span>
                                         </button>
                                         {% endif %}
 
                                         {% if service.config_url %}
                                         <a href="{{ service.config_url }}" class="btn btn-dark btn-sm px-3 rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                                             <img src="/static_base_icons?name=settings&fill=white" style="width: 14px; height: 14px;">
-                                            <span>Configurer</span>
+                                            <span>{{ t('settings.process_manager.configure', 'Configurer') }}</span>
                                         </a>
                                         {% endif %}
                                     </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted small">
+                                    {{ t('settings.process_manager.empty', "Aucun service de gestion de processus n'est enregistré pour le moment.") }}
                                 </td>
                             </tr>
                             {% endfor %}

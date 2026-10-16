@@ -337,20 +337,20 @@
           style="border-radius:10px; object-fit: contain;" class="bg-white p-1">
         <div class="auth-brand__text">
           <strong class="f-beyonders">{{ org_name }}</strong>
-          <span>Business Management</span>
+          <span>{{ t('base.business_management', 'Business Management') }}</span>
         </div>
       </a>
 
       <div class="pt-5">
-        <h3 class="f-nasalization" style="opacity: 80%;">Bienvenue dans votre<br>espace de travail.</h3>
-        <p style="opacity: 70%;">Connectez-vous pour accéder à votre tableau de bord et gérer vos opérations en temps
-          réel.</p>
+        <h3 class="f-nasalization" style="opacity: 80%;">{{ t('base.bienvenue_dans_votre', 'Bienvenue dans votre') }}<br>{{ t('base.espace_de_travail', 'espace de travail.') }}</h3>
+        <p style="opacity: 70%;">{{ t('base.connectez_vous_pour_acceder', 'Connectez-vous pour accéder à votre tableau de bord et gérer vos opérations en temps
+          réel.') }}</p>
       </div>
 
       <div class="auth-pills">
-        <span class="auth-pill">Async</span>
-        <span class="auth-pill">Modulaire</span>
-        <span class="auth-pill auth-pill--security f-nasalization">🔒 Sécurisé</span>
+        <span class="auth-pill">{{ t('base.async', 'Async') }}</span>
+        <span class="auth-pill">{{ t('base.modulaire', 'Modulaire') }}</span>
+        <span class="auth-pill auth-pill--security f-nasalization">{{ t('base.securise', '🔒 Sécurisé') }}</span>
       </div>
 
     </div>
@@ -394,7 +394,7 @@
             </svg>
             <select id="account_choice" name="account_choice" class="lp-field__input"
               style="background: transparent; border: none; outline: none; width: 100%; color: #1a2233;" required>
-              <option value="" disabled selected>Sélectionnez un compte...</option>
+              <option value="" disabled selected>{{ t('base.selectionnez_un_compte', 'Sélectionnez un compte...') }}</option>
               {% for u in users_list %}
               <option value="{{ u }}">{{ u }}</option>
               {% endfor %}

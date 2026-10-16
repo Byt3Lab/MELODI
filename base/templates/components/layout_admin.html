@@ -38,53 +38,53 @@ admin_content → contenu principal de la page
                         <span class="badge rounded-pill {% if running_config.env == 'prod' %}bg-success{% else %}bg-primary{% endif %} px-2 py-1" style="font-size: 0.65rem; letter-spacing: 0.03em;">
                             {{ (running_config.env|default('dev'))|upper }}
                         </span>
-                        <span class="text-dark">Running Config :</span>
+                        <span class="text-dark">{{ t('base.running_config', 'Running Config :') }}</span>
                     </span>
 
                     {% if running_config.host is defined %}
                     <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Hôte d'écoute">
-                        <span class="text-muted">Host:</span> {{ running_config.host }}
+                        <span class="text-muted">{{ t('base.host', 'Host:') }}</span> {{ running_config.host }}
                     </span>
                     {% endif %}
 
                     {% if running_config.port is defined %}
                     <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Port d'écoute">
-                        <span class="text-muted">Port:</span> <strong class="text-primary">{{ running_config.port }}</strong>
+                        <span class="text-muted">{{ t('base.port', 'Port:') }}</span> <strong class="text-primary">{{ running_config.port }}</strong>
                     </span>
                     {% endif %}
 
                     {% if running_config.plateform is defined %}
                     <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Système d'exploitation">
-                        <span class="text-muted">OS:</span> {{ running_config.plateform }}
+                        <span class="text-muted">{{ t('base.os', 'OS:') }}</span> {{ running_config.plateform }}
                     </span>
                     {% endif %}
 
                     {% if running_config.workers is defined %}
                     <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Nombre de workers Hypercorn paramétrés">
-                        <span class="text-muted">Workers:</span> <strong class="text-success">{{ running_config.workers }}</strong>
+                        <span class="text-muted">{{ t('base.workers', 'Workers:') }}</span> <strong class="text-success">{{ running_config.workers }}</strong>
                     </span>
                     {% endif %}
 
                     {% if running_config.debug is defined %}
                     <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Mode Debug">
-                        <span class="text-muted">Debug:</span> <span class="{% if running_config.debug %}text-warning fw-bold{% else %}text-muted{% endif %}">{{ "ON" if running_config.debug else "OFF" }}</span>
+                        <span class="text-muted">{{ t('base.debug', 'Debug:') }}</span> <span class="{% if running_config.debug %}text-warning fw-bold{% else %}text-muted{% endif %}">{{ "ON" if running_config.debug else "OFF" }}</span>
                     </span>
                     {% endif %}
                 </div>
 
                 <div class="text-muted font-monospace" style="font-size: 0.72rem;">
-                    MELODI ERP
+                    {{ t('base.melodi_erp', 'MELODI ERP') }}
                 </div>
             </div>
             {% endif %}
 
             <div class="row align-items-center">
                 <div class="col-md-6 text-center text-md-start text-muted small f-nasalization">
-                    &copy; {{ current_year if current_year else "2026" }} MELODI | BYT3LAB. Tous droits réservés.
+                    &copy; {{ current_year if current_year else "2026" }} MELODI | BYT3LAB. {{ t('base.tous_droits_reserves', 'Tous droits réservés.') }}
                 </div>
                 <div class="col-md-6 text-center text-md-end">
-                    <a href="/admin/support" class="text-muted small text-decoration-none me-3">Support</a>
-                    <a href="/admin/documentation" class="text-muted small text-decoration-none">Documentation</a>
+                    <a href="/admin/support" class="text-muted small text-decoration-none me-3">{{ t('base.support', 'Support') }}</a>
+                    <a href="/admin/documentation" class="text-muted small text-decoration-none">{{ t('base.documentation', 'Documentation') }}</a>
                 </div>
             </div>
         </footer>
@@ -100,18 +100,18 @@ admin_content → contenu principal de la page
             <div class="modal-header border-0 pb-0">
                 <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" id="switchBranchModalLabel">
                     <img src="/static_base_icons?name=corporate_fare&fill=%23198754" style="width:24px;height:24px;">
-                    Changer d'agence
+                    {{ t('base.changer_d_agence', 'Changer d\'agence') }}
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body pt-3">
-                <p class="text-muted small mb-3">Sélectionnez l'agence ou la succursale que vous souhaitez gérer
-                    actuellement.</p>
+                <p class="text-muted small mb-3">{{ t('base.selectionnez_l_agence_ou', 'Sélectionnez l\'agence ou la succursale que vous souhaitez gérer
+                    actuellement.') }}</p>
 
                 {# Barre de recherche / filtre #}
                 <div class="position-relative mb-3">
                     <input type="text" id="branchSearchInput" class="form-control ps-5 py-2 border rounded-pill"
-                        placeholder="Rechercher par nom, pays, ville, code..." onkeyup="filterBranches()">
+                        placeholder="{{ t('base.rechercher_par_nom_pays', 'Rechercher par nom, pays, ville, code...') }}" onkeyup="filterBranches()">
                     <div class="position-absolute top-50 start-0 translate-middle-y ps-3 opacity-50">
                         <img src="/static_base_icons?name=search" style="width:20px;height:20px;">
                     </div>
@@ -129,20 +129,20 @@ admin_content → contenu principal de la page
                                 <div class="text-start">
                                     <div
                                         class="fw-semibold text-dark {% if user.active_branch == 'all' %}text-success{% endif %}">
-                                        Toutes les agences (Global)
+                                        {{ t('base.toutes_les_agences_global', 'Toutes les agences (Global)') }}
                                     </div>
                                     <div class="text-muted small mt-1 d-flex align-items-center gap-1">
                                         <img src="/static_base_icons?name=corporate_fare"
                                             style="width:12px;height:12px;opacity:0.5;">
-                                        <span>Gérer toutes les succursales à la fois</span>
+                                        <span>{{ t('base.gerer_toutes_les_succursales', 'Gérer toutes les succursales à la fois') }}</span>
                                     </div>
                                 </div>
                                 {% if user.active_branch == 'all' %}
                                 <span class="badge bg-success text-white rounded-pill px-3 py-1"
-                                    style="font-size: 0.7rem;">Active</span>
+                                    style="font-size: 0.7rem;">{{ t('base.active', 'Active') }}</span>
                                 {% else %}
                                 <span class="btn btn-outline-success btn-sm rounded-pill px-3"
-                                    style="font-size: 0.7rem;">Sélectionner</span>
+                                    style="font-size: 0.7rem;">{{ t('base.selectionner', 'Sélectionner') }}</span>
                                 {% endif %}
                             </button>
                         </form>
@@ -178,10 +178,10 @@ admin_content → contenu principal de la page
                                 </div>
                                 {% if b.id == user.active_branch %}
                                 <span class="badge bg-success text-white rounded-pill px-3 py-1"
-                                    style="font-size: 0.7rem;">Active</span>
+                                    style="font-size: 0.7rem;">{{ t('base.active', 'Active') }}</span>
                                 {% else %}
                                 <span class="btn btn-outline-success btn-sm rounded-pill px-3"
-                                    style="font-size: 0.7rem;">Sélectionner</span>
+                                    style="font-size: 0.7rem;">{{ t('base.selectionner', 'Sélectionner') }}</span>
                                 {% endif %}
                             </button>
                         </form>
@@ -219,8 +219,8 @@ admin_content → contenu principal de la page
 {{ redirect()|safe }}
 
 <div class="container text-center py-5">
-    <h1 class="display-4">Accès refusé</h1>
-    <p class="lead">Vous devez être connecté pour accéder à ce contenu.</p>
-    <a href="/admin/login" class="btn btn-primary mt-3">Se connecter</a>
+    <h1 class="display-4">{{ t('base.acces_refuse', 'Accès refusé') }}</h1>
+    <p class="lead">{{ t('base.vous_devez_etre_connecte', 'Vous devez être connecté pour accéder à ce contenu.') }}</p>
+    <a href="/admin/login" class="btn btn-primary mt-3">{{ t('base.se_connecter', 'Se connecter') }}</a>
 </div>
 {% endif %}

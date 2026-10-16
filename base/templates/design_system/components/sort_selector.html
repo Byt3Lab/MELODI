@@ -1,6 +1,6 @@
 {# Design System Component: Sort Selector #}
 <div class="ds-sort-selector d-inline-flex align-items-center gap-1 {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
-  <span class="text-muted small">Trier par:</span>
+  <span class="text-muted small">{{ t('base.trier_par', 'Trier par:') }}</span>
   <select class="ds-select ds-select-sm py-1 pe-4" name="{{ name|default('sort') }}" onchange="this.form ? this.form.submit() : (window.location.search = '?sort=' + this.value)">
     {% for opt in options|default([]) %}
     <option value="{{ opt.value }}" {% if selected == opt.value %}selected{% endif %}>{{ opt.label }}</option>

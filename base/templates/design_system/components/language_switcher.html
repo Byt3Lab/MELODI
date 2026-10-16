@@ -14,10 +14,10 @@
       {% endfor %}
     {% else %}
       <a href="/set-language?lang=fr&redirect={{ request.path if request else '/' }}" class="ds-dropdown-item">
-        <span style="margin-right: 6px;">🇫🇷</span> Français
+        <span style="margin-right: 6px;">🇫🇷</span> {{ t('base.francais', 'Français') }}
       </a>
       <a href="/set-language?lang=en&redirect={{ request.path if request else '/' }}" class="ds-dropdown-item">
-        <span style="margin-right: 6px;">🇬🇧</span> English
+        <span style="margin-right: 6px;">🇬🇧</span> {{ t('base.english', 'English') }}
       </a>
     {% endif %}
   </div>

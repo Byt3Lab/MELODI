@@ -4,7 +4,7 @@
   <div class="mb-2">
     <a href="/admin/base/contacts" class="ds-btn ds-btn-ghost ds-btn-sm">
       <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;">
-      <span>Retour à la liste</span>
+      <span>{{ t('common.back_to_list', 'Retour à la liste') }}</span>
     </a>
   </div>
   <div class="ds-page-header-main d-flex justify-content-between align-items-center">
@@ -14,7 +14,7 @@
     <div class="ds-page-header-actions">
       <a href="/admin/base/contacts/edit?contact_id={{ contact.contact_id }}" class="ds-btn ds-btn-primary ds-btn-sm">
         <img src="/static_base_icons?name=edit&fill=white" alt="" style="width: 14px; height: 14px;">
-        <span>Modifier</span>
+        <span>{{ t('common.edit', 'Modifier') }}</span>
       </a>
     </div>
   </div>
@@ -43,17 +43,17 @@
         <div class="d-flex justify-content-center gap-2 mb-4">
           {% if contact.type == 'company' %}
           <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2"><img
-              src="/static_base_icons?name=domain" style="width: 16px; height: 16px;" class="me-1">Société</span>
+              src="/static_base_icons?name=domain" style="width: 16px; height: 16px;" class="me-1">{{ t('contacts.company', 'Société') }}</span>
           {% else %}
           <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2"><img
-              src="/static_base_icons?name=person" style="width: 16px; height: 16px;" class="me-1">Particulier</span>
+              src="/static_base_icons?name=person" style="width: 16px; height: 16px;" class="me-1">{{ t('contacts.individual', 'Particulier') }}</span>
           {% endif %}
 
           {% if contact.user %}
           <a href="/admin/base/users/view?user_id={{ contact.user.user_id }}" class="text-decoration-none">
             <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
               <img src="/static_base_icons?name=verified_user" style="width: 16px; height: 16px;" class="me-1">
-              Compte Actif ({{ contact.user.username }})
+              {{ t('contacts.active_account', 'Compte Actif') }} ({{ contact.user.username }})
             </span>
           </a>
           {% endif %}
@@ -62,7 +62,7 @@
         <hr class="text-muted">
 
         <div class="text-start mt-3">
-          <label class="text-muted small fw-bold uppercase">Catégories d'appartenance</label>
+          <label class="text-muted small fw-bold uppercase">{{ t('contacts.categories', "Catégories d'appartenance") }}</label>
           <div class="d-flex flex-wrap gap-1 mt-2">
             {% if contact.categories %}
             {% for cat in contact.categories %}
@@ -71,7 +71,7 @@
             </span>
             {% endfor %}
             {% else %}
-            <span class="text-muted small">Aucune catégorie</span>
+            <span class="text-muted small">{{ t('contacts.no_category', 'Aucune catégorie') }}</span>
             {% endif %}
           </div>
         </div>
@@ -83,7 +83,7 @@
   <div class="col-md-8">
     <div class="card shadow-sm border-0 mb-4">
       <div class="card-header bg-transparent border-0 pt-4 px-4">
-        <h5 class="mb-0 fw-bold">Coordonnées & Informations</h5>
+        <h5 class="mb-0 fw-bold">{{ t('contacts.contact_info', 'Coordonnées & Informations') }}</h5>
       </div>
       <div class="card-body px-4 pb-4">
         <div class="row g-3">
@@ -92,7 +92,7 @@
               <div class="bg-light p-2.5 rounded me-3 text-dark"><img src="/static_base_icons?name=email"
                   style="width: 18px; height: 18px;"></div>
               <div>
-                <label class="text-muted small d-block">Adresse Email</label>
+                <label class="text-muted small d-block">{{ t('common.email', 'Adresse Email') }}</label>
                 <span class="fw-semibold">{{ contact.email or '-' }}</span>
               </div>
             </div>
@@ -102,7 +102,7 @@
               <div class="bg-light p-2.5 rounded me-3 text-dark"><img src="/static_base_icons?name=phone"
                   style="width: 18px; height: 18px;"></div>
               <div>
-                <label class="text-muted small d-block">Téléphone</label>
+                <label class="text-muted small d-block">{{ t('common.phone', 'Téléphone') }}</label>
                 <span class="fw-semibold">{{ contact.phone or '-' }}</span>
               </div>
             </div>
@@ -112,7 +112,7 @@
               <div class="bg-light p-2.5 rounded me-3 text-dark"><img src="/static_base_icons?name=public"
                   style="width: 18px; height: 18px;"></div>
               <div>
-                <label class="text-muted small d-block">Site Internet</label>
+                <label class="text-muted small d-block">{{ t('contacts.website', 'Site Internet') }}</label>
                 <span class="fw-semibold">
                   {% if contact.website %}
                   <a href="{{ contact.website }}" target="_blank" class="text-decoration-none text-dark">{{
@@ -128,7 +128,7 @@
 
         {% if contact.notes %}
         <div class="mt-4 bg-light p-3 rounded">
-          <label class="text-muted small fw-bold mb-1 d-block">Notes internes</label>
+          <label class="text-muted small fw-bold mb-1 d-block">{{ t('contacts.internal_notes', 'Notes internes') }}</label>
           <p class="mb-0 text-dark small" style="white-space: pre-wrap;">{{ contact.notes }}</p>
         </div>
         {% endif %}
@@ -142,7 +142,7 @@
           <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
             <h5 class="mb-0 fw-bold d-flex align-items-center gap-2">
               <img src="/static_base_icons?name=home" style="width: 20px; height: 20px;">
-              Adresses ({{ contact.addresses | length }}/3)
+              {{ t('contacts.addresses', 'Adresses') }} ({{ contact.addresses | length }}/3)
             </h5>
           </div>
           <div class="card-body px-4 pb-4">
@@ -151,7 +151,7 @@
                 {% for addr in contact.addresses[:3] %}
                   <div class="p-3 rounded border {% if addr.is_default %}border-primary bg-primary-subtle bg-opacity-10{% else %}bg-light{% endif %} position-relative">
                     {% if addr.is_default %}
-                      <span class="badge bg-primary position-absolute top-0 end-0 m-2 small">Par défaut</span>
+                      <span class="badge bg-primary position-absolute top-0 end-0 m-2 small">{{ t('common.default', 'Par défaut') }}</span>
                     {% endif %}
                     <span class="badge bg-secondary text-capitalize mb-2">{{ addr.type }}</span>
                     <p class="mb-1 text-dark fw-semibold small">{{ addr.street }}{% if addr.street2 %}, {{ addr.street2 }}{% endif %}</p>
@@ -165,7 +165,7 @@
             {% else %}
               <div class="text-center py-4 text-muted">
                 <img src="/static_base_icons?name=place" class="mb-2 opacity-50" style="width: 32px; height: 32px;">
-                <p class="mb-0 small">Aucune adresse enregistrée</p>
+                <p class="mb-0 small">{{ t('contacts.no_address', 'Aucune adresse enregistrée') }}</p>
               </div>
             {% endif %}
           </div>
@@ -178,7 +178,7 @@
           <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
             <h5 class="mb-0 fw-bold d-flex align-items-center gap-2">
               <img src="/static_base_icons?name=contact_page" style="width: 20px; height: 20px;">
-              Canaux additionnels ({{ contact.channels | length }}/3)
+              {{ t('contacts.channels', 'Canaux additionnels') }} ({{ contact.channels | length }}/3)
             </h5>
           </div>
           <div class="card-body px-4 pb-4">
@@ -191,7 +191,7 @@
                       <p class="mb-0 text-dark fw-semibold small">{{ chan.value }}</p>
                     </div>
                     {% if chan.is_primary %}
-                      <span class="badge bg-success small">Principal</span>
+                      <span class="badge bg-success small">{{ t('common.primary', 'Principal') }}</span>
                     {% endif %}
                   </div>
                 {% endfor %}
@@ -199,7 +199,7 @@
             {% else %}
               <div class="text-center py-4 text-muted">
                 <img src="/static_base_icons?name=smartphone" class="mb-2 opacity-50" style="width: 32px; height: 32px;">
-                <p class="mb-0 small">Aucun canal additionnel enregistré</p>
+                <p class="mb-0 small">{{ t('contacts.no_channels', 'Aucun canal additionnel enregistré') }}</p>
               </div>
             {% endif %}
           </div>
@@ -211,9 +211,9 @@
     <div class="card shadow-sm border-0">
       <div class="card-header bg-transparent border-0 pt-4 px-4">
         {% if contact.type == 'company' %}
-        <h5 class="mb-0 fw-bold">Employés & Collaborateurs rattachés</h5>
+        <h5 class="mb-0 fw-bold">{{ t('contacts.attached_employees', 'Employés & Collaborateurs rattachés') }}</h5>
         {% else %}
-        <h5 class="mb-0 fw-bold">Entreprises & Employeurs rattachés</h5>
+        <h5 class="mb-0 fw-bold">{{ t('contacts.attached_companies', 'Entreprises & Employeurs rattachés') }}</h5>
         {% endif %}
       </div>
       <div class="card-body px-4 pb-4">
@@ -247,7 +247,7 @@
           </table>
         </div>
         {% else %}
-        <span class="text-muted small">Aucun collaborateur rattaché à cette organisation.</span>
+        <span class="text-muted small">{{ t('contacts.no_employees', 'Aucun collaborateur rattaché à cette organisation.') }}</span>
         {% endif %}
         {% else %}
         {% if contact.companies %}
@@ -278,7 +278,7 @@
           </table>
         </div>
         {% else %}
-        <span class="text-muted small">Ce particulier n'est rattaché à aucune entreprise.</span>
+        <span class="text-muted small">{{ t('contacts.no_companies', 'Ce particulier n\'est rattaché à aucune entreprise.') }}</span>
         {% endif %}
         {% endif %}
       </div>

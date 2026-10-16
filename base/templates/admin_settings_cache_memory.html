@@ -3,16 +3,16 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item"><a href="/admin/base/settings/cache" class="text-decoration-none">Système de Cache</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Mémoire Locale</li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">{{ t('common.settings', 'Paramètres') }}</a></li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings/cache" class="text-decoration-none">{{ t('settings.cache_system', 'Système de Cache') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('settings.local_memory', 'Mémoire Locale') }}</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Configuration du Cache en Mémoire Vive (RAM)</h3>
-            <p class="text-muted small mb-0">Stockage in-memory ultra-rapide au sein du processus serveur.</p>
+            <h3 class="fw-bold mb-0">{{ t('settings.ram_cache_title', 'Configuration du Cache en Mémoire Vive (RAM)') }}</h3>
+            <p class="text-muted small mb-0">{{ t('settings.ram_cache_subtitle', 'Stockage in-memory ultra-rapide au sein du processus serveur.') }}</p>
         </div>
         <a href="/admin/base/settings/cache" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour au catalogue
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> {{ t('settings.back_to_catalog', 'Retour au catalogue') }}
         </a>
     </div>
 
@@ -29,37 +29,36 @@
             <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
                     <img src="/static_base_icons?name=memory&fill=%234f46e5" style="width: 20px; height: 20px;">
-                    <h5 class="fw-bold mb-0 text-dark">Propriétés du Cache Mémoire</h5>
+                    <h5 class="fw-bold mb-0 text-dark">{{ t('settings.memory_cache_props', 'Propriétés du Cache Mémoire') }}</h5>
                 </div>
                 <div class="card-body p-4">
                     <div class="alert alert-info py-2 px-3 small rounded-2 mb-4 d-flex align-items-start gap-2 border-0 bg-info bg-opacity-10 text-dark">
                         <img src="/static_base_icons?name=info&fill=%230284c7" style="width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px;">
                         <div>
-                            Le moteur de <strong>Mémoire Locale</strong> utilise un dictionnaire Python thread-safe en mémoire vive.
-                            Il offre des performances maximales sans latence réseau, mais les données en cache sont remises à zéro lors du redémarrage du processus.
+                            {{ t('settings.memory_cache_info', 'Le moteur de Mémoire Locale utilise un dictionnaire Python thread-safe en mémoire vive. Il offre des performances maximales sans latence réseau, mais les données en cache sont remises à zéro lors du redémarrage du processus.') }}
                         </div>
                     </div>
 
                     <div class="row g-3 mb-4">
                         <div class="col-sm-6">
                             <div class="p-3 border rounded-3 bg-light">
-                                <span class="text-muted small d-block mb-1">Moteur technique</span>
-                                <span class="fw-bold text-dark fs-6">core.cache.MemoryCache</span>
+                                <span class="text-muted small d-block mb-1">{{ t('settings.technical_engine', 'Moteur technique') }}</span>
+                                <span class="fw-bold text-dark fs-6">{{ t('base.core_cache_memorycache', 'core.cache.MemoryCache') }}</span>
                             </div>
                         </div>
                         <div class="col-sm-6">
                             <div class="p-3 border rounded-3 bg-light">
-                                <span class="text-muted small d-block mb-1">Latence moyenne</span>
-                                <span class="fw-bold text-success fs-6">&lt; 0.1 ms (accès direct RAM)</span>
+                                <span class="text-muted small d-block mb-1">{{ t('settings.avg_latency', 'Latence moyenne') }}</span>
+                                <span class="fw-bold text-success fs-6">&lt; 0.1 ms ({{ t('settings.direct_ram_access', 'accès direct RAM') }})</span>
                             </div>
                         </div>
                     </div>
 
                     <div class="d-flex align-items-center justify-content-between pt-3 border-top">
-                        <form method="POST" action="/admin/base/settings/cache/clear" class="m-0" onsubmit="return confirm('Vider la mémoire du cache ?');">
+                        <form method="POST" action="/admin/base/settings/cache/clear" class="m-0" onsubmit="return confirm('{{ t('settings.confirm_clear_memory', 'Vider la mémoire du cache ?')|escape }}');">
                             <button type="submit" class="btn btn-outline-danger btn-sm px-3 rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                                 <img src="/static_base_icons?name=delete_sweep&fill=%23dc2626" style="width: 16px; height: 16px;">
-                                <span>Vider les clés en mémoire</span>
+                                <span>{{ t('settings.clear_memory_keys', 'Vider les clés en mémoire') }}</span>
                             </button>
                         </form>
 
@@ -67,7 +66,7 @@
                             <input type="hidden" name="service_id" value="local_memory">
                             <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                                 <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
-                                <span>Activer ce moteur</span>
+                                <span>{{ t('settings.activate_this_engine', 'Activer ce moteur') }}</span>
                             </button>
                         </form>
                     </div>
@@ -78,21 +77,21 @@
         <div class="col-lg-4">
             <div class="card shadow-sm border-0 rounded-3" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
                 <div class="card-header bg-white py-3 border-bottom">
-                    <h6 class="fw-bold mb-0 text-dark">Recommandations d'usage</h6>
+                    <h6 class="fw-bold mb-0 text-dark">{{ t('settings.usage_recommendations', "Recommandations d'usage") }}</h6>
                 </div>
                 <div class="card-body p-3">
                     <ul class="list-unstyled small mb-0 text-muted">
                         <li class="mb-2 d-flex gap-2">
                             <img src="/static_base_icons?name=check&fill=%2315803d" style="width: 16px; height: 16px; flex-shrink: 0;">
-                            <span>Recommandé pour les environnements mono-processus et les déploiements simples.</span>
+                            <span>{{ t('settings.ram_rec_1', 'Recommandé pour les environnements mono-processus et les déploiements simples.') }}</span>
                         </li>
                         <li class="mb-2 d-flex gap-2">
                             <img src="/static_base_icons?name=check&fill=%2315803d" style="width: 16px; height: 16px; flex-shrink: 0;">
-                            <span>Ne requiert aucun serveur tiers ni dépendance réseau externe.</span>
+                            <span>{{ t('settings.ram_rec_2', 'Ne requiert aucun serveur tiers ni dépendance réseau externe.') }}</span>
                         </li>
                         <li class="d-flex gap-2">
                             <img src="/static_base_icons?name=info&fill=%23dc3545" style="width: 16px; height: 16px; flex-shrink: 0;">
-                            <span>Pour les architectures multi-workers (Gunicorn/Hypercorn avec plusieurs workers), privilégiez <strong>Redis</strong>.</span>
+                            <span>{{ t('settings.ram_rec_3', 'Pour les architectures multi-workers (Gunicorn/Hypercorn avec plusieurs workers), privilégiez Redis.') }}</span>
                         </li>
                     </ul>
                 </div>

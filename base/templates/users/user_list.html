@@ -2,16 +2,19 @@
 
 
 <div class="container mt-4">
-    <h2>User Management</h2>
-    <a href="{{ url_for('main.user_create') }}" class="btn btn-success mb-3">Create New User</a>
-    <table class="table table-striped">
+    <h2>{{ t('users.management_title', 'Gestion des utilisateurs') }}</h2>
+    <a href="/admin/base/users/create" class="ds-btn ds-btn-primary mb-3">
+        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 14px; height: 14px;">
+        <span>{{ t('users.create_new', 'Créer un nouvel utilisateur') }}</span>
+    </a>
+    <table class="ds-table ds-table-hover">
         <thead>
             <tr>
-                <th>ID</th>
-                <th>Username</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Actions</th>
+                <th>{{ t('common.id', 'ID') }}</th>
+                <th>{{ t('common.username', "Nom d'utilisateur") }}</th>
+                <th>{{ t('common.email', 'Email') }}</th>
+                <th>{{ t('common.role', 'Rôle') }}</th>
+                <th>{{ t('common.actions', 'Actions') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -22,11 +25,9 @@
                 <td>{{ user.contact.email if user.contact else '-' }}</td>
                 <td>{{ user.role }}</td>
                 <td>
-                    <a href="{{ url_for('main.user_edit', user_id=user.id) }}" class="btn btn-sm btn-warning">Edit</a>
-                    <form action="{{ url_for('main.user_delete', user_id=user.id) }}" method="POST"
-                        style="display:inline;">
-                        <button type="submit" class="btn btn-sm btn-danger"
-                            onclick="return confirm('Are you sure?')">Delete</button>
+                    <a href="/admin/base/users/{{ user.id }}/edit" class="ds-btn ds-btn-sm ds-btn-secondary">{{ t('common.edit', 'Modifier') }}</a>
+                    <form action="/admin/base/users/{{ user.id }}/delete" method="POST" style="display:inline;" onsubmit="return confirm('{{ t('common.confirm_delete_item', 'Êtes-vous sûr de vouloir supprimer cet élément ?')|escape }}');">
+                        <button type="submit" class="ds-btn ds-btn-sm ds-btn-danger">{{ t('common.delete', 'Supprimer') }}</button>
                     </form>
                 </td>
             </tr>

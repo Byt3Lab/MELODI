@@ -193,3 +193,153 @@ def test_base_page_dictionaries_and_translation():
     assert t("users.title", lang="fr") == "Utilisateurs & Agences"
     assert t("users.title", lang="en") == "Users & Branches"
 
+
+@pytest.mark.anyio
+async def test_client_languages_api_and_service():
+    from unittest.mock import MagicMock
+    from base.controllers.api.languages import LanguagesAPIController
+    from base.services.language_service import LanguageService
+    from core.routing import Request, Response
+
+    # Create mock app and module
+    app = MagicMock()
+    app.config = MagicMock()
+    app.config.LANG = "fr"
+    app.config.APP_VERSION = "1.0.0"
+    app.config.PATH_DIR_BASE_MODULE = os.path.abspath("base")
+    app.config.PATH_DIR_MODULES = os.path.abspath("modules")
+
+    base_mod = MagicMock()
+    base_mod.name = "base"
+    base_mod.app = app
+
+    app.module_manager = MagicMock()
+    app.module_manager.get_module_infos.return_value = {"version": "1.0.0", "title": "Base"}
+    app.module_manager.list_modules.return_value = [
+        {"name": "base", "is_active": True, "infos": {"version": "1.0.0", "title": "Base"}},
+        {"name": "melodi_automation", "is_active": True, "infos": {"version": "1.0.0", "title": "Automation"}}
+    ]
+
+    svc = LanguageService(base_mod)
+
+    # 1. Test get_available_languages_list
+    avail = svc.get_available_languages_list()
+    codes = [l["code"] for l in avail]
+    assert "fr" in codes
+    assert "en" in codes
+
+    # 2. Test get_module_translations
+    fr_base = svc.get_module_translations("base", "fr")
+    assert isinstance(fr_base, dict)
+    assert "common.users" in fr_base or "common.save" in fr_base
+
+    en_base = svc.get_module_translations("base", "en")
+    assert isinstance(en_base, dict)
+    assert "common.users" in en_base or "common.save" in en_base
+
+    # 3. Test get_all_translations
+    all_fr = svc.get_all_translations(lang="fr")
+    assert all_fr["lang"] == "fr"
+    assert all_fr["module"] == "all"
+    assert "translations" in all_fr
+    assert "modules" in all_fr
+    assert "base" in all_fr["modules"]
+
+    # 4. Test API Controller get_languages_api
+    from quart import Quart
+    qapp = Quart(__name__)
+    qapp.secret_key = "test-secret"
+
+    async with qapp.test_request_context("/api/base/languages?lang=en"):
+        req = MagicMock()
+        req.module = base_mod
+        req.app = app
+        req.query = {"lang": "en"}
+        req.session = {}
+        req.headers = {}
+
+        res = Response()
+        res.set_module(base_mod)
+        resp = await LanguagesAPIController.get_languages_api(req, res)
+        assert resp.status_code == 200
+        resp_data = await resp.get_json()
+        assert resp_data["success"] is True
+        assert resp_data["data"]["current_lang"] == "en"
+        assert len(resp_data["data"]["languages"]) >= 2
+
+    # 5. Test API Controller get_translations_api
+    async with qapp.test_request_context("/api/base/languages/translations?lang=en&module=base"):
+        req = MagicMock()
+        req.module = base_mod
+        req.app = app
+        req.query = {"lang": "en", "module": "base"}
+        req.session = {}
+        req.headers = {}
+
+        res = Response()
+        res.set_module(base_mod)
+        resp = await LanguagesAPIController.get_translations_api(req, res)
+        assert resp.status_code == 200
+        resp_data = await resp.get_json()
+        assert resp_data["success"] is True
+        assert resp_data["data"]["lang"] == "en"
+        assert resp_data["data"]["module"] == "base"
+        assert isinstance(resp_data["data"]["translations"], dict)
+
+    # 6. Test API Controller switch_language_api
+    async with qapp.test_request_context("/api/base/languages/switch"):
+        req = MagicMock()
+        req.module = base_mod
+        req.app = app
+        req.json = {"lang": "en"}
+        req.query = {}
+        req.session = {}
+        req.headers = {}
+
+        res_mock = MagicMock()
+        resp = await LanguagesAPIController.switch_language_api(req, res_mock)
+        res_mock.set_session.assert_called_with("lang", "en")
+
+
+def test_admin_sidebar_and_builder_trigger_modal_translations():
+    from core.utils.translation import Translation
+
+    base_tr = Translation("base/langs", default_lang="fr")
+
+    # 1. Test Admin Sidebar labels in French and English
+    sidebar_labels = [
+        ("Automatisations", "Automations"),
+        ("Facturation", "Invoicing"),
+        ("Commerce & Caisses POS", "Retail & POS Registers"),
+        ("Comptabilité", "Accounting"),
+        ("Portefeuilles", "Wallets"),
+        ("Tableau de bord", "Dashboard"),
+        ("Tous les Workflows", "All Workflows"),
+        ("Nouveau Workflow", "New Workflow"),
+        ("Journal d'exécutions", "Execution Log"),
+        ("base.administrateur", "Administrator"),
+        ("base.business_management", "Business Management"),
+        ("base.selectionner_l_agence", "Select Branch"),
+        ("base.toutes_les_agences", "All Branches"),
+    ]
+
+    for fr_label, expected_en in sidebar_labels:
+        assert base_tr.t(fr_label, lang="en") == expected_en
+        assert base_tr.t(fr_label, lang="fr") != ""
+
+    # 2. Test Automation Trigger Modal translations in French and English
+    auto_tr = Translation("modules/melodi_automation/langs", default_lang="fr")
+
+    trigger_modal_keys = [
+        ("automation.choisir_le_type_de", "Choose Trigger Type"),
+        ("automation.evenement_interne", "Internal Event"),
+        ("automation.webhook_http", "Webhook HTTP"),
+        ("automation.confirmer_et_ouvrir_le", "Confirm and Open Canvas"),
+    ]
+
+    for key, expected_en in trigger_modal_keys:
+        assert auto_tr.t(key, lang="en") == expected_en
+        assert auto_tr.t(key, lang="fr") != ""
+
+
+

@@ -35,15 +35,15 @@
             data-bs-toggle="modal" data-bs-target="#modal_{{ _filter_id }}">
       <span class="d-inline-flex align-items-center gap-1.5 text-truncate">
         <img src="/static_base_icons?name=verified_user&fill=%234f46e5" alt="" style="width:16px;height:16px;">
-        <strong class="permission-btn-label text-dark">Chargement des permissions...</strong>
+        <strong class="permission-btn-label text-dark">{{ t('base.chargement_des_permissions', 'Chargement des permissions...') }}</strong>
       </span>
       {% if _is_multi %}
-      <span class="badge bg-primary-subtle text-primary font-monospace ms-auto me-1 permission-multi-badge">Multi</span>
+      <span class="badge bg-primary-subtle text-primary font-monospace ms-auto me-1 permission-multi-badge">{{ t('base.multi', 'Multi') }}</span>
       {% endif %}
       <img src="/static_base_icons?name=arrow_drop_down" alt="" style="width:16px;height:16px;opacity:0.6;">
     </button>
     <div class="permission-error d-none text-danger small mt-1">
-      Erreur de chargement. <button type="button" class="btn btn-link btn-sm p-0 btn-retry-permission">Réessayer</button>
+      {{ t('base.erreur_de_chargement', 'Erreur de chargement.') }} <button type="button" class="btn btn-link btn-sm p-0 btn-retry-permission">{{ t('base.reessayer', 'Réessayer') }}</button>
     </div>
   </div>
 
@@ -70,15 +70,15 @@
           <div class="list-group list-group-flush border rounded overflow-hidden permission-modal-list" style="max-height:280px; overflow-y:auto;">
             <div class="p-3 text-center text-muted small permission-loading-spinner">
               <span class="spinner-border spinner-border-sm me-2 text-primary" role="status"></span>
-              Chargement des permissions depuis le serveur...
+              {{ t('base.chargement_des_permissions_depuis', 'Chargement des permissions depuis le serveur...') }}
             </div>
           </div>
         </div>
         <div class="modal-footer bg-light py-2 px-3 justify-content-between">
-          <span class="small text-muted selection-count-label">0 sélectionné(s)</span>
+          <span class="small text-muted selection-count-label">{{ t('base.0_selectionne_s', '0 sélectionné(s)') }}</span>
           <div>
-            <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-dismiss="modal">Annuler</button>
-            <button type="button" class="btn btn-dark btn-sm px-4 btn-confirm-permission" data-bs-dismiss="modal">Valider la sélection</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+            <button type="button" class="btn btn-dark btn-sm px-4 btn-confirm-permission" data-bs-dismiss="modal">{{ t('base.valider_la_selection', 'Valider la sélection') }}</button>
           </div>
         </div>
       </div>
@@ -90,7 +90,7 @@
     <label class="form-label mb-0 small fw-semibold text-muted">{{ _label }}</label>
     {% endif %}
     <select name="{{ _param }}" class="form-select form-select-sm permission-select-el">
-      <option value="">Chargement...</option>
+      <option value="">{{ t('base.chargement', 'Chargement...') }}</option>
     </select>
   </div>
   {% endif %}

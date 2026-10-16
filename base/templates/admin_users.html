@@ -43,21 +43,21 @@
           <select name="type" class="ds-select ds-select-sm" onchange="this.form.submit()">
             <option value="">{{ t('users.all_types', 'Tous les types') }}</option>
             <option value="person" {% if active_type == 'person' %}selected{% endif %}>{{ t('users.type_person', 'Humain') }}</option>
-            <option value="robot" {% if active_type == 'robot' %}selected{% endif %}>Robot</option>
+            <option value="robot" {% if active_type == 'robot' %}selected{% endif %}>{{ t('base.robot', 'Robot') }}</option>
           </select>
         </div>
         <!-- Statut -->
         <div class="col-md-2">
           <select name="status" class="ds-select ds-select-sm" onchange="this.form.submit()">
-            <option value="">Tous les statuts</option>
-            <option value="active" {% if active_status == 'active' %}selected{% endif %}>Actif</option>
-            <option value="inactive" {% if active_status == 'inactive' %}selected{% endif %}>Désactivé</option>
+            <option value="">{{ t('base.tous_les_statuts', 'Tous les statuts') }}</option>
+            <option value="active" {% if active_status == 'active' %}selected{% endif %}>{{ t('base.actif', 'Actif') }}</option>
+            <option value="inactive" {% if active_status == 'inactive' %}selected{% endif %}>{{ t('base.desactive', 'Désactivé') }}</option>
           </select>
         </div>
         <!-- Rôle -->
         <div class="col-md-2">
           <select name="role" class="ds-select ds-select-sm" onchange="this.form.submit()">
-            <option value="">Tous les rôles</option>
+            <option value="">{{ t('base.tous_les_roles', 'Tous les rôles') }}</option>
             {% for r in roles %}
               <option value="{{ r.role_id }}" {% if active_role == r.role_id %}selected{% endif %}>{{ r.name }}</option>
             {% endfor %}
@@ -66,7 +66,7 @@
         <!-- Agence -->
         <div class="col-md-2">
           <select name="branch" class="ds-select ds-select-sm" onchange="this.form.submit()">
-            <option value="">Toutes les agences</option>
+            <option value="">{{ t('base.toutes_les_agences', 'Toutes les agences') }}</option>
             {% for b in branches %}
               <option value="{{ b.branch_id }}" {% if active_branch == b.branch_id %}selected{% endif %}>{{ b.name }}</option>
             {% endfor %}
@@ -88,12 +88,12 @@
       <table class="ds-table ds-table-hover mb-0">
         <thead class="table-light">
           <tr>
-            <th class="ps-4">Nom d'utilisateur</th>
-            <th>Type</th>
-            <th>Email</th>
-            <th>Rôles</th>
-            <th>Agences affectées</th>
-            <th class="text-end pe-4">Actions</th>
+            <th class="ps-4">{{ t('base.nom_d_utilisateur', 'Nom d\'utilisateur') }}</th>
+            <th>{{ t('base.type', 'Type') }}</th>
+            <th>{{ t('base.email', 'Email') }}</th>
+            <th>{{ t('base.roles', 'Rôles') }}</th>
+            <th>{{ t('base.agences_affectees', 'Agences affectées') }}</th>
+            <th class="text-end pe-4">{{ t('base.actions', 'Actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -102,7 +102,7 @@
             <td class="ps-4">
               <strong>{{ u.username }}</strong>
               {% if u.is_sudo %}
-                <span class="ds-badge ds-badge-danger ms-1" style="font-size: 0.7rem;">Sudo</span>
+                <span class="ds-badge ds-badge-danger ms-1" style="font-size: 0.7rem;">{{ t('base.sudo', 'Sudo') }}</span>
               {% endif %}
               {% if u.contact and u.contact.companies %}
                 {% for comp in u.contact.companies %}
@@ -112,15 +112,15 @@
             </td>
             <td>
               {% if u.is_person %}
-                <span class="ds-badge ds-badge-info"><i class="bi bi-person-fill me-1"></i>Humain</span>
+                <span class="ds-badge ds-badge-info"><i class="bi bi-person-fill me-1"></i>{{ t('base.humain', 'Humain') }}</span>
               {% else %}
-                <span class="ds-badge ds-badge-neutral"><i class="bi bi-cpu me-1"></i>Robot / Système</span>
+                <span class="ds-badge ds-badge-neutral"><i class="bi bi-cpu me-1"></i>{{ t('base.robot_systeme', 'Robot / Système') }}</span>
               {% endif %}
             </td>
             <td>{{ u.contact.email if u.contact else '-' }}</td>
             <td>
               {% if u.is_sudo %}
-                <span class="ds-badge ds-badge-danger ds-badge-pill">Toutes les permissions</span>
+                <span class="ds-badge ds-badge-danger ds-badge-pill">{{ t('base.toutes_les_permissions', 'Toutes les permissions') }}</span>
               {% else %}
                 {% set u_roles = user_roles_map.get(u.user_id, []) %}
                 {% if u_roles %}
@@ -132,13 +132,13 @@
                   {% endfor %}
                   </div>
                 {% else %}
-                  <span class="text-muted small">Aucun rôle</span>
+                  <span class="text-muted small">{{ t('base.aucun_role', 'Aucun rôle') }}</span>
                 {% endif %}
               {% endif %}
             </td>
             <td>
               {% if u.is_sudo %}
-                <span class="ds-badge ds-badge-neutral ds-badge-pill">Toutes les agences</span>
+                <span class="ds-badge ds-badge-neutral ds-badge-pill">{{ t('base.toutes_les_agences', 'Toutes les agences') }}</span>
               {% else %}
                 {% set u_branches = user_branches_map.get(u.user_id, []) %}
                 {% set def_branch = user_default_branch_map.get(u.user_id) %}
@@ -154,7 +154,7 @@
                   {% endfor %}
                   </div>
                 {% else %}
-                  <span class="text-danger small"><i class="bi bi-exclamation-triangle-fill me-1"></i>Aucune agence</span>
+                  <span class="text-danger small"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ t('base.aucune_agence', 'Aucune agence') }}</span>
                 {% endif %}
               {% endif %}
             </td>
@@ -165,7 +165,7 @@
                 </a>
                 {% if not u.is_sudo %}
                   <button class="btn btn-sm btn-outline-dark me-1" data-bs-toggle="modal" data-bs-target="#editRolesModal{{ u.user_id }}">
-                    Gérer les accès
+                    {{ t('base.gerer_les_acces', 'Gérer les accès') }}
                   </button>
                   
                   <!-- Bouton Activer/Désactiver -->
@@ -209,15 +209,15 @@
               <div class="ds-modal-content modal-content">
                 <form action="/admin/base/users/edit_roles?user_id={{ u.user_id }}" method="POST">
                   <div class="ds-modal-header modal-header">
-                    <h5 class="ds-modal-title modal-title">Gérer les accès de <strong>{{ u.username }}</strong></h5>
+                    <h5 class="ds-modal-title modal-title">{{ t('base.gerer_les_acces_de', 'Gérer les accès de') }} <strong>{{ u.username }}</strong></h5>
                     <button type="button" class="ds-btn-close btn-close" data-bs-dismiss="modal" data-ds-dismiss="modal" aria-label="Close"></button>
                   </div>
                   <div class="ds-modal-body modal-body p-4">
                     <div class="row">
                        <!-- Section Rôles -->
                        <div class="col-md-6 border-end">
-                        <h6 class="fw-bold mb-3"><i class="bi bi-shield-lock-fill me-1 text-primary"></i> Rôles de l'utilisateur</h6>
-                        <p class="text-muted small">Sélectionnez les rôles globaux applicables à cet utilisateur :</p>
+                        <h6 class="fw-bold mb-3"><i class="bi bi-shield-lock-fill me-1 text-primary"></i> {{ t('base.roles_de_l_utilisateur', 'Rôles de l\'utilisateur') }}</h6>
+                        <p class="text-muted small">{{ t('base.selectionnez_les_roles_globaux', 'Sélectionnez les rôles globaux applicables à cet utilisateur :') }}</p>
                         
                         <!-- Champ de recherche des rôles -->
                         <div class="input-group input-group-sm mb-3">
@@ -242,8 +242,8 @@
 
                       <!-- Section Agences -->
                       <div class="col-md-6">
-                        <h6 class="fw-bold mb-3"><i class="bi bi-building-fill me-1 text-success"></i> Agences affectées</h6>
-                        <p class="text-muted small">Sélectionnez les agences auxquelles cet utilisateur a accès :</p>
+                        <h6 class="fw-bold mb-3"><i class="bi bi-building-fill me-1 text-success"></i> {{ t('base.agences_affectees', 'Agences affectées') }}</h6>
+                        <p class="text-muted small">{{ t('base.selectionnez_les_agences_auxquelles', 'Sélectionnez les agences auxquelles cet utilisateur a accès :') }}</p>
                         {% set u_branches = user_branches_map.get(u.user_id, []) %}
                         {% set def_branch = user_default_branch_map.get(u.user_id) %}
                         
@@ -259,9 +259,9 @@
 
                         <!-- Agence par défaut -->
                         <div class="mt-4">
-                          <label for="defaultBranch{{ u.user_id }}" class="form-label fw-bold small">Agence principale / par défaut</label>
+                          <label for="defaultBranch{{ u.user_id }}" class="form-label fw-bold small">{{ t('base.agence_principale_par_defaut', 'Agence principale / par défaut') }}</label>
                           <select name="default_branch" id="defaultBranch{{ u.user_id }}" class="form-select form-select-sm">
-                            <option value="">-- Sélectionner l'agence principale --</option>
+                            <option value="">{{ t('base.selectionner_l_agence_principale', '-- Sélectionner l\'agence principale --') }}</option>
                             {% for b in branches %}
                               <option value="{{ b.branch_id }}" id="optDefault{{ u.user_id }}_{{ b.branch_id }}" {% if b.branch_id == def_branch %}selected{% endif %}>{{ b.name }}</option>
                             {% endfor %}
@@ -271,8 +271,8 @@
                     </div>
                   </div>
                   <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="btn btn-dark btn-sm">Enregistrer les accès</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+                    <button type="submit" class="btn btn-dark btn-sm">{{ t('base.enregistrer_les_acces', 'Enregistrer les accès') }}</button>
                   </div>
                 </form>
               </div>

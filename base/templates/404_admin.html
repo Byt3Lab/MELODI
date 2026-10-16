@@ -4,9 +4,9 @@
             <img src="/static_base_icons?name=error_outline&fill=red" alt="404" style="width: 64px; height: 64px;">
         </div>
 
-        <h1 class="ds-heading ds-heading-2 mb-2">Ressource introuvable</h1>
+        <h1 class="ds-heading ds-heading-2 mb-2">{{ t('error.404_title', 'Ressource introuvable') }}</h1>
         <p class="text-muted small mb-4">
-            La page d'administration demandée n'existe pas ou a été déplacée. Veuillez utiliser les menus de navigation ou retourner au tableau de bord.
+            {{ t('error.404_message', "La page d'administration demandée n'existe pas ou a été déplacée. Veuillez utiliser les menus de navigation ou retourner au tableau de bord.") }}
         </p>
 
         {% if path %}
@@ -21,11 +21,11 @@
         <div class="d-flex justify-content-center gap-2">
             <a href="/admin" class="ds-btn ds-btn-primary">
                 <img src="/static_base_icons?name=dashboard&fill=white" alt="" style="width: 16px; height: 16px;">
-                <span>Tableau de bord</span>
+                <span>{{ t('common.dashboard', 'Tableau de bord') }}</span>
             </a>
             <button onclick="window.history.back()" class="ds-btn ds-btn-secondary">
                 <img src="/static_base_icons?name=arrow_back" alt="" style="width: 16px; height: 16px;">
-                <span>Retour arrière</span>
+                <span>{{ t('common.back', 'Retour arrière') }}</span>
             </button>
         </div>
     </div>

@@ -7,7 +7,7 @@
   <div class="mb-2">
     <a href="/admin/base/branches" class="ds-btn ds-btn-ghost ds-btn-sm">
       <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;">
-      <span>Retour à la liste des agences</span>
+      <span>{{ t('base.retour_a_la_liste', 'Retour à la liste des agences') }}</span>
     </a>
   </div>
   <div class="ds-page-header-title-box">
@@ -15,7 +15,7 @@
       {% if branch %}
         Modifier : {{ branch.name }}
         {% if branch.branch_id == org_branch_id %}
-          <span class="ds-badge ds-badge-primary ds-badge-pill ms-2" style="font-size: 0.75rem;">Siège</span>
+          <span class="ds-badge ds-badge-primary ds-badge-pill ms-2" style="font-size: 0.75rem;">{{ t('base.siege', 'Siège') }}</span>
         {% endif %}
       {% else %}
         Créer une nouvelle agence
@@ -36,22 +36,22 @@
         <ul class="nav border-0 gap-4" id="branchFormTabs" role="tablist" style="margin-bottom: -1px;">
           <li class="nav-item" role="presentation">
             <button class="nav-link branch-nav-link active border-0 py-2.5 px-1 d-flex align-items-center gap-2" id="general-tab" data-bs-toggle="tab" data-bs-target="#general-panel" type="button" role="tab" aria-controls="general-panel" aria-selected="true">
-              Information Générale
+              {{ t('base.information_generale', 'Information Générale') }}
             </button>
           </li>
           <li class="nav-item" role="presentation">
             <button class="nav-link branch-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2" id="address-tab" data-bs-toggle="tab" data-bs-target="#address-panel" type="button" role="tab" aria-controls="address-panel" aria-selected="false">
-              Adresse & Contacts
+              {{ t('base.adresse_contacts', 'Adresse & Contacts') }}
             </button>
           </li>
           <li class="nav-item" role="presentation">
             <button class="nav-link branch-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2" id="params-tab" data-bs-toggle="tab" data-bs-target="#params-panel" type="button" role="tab" aria-controls="params-panel" aria-selected="false">
-              Fiscalité & Paramètres
+              {{ t('base.fiscalite_parametres', 'Fiscalité & Paramètres') }}
             </button>
           </li>
           <li class="nav-item" role="presentation">
             <button class="nav-link branch-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2" id="media-tab" data-bs-toggle="tab" data-bs-target="#media-panel" type="button" role="tab" aria-controls="media-panel" aria-selected="false">
-              Médias & Galerie (1-6 images, 1 vidéo)
+              {{ t('base.medias_galerie_1_6', 'Médias & Galerie (1-6 images, 1 vidéo)') }}
             </button>
           </li>
         </ul>
@@ -64,19 +64,19 @@
         <div class="tab-pane fade show active" id="general-panel" role="tabpanel" aria-labelledby="general-tab">
           <div class="row g-3">
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Code Unique</label>
+              <label class="form-label fw-bold small">{{ t('base.code_unique', 'Code Unique') }}</label>
               <input type="text" name="code" class="form-control form-control-sm font-monospace fw-bold" required placeholder="Ex: FR-PARIS" value="{{ branch.code if branch else '' }}">
             </div>
 
             <div class="col-md-8">
-              <label class="form-label fw-bold small">Nom complet de l'agence</label>
+              <label class="form-label fw-bold small">{{ t('base.nom_complet_de_l', 'Nom complet de l\'agence') }}</label>
               <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: Agence Paris - Centre" value="{{ branch.name if branch else '' }}">
             </div>
 
             <div class="col-md-6">
-              <label class="form-label fw-bold small">Agence parente (Hiérarchie)</label>
+              <label class="form-label fw-bold small">{{ t('base.agence_parente_hierarchie', 'Agence parente (Hiérarchie)') }}</label>
               <select name="parent_branch_id" class="form-select form-select-sm">
-                <option value="">-- Pas de parent (Niveau racine) --</option>
+                <option value="">{{ t('base.pas_de_parent_niveau', '-- Pas de parent (Niveau racine) --') }}</option>
                 {% for b in branches %}
                   {% if not branch or b.branch_id != branch.branch_id %}
                     <option value="{{ b.branch_id }}" {% if branch and branch.parent_branch_id == b.branch_id %}selected{% endif %}>{{ b.name }} ({{ b.code }})</option>
@@ -86,9 +86,9 @@
             </div>
 
             <div class="col-md-6">
-              <label class="form-label fw-bold small">Responsable de l'agence (Manager)</label>
+              <label class="form-label fw-bold small">{{ t('base.responsable_de_l_agence', 'Responsable de l\'agence (Manager)') }}</label>
               <select name="manager_contact_id" class="form-select form-select-sm">
-                <option value="">-- Aucun responsable affecté --</option>
+                <option value="">{{ t('base.aucun_responsable_affecte', '-- Aucun responsable affecté --') }}</option>
                 {% for c in contacts %}
                   <option value="{{ c.contact_id }}" {% if branch and branch.manager_contact_id == c.contact_id %}selected{% endif %}>{{ c.name }}</option>
                 {% endfor %}
@@ -96,14 +96,14 @@
             </div>
 
             <div class="col-md-12">
-              <label class="form-label fw-bold small d-block">Types d'agence (Sélection multiple)</label>
+              <label class="form-label fw-bold small d-block">{{ t('base.types_d_agence_selection', 'Types d\'agence (Sélection multiple)') }}</label>
               <div class="d-flex flex-wrap gap-4 py-1">
-                {% for t in branch_types %}
+                {% for btype in branch_types %}
                 <div class="form-check">
-                  <input class="form-check-input" type="checkbox" name="{{ t.slug }}" id="checkType_{{ t.slug }}" 
-                    {% if branch and (t.slug in branch.types_list or t.slug == branch.type) %}checked{% elif not branch and t.slug == 'branch' %}checked{% endif %}>
-                  <label class="form-check-label small" for="checkType_{{ t.slug }}">
-                    {{ t.name }}
+                  <input class="form-check-input" type="checkbox" name="{{ btype.slug }}" id="checkType_{{ btype.slug }}" 
+                    {% if branch and (btype.slug in branch.types_list or btype.slug == branch.type) %}checked{% elif not branch and btype.slug == 'branch' %}checked{% endif %}>
+                  <label class="form-check-label small" for="checkType_{{ btype.slug }}">
+                    {{ btype.name }}
                   </label>
                 </div>
                 {% endfor %}
@@ -111,14 +111,14 @@
             </div>
 
             <div class="col-md-12">
-              <label class="form-label fw-bold small">Description / Description de l'activité</label>
+              <label class="form-label fw-bold small">{{ t('base.description_description_de_l', 'Description / Description de l\'activité') }}</label>
               <textarea name="description" class="form-control form-control-sm" rows="3" placeholder="Notes ou description de l'agence...">{{ branch.description if branch else '' }}</textarea>
             </div>
 
             <div class="col-md-12 mt-3">
               <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" name="is_active" id="flexSwitchActive" {% if not branch or branch.is_active %}checked{% endif %}>
-                <label class="form-check-label small" for="flexSwitchActive">Agence active et opérationnelle</label>
+                <label class="form-check-label small" for="flexSwitchActive">{{ t('base.agence_active_et_operationnelle', 'Agence active et opérationnelle') }}</label>
               </div>
             </div>
           </div>
@@ -128,12 +128,12 @@
         <div class="tab-pane fade" id="address-panel" role="tabpanel" aria-labelledby="address-tab">
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label fw-bold small">Adresse email de l'agence</label>
+              <label class="form-label fw-bold small">{{ t('base.adresse_email_de_l', 'Adresse email de l\'agence') }}</label>
               <input type="email" name="email" class="form-control form-control-sm" placeholder="agence@entreprise.com" value="{{ branch.email if branch else '' }}">
             </div>
 
             <div class="col-md-6">
-              <label class="form-label fw-bold small">Téléphone</label>
+              <label class="form-label fw-bold small">{{ t('base.telephone', 'Téléphone') }}</label>
               <input type="text" name="phone" class="form-control form-control-sm" placeholder="+33..." value="{{ branch.phone if branch else '' }}">
             </div>
 
@@ -141,27 +141,27 @@
             <!-- EMPLACEMENT FIGÉ EN MODIFICATION -->
             <div class="col-12">
               <div class="alert alert-light border small text-muted mb-0">
-                📌 L'emplacement géographique de cette agence est figé et ne peut plus être modifié.
+                {{ t('base.l_emplacement_geographique_de', '📌 L\'emplacement géographique de cette agence est figé et ne peut plus être modifié.') }}
               </div>
             </div>
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Pays</label>
+              <label class="form-label fw-bold small">{{ t('base.pays', 'Pays') }}</label>
               <input type="text" class="form-control form-control-sm" readonly value="{{ branch.country }}">
             </div>
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Région / État</label>
+              <label class="form-label fw-bold small">{{ t('base.region_etat', 'Région / État') }}</label>
               <input type="text" class="form-control form-control-sm" readonly value="{{ branch.state }}">
             </div>
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Ville</label>
+              <label class="form-label fw-bold small">{{ t('base.ville', 'Ville') }}</label>
               <input type="text" class="form-control form-control-sm" readonly value="{{ branch.city }}">
             </div>
             {% else %}
             <!-- FILTRES GÉOGRAPHIQUES EN CASCADE EN CRÉATION -->
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Pays <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold small">{{ t('base.pays', 'Pays') }} <span class="text-danger">*</span></label>
               <select id="branch-country-select" class="form-select form-select-sm" required>
-                <option value="">-- Choisir le pays --</option>
+                <option value="">{{ t('base.choisir_le_pays', '-- Choisir le pays --') }}</option>
                 {% for country in countries %}
                   <option value="{{ country.code_iso }}" data-currency="{{ country.default_currency_code or '' }}">
                     {{ country.name }} ({{ country.code_iso }})
@@ -171,32 +171,32 @@
             </div>
 
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Région / État <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold small">{{ t('base.region_etat', 'Région / État') }} <span class="text-danger">*</span></label>
               <select id="branch-region-select" class="form-select form-select-sm" required disabled>
-                <option value="">-- Choisir la région --</option>
+                <option value="">{{ t('base.choisir_la_region', '-- Choisir la région --') }}</option>
               </select>
             </div>
 
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Ville <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold small">{{ t('base.ville', 'Ville') }} <span class="text-danger">*</span></label>
               <select id="branch-city-select" name="city_id" class="form-select form-select-sm" required disabled>
-                <option value="">-- Choisir la ville --</option>
+                <option value="">{{ t('base.choisir_la_ville', '-- Choisir la ville --') }}</option>
               </select>
             </div>
             {% endif %}
 
             <div class="col-md-3">
-              <label class="form-label fw-bold small">Code postal</label>
+              <label class="form-label fw-bold small">{{ t('base.code_postal', 'Code postal') }}</label>
               <input type="text" name="zip_code" id="branch-zip-input" class="form-control form-control-sm" placeholder="Code postal..." value="{{ branch.zip_code if branch else '' }}">
             </div>
 
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Rue</label>
+              <label class="form-label fw-bold small">{{ t('base.rue', 'Rue') }}</label>
               <input type="text" name="street" class="form-control form-control-sm" placeholder="Rue..." value="{{ branch.street if branch else '' }}">
             </div>
 
             <div class="col-md-5">
-              <label class="form-label fw-bold small">Complément d'adresse</label>
+              <label class="form-label fw-bold small">{{ t('base.complement_d_adresse', 'Complément d\'adresse') }}</label>
               <input type="text" name="street2" class="form-control form-control-sm" placeholder="Bâtiment, escalier..." value="{{ branch.street2 if branch else '' }}">
             </div>
           </div>
@@ -206,7 +206,7 @@
         <div class="tab-pane fade" id="params-panel" role="tabpanel" aria-labelledby="params-tab">
           <div class="row g-3">
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Devise locale par défaut</label>
+              <label class="form-label fw-bold small">{{ t('base.devise_locale_par_defaut', 'Devise locale par défaut') }}</label>
               {% if branch %}
               <select name="currency_code" id="branch-currency-select" class="form-select form-select-sm" required>
                 {% for cur in currencies %}
@@ -215,14 +215,14 @@
               </select>
               {% else %}
               <input type="text" id="branch-currency-input" name="currency_code" class="form-control form-control-sm" readonly placeholder="Auto (définie selon le pays)">
-              <div class="form-text x-small text-muted">Déterminée automatiquement selon le pays de l'agence.</div>
+              <div class="form-text x-small text-muted">{{ t('base.determinee_automatiquement_selon_le', 'Déterminée automatiquement selon le pays de l\'agence.') }}</div>
               {% endif %}
             </div>
 
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Fuseau horaire (Timezone)</label>
+              <label class="form-label fw-bold small">{{ t('base.fuseau_horaire_timezone', 'Fuseau horaire (Timezone)') }}</label>
               <select name="timezone" class="form-select form-select-sm" required>
-                <option value="">-- Choisir le fuseau horaire --</option>
+                <option value="">{{ t('base.choisir_le_fuseau_horaire', '-- Choisir le fuseau horaire --') }}</option>
                 {% for tz in timezones %}
                   <option value="{{ tz }}" {% if branch and branch.timezone == tz %}selected{% elif not branch and tz == 'Africa/Douala' %}selected{% endif %}>{{ tz }}</option>
                 {% endfor %}
@@ -230,9 +230,9 @@
             </div>
 
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Zone fiscale (Fiscal Zone)</label>
+              <label class="form-label fw-bold small">{{ t('base.zone_fiscale_fiscal_zone', 'Zone fiscale (Fiscal Zone)') }}</label>
               <select name="tax_zone_id" class="form-select form-select-sm">
-                <option value="">-- Aucune zone fiscale --</option>
+                <option value="">{{ t('base.aucune_zone_fiscale', '-- Aucune zone fiscale --') }}</option>
                 {% for zone in tax_zones %}
                   <option value="{{ zone.tax_zone_id }}" {% if branch and branch.tax_zone_id == zone.tax_zone_id %}selected{% endif %}>{{ zone.name }} ({{ zone.code }})</option>
                 {% endfor %}
@@ -240,12 +240,12 @@
             </div>
 
             <div class="col-md-6">
-              <label class="form-label fw-bold small">Latitude</label>
+              <label class="form-label fw-bold small">{{ t('base.latitude', 'Latitude') }}</label>
               <input type="number" step="any" name="latitude" class="form-control form-control-sm" placeholder="Ex: 48.8566" value="{{ branch.latitude if branch else '' }}">
             </div>
 
             <div class="col-md-6">
-              <label class="form-label fw-bold small">Longitude</label>
+              <label class="form-label fw-bold small">{{ t('base.longitude', 'Longitude') }}</label>
               <input type="number" step="any" name="longitude" class="form-control form-control-sm" placeholder="Ex: 2.3522" value="{{ branch.longitude if branch else '' }}">
             </div>
           </div>
@@ -255,13 +255,13 @@
         <div class="tab-pane fade" id="media-panel" role="tabpanel" aria-labelledby="media-tab">
           <div class="row g-4">
             <div class="col-md-12">
-              <label class="form-label fw-bold small">Galerie Photos de l'agence (1 à 6 images)</label>
-              <p class="text-muted small mb-2">Sélectionnez jusqu'à 6 visuels représentant la façade, l'accueil ou les espaces de travail de l'agence.</p>
+              <label class="form-label fw-bold small">{{ t('base.galerie_photos_de_l', 'Galerie Photos de l\'agence (1 à 6 images)') }}</label>
+              <p class="text-muted small mb-2">{{ t('base.selectionnez_jusqu_a_6', 'Sélectionnez jusqu\'à 6 visuels représentant la façade, l\'accueil ou les espaces de travail de l\'agence.') }}</p>
               <!-- MELODI_CHILDREN:images_media_picker -->
             </div>
             <div class="col-md-12 pt-3 border-top">
-              <label class="form-label fw-bold small">Vidéo de présentation</label>
-              <p class="text-muted small mb-2">Sélectionnez une vidéo de présentation pour l'agence.</p>
+              <label class="form-label fw-bold small">{{ t('base.video_de_presentation', 'Vidéo de présentation') }}</label>
+              <p class="text-muted small mb-2">{{ t('base.selectionnez_une_video_de', 'Sélectionnez une vidéo de présentation pour l\'agence.') }}</p>
               <!-- MELODI_CHILDREN:video_media_picker -->
             </div>
           </div>
@@ -272,7 +272,7 @@
       <hr class="my-4">
 
       <div class="d-flex justify-content-between align-items-center mt-4">
-        <a href="/admin/base/branches" class="btn btn-light btn-sm border">Annuler</a>
+        <a href="/admin/base/branches" class="btn btn-light btn-sm border">{{ t('base.annuler', 'Annuler') }}</a>
         <button type="submit" class="btn btn-dark btn-sm shadow-sm">
           {% if branch %}Sauvegarder les modifications{% else %}Créer l'agence{% endif %}
         </button>

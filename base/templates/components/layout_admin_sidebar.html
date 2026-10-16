@@ -148,7 +148,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
         <div class="sidebar-flyout-tooltip">
             <div class="flyout-header">
                 {{ nav_icon(item, "16px") }}
-                <span>{{ item.label | safe }}</span>
+                <span>{{ _(item.label) | safe }}</span>
             </div>
             {{ render_flyout_menu(item.children) }}
         </div>
@@ -186,7 +186,7 @@ Macro : pied de sidebar (mini-profil)
         </div>
         <div class="d-flex flex-column">
             <span class="fw-medium text-white" style="font-size:0.85rem;">{{ user.username }}</span>
-            <span style="font-size:0.7rem; opacity:0.75;">Administrateur</span>
+            <span style="font-size:0.7rem; opacity:0.75;">{{ t('base.administrateur', 'Administrateur') }}</span>
         </div>
     </a>
 </div>
@@ -205,7 +205,7 @@ SIDEBAR MOBILE (Offcanvas / Drawer)
                 <h5 class="offcanvas-title text-white fw-semibold mb-0" id="mobileSidebarLabel"
                     style="font-family: 'Inter', sans-serif; font-size: 0.85rem; letter-spacing: 0.02em;
                            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ org_name }}</h5>
-                <span style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap;">Business Management</span>
+                <span style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap;">{{ t('base.business_management', 'Business Management') }}</span>
             </div>
         </div>
         <button type="button" class="btn-close ds-icon-btn ds-icon-btn-ghost text-reset ms-2 flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="Close">✕</button>
@@ -230,7 +230,7 @@ SIDEBAR DESKTOP (nav fixe Design System)
             <span class="ds-sidebar-brand-title" style="font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 600;
                          letter-spacing: 0.02em; display: block;
                          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ org_name }}</span>
-            <span class="ds-sidebar-brand-subtitle" style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap; display: block;">Business Management</span>
+            <span class="ds-sidebar-brand-subtitle" style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap; display: block;">{{ t('base.business_management', 'Business Management') }}</span>
         </div>
     </div>
 

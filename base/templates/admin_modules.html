@@ -50,20 +50,20 @@
 
             <a href="/admin/base/settings/hub" class="ds-btn ds-btn-secondary ds-btn-sm">
                 <img src="/static_base_icons?name=settings" style="width: 14px; height: 14px;" alt="Config">
-                <span>Configuration du Hub</span>
+                <span>{{ t('base.configuration_du_hub', 'Configuration du Hub') }}</span>
             </a>
 
             <!-- Bulk Action Form -->
             <form action="/admin/base/modules/bulk-action" method="POST" id="bulkActionForm" class="d-none me-2">
                 <div class="d-flex align-items-center gap-1">
                     <select name="action" class="ds-select ds-select-sm" required style="max-width: 180px;">
-                        <option value="" disabled selected>Actions groupées...</option>
-                        <option value="activate">Activer la sélection</option>
-                        <option value="deactivate">Désactiver la sélection</option>
+                        <option value="" disabled selected>{{ t('base.actions_groupees', 'Actions groupées...') }}</option>
+                        <option value="activate">{{ t('base.activer_la_selection', 'Activer la sélection') }}</option>
+                        <option value="deactivate">{{ t('base.desactiver_la_selection', 'Désactiver la sélection') }}</option>
                     </select>
                     <button type="submit" class="ds-btn ds-btn-secondary ds-btn-sm"
                         onclick="handleBulkActionSubmit(event)">
-                        Appliquer
+                        {{ t('base.appliquer', 'Appliquer') }}
                     </button>
                 </div>
             </form>
@@ -75,7 +75,7 @@
             </div>
             <a href="/admin/base/add_module" class="ds-btn ds-btn-primary ds-btn-sm">
                 <img src="/static_base_icons?name=add&fill=white" style="width: 14px; height: 14px;">
-                <span>Installer un module</span>
+                <span>{{ t('base.installer_un_module', 'Installer un module') }}</span>
             </a>
         </div>
     </div>
@@ -90,12 +90,12 @@
                         <th class="ps-4" style="width: 50px;">
                             <input class="form-check-input" type="checkbox" id="selectAllModules">
                         </th>
-                        <th style="width: 80px;">Statut</th>
-                        <th style="width: 80px;">Icône</th>
-                        <th>Module</th>
-                        <th style="width: 100px;">Version</th>
-                        <th>Description</th>
-                        <th class="pe-4 text-end" style="width: 180px;">Actions</th>
+                        <th style="width: 80px;">{{ t('base.statut', 'Statut') }}</th>
+                        <th style="width: 80px;">{{ t('base.icone', 'Icône') }}</th>
+                        <th>{{ t('base.module', 'Module') }}</th>
+                        <th style="width: 100px;">{{ t('base.version', 'Version') }}</th>
+                        <th>{{ t('base.description', 'Description') }}</th>
+                        <th class="pe-4 text-end" style="width: 180px;">{{ t('base.actions', 'Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -146,7 +146,7 @@
                             </span>
                             {% if module.infos.type_distribution == 'local' %}
                             <span class="badge bg-warning-subtle text-dark border rounded-pill px-2 py-1 small ms-1" title="Distribution locale uniquement">
-                                Locale
+                                {{ t('base.locale', 'Locale') }}
                             </span>
                             {% endif %}
                         </td>
@@ -164,11 +164,11 @@
                             <div class="d-flex justify-content-end align-items-center gap-2">
                                 {% if module.enabled %}
                                 <a href="/admin/{{module.name}}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold d-inline-flex align-items-center gap-1 shadow-sm">
-                                    <span>Ouvrir</span> <img src="/static_base_icons?name=east" style="width: 14px; height: 14px;" class="ms-1">
+                                    <span>{{ t('base.ouvrir', 'Ouvrir') }}</span> <img src="/static_base_icons?name=east" style="width: 14px; height: 14px;" class="ms-1">
                                 </a>
                                 {% else %}
                                 <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#module_{{module.name}}">
-                                    <img src="/static_base_icons?name=info" style="width: 14px; height: 14px;" class="me-1">Détails
+                                    <img src="/static_base_icons?name=info" style="width: 14px; height: 14px;" class="me-1">{{ t('base.details', 'Détails') }}
                                 </button>
                                 {% endif %}
 
@@ -177,14 +177,14 @@
                                         <img src="/static_base_icons?name=more_vert" alt="Options" style="width: 18px; height: 18px;">
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
-                                        <li><a class="dropdown-item small" href="#" data-bs-toggle="modal" data-bs-target="#module_{{module.name}}"><img src="/static_base_icons?name=remove_red_eye" width="16" height="16" class="me-2">Voir les détails</a></li>
-                                        <li><a class="dropdown-item small" href="/admin/base/update/module?mod={{module.name}}"><img src="/static_base_icons?name=update" width="16" height="16" class="me-2">Mise à jour & Maintenance</a></li>
+                                        <li><a class="dropdown-item small" href="#" data-bs-toggle="modal" data-bs-target="#module_{{module.name}}"><img src="/static_base_icons?name=remove_red_eye" width="16" height="16" class="me-2">{{ t('base.voir_les_details', 'Voir les détails') }}</a></li>
+                                        <li><a class="dropdown-item small" href="/admin/base/update/module?mod={{module.name}}"><img src="/static_base_icons?name=update" width="16" height="16" class="me-2">{{ t('base.mise_a_jour_maintenance', 'Mise à jour & Maintenance') }}</a></li>
                                         <li><hr class="dropdown-divider"></li>
-                                        <li><a class="dropdown-item small" href="/admin/base/feedback?type=review&mod={{module.name}}"><img src="/static_base_icons?name=rate_review" width="16" height="16" class="me-2">Donner un avis</a></li>
-                                        <li><a class="dropdown-item small text-danger" href="/admin/base/feedback?type=bug&mod={{module.name}}"><img src="/static_base_icons?name=bug_report&fill=red" width="16" height="16" class="me-2">Signaler un bug</a></li>
+                                        <li><a class="dropdown-item small" href="/admin/base/feedback?type=review&mod={{module.name}}"><img src="/static_base_icons?name=rate_review" width="16" height="16" class="me-2">{{ t('base.donner_un_avis', 'Donner un avis') }}</a></li>
+                                        <li><a class="dropdown-item small text-danger" href="/admin/base/feedback?type=bug&mod={{module.name}}"><img src="/static_base_icons?name=bug_report&fill=red" width="16" height="16" class="me-2">{{ t('base.signaler_un_bug', 'Signaler un bug') }}</a></li>
                                         {% if not module.enabled %}
                                         <li><hr class="dropdown-divider"></li>
-                                        <li><a class="dropdown-item small text-danger fw-bold" href="javascript:void(0);" onclick="if(confirm('Êtes-vous sûr de vouloir supprimer ce module ?')) handleModuleAction('/admin/base/modules/delete?mod={{module.name}}', 'suppression')"><img src="/static_base_icons?name=delete&fill=red" width="16" height="16" class="me-2">Supprimer le module</a></li>
+                                        <li><a class="dropdown-item small text-danger fw-bold" href="javascript:void(0);" onclick="if(confirm('Êtes-vous sûr de vouloir supprimer ce module ?')) handleModuleAction('/admin/base/modules/delete?mod={{module.name}}', 'suppression')"><img src="/static_base_icons?name=delete&fill=red" width="16" height="16" class="me-2">{{ t('base.supprimer_le_module', 'Supprimer le module') }}</a></li>
                                         {% endif %}
                                     </ul>
                                 </div>
@@ -234,7 +234,7 @@
                                 <span class="text-muted small font-monospace text-truncate">{{ module.infos.name }}</span>
                                 <span class="badge bg-secondary-subtle text-secondary border rounded-pill x-small">v{{ module.infos.version }}</span>
                                 {% if module.infos.type_distribution == 'local' %}
-                                <span class="badge bg-warning-subtle text-dark border rounded-pill x-small" title="Distribution locale uniquement">Locale</span>
+                                <span class="badge bg-warning-subtle text-dark border rounded-pill x-small" title="Distribution locale uniquement">{{ t('base.locale', 'Locale') }}</span>
                                 {% endif %}
                             </div>
                         </div>
@@ -248,11 +248,11 @@
                     <div class="pt-3 border-top d-flex align-items-center justify-content-between">
                         {% if module.enabled %}
                         <a href="/admin/{{module.name}}" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
-                            <span>Ouvrir</span> <img src="/static_base_icons?name=east&fill=white" style="width: 14px; height: 14px;" class="ms-1">
+                            <span>{{ t('base.ouvrir', 'Ouvrir') }}</span> <img src="/static_base_icons?name=east&fill=white" style="width: 14px; height: 14px;" class="ms-1">
                         </a>
                         {% else %}
                         <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#module_{{module.name}}">
-                            <img src="/static_base_icons?name=info" style="width: 14px; height: 14px;" class="me-1">Détails
+                            <img src="/static_base_icons?name=info" style="width: 14px; height: 14px;" class="me-1">{{ t('base.details', 'Détails') }}
                         </button>
                         {% endif %}
 
@@ -261,14 +261,14 @@
                                 <img src="/static_base_icons?name=more_vert" alt="Options" style="width: 18px; height: 18px;">
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
-                                <li><a class="dropdown-item small" href="#" data-bs-toggle="modal" data-bs-target="#module_{{module.name}}"><img src="/static_base_icons?name=remove_red_eye" width="16" height="16" class="me-2">Voir les détails</a></li>
-                                <li><a class="dropdown-item small" href="/admin/base/update/module?mod={{module.name}}"><img src="/static_base_icons?name=update" width="16" height="16" class="me-2">Mise à jour & Maintenance</a></li>
+                                <li><a class="dropdown-item small" href="#" data-bs-toggle="modal" data-bs-target="#module_{{module.name}}"><img src="/static_base_icons?name=remove_red_eye" width="16" height="16" class="me-2">{{ t('base.voir_les_details', 'Voir les détails') }}</a></li>
+                                <li><a class="dropdown-item small" href="/admin/base/update/module?mod={{module.name}}"><img src="/static_base_icons?name=update" width="16" height="16" class="me-2">{{ t('base.mise_a_jour_maintenance', 'Mise à jour & Maintenance') }}</a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item small" href="/admin/base/feedback?type=review&mod={{module.name}}"><img src="/static_base_icons?name=rate_review" width="16" height="16" class="me-2">Donner un avis</a></li>
-                                <li><a class="dropdown-item small text-danger" href="/admin/base/feedback?type=bug&mod={{module.name}}"><img src="/static_base_icons?name=bug_report&fill=red" width="16" height="16" class="me-2">Signaler un bug</a></li>
+                                <li><a class="dropdown-item small" href="/admin/base/feedback?type=review&mod={{module.name}}"><img src="/static_base_icons?name=rate_review" width="16" height="16" class="me-2">{{ t('base.donner_un_avis', 'Donner un avis') }}</a></li>
+                                <li><a class="dropdown-item small text-danger" href="/admin/base/feedback?type=bug&mod={{module.name}}"><img src="/static_base_icons?name=bug_report&fill=red" width="16" height="16" class="me-2">{{ t('base.signaler_un_bug', 'Signaler un bug') }}</a></li>
                                 {% if not module.enabled %}
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item small text-danger fw-bold" href="javascript:void(0);" onclick="if(confirm('Êtes-vous sûr de vouloir supprimer ce module ?')) handleModuleAction('/admin/base/modules/delete?mod={{module.name}}', 'suppression')"><img src="/static_base_icons?name=delete&fill=red" width="16" height="16" class="me-2">Supprimer le module</a></li>
+                                <li><a class="dropdown-item small text-danger fw-bold" href="javascript:void(0);" onclick="if(confirm('Êtes-vous sûr de vouloir supprimer ce module ?')) handleModuleAction('/admin/base/modules/delete?mod={{module.name}}', 'suppression')"><img src="/static_base_icons?name=delete&fill=red" width="16" height="16" class="me-2">{{ t('base.supprimer_le_module', 'Supprimer le module') }}</a></li>
                                 {% endif %}
                             </ul>
                         </div>
@@ -307,11 +307,11 @@
 
                     <div class="small text-muted">
                         <div class="row mb-2">
-                            <div class="col-4 fw-bold">Nom</div>
+                            <div class="col-4 fw-bold">{{ t('base.nom', 'Nom') }}</div>
                             <div class="col-8 font-monospace">{{ module.infos.name }}</div>
                         </div>
                         <div class="row">
-                            <div class="col-4 fw-bold">Dépendances</div>
+                            <div class="col-4 fw-bold">{{ t('base.dependances', 'Dépendances') }}</div>
                             <div class="col-8">
                                 {% if module.infos.depends %}
                                 {% if module.infos.depends is mapping %}
@@ -331,7 +331,7 @@
                                 <span class="text-muted fst-italic">{{ module.infos.depends }}</span>
                                 {% endif %}
                                 {% else %}
-                                <span class="text-muted fst-italic">Aucune</span>
+                                <span class="text-muted fst-italic">{{ t('base.aucune', 'Aucune') }}</span>
                                 {% endif %}
                             </div>
                         </div>
@@ -340,13 +340,13 @@
                 <div class="modal-footer border-0 pt-0 d-flex justify-content-between align-items-center">
                     <div class="d-flex gap-2">
                         <a href="/admin/base/feedback?type=review&mod={{ module.name }}" class="btn btn-sm btn-outline-warning">
-                            <img src="/static_base_icons?name=rate_review" alt="Donner un avis" style="width: 16px; height: 16px;" class="me-1"> Donner un avis
+                            <img src="/static_base_icons?name=rate_review" alt="Donner un avis" style="width: 16px; height: 16px;" class="me-1"> {{ t('base.donner_un_avis', 'Donner un avis') }}
                         </a>
                         <a href="/admin/base/feedback?type=bug&mod={{ module.name }}" class="btn btn-sm btn-outline-danger">
-                            <img src="/static_base_icons?name=bug_report&fill=red" alt="Signaler un bug" style="width: 16px; height: 16px;" class="me-1"> Signaler un bug
+                            <img src="/static_base_icons?name=bug_report&fill=red" alt="Signaler un bug" style="width: 16px; height: 16px;" class="me-1"> {{ t('base.signaler_un_bug', 'Signaler un bug') }}
                         </a>
                     </div>
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ t('base.fermer', 'Fermer') }}</button>
                 </div>
             </div>
         </div>
@@ -358,8 +358,8 @@
         <div class="text-muted mb-3">
             <img src="/static_base_icons?name=search" style="width: 48px; height: 48px; opacity: 0.5;">
         </div>
-        <h5>Aucun module trouvé</h5>
-        <p class="text-muted">Essayez d'autres termes de recherche</p>
+        <h5>{{ t('base.aucun_module_trouve', 'Aucun module trouvé') }}</h5>
+        <p class="text-muted">{{ t('base.essayez_d_autres_termes', 'Essayez d\'autres termes de recherche') }}</p>
     </div>
 </div>
 

@@ -3,16 +3,16 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item"><a href="/admin/base/settings/cache" class="text-decoration-none">Système de Cache</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Serveur Redis</li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">{{ t('base.parametres', 'Paramètres') }}</a></li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings/cache" class="text-decoration-none">{{ t('base.systeme_de_cache', 'Système de Cache') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('base.serveur_redis', 'Serveur Redis') }}</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Configuration du Serveur Redis</h3>
-            <p class="text-muted small mb-0">Cache in-memory partagé haute disponibilité pour architectures distribuées.</p>
+            <h3 class="fw-bold mb-0">{{ t('base.configuration_du_serveur_redis', 'Configuration du Serveur Redis') }}</h3>
+            <p class="text-muted small mb-0">{{ t('base.cache_in_memory_partage', 'Cache in-memory partagé haute disponibilité pour architectures distribuées.') }}</p>
         </div>
         <a href="/admin/base/settings/cache" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour au catalogue
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> {{ t('base.retour_au_catalogue', 'Retour au catalogue') }}
         </a>
     </div>
 
@@ -39,11 +39,11 @@
                     <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <img src="/static_base_icons?name=tune&fill=%23dc2626" style="width: 20px; height: 20px;">
-                            <h5 class="fw-bold mb-0 text-dark">Paramètres de Connexion Redis</h5>
+                            <h5 class="fw-bold mb-0 text-dark">{{ t('base.parametres_de_connexion_redis', 'Paramètres de Connexion Redis') }}</h5>
                         </div>
                         <button type="button" id="btn-test-redis" class="btn btn-outline-primary btn-sm px-3 rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                             <img src="/static_base_icons?name=network_check&fill=%234f46e5" style="width: 16px; height: 16px;">
-                            <span>Tester la connexion</span>
+                            <span>{{ t('base.tester_la_connexion', 'Tester la connexion') }}</span>
                         </button>
                     </div>
                     <div class="card-body p-4">
@@ -51,38 +51,38 @@
 
                         <div class="row g-3">
                             <div class="col-md-8">
-                                <label class="form-label text-muted small fw-semibold">Hôte ou IP du serveur Redis</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.hote_ou_ip_du', 'Hôte ou IP du serveur Redis') }}</label>
                                 {% set current_redis_host = settings.get('redis_host') %}
                                 {% set fallback_host = default_redis_host|default('localhost') %}
                                 {% set final_host = fallback_host if (not current_redis_host or (is_docker and current_redis_host == 'localhost')) else current_redis_host %}
                                 <input type="text" class="form-control" name="redis_host" id="redis_host" value="{{ final_host }}" placeholder="{{ fallback_host }}">
                                 {% if is_docker %}
                                 <div class="form-text text-muted small mt-1">
-                                    <span class="badge bg-info-subtle text-info border border-info-subtle me-1">Docker</span>
-                                    Hôte par défaut pour joindre la machine hôte : <code>host.docker.internal</code>
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle me-1">{{ t('base.docker', 'Docker') }}</span>
+                                    {{ t('base.hote_par_defaut_pour', 'Hôte par défaut pour joindre la machine hôte :') }} <code>{{ t('base.host_docker_internal', 'host.docker.internal') }}</code>
                                 </div>
                                 {% endif %}
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label text-muted small fw-semibold">Port d'écoute</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.port_d_ecoute', 'Port d\'écoute') }}</label>
                                 <input type="number" class="form-control" name="redis_port" id="redis_port" value="{{ settings.get('redis_port', '6379') }}" placeholder="6379">
                             </div>
                             <div class="col-md-8">
-                                <label class="form-label text-muted small fw-semibold">Mot de passe (Optionnel)</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.mot_de_passe_optionnel', 'Mot de passe (Optionnel)') }}</label>
                                 <input type="password" class="form-control" name="redis_password" id="redis_password" value="{{ settings.get('redis_password', '') }}" placeholder="Laisser vide si aucun">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label text-muted small fw-semibold">Index de base de données (DB Index)</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.index_de_base_de', 'Index de base de données (DB Index)') }}</label>
                                 <input type="number" class="form-control" name="redis_db" id="redis_db" value="{{ settings.get('redis_db', '0') }}" placeholder="0" min="0" max="15">
                             </div>
                         </div>
 
                         <div class="d-flex align-items-center justify-content-between pt-4 mt-4 border-top">
-                            <a href="/admin/base/settings/cache" class="btn btn-outline-secondary btn-sm px-3 rounded-2">Annuler</a>
+                            <a href="/admin/base/settings/cache" class="btn btn-outline-secondary btn-sm px-3 rounded-2">{{ t('base.annuler', 'Annuler') }}</a>
                             <div class="d-flex align-items-center gap-2">
                                 <button type="submit" class="btn btn-dark btn-sm px-3 rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                                     <img src="/static_base_icons?name=save&fill=white" style="width: 16px; height: 16px;">
-                                    <span>Enregistrer les paramètres</span>
+                                    <span>{{ t('base.enregistrer_les_parametres', 'Enregistrer les paramètres') }}</span>
                                 </button>
                             </div>
                         </div>
@@ -94,15 +94,15 @@
         <div class="col-lg-4">
             <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
                 <div class="card-header bg-white py-3 border-bottom">
-                    <h6 class="fw-bold mb-0 text-dark">Activation Rapide</h6>
+                    <h6 class="fw-bold mb-0 text-dark">{{ t('base.activation_rapide', 'Activation Rapide') }}</h6>
                 </div>
                 <div class="card-body p-3">
-                    <p class="small text-muted mb-3">Si vos identifiants sont validés, vous pouvez définir Redis comme moteur actif exclusif du système.</p>
+                    <p class="small text-muted mb-3">{{ t('base.si_vos_identifiants_sont', 'Si vos identifiants sont validés, vous pouvez définir Redis comme moteur actif exclusif du système.') }}</p>
                     <form method="POST" action="/admin/base/settings/cache/activate" class="m-0">
                         <input type="hidden" name="service_id" value="redis">
                         <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center justify-content-center gap-1.5">
                             <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
-                            <span>Activer le Cache Redis</span>
+                            <span>{{ t('base.activer_le_cache_redis', 'Activer le Cache Redis') }}</span>
                         </button>
                     </form>
                 </div>

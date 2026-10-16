@@ -111,23 +111,23 @@
 <div class="melodi-install">
     <div class="install-container">
         <div class="install-header">
-            <h1 class="install-title">Bienvenue dans MELODI ERP</h1>
-            <p class="install-subtitle">Sélection de la langue d'installation</p>
+            <h1 class="install-title">{{ t('base.bienvenue_dans_melodi_erp', 'Bienvenue dans MELODI ERP') }}</h1>
+            <p class="install-subtitle">{{ t('base.selection_de_la_langue', 'Sélection de la langue d\'installation') }}</p>
         </div>
 
         <div class="install-body">
             <form id="lang-form">
                 <div class="form-group">
-                    <label class="form-label" for="install_lang">Choisissez votre langue / Choose your language</label>
+                    <label class="form-label" for="install_lang">{{ t('base.choisissez_votre_langue_choose', 'Choisissez votre langue / Choose your language') }}</label>
                     <select id="install_lang" class="form-control" required>
-                        <option value="fr">🇫🇷 Français (French)</option>
-                        <option value="en">🇺🇸 English (English)</option>
+                        <option value="fr">{{ t('base.francais_french', '🇫🇷 Français (French)') }}</option>
+                        <option value="en">{{ t('base.english_english', '🇺🇸 English (English)') }}</option>
                     </select>
                 </div>
 
                 <div class="actions">
                     <button type="submit" class="btn btn-primary">
-                        <span>Continuer</span>
+                        <span>{{ t('base.continuer', 'Continuer') }}</span>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M5 12h14M12 5l7 7-7 7"></path>
                         </svg>

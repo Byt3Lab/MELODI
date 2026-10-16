@@ -26,8 +26,8 @@
       <div class="col-md-2">
         <select name="type" class="ds-select ds-select-sm">
           <option value="">{{ t('branches.all_types', 'Tous les types') }}</option>
-          {% for t in branch_types %}
-            <option value="{{ t.slug }}" {% if active_type == t.slug %}selected{% endif %}>{{ t.name }}</option>
+          {% for btype in branch_types %}
+            <option value="{{ btype.slug }}" {% if active_type == btype.slug %}selected{% endif %}>{{ btype.name }}</option>
           {% endfor %}
         </select>
       </div>
@@ -46,7 +46,7 @@
       <!-- Devise -->
       <div class="col-md-2">
         <select name="currency" class="ds-select ds-select-sm">
-          <option value="">Toutes les devises</option>
+          <option value="">{{ t('base.toutes_les_devises', 'Toutes les devises') }}</option>
           {% for currency in currencies_list %}
             <option value="{{ currency }}" {% if active_currency == currency %}selected{% endif %}>{{ currency }}</option>
           {% endfor %}
@@ -69,14 +69,14 @@
       <table class="ds-table ds-table-hover mb-0">
         <thead class="table-light">
           <tr>
-            <th class="ps-4">Code</th>
-            <th>Nom de l'agence</th>
-            <th>Type</th>
-            <th>Devise</th>
-            <th>Email</th>
-            <th>Téléphone</th>
-            <th>Statut</th>
-            <th class="text-end pe-4">Actions</th>
+            <th class="ps-4">{{ t('base.code', 'Code') }}</th>
+            <th>{{ t('base.nom_de_l_agence', 'Nom de l\'agence') }}</th>
+            <th>{{ t('base.type', 'Type') }}</th>
+            <th>{{ t('base.devise', 'Devise') }}</th>
+            <th>{{ t('base.email', 'Email') }}</th>
+            <th>{{ t('base.telephone', 'Téléphone') }}</th>
+            <th>{{ t('base.statut', 'Statut') }}</th>
+            <th class="text-end pe-4">{{ t('base.actions', 'Actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -88,7 +88,7 @@
               <div>
                 <span class="fw-semibold">{{ b.name }}</span>
                 {% if b.branch_id == org_branch_id %}
-                  <span class="ds-badge ds-badge-primary ds-badge-pill ms-1" style="font-size: 0.65rem;">Siège</span>
+                  <span class="ds-badge ds-badge-primary ds-badge-pill ms-1" style="font-size: 0.65rem;">{{ t('base.siege', 'Siège') }}</span>
                 {% endif %}
                 {% if b.description %}
                 <span class="text-muted small d-block">{{ b.description }}</span>
@@ -97,10 +97,10 @@
             </td>
             <td>
               <div class="d-flex flex-wrap gap-1">
-                {% for t in branch_types %}
-                {% if t.slug in b.types_list %}
+                {% for btype in branch_types %}
+                {% if btype.slug in b.types_list %}
                 <span class="ds-badge ds-badge-neutral ds-badge-pill">
-                  {{ t.name }}
+                  {{ btype.name }}
                 </span>
                 {% endif %}
                 {% endfor %}
@@ -116,11 +116,11 @@
             <td>
               {% if b.is_active %}
               <span class="ds-badge ds-badge-success ds-badge-pill">
-                <span class="ds-badge-dot"></span> Active
+                <span class="ds-badge-dot"></span> {{ t('base.active', 'Active') }}
               </span>
               {% else %}
               <span class="ds-badge ds-badge-danger ds-badge-pill">
-                <span class="ds-badge-dot"></span> Inactive
+                <span class="ds-badge-dot"></span> {{ t('base.inactive', 'Inactive') }}
               </span>
               {% endif %}
             </td>
@@ -179,8 +179,8 @@
                 <div class="ds-empty-state-icon mb-2">
                   <img src="/static_base_icons?name=domain_disabled" alt="" style="width: 40px; height: 40px; opacity: 0.5;">
                 </div>
-                <h4 class="ds-empty-state-title h6">Aucune agence trouvée</h4>
-                <p class="ds-empty-state-description text-muted small">Aucun établissement ne correspond aux filtres appliqués.</p>
+                <h4 class="ds-empty-state-title h6">{{ t('base.aucune_agence_trouvee', 'Aucune agence trouvée') }}</h4>
+                <p class="ds-empty-state-description text-muted small">{{ t('base.aucun_etablissement_ne_correspond', 'Aucun établissement ne correspond aux filtres appliqués.') }}</p>
               </div>
             </td>
           </tr>

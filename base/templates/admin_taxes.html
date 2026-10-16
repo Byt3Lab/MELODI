@@ -3,30 +3,30 @@
 <div class="ds-page-header mb-4">
   <div class="ds-page-header-content">
     <a href="/admin/base/settings" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1 mb-2">
-      <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> Retour aux paramètres
+      <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> {{ t('common.back', 'Retour aux paramètres') }}
     </a>
     <div class="d-flex align-items-center gap-3">
       <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: rgba(33, 37, 41, 0.05); border: 1px solid rgba(0,0,0,0.08);">
         <img src="/static_base_icons?name=percent&fill=212529" style="width: 24px; height: 24px;">
       </div>
       <div>
-        <h4 class="ds-page-header-title mb-0 fw-bold">Taxes &amp; Zones fiscales</h4>
-        <p class="ds-page-header-subtitle text-muted small mb-0">Configurez les pays de facturation, les taux de taxe et appliquez des règles de conformité fiscale.</p>
+        <h4 class="ds-page-header-title mb-0 fw-bold">{{ t('settings.taxes.title', 'Taxes & Zones fiscales') }}</h4>
+        <p class="ds-page-header-subtitle text-muted small mb-0">{{ t('settings.taxes.desc', 'Configurez les pays de facturation, les taux de taxe et appliquez des règles de conformité fiscale.') }}</p>
       </div>
     </div>
   </div>
   <div class="ds-page-header-actions">
     {% if active_tab == 'zones' %}
       <button class="ds-btn ds-btn-primary ds-btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#zoneModalAdd">
-        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;"> Ajouter une zone
+        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;"> {{ t('settings.taxes.add_zone', 'Ajouter une zone') }}
       </button>
     {% elif active_tab == 'taxes' %}
       <button class="ds-btn ds-btn-primary ds-btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#taxModalAdd">
-        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;"> Ajouter une taxe
+        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;"> {{ t('settings.taxes.add_tax', 'Ajouter une taxe') }}
       </button>
     {% elif active_tab == 'rules' %}
       <button class="ds-btn ds-btn-primary ds-btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#ruleModalAdd">
-        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;"> Ajouter une règle
+        <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;"> {{ t('settings.taxes.add_rule', 'Ajouter une règle') }}
       </button>
     {% endif %}
   </div>
@@ -71,19 +71,19 @@
     <li class="nav-item">
       <a class="nav-link tax-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2 {% if active_tab == 'zones' %}active{% endif %}" href="?tab=zones" style="font-size: 0.95rem;">
         <img src="/static_base_icons?name=public&fill={% if active_tab == 'zones' %}#212529{% else %}#6c757d{% endif %}" style="width: 18px; height: 18px;">
-        Zones fiscales
+        {{ t('settings.taxes.zones_tab', 'Zones fiscales') }}
       </a>
     </li>
     <li class="nav-item">
       <a class="nav-link tax-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2 {% if active_tab == 'taxes' %}active{% endif %}" href="?tab=taxes" style="font-size: 0.95rem;">
         <img src="/static_base_icons?name=percent&fill={% if active_tab == 'taxes' %}#212529{% else %}#6c757d{% endif %}" style="width: 18px; height: 18px;">
-        Taxes
+        {{ t('settings.taxes.taxes_tab', 'Taxes') }}
       </a>
     </li>
     <li class="nav-item">
       <a class="nav-link tax-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2 {% if active_tab == 'rules' %}active{% endif %}" href="?tab=rules" style="font-size: 0.95rem;">
         <img src="/static_base_icons?name=gavel&fill={% if active_tab == 'rules' %}#212529{% else %}#6c757d{% endif %}" style="width: 18px; height: 18px;">
-        Règles fiscales
+        {{ t('settings.taxes.rules_tab', 'Règles fiscales') }}
       </a>
     </li>
   </ul>
@@ -98,12 +98,12 @@
         <table class="ds-table table table-hover align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th class="ps-4">Zone (Nom & Code)</th>
-              <th>Pays</th>
-              <th>Invariance facture</th>
-              <th>Arrondi espèces</th>
-              <th>Statut</th>
-              <th class="text-end pe-4">Actions</th>
+              <th class="ps-4">{{ t('base.zone_nom_code', 'Zone (Nom & Code)') }}</th>
+              <th>{{ t('base.pays', 'Pays') }}</th>
+              <th>{{ t('base.invariance_facture', 'Invariance facture') }}</th>
+              <th>{{ t('base.arrondi_especes', 'Arrondi espèces') }}</th>
+              <th>{{ t('base.statut', 'Statut') }}</th>
+              <th class="text-end pe-4">{{ t('base.actions', 'Actions') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -129,23 +129,23 @@
                   </td>
                   <td>
                     {% if z.invoice_immutable_on_validation %}
-                      <span class="badge bg-dark-subtle text-dark border">Oui</span>
+                      <span class="badge bg-dark-subtle text-dark border">{{ t('base.oui', 'Oui') }}</span>
                     {% else %}
-                      <span class="badge bg-light text-muted border">Non</span>
+                      <span class="badge bg-light text-muted border">{{ t('base.non', 'Non') }}</span>
                     {% endif %}
                   </td>
                   <td>
                     {% if z.cash_rounding %}
-                      <span class="badge bg-info-subtle text-info border border-info-subtle">Activé</span>
+                      <span class="badge bg-info-subtle text-info border border-info-subtle">{{ t('base.active', 'Activé') }}</span>
                     {% else %}
-                      <span class="badge bg-light text-muted border">Désactivé</span>
+                      <span class="badge bg-light text-muted border">{{ t('base.desactive', 'Désactivé') }}</span>
                     {% endif %}
                   </td>
                   <td>
                     {% if z.is_active %}
-                      <span class="badge bg-success-subtle text-success border border-success-subtle">Actif</span>
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">{{ t('base.actif', 'Actif') }}</span>
                     {% else %}
-                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Désactivé</span>
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ t('base.desactive', 'Désactivé') }}</span>
                     {% endif %}
                   </td>
                   <td class="text-end pe-4">
@@ -176,15 +176,15 @@
                         <div class="modal-body text-start">
                           <div class="row g-3">
                             <div class="col-md-8">
-                              <label class="form-label fw-bold small">Nom descriptif</label>
+                              <label class="form-label fw-bold small">{{ t('base.nom_descriptif', 'Nom descriptif') }}</label>
                               <input type="text" name="name" class="form-control form-control-sm" required value="{{ z.name }}">
                             </div>
                             <div class="col-md-4">
-                              <label class="form-label fw-bold small">Code</label>
+                              <label class="form-label fw-bold small">{{ t('base.code', 'Code') }}</label>
                               <input type="text" name="code" class="form-control form-control-sm" required value="{{ z.code }}">
                             </div>
                             <div class="col-12">
-                              <label class="form-label fw-bold small">Pays de rattachement</label>
+                              <label class="form-label fw-bold small">{{ t('base.pays_de_rattachement', 'Pays de rattachement') }}</label>
                               <select name="country_code" class="form-select form-select-sm" required>
                                 {% for country in countries %}
                                   <option value="{{ country.country_code }}" {% if z.country_code == country.country_code %}selected{% endif %}>
@@ -194,36 +194,36 @@
                               </select>
                             </div>
                             <div class="col-12">
-                              <label class="form-label fw-bold small">Description / Notes de conformité</label>
+                              <label class="form-label fw-bold small">{{ t('base.description_notes_de_conformite', 'Description / Notes de conformité') }}</label>
                               <textarea name="description" class="form-control form-control-sm" rows="2">{{ z.description or '' }}</textarea>
                             </div>
                             <div class="col-12">
-                              <label class="form-label fw-bold small">Mentions légales sur facturation</label>
+                              <label class="form-label fw-bold small">{{ t('base.mentions_legales_sur_facturation', 'Mentions légales sur facturation') }}</label>
                               <textarea name="legal_mentions" class="form-control form-control-sm" rows="2">{{ z.legal_mentions or '' }}</textarea>
                             </div>
                             <div class="col-md-6">
                               <div class="form-check form-switch mt-2">
                                 <input class="form-check-input" type="checkbox" name="invoice_immutable_on_validation" id="editImmutableSwitch{{ z.tax_zone_id }}" {% if z.invoice_immutable_on_validation %}checked{% endif %}>
-                                <label class="form-check-label small" for="editImmutableSwitch{{ z.tax_zone_id }}">Facture immuable après validation</label>
+                                <label class="form-check-label small" for="editImmutableSwitch{{ z.tax_zone_id }}">{{ t('base.facture_immuable_apres_validation', 'Facture immuable après validation') }}</label>
                               </div>
                             </div>
                             <div class="col-md-6">
                               <div class="form-check form-switch mt-2">
                                 <input class="form-check-input" type="checkbox" name="cash_rounding" id="editRoundingSwitch{{ z.tax_zone_id }}" {% if z.cash_rounding %}checked{% endif %}>
-                                <label class="form-check-label small" for="editRoundingSwitch{{ z.tax_zone_id }}">Arrondi espèces activé</label>
+                                <label class="form-check-label small" for="editRoundingSwitch{{ z.tax_zone_id }}">{{ t('base.arrondi_especes_active', 'Arrondi espèces activé') }}</label>
                               </div>
                             </div>
                             <div class="col-12">
                               <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" name="is_active" id="editActiveSwitch{{ z.tax_zone_id }}" {% if z.is_active %}checked{% endif %}>
-                                <label class="form-check-label small" for="editActiveSwitch{{ z.tax_zone_id }}">Zone active</label>
+                                <label class="form-check-label small" for="editActiveSwitch{{ z.tax_zone_id }}">{{ t('base.zone_active', 'Zone active') }}</label>
                               </div>
                             </div>
                           </div>
                         </div>
                         <div class="modal-footer border-top">
-                          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-                          <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Enregistrer</button>
+                          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+                          <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">{{ t('base.enregistrer', 'Enregistrer') }}</button>
                         </div>
                       </form>
                     </div>
@@ -234,7 +234,7 @@
               <tr>
                 <td colspan="6" class="text-center py-5 text-muted">
                   <img src="/static_base_icons?name=public&fill=6c757d" style="width: 36px; height: 36px;" class="d-block mx-auto mb-2 opacity-50">
-                  Aucune zone fiscale configurée.
+                  {{ t('base.aucune_zone_fiscale_configuree', 'Aucune zone fiscale configurée.') }}
                 </td>
               </tr>
             {% endif %}
@@ -250,59 +250,59 @@
       <div class="modal-content rounded-3 border-0 shadow">
         <form action="/admin/base/settings/taxes/zone/save" method="POST">
           <div class="modal-header border-bottom">
-            <h6 class="modal-title fw-bold">Ajouter une zone fiscale</h6>
+            <h6 class="modal-title fw-bold">{{ t('base.ajouter_une_zone_fiscale', 'Ajouter une zone fiscale') }}</h6>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
             <div class="row g-3">
               <div class="col-md-8">
-                <label class="form-label fw-bold small">Nom descriptif</label>
+                <label class="form-label fw-bold small">{{ t('base.nom_descriptif', 'Nom descriptif') }}</label>
                 <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: Zone France, Afrique Centrale...">
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-bold small">Code</label>
+                <label class="form-label fw-bold small">{{ t('base.code', 'Code') }}</label>
                 <input type="text" name="code" class="form-control form-control-sm" required placeholder="Ex: FR, CEMAC...">
               </div>
               <div class="col-12">
-                <label class="form-label fw-bold small">Pays de rattachement</label>
+                <label class="form-label fw-bold small">{{ t('base.pays_de_rattachement', 'Pays de rattachement') }}</label>
                 <select name="country_code" class="form-select form-select-sm" required>
-                  <option value="">-- Choisir le pays --</option>
+                  <option value="">{{ t('base.choisir_le_pays', '-- Choisir le pays --') }}</option>
                   {% for country in countries %}
                     <option value="{{ country.country_code }}">{{ country.flag }} {{ country.name }}</option>
                   {% endfor %}
                 </select>
               </div>
               <div class="col-12">
-                <label class="form-label fw-bold small">Description</label>
+                <label class="form-label fw-bold small">{{ t('base.description', 'Description') }}</label>
                 <textarea name="description" class="form-control form-control-sm" rows="2" placeholder="Notes de conformité fiscale..."></textarea>
               </div>
               <div class="col-12">
-                <label class="form-label fw-bold small">Mentions légales sur facturation</label>
+                <label class="form-label fw-bold small">{{ t('base.mentions_legales_sur_facturation', 'Mentions légales sur facturation') }}</label>
                 <textarea name="legal_mentions" class="form-control form-control-sm" rows="2" placeholder="Ex: TVA acquittée sur encaissements..."></textarea>
               </div>
               <div class="col-md-6">
                 <div class="form-check form-switch mt-2">
                   <input class="form-check-input" type="checkbox" name="invoice_immutable_on_validation" id="addImmutableSwitch" checked>
-                  <label class="form-check-label small" for="addImmutableSwitch">Facture immuable</label>
+                  <label class="form-check-label small" for="addImmutableSwitch">{{ t('base.facture_immuable', 'Facture immuable') }}</label>
                 </div>
               </div>
               <div class="col-md-6">
                 <div class="form-check form-switch mt-2">
                   <input class="form-check-input" type="checkbox" name="cash_rounding" id="addRoundingSwitch">
-                  <label class="form-check-label small" for="addRoundingSwitch">Arrondi espèces</label>
+                  <label class="form-check-label small" for="addRoundingSwitch">{{ t('base.arrondi_especes', 'Arrondi espèces') }}</label>
                 </div>
               </div>
               <div class="col-12">
                 <div class="form-check form-switch">
                   <input class="form-check-input" type="checkbox" name="is_active" id="addActiveSwitch" checked>
-                  <label class="form-check-label small" for="addActiveSwitch">Zone active</label>
+                  <label class="form-check-label small" for="addActiveSwitch">{{ t('base.zone_active', 'Zone active') }}</label>
                 </div>
               </div>
             </div>
           </div>
           <div class="modal-footer border-top">
-            <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-            <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Créer la zone</button>
+            <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+            <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">{{ t('base.creer_la_zone', 'Créer la zone') }}</button>
           </div>
         </form>
       </div>
@@ -317,39 +317,39 @@
         <table class="ds-table table table-hover align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th class="ps-4">Taxe (Nom & Code)</th>
-              <th>Taux</th>
-              <th>Compte Comptable</th>
-              <th>Statut</th>
-              <th class="text-end pe-4">Actions</th>
+              <th class="ps-4">{{ t('base.taxe_nom_code', 'Taxe (Nom & Code)') }}</th>
+              <th>{{ t('base.taux', 'Taux') }}</th>
+              <th>{{ t('base.compte_comptable', 'Compte Comptable') }}</th>
+              <th>{{ t('base.statut', 'Statut') }}</th>
+              <th class="text-end pe-4">{{ t('base.actions', 'Actions') }}</th>
             </tr>
           </thead>
           <tbody>
             {% if taxes %}
-              {% for t in taxes %}
+              {% for tax in taxes %}
                 <tr>
                   <td class="ps-4">
-                    <div class="fw-bold">{{ t.name }}</div>
-                    <span class="badge bg-light text-dark border font-monospace small mt-0.5">{{ t.code }}</span>
+                    <div class="fw-bold">{{ tax.name }}</div>
+                    <span class="badge bg-light text-dark border font-monospace small mt-0.5">{{ tax.code }}</span>
                   </td>
-                  <td class="fw-bold text-primary">{{ t.rate }} %</td>
-                  <td class="font-monospace small">{{ t.account_id or '-' }}</td>
+                  <td class="fw-bold text-primary">{{ tax.rate }} %</td>
+                  <td class="font-monospace small">{{ tax.account_id or '-' }}</td>
                   <td>
-                    {% if t.is_active %}
-                      <span class="badge bg-success-subtle text-success border border-success-subtle">Actif</span>
+                    {% if tax.is_active %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">{{ t('base.actif', 'Actif') }}</span>
                     {% else %}
-                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Désactivé</span>
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ t('base.desactive', 'Désactivé') }}</span>
                     {% endif %}
                   </td>
                   <td class="text-end pe-4">
                     <div class="d-flex justify-content-end align-items-center gap-1">
-                      <button class="btn btn-sm btn-light border rounded-2" title="Modifier" data-bs-toggle="modal" data-bs-target="#taxModalEdit{{ t.tax_id }}">
-                        <img src="/static_base_icons?name=edit" alt="Modifier" style="width: 16px; height: 16px;">
+                      <button class="btn btn-sm btn-light border rounded-2" title="{{ t('base.modifier', 'Modifier') }}" data-bs-toggle="modal" data-bs-target="#taxModalEdit{{ tax.tax_id }}">
+                        <img src="/static_base_icons?name=edit" alt="{{ t('base.modifier', 'Modifier') }}" style="width: 16px; height: 16px;">
                       </button>
-                      <form action="/admin/base/settings/taxes/tax/delete" method="POST" class="d-inline m-0" onsubmit="return confirm('Confirmer la suppression de cette taxe ?');">
-                        <input type="hidden" name="tax_id" value="{{ t.tax_id }}">
-                        <button type="submit" class="btn btn-sm btn-light border rounded-2 text-danger" title="Supprimer">
-                          <img src="/static_base_icons?name=delete&fill=dc3545" alt="Supprimer" style="width: 16px; height: 16px;">
+                      <form action="/admin/base/settings/taxes/tax/delete" method="POST" class="d-inline m-0" onsubmit="return confirm('{{ t("base.confirmer_suppression_taxe", "Confirmer la suppression de cette taxe ?") }}');">
+                        <input type="hidden" name="tax_id" value="{{ tax.tax_id }}">
+                        <button type="submit" class="btn btn-sm btn-light border rounded-2 text-danger" title="{{ t('base.supprimer', 'Supprimer') }}">
+                          <img src="/static_base_icons?name=delete&fill=dc3545" alt="{{ t('base.supprimer', 'Supprimer') }}" style="width: 16px; height: 16px;">
                         </button>
                       </form>
                     </div>
@@ -357,44 +357,44 @@
                 </tr>
 
                 <!-- Modal Modifier Taxe -->
-                <div class="modal fade" id="taxModalEdit{{ t.tax_id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal fade" id="taxModalEdit{{ tax.tax_id }}" tabindex="-1" aria-hidden="true">
                   <div class="modal-dialog">
                     <div class="modal-content rounded-3 border-0 shadow">
                       <form action="/admin/base/settings/taxes/tax/save" method="POST">
-                        <input type="hidden" name="tax_id" value="{{ t.tax_id }}">
+                        <input type="hidden" name="tax_id" value="{{ tax.tax_id }}">
                         <div class="modal-header border-bottom">
-                          <h6 class="modal-title fw-bold">Modifier la taxe : {{ t.name }}</h6>
+                          <h6 class="modal-title fw-bold">{{ t('base.modifier_la_taxe', 'Modifier la taxe :') }} {{ tax.name }}</h6>
                           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body text-start">
                           <div class="row g-3">
                             <div class="col-md-8">
-                              <label class="form-label fw-bold small">Nom</label>
-                              <input type="text" name="name" class="form-control form-control-sm" required value="{{ t.name }}">
+                              <label class="form-label fw-bold small">{{ t('base.nom', 'Nom') }}</label>
+                              <input type="text" name="name" class="form-control form-control-sm" required value="{{ tax.name }}">
                             </div>
                             <div class="col-md-4">
-                              <label class="form-label fw-bold small">Code</label>
-                              <input type="text" name="code" class="form-control form-control-sm" required value="{{ t.code }}">
+                              <label class="form-label fw-bold small">{{ t('base.code', 'Code') }}</label>
+                              <input type="text" name="code" class="form-control form-control-sm" required value="{{ tax.code }}">
                             </div>
                             <div class="col-md-6">
-                              <label class="form-label fw-bold small">Taux (%)</label>
-                              <input type="number" step="0.01" name="rate" class="form-control form-control-sm" required value="{{ t.rate }}">
+                              <label class="form-label fw-bold small">{{ t('base.taux', 'Taux (%)') }}</label>
+                              <input type="number" step="0.01" name="rate" class="form-control form-control-sm" required value="{{ tax.rate }}">
                             </div>
                             <div class="col-md-6">
-                              <label class="form-label fw-bold small">Compte comptable lié</label>
-                              <input type="text" name="account_id" class="form-control form-control-sm" placeholder="Ex: 445710" value="{{ t.account_id or '' }}">
+                              <label class="form-label fw-bold small">{{ t('base.compte_comptable_lie', 'Compte comptable lié') }}</label>
+                              <input type="text" name="account_id" class="form-control form-control-sm" placeholder="Ex: 445710" value="{{ tax.account_id or '' }}">
                             </div>
                             <div class="col-12">
                               <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="is_active" id="editTaxActiveSwitch{{ t.tax_id }}" {% if t.is_active %}checked{% endif %}>
-                                <label class="form-check-label small" for="editTaxActiveSwitch{{ t.tax_id }}">Taxe active</label>
+                                <input class="form-check-input" type="checkbox" name="is_active" id="editTaxActiveSwitch{{ tax.tax_id }}" {% if tax.is_active %}checked{% endif %}>
+                                <label class="form-check-label small" for="editTaxActiveSwitch{{ tax.tax_id }}">{{ t('base.taxe_active', 'Taxe active') }}</label>
                               </div>
                             </div>
                           </div>
                         </div>
                         <div class="modal-footer border-top">
-                          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-                          <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Enregistrer</button>
+                          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+                          <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">{{ t('base.enregistrer', 'Enregistrer') }}</button>
                         </div>
                       </form>
                     </div>
@@ -405,7 +405,7 @@
               <tr>
                 <td colspan="5" class="text-center py-5 text-muted">
                   <img src="/static_base_icons?name=percent&fill=6c757d" style="width: 36px; height: 36px;" class="d-block mx-auto mb-2 opacity-50">
-                  Aucune taxe configurée.
+                  {{ t('base.aucune_taxe_configuree', 'Aucune taxe configurée.') }}
                 </td>
               </tr>
             {% endif %}
@@ -421,38 +421,38 @@
       <div class="modal-content rounded-3 border-0 shadow">
         <form action="/admin/base/settings/taxes/tax/save" method="POST">
           <div class="modal-header border-bottom">
-            <h6 class="modal-title fw-bold">Ajouter une taxe</h6>
+            <h6 class="modal-title fw-bold">{{ t('base.ajouter_une_taxe', 'Ajouter une taxe') }}</h6>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
             <div class="row g-3">
               <div class="col-md-8">
-                <label class="form-label fw-bold small">Nom descriptif</label>
+                <label class="form-label fw-bold small">{{ t('base.nom_descriptif', 'Nom descriptif') }}</label>
                 <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: TVA 20%, IGV 18%...">
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-bold small">Code unique</label>
+                <label class="form-label fw-bold small">{{ t('base.code_unique', 'Code unique') }}</label>
                 <input type="text" name="code" class="form-control form-control-sm" required placeholder="Ex: TVA20, IGV18...">
               </div>
               <div class="col-md-6">
-                <label class="form-label fw-bold small">Taux (%)</label>
+                <label class="form-label fw-bold small">{{ t('base.taux', 'Taux (%)') }}</label>
                 <input type="number" step="0.01" name="rate" class="form-control form-control-sm" required placeholder="20.0">
               </div>
               <div class="col-md-6">
-                <label class="form-label fw-bold small">Compte comptable</label>
+                <label class="form-label fw-bold small">{{ t('base.compte_comptable', 'Compte comptable') }}</label>
                 <input type="text" name="account_id" class="form-control form-control-sm" placeholder="Ex: 445710">
               </div>
               <div class="col-12">
                 <div class="form-check form-switch">
                   <input class="form-check-input" type="checkbox" name="is_active" id="addTaxActiveSwitch" checked>
-                  <label class="form-check-label small" for="addTaxActiveSwitch">Taxe active</label>
+                  <label class="form-check-label small" for="addTaxActiveSwitch">{{ t('base.taxe_active', 'Taxe active') }}</label>
                 </div>
               </div>
             </div>
           </div>
           <div class="modal-footer border-top">
-            <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-            <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Créer la taxe</button>
+            <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+            <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">{{ t('base.creer_la_taxe', 'Créer la taxe') }}</button>
           </div>
         </form>
       </div>
@@ -467,10 +467,10 @@
         <table class="ds-table table table-hover align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th class="ps-4">Zone fiscale</th>
-              <th>Catégorie de produit</th>
-              <th>Taxe appliquée</th>
-              <th class="text-end pe-4">Actions</th>
+              <th class="ps-4">{{ t('base.zone_fiscale', 'Zone fiscale') }}</th>
+              <th>{{ t('base.categorie_de_produit', 'Catégorie de produit') }}</th>
+              <th>{{ t('base.taxe_appliquee', 'Taxe appliquée') }}</th>
+              <th class="text-end pe-4">{{ t('base.actions', 'Actions') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -508,13 +508,13 @@
                       <form action="/admin/base/settings/taxes/rule/save" method="POST">
                         <input type="hidden" name="tax_rule_id" value="{{ r.tax_rule_id }}">
                         <div class="modal-header border-bottom">
-                          <h6 class="modal-title fw-bold">Modifier la règle fiscale</h6>
+                          <h6 class="modal-title fw-bold">{{ t('base.modifier_la_regle_fiscale', 'Modifier la règle fiscale') }}</h6>
                           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body text-start">
                           <div class="row g-3">
                             <div class="col-12">
-                              <label class="form-label fw-bold small">Zone fiscale</label>
+                              <label class="form-label fw-bold small">{{ t('base.zone_fiscale', 'Zone fiscale') }}</label>
                               <select name="tax_zone_id" class="form-select form-select-sm" required>
                                 {% for zone in zones %}
                                   <option value="{{ zone.tax_zone_id }}" {% if r.tax_zone_id == zone.tax_zone_id %}selected{% endif %}>{{ zone.name }}</option>
@@ -522,16 +522,16 @@
                               </select>
                             </div>
                             <div class="col-12">
-                              <label class="form-label fw-bold small">Catégorie fiscale du produit</label>
+                              <label class="form-label fw-bold small">{{ t('base.categorie_fiscale_du_produit', 'Catégorie fiscale du produit') }}</label>
                               <select name="product_tax_category" class="form-select form-select-sm" required>
-                                <option value="STANDARD" {% if r.product_tax_category == 'STANDARD' %}selected{% endif %}>STANDARD</option>
-                                <option value="REDUCED" {% if r.product_tax_category == 'REDUCED' %}selected{% endif %}>REDUCED (Réduite)</option>
-                                <option value="SUPER_REDUCED" {% if r.product_tax_category == 'SUPER_REDUCED' %}selected{% endif %}>SUPER REDUCED</option>
-                                <option value="EXEMPT" {% if r.product_tax_category == 'EXEMPT' %}selected{% endif %}>EXEMPT (Exonéré)</option>
+                                <option value="STANDARD" {% if r.product_tax_category == 'STANDARD' %}selected{% endif %}>{{ t('base.standard', 'STANDARD') }}</option>
+                                <option value="REDUCED" {% if r.product_tax_category == 'REDUCED' %}selected{% endif %}>{{ t('base.reduced_reduite', 'REDUCED (Réduite)') }}</option>
+                                <option value="SUPER_REDUCED" {% if r.product_tax_category == 'SUPER_REDUCED' %}selected{% endif %}>{{ t('base.super_reduced', 'SUPER REDUCED') }}</option>
+                                <option value="EXEMPT" {% if r.product_tax_category == 'EXEMPT' %}selected{% endif %}>{{ t('base.exempt_exonere', 'EXEMPT (Exonéré)') }}</option>
                               </select>
                             </div>
                             <div class="col-12">
-                              <label class="form-label fw-bold small">Taxe à appliquer</label>
+                              <label class="form-label fw-bold small">{{ t('base.taxe_a_appliquer', 'Taxe à appliquer') }}</label>
                               <select name="tax_id" class="form-select form-select-sm" required>
                                 {% for tax in taxes %}
                                   <option value="{{ tax.tax_id }}" {% if r.tax_id == tax.tax_id %}selected{% endif %}>{{ tax.name }} ({{ tax.rate }} %)</option>
@@ -541,8 +541,8 @@
                           </div>
                         </div>
                         <div class="modal-footer border-top">
-                          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-                          <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Enregistrer</button>
+                          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+                          <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">{{ t('base.enregistrer', 'Enregistrer') }}</button>
                         </div>
                       </form>
                     </div>
@@ -553,7 +553,7 @@
               <tr>
                 <td colspan="4" class="text-center py-5 text-muted">
                   <img src="/static_base_icons?name=gavel&fill=6c757d" style="width: 36px; height: 36px;" class="d-block mx-auto mb-2 opacity-50">
-                  Aucune règle fiscale configurée.
+                  {{ t('base.aucune_regle_fiscale_configuree', 'Aucune règle fiscale configurée.') }}
                 </td>
               </tr>
             {% endif %}
@@ -569,33 +569,33 @@
       <div class="modal-content rounded-3 border-0 shadow">
         <form action="/admin/base/settings/taxes/rule/save" method="POST">
           <div class="modal-header border-bottom">
-            <h6 class="modal-title fw-bold">Ajouter une règle fiscale</h6>
+            <h6 class="modal-title fw-bold">{{ t('base.ajouter_une_regle_fiscale', 'Ajouter une règle fiscale') }}</h6>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
             <div class="row g-3">
               <div class="col-12">
-                <label class="form-label fw-bold small">Zone fiscale</label>
+                <label class="form-label fw-bold small">{{ t('base.zone_fiscale', 'Zone fiscale') }}</label>
                 <select name="tax_zone_id" class="form-select form-select-sm" required>
-                  <option value="">-- Choisir la zone --</option>
+                  <option value="">{{ t('base.choisir_la_zone', '-- Choisir la zone --') }}</option>
                   {% for zone in zones %}
                     <option value="{{ zone.tax_zone_id }}">{{ zone.name }}</option>
                   {% endfor %}
                 </select>
               </div>
               <div class="col-12">
-                <label class="form-label fw-bold small">Catégorie fiscale du produit</label>
+                <label class="form-label fw-bold small">{{ t('base.categorie_fiscale_du_produit', 'Catégorie fiscale du produit') }}</label>
                 <select name="product_tax_category" class="form-select form-select-sm" required>
-                  <option value="STANDARD" selected>STANDARD</option>
-                  <option value="REDUCED">REDUCED (Réduite)</option>
-                  <option value="SUPER_REDUCED">SUPER REDUCED</option>
-                  <option value="EXEMPT">EXEMPT (Exonéré)</option>
+                  <option value="STANDARD" selected>{{ t('base.standard', 'STANDARD') }}</option>
+                  <option value="REDUCED">{{ t('base.reduced_reduite', 'REDUCED (Réduite)') }}</option>
+                  <option value="SUPER_REDUCED">{{ t('base.super_reduced', 'SUPER REDUCED') }}</option>
+                  <option value="EXEMPT">{{ t('base.exempt_exonere', 'EXEMPT (Exonéré)') }}</option>
                 </select>
               </div>
               <div class="col-12">
-                <label class="form-label fw-bold small">Taxe à appliquer</label>
+                <label class="form-label fw-bold small">{{ t('base.taxe_a_appliquer', 'Taxe à appliquer') }}</label>
                 <select name="tax_id" class="form-select form-select-sm" required>
-                  <option value="">-- Choisir la taxe --</option>
+                  <option value="">{{ t('base.choisir_la_taxe', '-- Choisir la taxe --') }}</option>
                   {% for tax in taxes %}
                     <option value="{{ tax.tax_id }}">{{ tax.name }} ({{ tax.rate }} %)</option>
                   {% endfor %}
@@ -604,8 +604,8 @@
             </div>
           </div>
           <div class="modal-footer border-top">
-            <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-            <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">Créer la règle</button>
+            <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+            <button type="submit" class="btn btn-dark btn-sm shadow-sm px-3">{{ t('base.creer_la_regle', 'Créer la règle') }}</button>
           </div>
         </form>
       </div>

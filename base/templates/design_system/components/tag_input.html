@@ -8,7 +8,7 @@
       {% for tag in tags|default([]) %}
       <span class="ds-tag">
         <span>{{ tag }}</span>
-        <button type="button" class="ds-tag-remove" onclick="this.parentElement.remove()">×</button>
+        <button type="button" class="ds-tag-remove" onclick="this.parentElement.remove()">{{ t('base.text', '×') }}</button>
       </span>
       {% endfor %}
     </div>

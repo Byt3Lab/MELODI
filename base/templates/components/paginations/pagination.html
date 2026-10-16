@@ -11,22 +11,20 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 my-3 melodi-pagination {{ css_class or '' }}">
   {% if _show_info and _total is not none %}
   <div class="text-muted small fw-medium">
-    Affichage de <span class="fw-bold text-dark">{{ _start_item }}</span> à 
-    <span class="fw-bold text-dark">{{ _end_item }}</span> sur 
-    <span class="fw-bold text-dark">{{ _total }}</span> éléments
+    {{ t('common.pagination_info', 'Affichage de [start] à [end] sur [total] éléments', context={'start': _start_item, 'end': _end_item, 'total': _total}) }}
   </div>
   {% else %}
   <div></div>
   {% endif %}
 
   {% if _pages > 1 %}
-  <nav aria-label="Navigation de pagination">
+  <nav aria-label="{{ t('common.pagination_nav', 'Navigation de pagination') }}">
     <ul class="pagination pagination-sm mb-0 align-items-center gap-1">
       {# Bouton Précédent #}
       <li class="page-item {% if _page <= 1 %}disabled{% endif %}">
         <a class="page-link shadow-none rounded d-inline-flex align-items-center justify-content-center p-1" 
            href="{% if _page > 1 %}?page={{ _page - 1 }}{% for k, v in (query_params or {}).items() if k != 'page' %}&{{ k }}={{ v }}{% endfor %}{% else %}#{% endif %}" 
-           aria-label="Précédent" style="width:32px;height:32px;">
+           aria-label="{{ t('common.previous', 'Précédent') }}" style="width:32px;height:32px;">
           <img src="/static_base_icons?name=chevron_left" alt="" style="width:16px;height:16px;">
         </a>
       </li>
@@ -66,7 +64,7 @@
       <li class="page-item {% if _page >= _pages %}disabled{% endif %}">
         <a class="page-link shadow-none rounded d-inline-flex align-items-center justify-content-center p-1" 
            href="{% if _page < _pages %}?page={{ _page + 1 }}{% for k, v in (query_params or {}).items() if k != 'page' %}&{{ k }}={{ v }}{% endfor %}{% else %}#{% endif %}" 
-           aria-label="Suivant" style="width:32px;height:32px;">
+           aria-label="{{ t('common.next', 'Suivant') }}" style="width:32px;height:32px;">
           <img src="/static_base_icons?name=chevron_right" alt="" style="width:16px;height:16px;">
         </a>
       </li>

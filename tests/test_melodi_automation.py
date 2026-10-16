@@ -3207,8 +3207,377 @@ class TestN8nStyleAutomationImprovements(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sim_res["status"], "success")
 
 
+
+
+class TestTriggerPayloadValidationAndI18n(unittest.IsolatedAsyncioTestCase):
+    """Tests pour le validateur de payload des déclencheurs, le multilangue (i18n) et le routage des erreurs."""
+
+    async def test_payload_validator_missing_required_fields_and_empty_payload(self):
+        """Vérifie qu'un payload vide ou incomplet échoue lorsque des champs sont requis."""
+        schema = [
+            {"key": "order_id", "type": "integer", "required": True},
+            {"key": "customer_email", "type": "email", "required": True},
+        ]
+
+        # 1. Payload vide
+        is_valid, errors = PayloadValidator.validate({}, schema, validation_mode="strict")
+        self.assertFalse(is_valid)
+        self.assertEqual(len(errors), 2)
+        error_fields = [e["field"] for e in errors]
+        self.assertIn("order_id", error_fields)
+        self.assertIn("customer_email", error_fields)
+
+        # 2. Payload partiel
+        is_valid, errors = PayloadValidator.validate({"order_id": 101}, schema, validation_mode="strict")
+        self.assertFalse(is_valid)
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(errors[0]["field"], "customer_email")
+
+        # 3. Payload complet et valide
+        is_valid, errors = PayloadValidator.validate(
+            {"order_id": 101, "customer_email": "test@example.com"},
+            schema,
+            validation_mode="strict"
+        )
+        self.assertTrue(is_valid)
+        self.assertEqual(len(errors), 0)
+
+    async def test_payload_validator_type_coercion_and_mismatches(self):
+        """Vérifie le typage strict et la conversion des types de base."""
+        schema = [
+            {"key": "quantity", "type": "integer", "required": True},
+            {"key": "price", "type": "float", "required": True},
+            {"key": "is_active", "type": "boolean", "required": True},
+            {"key": "email", "type": "email", "required": True},
+        ]
+
+        # Invalide : type non convertible
+        bad_payload = {
+            "quantity": "non_entier",
+            "price": "non_flottant",
+            "is_active": "oui",
+            "email": "not-an-email",
+        }
+        is_valid, errors = PayloadValidator.validate(bad_payload, schema, validation_mode="strict")
+        self.assertFalse(is_valid)
+        error_fields = [e["field"] for e in errors]
+        self.assertIn("quantity", error_fields)
+        self.assertIn("price", error_fields)
+        self.assertIn("email", error_fields)
+
+        # Valide avec types appropriés et coercion
+        self.assertEqual(PayloadValidator.coerce_value("42", "integer"), 42)
+        self.assertEqual(PayloadValidator.coerce_value("19.99", "float"), 19.99)
+        self.assertIs(PayloadValidator.coerce_value("true", "boolean"), True)
+
+        valid_payload = {
+            "quantity": 42,
+            "price": 19.99,
+            "is_active": True,
+            "email": "contact@example.com",
+        }
+        is_valid, errors, clean_data = PayloadValidator.apply_defaults_and_validate(
+            valid_payload, schema, validation_mode="strict"
+        )
+        self.assertTrue(is_valid)
+        self.assertEqual(clean_data["quantity"], 42)
+        self.assertEqual(clean_data["price"], 19.99)
+        self.assertIs(clean_data["is_active"], True)
+
+    async def test_payload_validator_extra_fields_enforcement(self):
+        """Vérifie le rejet des champs imprévus lorsque allow_extra_fields est False."""
+        schema = [
+            {"key": "name", "type": "string", "required": True},
+        ]
+        payload = {"name": "Alice", "hacker_field": "exploit"}
+
+        # Permissif pour extra fields
+        is_valid, errs = PayloadValidator.validate(payload, schema, validation_mode="strict", allow_extra_fields=True)
+        self.assertTrue(is_valid)
+
+        # Strict pour extra fields
+        is_valid, errs = PayloadValidator.validate(payload, schema, validation_mode="strict", allow_extra_fields=False)
+        self.assertFalse(is_valid)
+        self.assertTrue(any(e["field"] == "hacker_field" for e in errs))
+
+    async def test_payload_validator_multilingual_i18n(self):
+        """Vérifie que les messages d'erreur sont correctement traduits en Français et en Anglais."""
+        schema = [
+            {"key": "amount", "type": "integer", "required": True},
+        ]
+
+        # Test en Français
+        _, errs_fr = PayloadValidator.validate({}, schema, validation_mode="strict", lang="fr")
+        self.assertEqual(len(errs_fr), 1)
+        self.assertEqual(errs_fr[0]["message"], "Le champ obligatoire 'amount' est manquant.")
+
+        _, errs_type_fr = PayloadValidator.validate({"amount": "abc"}, schema, validation_mode="strict", lang="fr")
+        self.assertIn("doit être de type 'integer'", errs_type_fr[0]["message"])
+
+        # Test en Anglais
+        _, errs_en = PayloadValidator.validate({}, schema, validation_mode="strict", lang="en")
+        self.assertEqual(len(errs_en), 1)
+        self.assertEqual(errs_en[0]["message"], "Mandatory field 'amount' is missing.")
+
+        _, errs_type_en = PayloadValidator.validate({"amount": "abc"}, schema, validation_mode="strict", lang="en")
+        self.assertIn("must be of type 'integer'", errs_type_en[0]["message"])
+
+    async def test_trigger_nodes_execution_with_invalid_and_valid_payloads(self):
+        """Vérifie que EventTriggerNode et WebhookTriggerNode activent le port 'error' en cas de payload invalide."""
+        from modules.melodi_automation.nodes.builtin.trigger_nodes import EventTriggerNode, WebhookTriggerNode
+
+        schema = [
+            {"key": "order_id", "type": "integer", "required": True},
+        ]
+        config = {
+            "validation_mode": "strict",
+            "payload_schema": schema,
+        }
+
+        # EventTriggerNode avec payload invalide {}
+        event_node = EventTriggerNode()
+        res_bad = await event_node.execute(
+            input_data={},
+            config=config,
+            context={"payload": {}, "lang": "fr"},
+            app=MockApp(),
+        )
+        self.assertEqual(res_bad.active_ports, ["error"])
+        self.assertIn("validation_errors", res_bad.output_data)
+        self.assertEqual(len(res_bad.output_data["validation_errors"]), 1)
+        self.assertEqual(res_bad.output_data["validation_errors"][0]["message"], "Le champ obligatoire 'order_id' est manquant.")
+
+        # EventTriggerNode avec payload valide
+        res_good = await event_node.execute(
+            input_data={"order_id": 55},
+            config=config,
+            context={"payload": {"order_id": 55}},
+            app=MockApp(),
+        )
+        self.assertEqual(res_good.active_ports, ["main"])
+        self.assertEqual(res_good.output_data["order_id"], 55)
+
+        # WebhookTriggerNode avec payload invalide {}
+        webhook_node = WebhookTriggerNode()
+        wh_res_bad = await webhook_node.execute(
+            input_data={},
+            config=config,
+            context={"payload": {}, "webhook": {"method": "POST"}, "lang": "en"},
+            app=MockApp(),
+        )
+        self.assertEqual(wh_res_bad.active_ports, ["error"])
+        self.assertIn("validation_errors", wh_res_bad.output_data)
+        self.assertEqual(wh_res_bad.output_data["validation_errors"][0]["message"], "Mandatory field 'order_id' is missing.")
+
+    async def test_simulation_halts_on_unhandled_trigger_error(self):
+        """Vérifie que la simulation échoue proprement si le déclencheur échoue à la validation sans branche error."""
+        nodes = [
+            {
+                "id": "trigger_1",
+                "name": "Déclencheur",
+                "type": "core.trigger_event",
+                "configuration": {
+                    "validation_mode": "strict",
+                    "payload_schema": [{"key": "required_id", "type": "integer", "required": True}],
+                },
+            },
+            {
+                "id": "action_1",
+                "name": "Action Suivante",
+                "type": "core.logger",
+                "configuration": {"message": "Test"},
+            },
+        ]
+        connections = [
+            {
+                "source_node_id": "trigger_1",
+                "source_port": "main",
+                "target_node_id": "action_1",
+                "target_port": "input",
+            }
+        ]
+
+        app = MockApp()
+        # Simulation avec payload vide {} -> doit échouer
+        sim_res = await ExecutionEngine.simulate_graph(
+            nodes_list=nodes,
+            connections_list=connections,
+            initial_payload={},
+            app=app,
+            lang="fr",
+        )
+        self.assertEqual(sim_res["status"], "error")
+        self.assertIn("trigger_1", sim_res["nodes_trace"])
+        self.assertEqual(sim_res["nodes_trace"]["trigger_1"]["status"], "error")
+        self.assertEqual(sim_res["nodes_trace"]["trigger_1"]["output_data"]["validation_errors"][0]["field"], "required_id")
+
+        # L'action_1 ne doit PAS avoir été exécutée
+        self.assertEqual(sim_res["nodes_trace"]["action_1"]["status"], "skipped")
+
+    async def test_simulation_routes_to_error_port_handler_when_connected(self):
+        """Vérifie que si le port 'error' du déclencheur est connecté, l'erreur est routée vers cette branche."""
+        nodes = [
+            {
+                "id": "trigger_1",
+                "name": "Déclencheur",
+                "type": "core.trigger_event",
+                "configuration": {
+                    "validation_mode": "strict",
+                    "payload_schema": [{"key": "required_id", "type": "integer", "required": True}],
+                },
+            },
+            {
+                "id": "error_handler",
+                "name": "Gestionnaire d'Erreur",
+                "type": "core.logger",
+                "configuration": {"message": "Erreur interceptée"},
+            },
+        ]
+        connections = [
+            {
+                "source_node_id": "trigger_1",
+                "source_port": "error",
+                "target_node_id": "error_handler",
+                "target_port": "main",
+            }
+        ]
+
+        app = MockApp()
+        sim_res = await ExecutionEngine.simulate_graph(
+            nodes_list=nodes,
+            connections_list=connections,
+            initial_payload={},
+            app=app,
+            lang="fr",
+        )
+        # La simulation globale doit réussir puisque l'erreur a été gérée par la branche 'error'
+        self.assertEqual(sim_res["status"], "success")
+        self.assertIn("error_handler", sim_res["nodes_trace"])
+        self.assertEqual(sim_res["nodes_trace"]["error_handler"]["status"], "success")
+
+    async def test_execute_single_node_trigger_validation(self):
+        """Vérifie que le test unitaire d'étape de nœud retourne un statut error en cas de payload invalide."""
+        res = await ExecutionEngine.execute_single_node(
+            node_id="test_trigger",
+            node_type="core.trigger_event",
+            node_config={
+                "validation_mode": "strict",
+                "payload_schema": [{"key": "token", "type": "string", "required": True}],
+            },
+            input_data={},
+            context={"payload": {}, "lang": "fr"},
+            app=MockApp(),
+        )
+        self.assertEqual(res["status"], "error")
+        self.assertIn("validation_errors", res["output_data"])
+        self.assertEqual(res["output_data"]["validation_errors"][0]["field"], "token")
+
+
+class TestSchemaTranslationAndI18n(unittest.IsolatedAsyncioTestCase):
+    """Vérifie la traduction déclarative des schémas de nœuds (name_t, description_t, label_t) et des catégories."""
+
+    async def test_node_schema_translation_fr_and_en(self):
+        from modules.melodi_automation.nodes.builtin.flow_nodes import IfElseNode, SwitchNode, IteratorNode, CallWorkflowNode
+        from modules.melodi_automation.nodes.builtin.data_nodes import SetFieldsNode, CodeTransformNode, LoggerNode
+        from modules.melodi_automation.nodes.builtin.integration_nodes import HttpRequestNode
+        from modules.melodi_automation.nodes.builtin.trigger_nodes import EventTriggerNode, WebhookTriggerNode
+
+        # 1. Test IfElseNode (name, description, ports, fields, operators options)
+        if_node = IfElseNode()
+        dict_fr = if_node.to_dict(lang="fr")
+        dict_en = if_node.to_dict(lang="en")
+
+        self.assertEqual(dict_fr["name"], "Branchement Si / Sinon (If / Else)")
+        self.assertEqual(dict_en["name"], "Branching If / Else")
+        self.assertEqual(dict_fr["inputs"][0]["label"], "Entrée")
+        self.assertEqual(dict_en["inputs"][0]["label"], "Input")
+        self.assertEqual(dict_fr["outputs"][0]["label"], "Vrai (True)")
+        self.assertEqual(dict_en["outputs"][0]["label"], "True")
+        self.assertEqual(dict_fr["outputs"][1]["label"], "Faux (False)")
+        self.assertEqual(dict_en["outputs"][1]["label"], "False")
+
+        # Select options translation
+        logic_fr = dict_fr["schema"]["logic"]
+        logic_en = dict_en["schema"]["logic"]
+        self.assertEqual(logic_fr["options"][0]["label"], "Toutes les règles (ET / AND)")
+        self.assertEqual(logic_en["options"][0]["label"], "All rules (AND)")
+
+        # Operators in nested item_schema
+        rules_fr = dict_fr["schema"]["rules"]["item_schema"]["operator"]
+        rules_en = dict_en["schema"]["rules"]["item_schema"]["operator"]
+        self.assertEqual(rules_fr["options"][0]["label"], "Égal à (==)")
+        self.assertEqual(rules_en["options"][0]["label"], "Equals (==)")
+
+        # 2. Test HttpRequestNode (sections & fields)
+        http_node = HttpRequestNode()
+        http_fr = http_node.to_dict(lang="fr")
+        http_en = http_node.to_dict(lang="en")
+
+        self.assertEqual(http_fr["name"], "Requête HTTP / Webhook Sortant")
+        self.assertEqual(http_en["name"], "HTTP Request / Outgoing Webhook")
+
+        # Sections
+        sec_gen_fr = next(s for s in http_fr["sections"] if s["id"] == "general")
+        sec_gen_en = next(s for s in http_en["sections"] if s["id"] == "general")
+        self.assertEqual(sec_gen_fr["label"], "Paramètres Principaux")
+        self.assertEqual(sec_gen_en["label"], "Main Settings")
+
+        # Body type options
+        body_type_fr = http_fr["schema"]["body_type"]
+        body_type_en = http_en["schema"]["body_type"]
+        self.assertEqual(body_type_fr["options"][0]["label"], "JSON (application/json)")
+        self.assertEqual(body_type_en["options"][0]["label"], "JSON (application/json)")
+        self.assertEqual(body_type_fr["options"][1]["label"], "Multipart / Form-Data (avec fichiers)")
+        self.assertEqual(body_type_en["options"][1]["label"], "Multipart / Form-Data (with files)")
+
+        # 3. Test SetFieldsNode
+        set_node = SetFieldsNode()
+        sf_fr = set_node.to_dict(lang="fr")
+        sf_en = set_node.to_dict(lang="en")
+        self.assertEqual(sf_fr["name"], "Définir des Variables (Set Fields)")
+        self.assertEqual(sf_en["name"], "Set Variables (Set Fields)")
+        self.assertEqual(sf_fr["schema"]["mode"]["options"][0]["label"], "Ajouter / Fusionner avec les données existantes")
+        self.assertEqual(sf_en["schema"]["mode"]["options"][0]["label"], "Add / Merge with existing data")
+
+    async def test_categories_translation_fr_and_en(self):
+        cats_fr = ActionRegistryService.get_categories(lang="fr")
+        cats_en = ActionRegistryService.get_categories(lang="en")
+
+        cats_fr_map = {c["id"]: c["name"] for c in cats_fr}
+        cats_en_map = {c["id"]: c["name"] for c in cats_en}
+
+        self.assertEqual(cats_fr_map["trigger"], "Déclencheurs")
+        self.assertEqual(cats_en_map["trigger"], "Triggers")
+        self.assertEqual(cats_fr_map["flow"], "Contrôle de Flux")
+        self.assertEqual(cats_en_map["flow"], "Flow Control")
+        self.assertEqual(cats_fr_map["data"], "Données & Variables")
+        self.assertEqual(cats_en_map["data"], "Data & Variables")
+        self.assertEqual(cats_fr_map["integration"], "Intégrations & Réseau")
+        self.assertEqual(cats_en_map["integration"], "Integrations & Network")
+        self.assertEqual(cats_fr_map["ai"], "Intelligence Artificielle")
+        self.assertEqual(cats_en_map["ai"], "Artificial Intelligence")
+
+
+    async def test_get_available_nodes_with_lang(self):
+        nodes_fr = await ActionRegistryService.get_available_nodes(app=MockApp(), lang="fr")
+        nodes_en = await ActionRegistryService.get_available_nodes(app=MockApp(), lang="en")
+
+        node_map_fr = {n["id"]: n for n in nodes_fr}
+        node_map_en = {n["id"]: n for n in nodes_en}
+
+        self.assertIn("core.trigger_event", node_map_fr)
+        self.assertEqual(node_map_fr["core.trigger_event"]["name"], "Déclencheur d'Événement")
+        self.assertEqual(node_map_en["core.trigger_event"]["name"], "Event Trigger")
+
+        self.assertIn("core.if_else", node_map_fr)
+        self.assertEqual(node_map_fr["core.if_else"]["name"], "Branchement Si / Sinon (If / Else)")
+        self.assertEqual(node_map_en["core.if_else"]["name"], "Branching If / Else")
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
 
 
 

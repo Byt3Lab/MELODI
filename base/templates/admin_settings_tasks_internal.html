@@ -3,16 +3,16 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item"><a href="/admin/base/settings/tasks" class="text-decoration-none">Moteur de Tâches</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Moteur Interne</li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">{{ t('base.parametres', 'Paramètres') }}</a></li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings/tasks" class="text-decoration-none">{{ t('base.moteur_de_taches', 'Moteur de Tâches') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('base.moteur_interne', 'Moteur Interne') }}</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Configuration du Moteur Interne (asyncio)</h3>
-            <p class="text-muted small mb-0">Exécute les tâches en arrière-plan directement dans l'application avec support de file d'attente Redis ou mémoire RAM.</p>
+            <h3 class="fw-bold mb-0">{{ t('base.configuration_du_moteur_interne', 'Configuration du Moteur Interne (asyncio)') }}</h3>
+            <p class="text-muted small mb-0">{{ t('base.execute_les_taches_en', 'Exécute les tâches en arrière-plan directement dans l\'application avec support de file d\'attente Redis ou mémoire RAM.') }}</p>
         </div>
         <a href="/admin/base/settings/tasks" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour au catalogue
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> {{ t('base.retour_au_catalogue', 'Retour au catalogue') }}
         </a>
     </div>
 
@@ -40,31 +40,31 @@
                     <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <img src="/static_base_icons?name=memory&fill=%234f46e5" style="width: 20px; height: 20px;">
-                            <h5 class="fw-bold mb-0 text-dark">Mode de File d'Attente & Exécution</h5>
+                            <h5 class="fw-bold mb-0 text-dark">{{ t('base.mode_de_file_d', 'Mode de File d\'Attente & Exécution') }}</h5>
                         </div>
                         <button type="button" id="btn-test-internal" class="btn btn-outline-primary btn-sm px-3 rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                             <img src="/static_base_icons?name=sync&fill=%234f46e5" style="width: 16px; height: 16px;">
-                            <span>Tester la file</span>
+                            <span>{{ t('base.tester_la_file', 'Tester la file') }}</span>
                         </button>
                     </div>
                     <div class="card-body p-4">
                         <div id="test-internal-result" class="alert d-none py-2 px-3 small rounded-2 mb-4"></div>
 
                         <!-- Sélection du Mode de File d'attente -->
-                        <label class="form-label text-dark fw-semibold small mb-2">Stratégie de gestion de la file d'attente :</label>
+                        <label class="form-label text-dark fw-semibold small mb-2">{{ t('base.strategie_de_gestion_de', 'Stratégie de gestion de la file d\'attente :') }}</label>
                         <div class="row g-3 mb-4">
                             <div class="col-md-4">
                                 <label class="card h-100 p-3 border rounded-3 cursor-pointer text-start queue-mode-card {% if current_mode == 'auto' %}border-primary bg-primary bg-opacity-10{% endif %}" style="cursor: pointer;">
                                     <div class="form-check m-0">
                                         <input class="form-check-input" type="radio" name="task_internal_queue_mode" value="auto" id="mode_auto" {% if current_mode == 'auto' %}checked{% endif %} onchange="onQueueModeChanged()">
                                         <label class="form-check-label fw-bold text-dark small" for="mode_auto">
-                                            Automatique
+                                            {{ t('base.automatique', 'Automatique') }}
                                         </label>
                                     </div>
                                     <div class="text-muted small mt-2" style="font-size: 0.78rem;">
-                                        Utilise Redis s'il est disponible, avec <strong>repli automatique</strong> sur la RAM si indisponible.
+                                        {{ t('base.utilise_redis_s_il', 'Utilise Redis s\'il est disponible, avec') }} <strong>{{ t('base.repli_automatique', 'repli automatique') }}</strong> {{ t('base.sur_la_ram_si', 'sur la RAM si indisponible.') }}
                                     </div>
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle mt-2 align-self-start" style="font-size: 0.7rem;">Recommandé</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle mt-2 align-self-start" style="font-size: 0.7rem;">{{ t('base.recommande', 'Recommandé') }}</span>
                                 </label>
                             </div>
                             <div class="col-md-4">
@@ -72,13 +72,13 @@
                                     <div class="form-check m-0">
                                         <input class="form-check-input" type="radio" name="task_internal_queue_mode" value="memory" id="mode_memory" {% if current_mode == 'memory' %}checked{% endif %} onchange="onQueueModeChanged()">
                                         <label class="form-check-label fw-bold text-dark small" for="mode_memory">
-                                            Mémoire RAM Pure
+                                            {{ t('base.memoire_ram_pure', 'Mémoire RAM Pure') }}
                                         </label>
                                     </div>
                                     <div class="text-muted small mt-2" style="font-size: 0.78rem;">
-                                        File d'attente <code>asyncio.Queue</code> 100% in-process. Aucune dépendance externe.
+                                        {{ t('base.file_d_attente', 'File d\'attente') }} <code>{{ t('base.asyncio_queue', 'asyncio.Queue') }}</code> {{ t('base.100_in_process_aucune', '100% in-process. Aucune dépendance externe.') }}
                                     </div>
-                                    <span class="badge bg-secondary-subtle text-muted border mt-2 align-self-start" style="font-size: 0.7rem;">Zéro dépendance</span>
+                                    <span class="badge bg-secondary-subtle text-muted border mt-2 align-self-start" style="font-size: 0.7rem;">{{ t('base.zero_dependance', 'Zéro dépendance') }}</span>
                                 </label>
                             </div>
                             <div class="col-md-4">
@@ -86,26 +86,26 @@
                                     <div class="form-check m-0">
                                         <input class="form-check-input" type="radio" name="task_internal_queue_mode" value="redis" id="mode_redis" {% if current_mode == 'redis' %}checked{% endif %} onchange="onQueueModeChanged()">
                                         <label class="form-check-label fw-bold text-dark small" for="mode_redis">
-                                            Redis Obligatoire
+                                            {{ t('base.redis_obligatoire', 'Redis Obligatoire') }}
                                         </label>
                                     </div>
                                     <div class="text-muted small mt-2" style="font-size: 0.78rem;">
-                                        Gestion de file déléguée exclusivement à Redis (RPUSH / BLPOP).
+                                        {{ t('base.gestion_de_file_deleguee', 'Gestion de file déléguée exclusivement à Redis (RPUSH / BLPOP).') }}
                                     </div>
-                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle mt-2 align-self-start" style="font-size: 0.7rem;">Persistant</span>
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle mt-2 align-self-start" style="font-size: 0.7rem;">{{ t('base.persistant', 'Persistant') }}</span>
                                 </label>
                             </div>
                         </div>
 
                         <!-- Paramètres des Workers -->
                         <div class="mb-4">
-                            <label class="form-label text-muted small fw-semibold">Nombre de coroutines Workers en arrière-plan</label>
+                            <label class="form-label text-muted small fw-semibold">{{ t('base.nombre_de_coroutines_workers', 'Nombre de coroutines Workers en arrière-plan') }}</label>
                             <div class="row align-items-center g-3">
                                 <div class="col-md-4">
                                     <input type="number" class="form-control" name="task_internal_workers" id="task_internal_workers" value="{{ settings.get('task_internal_workers', '2') }}" min="1" max="16" placeholder="2">
                                 </div>
                                 <div class="col-md-8">
-                                    <span class="text-muted small">Nombre de tâches exécutées simultanément dans le processus. Recommandé : 2 à 4 pour une instance standard.</span>
+                                    <span class="text-muted small">{{ t('base.nombre_de_taches_executees', 'Nombre de tâches exécutées simultanément dans le processus. Recommandé : 2 à 4 pour une instance standard.') }}</span>
                                 </div>
                             </div>
                         </div>
@@ -115,53 +115,53 @@
                             <div class="d-flex align-items-center justify-content-between mb-3">
                                 <div class="d-flex align-items-center gap-2">
                                     <img src="/static_base_icons?name=tune&fill=%23dc2626" style="width: 18px; height: 18px;">
-                                    <h6 class="fw-bold mb-0 text-dark">Paramètres de la file Redis</h6>
+                                    <h6 class="fw-bold mb-0 text-dark">{{ t('base.parametres_de_la_file', 'Paramètres de la file Redis') }}</h6>
                                 </div>
-                                <span class="badge bg-light text-muted border small" style="font-size: 0.75rem;">Hérite des paramètres système par défaut</span>
+                                <span class="badge bg-light text-muted border small" style="font-size: 0.75rem;">{{ t('base.herite_des_parametres_systeme', 'Hérite des paramètres système par défaut') }}</span>
                             </div>
 
                             <div class="row g-3 mb-3">
                                 <div class="col-md-8">
-                                    <label class="form-label text-muted small fw-semibold">Hôte Redis</label>
+                                    <label class="form-label text-muted small fw-semibold">{{ t('base.hote_redis', 'Hôte Redis') }}</label>
                                     {% set current_task_redis_host = settings.get('task_internal_redis_host') or settings.get('redis_host') %}
                                     {% set fallback_task_host = default_redis_host|default('localhost') %}
                                     {% set final_task_host = fallback_task_host if (not current_task_redis_host or (is_docker and current_task_redis_host == 'localhost')) else current_task_redis_host %}
                                     <input type="text" class="form-control" name="task_internal_redis_host" id="task_internal_redis_host" value="{{ final_task_host }}" placeholder="{{ fallback_task_host }}">
                                     {% if is_docker %}
                                     <div class="form-text text-muted small mt-1">
-                                        <span class="badge bg-info-subtle text-info border border-info-subtle me-1">Docker</span>
-                                        Hôte par défaut pour joindre la machine hôte : <code>host.docker.internal</code>
+                                        <span class="badge bg-info-subtle text-info border border-info-subtle me-1">{{ t('base.docker', 'Docker') }}</span>
+                                        {{ t('base.hote_par_defaut_pour', 'Hôte par défaut pour joindre la machine hôte :') }} <code>{{ t('base.host_docker_internal', 'host.docker.internal') }}</code>
                                     </div>
                                     {% endif %}
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label text-muted small fw-semibold">Port Redis</label>
+                                    <label class="form-label text-muted small fw-semibold">{{ t('base.port_redis', 'Port Redis') }}</label>
                                     <input type="number" class="form-control" name="task_internal_redis_port" id="task_internal_redis_port" value="{{ settings.get('task_internal_redis_port') or settings.get('redis_port', '6379') }}" placeholder="6379">
                                 </div>
                             </div>
 
                             <div class="row g-3 mb-3">
                                 <div class="col-md-8">
-                                    <label class="form-label text-muted small fw-semibold">Mot de passe Redis (optionnel)</label>
+                                    <label class="form-label text-muted small fw-semibold">{{ t('base.mot_de_passe_redis', 'Mot de passe Redis (optionnel)') }}</label>
                                     <input type="password" class="form-control" name="task_internal_redis_password" id="task_internal_redis_password" value="{{ settings.get('task_internal_redis_password') or settings.get('redis_password', '') }}" placeholder="Mot de passe">
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label text-muted small fw-semibold">Index DB</label>
+                                    <label class="form-label text-muted small fw-semibold">{{ t('base.index_db', 'Index DB') }}</label>
                                     <input type="number" class="form-control" name="task_internal_redis_db" id="task_internal_redis_db" value="{{ settings.get('task_internal_redis_db') or settings.get('redis_db', '0') }}" placeholder="0">
                                 </div>
                             </div>
 
                             <div class="mb-1">
-                                <label class="form-label text-muted small fw-semibold">Clé de file d'attente (Redis List Key)</label>
+                                <label class="form-label text-muted small fw-semibold">{{ t('base.cle_de_file_d', 'Clé de file d\'attente (Redis List Key)') }}</label>
                                 <input type="text" class="form-control" name="task_internal_redis_key" id="task_internal_redis_key" value="{{ settings.get('task_internal_redis_key', 'melodi:tasks:internal_queue') }}" placeholder="melodi:tasks:internal_queue">
                             </div>
                         </div>
 
                         <div class="d-flex align-items-center justify-content-between pt-4 mt-4 border-top">
-                            <a href="/admin/base/settings/tasks" class="btn btn-outline-secondary btn-sm px-3 rounded-2">Annuler</a>
+                            <a href="/admin/base/settings/tasks" class="btn btn-outline-secondary btn-sm px-3 rounded-2">{{ t('base.annuler', 'Annuler') }}</a>
                             <button type="submit" class="btn btn-dark btn-sm px-3 rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                                 <img src="/static_base_icons?name=save&fill=white" style="width: 14px; height: 14px;">
-                                <span>Enregistrer les paramètres</span>
+                                <span>{{ t('base.enregistrer_les_parametres', 'Enregistrer les paramètres') }}</span>
                             </button>
                         </div>
                     </div>
@@ -173,13 +173,13 @@
         <div class="col-lg-4">
             <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
-                    <h6 class="fw-bold mb-0 text-dark">État en Temps Réel</h6>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 small">En ligne</span>
+                    <h6 class="fw-bold mb-0 text-dark">{{ t('base.etat_en_temps_reel', 'État en Temps Réel') }}</h6>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 small">{{ t('base.en_ligne', 'En ligne') }}</span>
                 </div>
                 <div class="card-body p-3">
                     <div class="d-flex flex-column gap-2 mb-3">
                         <div class="d-flex align-items-center justify-content-between p-2 rounded bg-light border">
-                            <span class="small text-muted">File d'attente active</span>
+                            <span class="small text-muted">{{ t('base.file_d_attente_active', 'File d\'attente active') }}</span>
                             <span id="badge-active-queue" class="badge {% if stats.get('active_queue_type') == 'redis' %}bg-primary-subtle text-primary border border-primary-subtle{% else %}bg-secondary-subtle text-dark border{% endif %} px-2 py-1 small">
                                 {% if stats.get('active_queue_type') == 'redis' %}
                                     Redis Queue
@@ -189,7 +189,7 @@
                             </span>
                         </div>
                         <div class="d-flex align-items-center justify-content-between p-2 rounded bg-light border">
-                            <span class="small text-muted">Statut Redis</span>
+                            <span class="small text-muted">{{ t('base.statut_redis', 'Statut Redis') }}</span>
                             <span id="badge-redis-status" class="badge {% if stats.get('redis_available') %}bg-success-subtle text-success border border-success-subtle{% else %}bg-warning-subtle text-warning border border-warning-subtle{% endif %} px-2 py-1 small">
                                 {% if stats.get('redis_available') %}
                                     Disponible & Connecté
@@ -199,11 +199,11 @@
                             </span>
                         </div>
                         <div class="d-flex align-items-center justify-content-between p-2 rounded bg-light border">
-                            <span class="small text-muted">Workers actifs</span>
+                            <span class="small text-muted">{{ t('base.workers_actifs', 'Workers actifs') }}</span>
                             <span id="badge-workers-count" class="fw-bold text-dark small">{{ stats.get('active_workers', settings.get('task_internal_workers', 2)) }} coroutines</span>
                         </div>
                         <div class="d-flex align-items-center justify-content-between p-2 rounded bg-light border">
-                            <span class="small text-muted">Tâches en attente</span>
+                            <span class="small text-muted">{{ t('base.taches_en_attente', 'Tâches en attente') }}</span>
                             <span id="badge-queued-count" class="badge bg-light text-dark border small">{{ stats.get('queued_count', 0) }}</span>
                         </div>
                     </div>
@@ -212,7 +212,7 @@
                         <input type="hidden" name="service_id" value="internal">
                         <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center justify-content-center gap-1.5">
                             <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
-                            <span>Activer comme Moteur Principal</span>
+                            <span>{{ t('base.activer_comme_moteur_principal', 'Activer comme Moteur Principal') }}</span>
                         </button>
                     </form>
                 </div>
@@ -221,14 +221,14 @@
             <!-- Carte explicative -->
             <div class="card shadow-sm border-0 rounded-3" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
                 <div class="card-header bg-white py-3 border-bottom">
-                    <h6 class="fw-bold mb-0 text-dark">Comment ça fonctionne ?</h6>
+                    <h6 class="fw-bold mb-0 text-dark">{{ t('base.comment_ca_fonctionne', 'Comment ça fonctionne ?') }}</h6>
                 </div>
                 <div class="card-body p-3">
                     <p class="small text-muted mb-2">
-                        Contrairement aux moteurs distribués externes comme <strong>Taskiq</strong> qui nécessitent des brokers et workers distincts, le <strong>Moteur Interne</strong> exécute vos tâches asynchrones directement au cœur du serveur MELODI.
+                        {{ t('base.contrairement_aux_moteurs_distribues', 'Contrairement aux moteurs distribués externes comme') }} <strong>{{ t('base.taskiq', 'Taskiq') }}</strong> {{ t('base.qui_necessitent_des_brokers', 'qui nécessitent des brokers et workers distincts, le') }} <strong>{{ t('base.moteur_interne', 'Moteur Interne') }}</strong> {{ t('base.execute_vos_taches_asynchrones', 'exécute vos tâches asynchrones directement au cœur du serveur MELODI.') }}
                     </p>
                     <p class="small text-muted mb-0">
-                        Si <strong>Redis</strong> est actif, la file d'attente bénéficie de la persistance mémoire et de la résilience aux redémarrages. S'il est éteint, le système bascule immédiatement sur la RAM sans bloquer vos traitements.
+                        {{ t('base.si', 'Si') }} <strong>{{ t('base.redis', 'Redis') }}</strong> {{ t('base.est_actif_la_file', 'est actif, la file d\'attente bénéficie de la persistance mémoire et de la résilience aux redémarrages. S\'il est éteint, le système bascule immédiatement sur la RAM sans bloquer vos traitements.') }}
                     </p>
                 </div>
             </div>

@@ -206,14 +206,14 @@
                     points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
                 </polygon>
             </svg>
-            Bienvenue sur MELODI ERP
+            {{ t('base.bienvenue_sur_melodi_erp', 'Bienvenue sur MELODI ERP') }}
         </div>
 
         <!-- Title & Subtitle -->
-        <h1 class="welcome-title">Initialisation de votre ERP</h1>
+        <h1 class="welcome-title">{{ t('base.initialisation_de_votre_erp', 'Initialisation de votre ERP') }}</h1>
         <p class="welcome-subtitle">
-            Votre environnement est prêt. Lancez l'installation guidée en 3 étapes simples pour configurer votre base de
-            données et votre compte administrateur.
+            {{ t('base.votre_environnement_est_pret', 'Votre environnement est prêt. Lancez l\'installation guidée en 3 étapes simples pour configurer votre base de
+            données et votre compte administrateur.') }}
         </p>
 
         <!-- Steps Summary -->
@@ -221,22 +221,22 @@
             <div class="step-pill">
                 <div class="step-num">1</div>
                 <div>
-                    <div class="step-info-title">Base de Données</div>
-                    <div class="step-info-desc">PostgreSQL / connexion</div>
+                    <div class="step-info-title">{{ t('base.base_de_donnees', 'Base de Données') }}</div>
+                    <div class="step-info-desc">{{ t('base.postgresql_connexion', 'PostgreSQL / connexion') }}</div>
                 </div>
             </div>
             <div class="step-pill">
                 <div class="step-num">2</div>
                 <div>
-                    <div class="step-info-title">Organisation</div>
-                    <div class="step-info-desc">Nom & identité visuelle</div>
+                    <div class="step-info-title">{{ t('base.organisation', 'Organisation') }}</div>
+                    <div class="step-info-desc">{{ t('base.nom_identite_visuelle', 'Nom & identité visuelle') }}</div>
                 </div>
             </div>
             <div class="step-pill">
                 <div class="step-num">3</div>
                 <div>
-                    <div class="step-info-title">Administrateur</div>
-                    <div class="step-info-desc">Création du compte</div>
+                    <div class="step-info-title">{{ t('base.administrateur', 'Administrateur') }}</div>
+                    <div class="step-info-desc">{{ t('base.creation_du_compte', 'Création du compte') }}</div>
                 </div>
             </div>
         </div>
@@ -244,7 +244,7 @@
         <!-- Action Button -->
         <div>
             <a href="/install" class="btn-install">
-                Commencer l'installation
+                {{ t('base.commencer_l_installation', 'Commencer l\'installation') }}
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -259,13 +259,13 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3">
                     <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
-                Auto-hébergeable
+                {{ t('base.auto_hebergeable', 'Auto-hébergeable') }}
             </span>
             <span>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3">
                     <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
-                Moteur Async Python
+                {{ t('base.moteur_async_python', 'Moteur Async Python') }}
             </span>
         </div>
 

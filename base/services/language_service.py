@@ -300,3 +300,123 @@ class LanguageService(Service):
             return True, f"Langue '{lang_code}' supprimée avec succès du module '{module_name}'."
         except Exception as e:
             return False, f"Erreur lors de la suppression : {str(e)}"
+
+    def get_available_languages_list(self) -> list[dict]:
+        """Retourne la liste des langues disponibles dans le système avec leurs métadonnées."""
+        base_dir = self.get_module_langs_dir("base")
+        langs = []
+        seen = set()
+        base_version = self.get_module_version("base")
+
+        if path_exist(base_dir) and os.path.isdir(base_dir):
+            for item in sorted(os.listdir(base_dir)):
+                lang_dir = join_paths(base_dir, item)
+                if os.path.isdir(lang_dir) and not item.startswith("."):
+                    info = self._inspect_language_folder(lang_dir, item, "base", base_version)
+                    langs.append(info)
+                    seen.add(item)
+
+        # Ajouter d'autres langues trouvées dans les modules installés
+        modules_list = self.app.module_manager.list_modules()
+        for mod in modules_list:
+            m_name = mod.get("name") if isinstance(mod, dict) else getattr(mod, "name", None)
+            if not m_name or m_name == "base":
+                continue
+            m_dir = self.get_module_langs_dir(m_name)
+            if path_exist(m_dir) and os.path.isdir(m_dir):
+                for item in sorted(os.listdir(m_dir)):
+                    l_dir = join_paths(m_dir, item)
+                    if os.path.isdir(l_dir) and not item.startswith(".") and item not in seen:
+                        info = self._inspect_language_folder(l_dir, item, m_name, self.get_module_version(m_name))
+                        langs.append(info)
+                        seen.add(item)
+
+        return langs
+
+    def get_module_translations(self, module_name: str, lang: str, filename: str | None = None) -> dict:
+        """Charge le dictionnaire de traduction d'un module pour une langue donnée."""
+        langs_dir = self.get_module_langs_dir(module_name)
+        lang_dir = join_paths(langs_dir, lang)
+
+        # Fallback vers default_lang si la langue demandée n'existe pas pour ce module
+        default_lang = getattr(self.app.config, "LANG", "fr")
+        if (not path_exist(lang_dir) or not os.path.isdir(lang_dir)) and lang != default_lang:
+            lang_dir = join_paths(langs_dir, default_lang)
+
+        if not path_exist(lang_dir) or not os.path.isdir(lang_dir):
+            return {}
+
+        translations = {}
+        if filename:
+            clean_name = filename[:-5] if filename.endswith(".json") else filename
+            target_file = join_paths(lang_dir, f"{clean_name}.json")
+            if path_exist(target_file):
+                try:
+                    data = json.loads(read_file(target_file))
+                    if isinstance(data, dict):
+                        translations.update(data)
+                except Exception:
+                    pass
+        else:
+            files = []
+            try:
+                for f in sorted(os.listdir(lang_dir)):
+                    if f.endswith(".json") and f != "infos.json":
+                        files.append(f)
+            except Exception:
+                pass
+
+            # Priorité à messages.json d'abord, puis les autres
+            if "messages.json" in files:
+                files.remove("messages.json")
+                files.insert(0, "messages.json")
+
+            for fname in files:
+                fpath = join_paths(lang_dir, fname)
+                try:
+                    data = json.loads(read_file(fpath))
+                    if isinstance(data, dict):
+                        translations.update(data)
+                except Exception:
+                    pass
+
+        return translations
+
+    def get_all_translations(self, lang: str, module_name: str | None = None, filename: str | None = None) -> dict:
+        """
+        Retourne les dictionnaires de traduction pour un module précis ou pour l'ensemble du système.
+        """
+        if module_name and module_name != "all":
+            mod_trans = self.get_module_translations(module_name, lang, filename)
+            return {
+                "lang": lang,
+                "module": module_name,
+                "translations": mod_trans
+            }
+
+        merged = {}
+        by_module = {}
+
+        # 1. Base / Core en premier
+        base_dict = self.get_module_translations("base", lang, filename)
+        merged.update(base_dict)
+        by_module["base"] = base_dict
+
+        # 2. Modules actifs
+        modules_list = self.app.module_manager.list_modules()
+        for mod in modules_list:
+            m_name = mod.get("name") if isinstance(mod, dict) else getattr(mod, "name", None)
+            is_active = mod.get("is_active", False) if isinstance(mod, dict) else getattr(mod, "is_active", False)
+            if not m_name or m_name == "base" or not is_active:
+                continue
+            m_dict = self.get_module_translations(m_name, lang, filename)
+            if m_dict:
+                merged.update(m_dict)
+                by_module[m_name] = m_dict
+
+        return {
+            "lang": lang,
+            "module": "all",
+            "translations": merged,
+            "modules": by_module
+        }

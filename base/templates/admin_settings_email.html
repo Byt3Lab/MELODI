@@ -3,15 +3,15 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Transport d'E-mails</li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">{{ t('base.parametres', 'Paramètres') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('base.transport_d_e_mails', 'Transport d\'E-mails') }}</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Gestion Multi-Mode du Transport d'E-mails</h3>
-            <p class="text-muted small mb-0">Activez un ou plusieurs services d'expédition (SMTP Multi-comptes, Amazon SES, Postfix, Modules tiers) et définissez le fournisseur par défaut.</p>
+            <h3 class="fw-bold mb-0">{{ t('base.gestion_multi_mode_du', 'Gestion Multi-Mode du Transport d\'E-mails') }}</h3>
+            <p class="text-muted small mb-0">{{ t('base.activez_un_ou_plusieurs', 'Activez un ou plusieurs services d\'expédition (SMTP Multi-comptes, Amazon SES, Postfix, Modules tiers) et définissez le fournisseur par défaut.') }}</p>
         </div>
         <a href="/admin/base/settings" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux paramètres
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> {{ t('base.retour_aux_parametres', 'Retour aux paramètres') }}
         </a>
     </div>
 
@@ -36,12 +36,12 @@
         <div class="card shadow-sm border-0 rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0 !important;">
             <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
                 <div>
-                    <h5 class="fw-bold mb-0 text-dark">Services de Messagerie Disponibles</h5>
-                    <span class="text-muted small">Cochez les services actifs pour l'acheminement des flux d'e-mails.</span>
+                    <h5 class="fw-bold mb-0 text-dark">{{ t('base.services_de_messagerie_disponibles', 'Services de Messagerie Disponibles') }}</h5>
+                    <span class="text-muted small">{{ t('base.cochez_les_services_actifs', 'Cochez les services actifs pour l\'acheminement des flux d\'e-mails.') }}</span>
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                     <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
-                    <span>Enregistrer la sélection</span>
+                    <span>{{ t('base.enregistrer_la_selection', 'Enregistrer la sélection') }}</span>
                 </button>
             </div>
             <div class="card-body p-0">
@@ -49,12 +49,12 @@
                     <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
                         <thead class="table-light">
                             <tr>
-                                <th style="width: 70px;" class="text-center">Actif</th>
-                                <th style="width: 60px;">Icône</th>
-                                <th>Service</th>
-                                <th>Module</th>
-                                <th class="text-center" style="width: 140px;">Par défaut</th>
-                                <th class="text-end pe-4" style="width: 260px;">Actions</th>
+                                <th style="width: 70px;" class="text-center">{{ t('base.actif', 'Actif') }}</th>
+                                <th style="width: 60px;">{{ t('base.icone', 'Icône') }}</th>
+                                <th>{{ t('base.service', 'Service') }}</th>
+                                <th>{{ t('base.module', 'Module') }}</th>
+                                <th class="text-center" style="width: 140px;">{{ t('base.par_defaut', 'Par défaut') }}</th>
+                                <th class="text-end pe-4" style="width: 260px;">{{ t('base.actions', 'Actions') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -79,23 +79,23 @@
                                     <div class="fw-bold text-dark d-flex align-items-center gap-2">
                                         <span>{{ service.name }}</span>
                                         {% if service.extra and service.extra.validation_error %}
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5 small">Non conforme</span>
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5 small">{{ t('base.non_conforme', 'Non conforme') }}</span>
                                         {% elif service.is_default %}
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 small">Par défaut</span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 small">{{ t('base.par_defaut', 'Par défaut') }}</span>
                                         {% endif %}
                                         {% if service.enabled and not (service.extra and service.extra.validation_error) %}
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5 small">Actif</span>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5 small">{{ t('base.actif', 'Actif') }}</span>
                                         {% else %}
-                                        <span class="badge bg-secondary-subtle text-muted border px-2 py-0.5 small">Inactif</span>
+                                        <span class="badge bg-secondary-subtle text-muted border px-2 py-0.5 small">{{ t('base.inactif', 'Inactif') }}</span>
                                         {% endif %}
                                     </div>
                                     <div class="text-muted small mt-0.5">{{ service.description }}</div>
-                                    <div class="text-muted small" style="font-size: 0.75rem;">Identifiant technique : <code>{{ service.id }}</code></div>
+                                    <div class="text-muted small" style="font-size: 0.75rem;">{{ t('base.identifiant_technique', 'Identifiant technique :') }} <code>{{ service.id }}</code></div>
                                     {% if service.extra and service.extra.validation_error %}
                                     <div class="alert alert-danger py-1.5 px-2.5 small mt-2 mb-0 rounded-2 d-flex align-items-start gap-2 border border-danger-subtle">
                                         <img src="/static_base_icons?name=error&fill=%23dc3545" style="width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px;" alt="Alerte">
                                         <div class="text-danger">
-                                            <strong>Alerte Administrateur :</strong> {{ service.extra.validation_error }}
+                                            <strong>{{ t('base.alerte_administrateur', 'Alerte Administrateur :') }}</strong> {{ service.extra.validation_error }}
                                         </div>
                                     </div>
                                     {% endif %}
@@ -112,7 +112,7 @@
                                 <td class="text-center">
                                     <div class="form-check form-check-inline m-0">
                                         <input class="form-check-input" type="radio" name="default_service" value="{{ service.id }}" id="radio_def_{{ service.id }}" {% if service.is_default and not (service.extra and service.extra.validation_error) %}checked{% endif %} {% if service.extra and service.extra.validation_error %}disabled{% endif %}>
-                                        <label class="form-check-label small text-muted cursor-pointer" for="radio_def_{{ service.id }}">Défaut</label>
+                                        <label class="form-check-label small text-muted cursor-pointer" for="radio_def_{{ service.id }}">{{ t('base.defaut', 'Défaut') }}</label>
                                     </div>
                                 </td>
 
@@ -121,18 +121,18 @@
                                     <div class="d-inline-flex align-items-center gap-1.5">
                                         <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1" onclick="testEmailProvider('{{ service.id }}', this)" title="Tester la connexion du provider">
                                             <img src="/static_base_icons?name=email&fill=%232563eb" style="width: 14px; height: 14px;">
-                                            <span>Tester</span>
+                                            <span>{{ t('base.tester', 'Tester') }}</span>
                                         </button>
 
                                         {% if not service.is_default and service.enabled %}
                                         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setDefaultService('{{ service.id }}')" title="Définir comme transport par défaut">
-                                            Défaut
+                                            {{ t('base.defaut', 'Défaut') }}
                                         </button>
                                         {% endif %}
 
                                         <a href="{{ service.config_url }}" class="btn btn-sm btn-dark d-inline-flex align-items-center gap-1">
                                             <img src="/static_base_icons?name=settings&fill=white" style="width: 14px; height: 14px;">
-                                            <span>Configurer</span>
+                                            <span>{{ t('base.configurer', 'Configurer') }}</span>
                                         </a>
                                     </div>
                                 </td>
@@ -140,7 +140,7 @@
                             {% else %}
                             <tr>
                                 <td colspan="6" class="text-center py-4 text-muted">
-                                    Aucun service de messagerie enregistré.
+                                    {{ t('base.aucun_service_de_messagerie', 'Aucun service de messagerie enregistré.') }}
                                 </td>
                             </tr>
                             {% endfor %}
@@ -151,11 +151,11 @@
             <div class="card-footer bg-light py-3 d-flex align-items-center justify-content-between">
                 <span class="text-muted small">
                     <img src="/static_base_icons?name=info&fill=%2364748b" style="width: 16px; height: 16px;" class="me-1">
-                    Les modules tiers peuvent brancher leurs propres passerelles d'envoi d'e-mails en appelant le hook action <code>register_email_service</code>.
+                    {{ t('base.les_modules_tiers_peuvent', 'Les modules tiers peuvent brancher leurs propres passerelles d\'envoi d\'e-mails en appelant le hook action') }} <code>{{ t('base.register_email_service', 'register_email_service') }}</code>.
                 </span>
                 <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                     <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
-                    <span>Enregistrer la sélection</span>
+                    <span>{{ t('base.enregistrer_la_selection', 'Enregistrer la sélection') }}</span>
                 </button>
             </div>
         </div>

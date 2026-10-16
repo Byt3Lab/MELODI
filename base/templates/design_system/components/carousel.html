@@ -34,11 +34,11 @@
   {% if slides and slides|length > 1 %}
   <button class="ds-carousel-control-prev carousel-control-prev" type="button" data-bs-target="#{{ carousel_id }}" data-ds-target="#{{ carousel_id }}" data-bs-slide="prev" data-ds-slide="prev">
     <span class="ds-carousel-control-prev-icon carousel-control-prev-icon" aria-hidden="true"></span>
-    <span class="visually-hidden">Précédent</span>
+    <span class="visually-hidden">{{ t('base.precedent', 'Précédent') }}</span>
   </button>
   <button class="ds-carousel-control-next carousel-control-next" type="button" data-bs-target="#{{ carousel_id }}" data-ds-target="#{{ carousel_id }}" data-bs-slide="next" data-ds-slide="next">
     <span class="ds-carousel-control-next-icon carousel-control-next-icon" aria-hidden="true"></span>
-    <span class="visually-hidden">Suivant</span>
+    <span class="visually-hidden">{{ t('base.suivant', 'Suivant') }}</span>
   </button>
   {% endif %}
 </div>

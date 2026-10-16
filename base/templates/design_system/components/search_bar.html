@@ -7,7 +7,7 @@
     <input type="text"
            name="{{ name|default('q') }}"
            class="ds-search-input"
-           placeholder="{{ placeholder|default('Rechercher dans MELODI...') }}"
+           placeholder="{{ placeholder|default(t('common.search_placeholder', 'Rechercher dans MELODI...')) }}"
            value="{{ value|default('') }}"
            autocomplete="off">
     {% if shortcut %}

@@ -132,7 +132,7 @@
                         <div class="p-2 rounded-3 bg-success bg-opacity-10 text-success">
                             <img src="/static_base_icons?name=key&fill=%2310b981" alt="Licence" style="width: 24px; height: 24px;">
                         </div>
-                        <span class="badge bg-success-subtle text-success font-monospace" style="font-size: 0.7rem;">Enregistrement</span>
+                        <span class="badge bg-success-subtle text-success font-monospace" style="font-size: 0.7rem;">{{ t('base.enregistrement', 'Enregistrement') }}</span>
                     </div>
                     <h5 class="card-title fw-bold text-dark mb-1">{{ t('settings.license_title', 'Licence & Activation ERP') }}</h5>
                     <p class="text-muted small mb-4">{{ t('settings.license_desc', "Consultez l'état de votre formule, vos quotas ou activez une clé.") }}</p>
@@ -153,7 +153,7 @@
                         <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
                             <img src="/static_base_icons?name=cloud_sync&fill=%234f46e5" alt="Hub" style="width: 24px; height: 24px;">
                         </div>
-                        <span class="badge font-monospace" style="background: #e0e7ff; color: #3730a3; font-size: 0.7rem;">Hot-Plug Hub</span>
+                        <span class="badge font-monospace" style="background: #e0e7ff; color: #3730a3; font-size: 0.7rem;">{{ t('base.hot_plug_hub', 'Hot-Plug Hub') }}</span>
                     </div>
                     <h5 class="card-title fw-bold text-dark mb-1">{{ t('settings.hub_title', 'Serveur Hub MELODI') }}</h5>
                     <p class="text-muted small mb-4">{{ t('settings.hub_desc', 'Configurez le serveur Hub pour le téléchargement et la mise à jour des modules.') }}</p>
@@ -174,7 +174,7 @@
                         <div class="p-2 rounded-3 bg-opacity-10" style="background-color: rgba(124, 58, 237, 0.1);">
                             <img src="/static_base_icons?name=palette&fill=%237c3aed" alt="Thèmes" style="width: 24px; height: 24px;">
                         </div>
-                        <span class="badge font-monospace" style="background: #ede9fe; color: #6d28d9; font-size: 0.7rem;">Design System</span>
+                        <span class="badge font-monospace" style="background: #ede9fe; color: #6d28d9; font-size: 0.7rem;">{{ t('base.design_system', 'Design System') }}</span>
                     </div>
                     <h5 class="card-title fw-bold text-dark mb-1">{{ t('settings.themes_title', 'Thèmes & Apparence') }}</h5>
                     <p class="text-muted small mb-4">{{ t('settings.themes_desc', 'Personnalisez les couleurs, activez, désactivez ou créez des thèmes personnalisés.') }}</p>
@@ -198,13 +198,13 @@
                     <img src="/static_base_icons?name=tune&fill=%23d97706" alt="Paramètres Avancés" style="width: 28px; height: 28px;">
                 </div>
                 <div>
-                    <h4 class="fw-bold mb-1 text-dark">Paramètres Avancés & Infrastructure</h4>
-                    <p class="text-muted small mb-0">Services d'arrière-plan, clustering, moteurs de stockage, cache et scalabilité.</p>
+                    <h4 class="fw-bold mb-1 text-dark">{{ t('base.parametres_avances_infrastructure', 'Paramètres Avancés & Infrastructure') }}</h4>
+                    <p class="text-muted small mb-0">{{ t('base.services_d_arriere_plan', 'Services d\'arrière-plan, clustering, moteurs de stockage, cache et scalabilité.') }}</p>
                 </div>
             </div>
             <div>
                 <span class="badge bg-warning bg-opacity-10 text-dark border border-warning border-opacity-20 font-monospace px-3 py-2 rounded-pill fw-bold" style="font-size: 0.75rem;">
-                    ⚙️ Scalabilité & Performance
+                    {{ t('base.scalabilite_performance', '⚙️ Scalabilité & Performance') }}
                 </span>
             </div>
         </div>
@@ -217,10 +217,10 @@
                 </div>
                 <div>
                     <h5 class="fw-bold text-dark mb-1">
-                        ⚠️ Zone réservée aux utilisateurs expérimentés
+                        {{ t('base.zone_reservee_aux_utilisateurs', '⚠️ Zone réservée aux utilisateurs expérimentés') }}
                     </h5>
                     <p class="mb-0 text-dark small" style="line-height: 1.6; font-size: 0.88rem;">
-                        Les options ci-dessous sont réservées à un utilisateur ayant les compétences techniques nécessaires pour comprendre et effectuer les modifications. Ces configurations permettent de faire évoluer MELODI d'une application monolithique vers une architecture distribuée capable de <strong>scaler de façon simple et efficace</strong> (Sidecar & WebSocket, Stockage Multi-Backend, Cache Redis/Mémoire, Moteur de Tâches Asynchrones Celery/asyncio, etc.). Veuillez ne modifier ces réglages que si vous maîtrisez leur impact opérationnel.
+                        {{ t('base.les_options_ci_dessous', 'Les options ci-dessous sont réservées à un utilisateur ayant les compétences techniques nécessaires pour comprendre et effectuer les modifications. Ces configurations permettent de faire évoluer MELODI d\'une application monolithique vers une architecture distribuée capable de') }} <strong>{{ t('base.scaler_de_facon_simple', 'scaler de façon simple et efficace') }}</strong> {{ t('base.sidecar_websocket_stockage_multi', '(Sidecar & WebSocket, Stockage Multi-Backend, Cache Redis/Mémoire, Moteur de Tâches Asynchrones Celery/asyncio, etc.). Veuillez ne modifier ces réglages que si vous maîtrisez leur impact opérationnel.') }}
                     </p>
                 </div>
             </div>
@@ -240,14 +240,14 @@
                                 <img src="/static_base_icons?name=developer_board&fill=%2316a34a" alt="Process Manager"
                                     style="width: 24px; height: 24px;">
                             </div>
-                            <span class="badge bg-success-subtle text-success font-monospace" style="font-size: 0.7rem;">Supervision Système</span>
+                            <span class="badge bg-success-subtle text-success font-monospace" style="font-size: 0.7rem;">{{ t('base.supervision_systeme', 'Supervision Système') }}</span>
                         </div>
-                        <h5 class="card-title fw-bold text-dark mb-2">Process Manager</h5>
-                        <p class="text-muted small mb-4">Superviseur autonome de l'instance MELODI : reload à chaud, monitoring des workers et cycle de vie.</p>
+                        <h5 class="card-title fw-bold text-dark mb-2">{{ t('base.process_manager', 'Process Manager') }}</h5>
+                        <p class="text-muted small mb-4">{{ t('base.superviseur_autonome_de_l', 'Superviseur autonome de l\'instance MELODI : reload à chaud, monitoring des workers et cycle de vie.') }}</p>
                         <a href="/admin/base/settings/process-manager"
                             class="btn btn-success btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
                             <img src="/static_base_icons?name=developer_board&fill=white" alt="Config" style="width: 16px; height: 16px;">
-                            Configurer Process Manager
+                            {{ t('base.configurer_process_manager', 'Configurer Process Manager') }}
                         </a>
                     </div>
                 </div>
@@ -264,14 +264,14 @@
                                 <img src="/static_base_icons?name=lan&fill=%230284c7" alt="WebSocket"
                                     style="width: 24px; height: 24px;">
                             </div>
-                            <span class="badge bg-info-subtle text-info font-monospace" style="font-size: 0.7rem;">Temps Réel</span>
+                            <span class="badge bg-info-subtle text-info font-monospace" style="font-size: 0.7rem;">{{ t('base.temps_reel', 'Temps Réel') }}</span>
                         </div>
-                        <h5 class="card-title fw-bold text-dark mb-2">Serveur WebSocket</h5>
-                        <p class="text-muted small mb-4">Passerelle de diffusion temps réel pour les notifications, événements et communications en direct.</p>
+                        <h5 class="card-title fw-bold text-dark mb-2">{{ t('base.serveur_websocket', 'Serveur WebSocket') }}</h5>
+                        <p class="text-muted small mb-4">{{ t('base.passerelle_de_diffusion_temps', 'Passerelle de diffusion temps réel pour les notifications, événements et communications en direct.') }}</p>
                         <a href="/admin/base/settings/websocket"
                             class="btn btn-info btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
                             <img src="/static_base_icons?name=lan&fill=white" alt="Config" style="width: 16px; height: 16px;">
-                            Configurer WebSocket
+                            {{ t('base.configurer_websocket', 'Configurer WebSocket') }}
                         </a>
                     </div>
                 </div>
@@ -289,14 +289,14 @@
                                 <img src="/static_base_icons?name=folder_open&fill=%23d97706" alt="Stockage"
                                     style="width: 24px; height: 24px;">
                             </div>
-                            <span class="badge bg-warning-subtle text-warning font-monospace" style="font-size: 0.7rem;">Stockage Multi-Backend</span>
+                            <span class="badge bg-warning-subtle text-warning font-monospace" style="font-size: 0.7rem;">{{ t('base.stockage_multi_backend', 'Stockage Multi-Backend') }}</span>
                         </div>
-                        <h5 class="card-title fw-bold text-dark mb-2">Mode de Stockage</h5>
-                        <p class="text-muted small mb-4">Choisissez entre le stockage local, AWS S3, Google Cloud Storage, ou un Module Personnalisé.</p>
+                        <h5 class="card-title fw-bold text-dark mb-2">{{ t('base.mode_de_stockage', 'Mode de Stockage') }}</h5>
+                        <p class="text-muted small mb-4">{{ t('base.choisissez_entre_le_stockage', 'Choisissez entre le stockage local, AWS S3, Google Cloud Storage, ou un Module Personnalisé.') }}</p>
                         <a href="/admin/base/settings/storage"
                             class="btn btn-warning btn-sm px-3 py-2 text-dark rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
                             <img src="/static_base_icons?name=cloud_upload&fill=%2378350f" alt="Stockage" style="width: 16px; height: 16px;">
-                            Configurer le stockage
+                            {{ t('base.configurer_le_stockage', 'Configurer le stockage') }}
                         </a>
                     </div>
                 </div>
@@ -313,14 +313,14 @@
                                 <img src="/static_base_icons?name=memory&fill=%23dc2626" alt="Cache"
                                     style="width: 24px; height: 24px;">
                             </div>
-                            <span class="badge bg-danger-subtle text-danger font-monospace" style="font-size: 0.7rem;">Cache système</span>
+                            <span class="badge bg-danger-subtle text-danger font-monospace" style="font-size: 0.7rem;">{{ t('base.cache_systeme', 'Cache système') }}</span>
                         </div>
-                        <h5 class="card-title fw-bold text-dark mb-2">Système de Cache</h5>
-                        <p class="text-muted small mb-4">Mise en cache rapide via la mémoire vive locale, un serveur Redis, ou un Module Personnalisé.</p>
+                        <h5 class="card-title fw-bold text-dark mb-2">{{ t('base.systeme_de_cache', 'Système de Cache') }}</h5>
+                        <p class="text-muted small mb-4">{{ t('base.mise_en_cache_rapide', 'Mise en cache rapide via la mémoire vive locale, un serveur Redis, ou un Module Personnalisé.') }}</p>
                         <a href="/admin/base/settings/cache"
                             class="btn btn-danger btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
                             <img src="/static_base_icons?name=tune&fill=white" alt="Cache" style="width: 16px; height: 16px;">
-                            Gérer le cache
+                            {{ t('base.gerer_le_cache', 'Gérer le cache') }}
                         </a>
                     </div>
                 </div>
@@ -337,14 +337,14 @@
                                 <img src="/static_base_icons?name=tune&fill=%234f46e5" alt="Tâches"
                                     style="width: 24px; height: 24px;">
                             </div>
-                            <span class="badge bg-primary-subtle text-primary font-monospace" style="font-size: 0.7rem;">Task Engine</span>
+                            <span class="badge bg-primary-subtle text-primary font-monospace" style="font-size: 0.7rem;">{{ t('base.task_engine', 'Task Engine') }}</span>
                         </div>
-                        <h5 class="card-title fw-bold text-dark mb-2">Moteur de Tâches</h5>
-                        <p class="text-muted small mb-4">Moteur d'exécution asynchrone (Interne asyncio, Celery + Redis, ou Module Personnalisé).</p>
+                        <h5 class="card-title fw-bold text-dark mb-2">{{ t('base.moteur_de_taches', 'Moteur de Tâches') }}</h5>
+                        <p class="text-muted small mb-4">{{ t('base.moteur_d_execution_asynchrone', 'Moteur d\'exécution asynchrone (Interne asyncio, Celery + Redis, ou Module Personnalisé).') }}</p>
                         <a href="/admin/base/settings/tasks"
                             class="btn btn-primary btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
                             <img src="/static_base_icons?name=settings&fill=white" alt="Tâches" style="width: 16px; height: 16px;">
-                            Configurer les tâches
+                            {{ t('base.configurer_les_taches', 'Configurer les tâches') }}
                         </a>
                     </div>
                 </div>
@@ -361,14 +361,14 @@
                                 <img src="/static_base_icons?name=email&fill=%234f46e5" alt="Email"
                                     style="width: 24px; height: 24px;">
                             </div>
-                            <span class="badge bg-primary-subtle text-primary font-monospace" style="font-size: 0.7rem;">Multi-Transport Email</span>
+                            <span class="badge bg-primary-subtle text-primary font-monospace" style="font-size: 0.7rem;">{{ t('base.multi_transport_email', 'Multi-Transport Email') }}</span>
                         </div>
-                        <h5 class="card-title fw-bold text-dark mb-2">Transport Email</h5>
-                        <p class="text-muted small mb-4">Gérez les passerelles d'expédition (SMTP Multi-comptes, Amazon SES, Postfix local ou Modules tiers).</p>
+                        <h5 class="card-title fw-bold text-dark mb-2">{{ t('base.transport_email', 'Transport Email') }}</h5>
+                        <p class="text-muted small mb-4">{{ t('base.gerez_les_passerelles_d', 'Gérez les passerelles d\'expédition (SMTP Multi-comptes, Amazon SES, Postfix local ou Modules tiers).') }}</p>
                         <a href="/admin/base/settings/email"
                             class="btn btn-primary btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
                             <img src="/static_base_icons?name=mail&fill=white" alt="Email" style="width: 16px; height: 16px;">
-                            Configurer l'email
+                            {{ t('base.configurer_l_email', 'Configurer l\'email') }}
                         </a>
                     </div>
                 </div>
@@ -385,14 +385,14 @@
                                 <img src="/static_base_icons?name=dns&fill=%2316a34a" alt="Workers Hypercorn"
                                     style="width: 24px; height: 24px;">
                             </div>
-                            <span class="badge bg-success-subtle text-success font-monospace" style="font-size: 0.7rem;">ASGI Cluster</span>
+                            <span class="badge bg-success-subtle text-success font-monospace" style="font-size: 0.7rem;">{{ t('base.asgi_cluster', 'ASGI Cluster') }}</span>
                         </div>
-                        <h5 class="card-title fw-bold text-dark mb-2">Serveur & Workers</h5>
-                        <p class="text-muted small mb-4">Gérez le nombre de processus workers Hypercorn à lancer simultanément, diagnostiquez les cœurs CPU et la RAM.</p>
+                        <h5 class="card-title fw-bold text-dark mb-2">{{ t('base.serveur_workers', 'Serveur & Workers') }}</h5>
+                        <p class="text-muted small mb-4">{{ t('base.gerez_le_nombre_de', 'Gérez le nombre de processus workers Hypercorn à lancer simultanément, diagnostiquez les cœurs CPU et la RAM.') }}</p>
                         <a href="/admin/base/settings/server"
                             class="btn btn-success btn-sm px-3 py-2 text-white rounded-2 mt-auto d-inline-flex align-items-center justify-content-center gap-2 fw-semibold shadow-sm">
                             <img src="/static_base_icons?name=tune&fill=white" alt="Workers" style="width: 16px; height: 16px;">
-                            Configurer les workers
+                            {{ t('base.configurer_les_workers', 'Configurer les workers') }}
                         </a>
                     </div>
                 </div>
@@ -408,27 +408,27 @@
                                 style="width: 42px; height: 42px;">
                                 <img src="/static_base_icons?name=power&fill=%23dc2626" alt="Actions Serveur" style="width: 24px; height: 24px;">
                             </div>
-                            <span class="badge bg-danger-subtle text-danger font-monospace" style="font-size: 0.7rem;">Maintenance</span>
+                            <span class="badge bg-danger-subtle text-danger font-monospace" style="font-size: 0.7rem;">{{ t('base.maintenance', 'Maintenance') }}</span>
                         </div>
-                        <h5 class="card-title fw-bold text-danger mb-2">Actions Serveur</h5>
-                        <p class="text-muted small mb-3">Redémarrage et arrêt de l'instance MELODI à distance.</p>
+                        <h5 class="card-title fw-bold text-danger mb-2">{{ t('base.actions_serveur', 'Actions Serveur') }}</h5>
+                        <p class="text-muted small mb-3">{{ t('base.redemarrage_et_arret_de', 'Redémarrage et arrêt de l\'instance MELODI à distance.') }}</p>
                         
                         {% if not sidecar_enabled %}
                         <div class="alert alert-warning border-0 bg-warning bg-opacity-10 text-dark d-flex align-items-start gap-2 py-2 px-2.5 small rounded-2 mb-3" role="alert">
                             <img src="/static_base_icons?name=info&fill=%23d97706" alt="Info" style="width: 16px; height: 16px;" class="mt-0.5 flex-shrink-0">
                             <div style="font-size: 0.75rem;">
-                                Sidecar désactivé.
+                                {{ t('base.sidecar_desactive', 'Sidecar désactivé.') }}
                             </div>
                         </div>
                         {% endif %}
 
                         <div class="d-flex gap-2 mt-auto">
                             <button id="restartServerBtn" class="btn btn-outline-danger btn-sm flex-fill rounded-2 fw-semibold" {% if not sidecar_enabled %}disabled title="Le Sidecar doit être activé"{% endif %}>
-                                Redémarrer
+                                {{ t('base.redemarrer', 'Redémarrer') }}
                             </button>
                             {% if is_dev %}
                             <button id="stopServerBtn" class="btn btn-danger btn-sm flex-fill rounded-2 fw-semibold" {% if not sidecar_enabled %}disabled title="Le Sidecar doit être activé"{% endif %}>
-                                Arrêter
+                                {{ t('base.arreter', 'Arrêter') }}
                             </button>
                             {% endif %}
                         </div>

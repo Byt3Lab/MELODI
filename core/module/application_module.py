@@ -38,7 +38,7 @@ class ApplicationModule(Module):
                 template_str = f.read()
 
             def _render(**kwargs):
-                ctx = {**context, **kwargs}
+                ctx = {"t": self.t, "_": self.t, **context, **kwargs}
                 if "stats" not in ctx or ctx["stats"] is None:
                     ctx["stats"] = {}
                 return jinja2.Template(template_str).render(**ctx)

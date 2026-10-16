@@ -44,8 +44,8 @@
       <img src="/static_base_icons?name=arrow_drop_down" alt="" style="width:16px;height:16px;opacity:0.6;">
     </button>
     <div class="melodi-geo-error d-none text-danger small mt-1">
-      <span>Impossible de charger les données géographiques</span>
-      <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-geo">Réessayer</button>
+      <span>{{ t('base.impossible_de_charger_les', 'Impossible de charger les données géographiques') }}</span>
+      <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-geo">{{ t('base.reessayer', 'Réessayer') }}</button>
     </div>
 
     <!-- Modal Popup -->
@@ -64,13 +64,13 @@
           </div>
           <div class="modal-body p-4">
             <p class="text-muted small mb-3">
-              Veuillez sélectionner la zone correspondant au scope <strong>{{ _scope | upper }}</strong> :
+              {{ t('base.veuillez_selectionner_la_zone', 'Veuillez sélectionner la zone correspondant au scope') }} <strong>{{ _scope | upper }}</strong> :
             </p>
             <div class="row g-3 align-items-end">
               <div class="col-md-4 col-sm-6 geo-country-box">
                 <label class="form-label small fw-semibold text-muted mb-1">Pays {% if _scope != 'location' %}<span class="text-danger">*</span>{% endif %}</label>
                 <select name="country_id" class="form-select form-select-sm geo-country-select">
-                  <option value="">Chargement des pays...</option>
+                  <option value="">{{ t('base.chargement_des_pays', 'Chargement des pays...') }}</option>
                 </select>
               </div>
 
@@ -78,7 +78,7 @@
               <div class="col-md-4 col-sm-6 geo-region-box">
                 <label class="form-label small fw-semibold text-muted mb-1">Région {% if _scope == 'region' or _scope == 'city' %}<span class="text-danger">*</span>{% endif %}</label>
                 <select name="region_id" class="form-select form-select-sm geo-region-select" disabled>
-                  <option value="">-- Sélectionner un pays --</option>
+                  <option value="">{{ t('base.selectionner_un_pays', '-- Sélectionner un pays --') }}</option>
                 </select>
               </div>
               {% endif %}
@@ -87,7 +87,7 @@
               <div class="col-md-4 col-sm-6 geo-city-box">
                 <label class="form-label small fw-semibold text-muted mb-1">Ville {% if _scope == 'city' %}<span class="text-danger">*</span>{% endif %}</label>
                 <select name="city_id" class="form-select form-select-sm geo-city-select" disabled>
-                  <option value="">-- Sélectionner une région --</option>
+                  <option value="">{{ t('base.selectionner_une_region', '-- Sélectionner une région --') }}</option>
                 </select>
               </div>
               {% endif %}
@@ -95,12 +95,12 @@
 
             <!-- Feedback de satisfaction du Scope -->
             <div class="mt-3 p-2 rounded bg-light border geo-scope-status small text-muted d-flex align-items-center gap-2">
-              <span class="status-text">Veuillez compléter la sélection pour le niveau <strong>{{ _scope | upper }}</strong>.</span>
+              <span class="status-text">{{ t('base.veuillez_completer_la_selection', 'Veuillez compléter la sélection pour le niveau') }} <strong>{{ _scope | upper }}</strong>.</span>
             </div>
           </div>
           <div class="modal-footer bg-light py-2 px-3">
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Annuler</button>
-            <button type="button" class="btn btn-primary btn-sm px-4 btn-confirm-geo" data-bs-dismiss="modal" disabled>Valider la sélection</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+            <button type="button" class="btn btn-primary btn-sm px-4 btn-confirm-geo" data-bs-dismiss="modal" disabled>{{ t('base.valider_la_selection', 'Valider la sélection') }}</button>
           </div>
         </div>
       </div>
@@ -123,7 +123,7 @@
       <div class="col-md-4 col-sm-6 geo-country-box">
         <label class="form-label small text-muted mb-1">Pays {% if _scope != 'location' %}<span class="text-danger">*</span>{% endif %}</label>
         <select name="country_id" class="form-select form-select-sm geo-country-select">
-          <option value="">Chargement des pays...</option>
+          <option value="">{{ t('base.chargement_des_pays', 'Chargement des pays...') }}</option>
         </select>
       </div>
 
@@ -131,7 +131,7 @@
       <div class="col-md-4 col-sm-6 geo-region-box">
         <label class="form-label small text-muted mb-1">Région {% if _scope == 'region' or _scope == 'city' %}<span class="text-danger">*</span>{% endif %}</label>
         <select name="region_id" class="form-select form-select-sm geo-region-select" disabled>
-          <option value="">-- Sélectionner un pays --</option>
+          <option value="">{{ t('base.selectionner_un_pays', '-- Sélectionner un pays --') }}</option>
         </select>
       </div>
       {% endif %}
@@ -140,7 +140,7 @@
       <div class="col-md-4 col-sm-6 geo-city-box">
         <label class="form-label small text-muted mb-1">Ville {% if _scope == 'city' %}<span class="text-danger">*</span>{% endif %}</label>
         <select name="city_id" class="form-select form-select-sm geo-city-select" disabled>
-          <option value="">-- Sélectionner une région --</option>
+          <option value="">{{ t('base.selectionner_une_region', '-- Sélectionner une région --') }}</option>
         </select>
       </div>
       {% endif %}
@@ -148,12 +148,12 @@
 
     <!-- Feedback de satisfaction du Scope -->
     <div class="mt-2 p-2 rounded bg-light border geo-scope-status small text-muted d-flex align-items-center gap-2">
-      <span class="status-text">Veuillez compléter la sélection pour le niveau <strong>{{ _scope | upper }}</strong>.</span>
+      <span class="status-text">{{ t('base.veuillez_completer_la_selection', 'Veuillez compléter la sélection pour le niveau') }} <strong>{{ _scope | upper }}</strong>.</span>
     </div>
 
     <div class="melodi-geo-error d-none text-danger small mt-2">
-      <span>Impossible de charger les données géographiques</span>
-      <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-geo">Réessayer</button>
+      <span>{{ t('base.impossible_de_charger_les', 'Impossible de charger les données géographiques') }}</span>
+      <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none btn-retry-geo">{{ t('base.reessayer', 'Réessayer') }}</button>
     </div>
   </div>
   {% endif %}

@@ -379,7 +379,7 @@ Use this sequence when creating a module:
 3. Create `config.py` if the module needs runtime configuration.
 4. Create the model layer.
 5. Create repositories and services.
-6. Create controllers for web and API routes.
+6. Create controllers for web and API routes, and templates using `t()`/`_()` for every single user-facing string from day one (never hardcode literal strings).
 7. Implement `module.py` with lifecycle registration.
 8. Register permissions, actions, listeners, routes, and navigation.
 9. Add internationalization files in `langs/` (at minimum French `fr` and English `en`).
@@ -387,6 +387,7 @@ Use this sequence when creating a module:
 11. Run validation checks and ensure the module respects the project rules.
 
 > Rule: if a feature can be implemented through a hook, prefer the hook over direct coupling.
+> Rule: never write literal text in HTML templates with the intent of "translating later". Wrap every label immediately with `{{ t('key', 'Fallback') }}`.
 
 ## 5. Directory structure and module requirements
 
@@ -660,6 +661,20 @@ modules/<module_name>/langs/
 
 #### 3. Strict Rule for Agents
 > **Hardcoding user-facing strings directly in templates or controllers without using `t()` / `_()` is strictly forbidden.** Always define keys in both `langs/fr/` and `langs/en/`. Never concatenate translation fragments in Python with `+`; always use `context={...}` with `[variable]` tags to preserve correct word order across languages.
+
+#### 4. Absolute Rule for Template Authoring (Zero Hardcoded String Mandate)
+When developing or modifying **any template** (`.html` in `base/templates` or `modules/<module_name>/templates/`), agents **MUST systematically wrap every user-visible string** with `{{ t('key', 'Default text') }}` or `{{ _('key', 'Default text') }}`:
+- **No Deferred Translation**: Writing literal user-facing strings (in French, English, or any language) with the intention of "translating it later" is strictly forbidden. Retrofitting translations is bug-prone and creates technical debt.
+- **Scope of Translated Elements**:
+  - Headings (`<h1>` to `<h6>`), subheadings, body text, help text, footnotes.
+  - Buttons (`<button>`, `.ds-btn`), links (`<a>`), action menus, navigation items.
+  - Table headers (`<th>`), column labels, empty table placeholders.
+  - Form field labels (`<label>`), input placeholders (`placeholder="{{ t(...) }}"`), form validation feedback.
+  - Modal titles, confirmation dialogs, toast messages, alert notices (`.ds-alert`).
+  - Badges, status pills, tooltips (`title="{{ t(...) }}"`, `data-tooltip="{{ t(...) }}"`).
+  - Fallback arguments inside Design System components (e.g. `label|default(t('common.save', 'Enregistrer'))`, `placeholder|default(t('common.search', 'Rechercher...'))`).
+- **Always Provide a Descriptive Fallback**: Always pass a human-readable default value in `t('key', 'Default text')` to ensure clear UI rendering even before a language pack dictionary is loaded.
+- **Catalog Keys Synchronously**: For every key introduced in a template, add it immediately to both `langs/fr/messages.json` (or domain JSON) and `langs/en/messages.json`.
 
 ## 9. Security and context awareness
 
@@ -1008,7 +1023,7 @@ The following are prohibited:
 - creating bespoke UI components without strictly adhering to base Design Tokens (`var(--ds-*)`)
 - manual stylesheet duplication in page templates instead of using `AssetManager`
 - importing, linking, or reintroducing Bootstrap (CSS or JS) in templates or modules
-- hardcoding raw user-facing text strings in templates or controllers without using `t()` / `_()`
+- hardcoding raw user-facing text strings in templates or controllers without using `t()` / `_()` (deferred translation / "translating later" is strictly prohibited)
 - omitting language packs (`langs/fr` and `langs/en`) when creating a module
 - embedding core business calculations and database mutations directly into HTML/web route handlers instead of reusable services exposed via API endpoints
 
@@ -1026,6 +1041,7 @@ Common mistakes to avoid:
 - assuming listeners are always available when an event is emitted
 - forgetting to create English translations alongside French in `langs/`
 - developing features only for the web interface without providing corresponding REST API endpoints for mobile or external clients
+- writing HTML templates with raw literal text hoping to retrofit translations later
 
 ## 21. Validation checklist
 
@@ -1040,7 +1056,8 @@ Before considering a module complete, verify that:
 - [ ] business logic is centralized in services and exposed via `APIRouter` for multi-client consumption (Web, Mobile, Third-Party),
 - [ ] Design System components (`.ds-*`) or base tokens (`var(--ds-*)`) are prioritized for UI consistency,
 - [ ] internationalization packs exist in `langs/` for at least `fr` and `en`,
-- [ ] all UI text uses `t()` / `_()` without hardcoded user-facing strings,
+- [ ] all UI and template text uses `t()` / `_()` with descriptive fallback values without ANY hardcoded literal strings,
+- [ ] all translation keys are declared in both `langs/fr/messages.json` and `langs/en/messages.json`,
 - [ ] no direct business-module imports are used,
 - [ ] inter-module communication occurs only through hooks,
 - [ ] persistent events are used when needed,

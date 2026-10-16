@@ -3,16 +3,16 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item"><a href="/admin/base/settings/email" class="text-decoration-none">Transport d'E-mails</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Amazon SES</li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">{{ t('base.parametres', 'Paramètres') }}</a></li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings/email" class="text-decoration-none">{{ t('base.transport_d_e_mails', 'Transport d\'E-mails') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('base.amazon_ses', 'Amazon SES') }}</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Configuration Amazon SES (Simple Email Service)</h3>
-            <p class="text-muted small mb-0">Service cloud haute délivrabilité d'Amazon Web Services pour l'expédition transactionnelle.</p>
+            <h3 class="fw-bold mb-0">{{ t('base.configuration_amazon_ses_simple', 'Configuration Amazon SES (Simple Email Service)') }}</h3>
+            <p class="text-muted small mb-0">{{ t('base.service_cloud_haute_delivrabilite', 'Service cloud haute délivrabilité d\'Amazon Web Services pour l\'expédition transactionnelle.') }}</p>
         </div>
         <a href="/admin/base/settings/email" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux modes d'email
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> {{ t('base.retour_aux_modes_d', 'Retour aux modes d\'email') }}
         </a>
     </div>
 
@@ -38,37 +38,37 @@
                 <img src="/static_base_icons?name=cloud_upload&fill=%23d97706" style="width: 24px; height: 24px;">
             </div>
             <div>
-                <h5 class="fw-bold mb-0">Identifiants et Paramètres AWS SES</h5>
-                <span class="text-muted small">Renseignez les clés d'accès IAM avec les permissions <code>ses:SendEmail</code></span>
+                <h5 class="fw-bold mb-0">{{ t('base.identifiants_et_parametres_aws', 'Identifiants et Paramètres AWS SES') }}</h5>
+                <span class="text-muted small">{{ t('base.renseignez_les_cles_d', 'Renseignez les clés d\'accès IAM avec les permissions') }} <code>{{ t('base.ses_sendemail', 'ses:SendEmail') }}</code></span>
             </div>
         </div>
 
         <form method="POST" action="/admin/base/settings/email/ses">
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label text-dark fw-semibold small">AWS SES Access Key ID</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.aws_ses_access_key', 'AWS SES Access Key ID') }}</label>
                     <input type="text" class="form-control" name="aws_ses_access_key_id" value="{{ settings.get('aws_ses_access_key_id', '') }}" placeholder="AKIAIOSFODNN7EXAMPLE">
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label text-dark fw-semibold small">AWS SES Secret Access Key</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.aws_ses_secret_access', 'AWS SES Secret Access Key') }}</label>
                     <input type="password" class="form-control" name="aws_ses_secret_access_key" value="{{ settings.get('aws_ses_secret_access_key', '') }}" placeholder="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY">
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label text-dark fw-semibold small">Région AWS SES</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.region_aws_ses', 'Région AWS SES') }}</label>
                     <input type="text" class="form-control" name="aws_ses_region" value="{{ settings.get('aws_ses_region', 'us-east-1') }}" placeholder="us-east-1">
-                    <div class="form-text small">Exemple : eu-west-1, us-east-1, eu-central-1.</div>
+                    <div class="form-text small">{{ t('base.exemple_eu_west_1', 'Exemple : eu-west-1, us-east-1, eu-central-1.') }}</div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label text-dark fw-semibold small">Expéditeur par défaut (Sender)</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.expediteur_par_defaut_sender', 'Expéditeur par défaut (Sender)') }}</label>
                     <input type="email" class="form-control" name="aws_ses_default_sender" value="{{ settings.get('aws_ses_default_sender', '') }}" placeholder="noreply@votre-domaine.com">
-                    <div class="form-text small">Adresse ou domaine qui doit impérativement être vérifié dans votre console AWS SES.</div>
+                    <div class="form-text small">{{ t('base.adresse_ou_domaine_qui', 'Adresse ou domaine qui doit impérativement être vérifié dans votre console AWS SES.') }}</div>
                 </div>
             </div>
 
             <div class="d-flex justify-content-end mt-4">
                 <button type="submit" class="btn btn-primary px-4 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                     <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
-                    <span>Enregistrer la configuration SES</span>
+                    <span>{{ t('base.enregistrer_la_configuration_ses', 'Enregistrer la configuration SES') }}</span>
                 </button>
             </div>
         </form>

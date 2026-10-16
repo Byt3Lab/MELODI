@@ -550,6 +550,11 @@ class Base(ApplicationModule):
         self.api_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
         self.api_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
 
+        # Client Languages API Routes (accessible via /api/base/languages)
+        self.api_router.add_route("/languages", LanguagesAPIController.get_languages_api, methods=["GET"])
+        self.api_router.add_route("/languages/translations", LanguagesAPIController.get_translations_api, methods=["GET"])
+        self.api_router.add_route("/languages/switch", LanguagesAPIController.switch_language_api, methods=["POST"])
+
         self.api_admin_router.add_route("/users", BaseEntitiesAPIController.get_users_api, methods=["GET"])
         self.api_admin_router.add_route("/contacts", BaseEntitiesAPIController.get_contacts_api, methods=["GET"])
         self.api_admin_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])

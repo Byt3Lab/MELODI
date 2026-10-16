@@ -9,7 +9,7 @@
          class="ds-pagination-link"
          aria-label="Précédent"
          {% if current <= 1 %}tabindex="-1" aria-disabled="true"{% endif %}>
-        ‹ Précédent
+        {{ t('base.precedent', '‹ Précédent') }}
       </a>
     </li>
 
@@ -25,7 +25,7 @@
         </li>
       {% elif p == current - 3 or p == current + 3 %}
         <li class="ds-pagination-item disabled">
-          <span class="ds-pagination-ellipsis">&hellip;</span>
+          <span class="ds-pagination-ellipsis">{{ t('base.hellip', '&hellip;') }}</span>
         </li>
       {% endif %}
     {% endfor %}

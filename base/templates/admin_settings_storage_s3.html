@@ -3,16 +3,16 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item"><a href="/admin/base/settings/storage" class="text-decoration-none">Stockage des Fichiers</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Amazon S3</li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">{{ t('base.parametres', 'Paramètres') }}</a></li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings/storage" class="text-decoration-none">{{ t('base.stockage_des_fichiers', 'Stockage des Fichiers') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('base.amazon_s3', 'Amazon S3') }}</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Configuration Amazon AWS S3</h3>
-            <p class="text-muted small mb-0">Stockage d'objets sécurisé dans le cloud AWS ou compatible S3 (MinIO, Wasabi, DigitalOcean Spaces).</p>
+            <h3 class="fw-bold mb-0">{{ t('base.configuration_amazon_aws_s3', 'Configuration Amazon AWS S3') }}</h3>
+            <p class="text-muted small mb-0">{{ t('base.stockage_d_objets_securise', 'Stockage d\'objets sécurisé dans le cloud AWS ou compatible S3 (MinIO, Wasabi, DigitalOcean Spaces).') }}</p>
         </div>
         <a href="/admin/base/settings/storage" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux modes de stockage
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> {{ t('base.retour_aux_modes_de', 'Retour aux modes de stockage') }}
         </a>
     </div>
 
@@ -38,33 +38,33 @@
                 <img src="/static_base_icons?name=cloud_upload&fill=%23d97706" style="width: 24px; height: 24px;">
             </div>
             <div>
-                <h5 class="fw-bold mb-0">Identifiants et Paramètres AWS S3</h5>
-                <span class="text-muted small">Renseignez les clés d'accès IAM et le nom du compartiment (Bucket)</span>
+                <h5 class="fw-bold mb-0">{{ t('base.identifiants_et_parametres_aws', 'Identifiants et Paramètres AWS S3') }}</h5>
+                <span class="text-muted small">{{ t('base.renseignez_les_cles_d', 'Renseignez les clés d\'accès IAM et le nom du compartiment (Bucket)') }}</span>
             </div>
         </div>
 
         <form method="POST" action="/admin/base/settings/storage/s3">
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label text-dark fw-semibold small">AWS Access Key ID</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.aws_access_key_id', 'AWS Access Key ID') }}</label>
                     <input type="text" class="form-control" name="aws_access_key_id" value="{{ settings.get('aws_access_key_id', '') }}" placeholder="AKIAIOSFODNN7EXAMPLE" required>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label text-dark fw-semibold small">AWS Secret Access Key</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.aws_secret_access_key', 'AWS Secret Access Key') }}</label>
                     <input type="password" class="form-control" name="aws_secret_access_key" value="{{ settings.get('aws_secret_access_key', '') }}" placeholder="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" required>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label text-dark fw-semibold small">Nom du Bucket (Compartiment S3)</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.nom_du_bucket_compartiment', 'Nom du Bucket (Compartiment S3)') }}</label>
                     <input type="text" class="form-control" name="aws_bucket_name" value="{{ settings.get('aws_bucket_name', '') }}" placeholder="mon-bucket-melodi" required>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label text-dark fw-semibold small">Région AWS</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.region_aws', 'Région AWS') }}</label>
                     <input type="text" class="form-control" name="aws_region" value="{{ settings.get('aws_region', 'us-east-1') }}" placeholder="eu-west-3" required>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label text-dark fw-semibold small">Endpoint URL personnalisé (Optionnel)</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.endpoint_url_personnalise_optionnel', 'Endpoint URL personnalisé (Optionnel)') }}</label>
                     <input type="text" class="form-control" name="aws_endpoint_url" value="{{ settings.get('aws_endpoint_url', '') }}" placeholder="https://s3.custom-domain.com">
-                    <div class="form-text small">Requis si vous utilisez MinIO, Wasabi ou Ceph.</div>
+                    <div class="form-text small">{{ t('base.requis_si_vous_utilisez', 'Requis si vous utilisez MinIO, Wasabi ou Ceph.') }}</div>
                 </div>
             </div>
 
@@ -73,11 +73,11 @@
             <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
                 <button type="button" onclick="testS3Connection()" id="btn_test_s3" class="btn btn-outline-primary btn-sm px-3 fw-semibold rounded-2 d-inline-flex align-items-center gap-1.5">
                     <img src="/static_base_icons?name=cloud_upload&fill=%232563eb" style="width: 16px; height: 16px;">
-                    <span>Tester la connexion S3</span>
+                    <span>{{ t('base.tester_la_connexion_s3', 'Tester la connexion S3') }}</span>
                 </button>
                 <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                     <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
-                    <span>Enregistrer les identifiants</span>
+                    <span>{{ t('base.enregistrer_les_identifiants', 'Enregistrer les identifiants') }}</span>
                 </button>
             </div>
         </form>

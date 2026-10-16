@@ -151,23 +151,23 @@
 <div class="melodi-install">
     <div class="install-container">
         <div class="install-header">
-            <h1 class="install-title">Finalisation</h1>
-            <p class="install-subtitle">Étape 4 sur 4 : Vérification et Installation</p>
+            <h1 class="install-title">{{ t('base.finalisation', 'Finalisation') }}</h1>
+            <p class="install-subtitle">{{ t('base.etape_4_sur_4', 'Étape 4 sur 4 : Vérification et Installation') }}</p>
         </div>
 
         <div class="install-body">
             <!-- Summary Card -->
             <div class="summary-card">
-                <h5>Résumé de la Configuration</h5>
+                <h5>{{ t('base.resume_de_la_configuration', 'Résumé de la Configuration') }}</h5>
                 <hr>
                 <div class="row text-secondary small">
                     <div class="col-md-6 mb-2">
-                        <strong>Base de données:</strong> <span id="summary-db">PostgreSQL</span><br>
-                        <strong>Serveur base:</strong> <span id="summary-host">localhost</span><br>
-                        <strong>Nom de la base:</strong> <span id="summary-name">melodi_db</span>
+                        <strong>{{ t('base.base_de_donnees', 'Base de données:') }}</strong> <span id="summary-db">{{ t('base.postgresql', 'PostgreSQL') }}</span><br>
+                        <strong>{{ t('base.serveur_base', 'Serveur base:') }}</strong> <span id="summary-host">{{ t('base.localhost', 'localhost') }}</span><br>
+                        <strong>{{ t('base.nom_de_la_base', 'Nom de la base:') }}</strong> <span id="summary-name">{{ t('base.melodi_db', 'melodi_db') }}</span>
                     </div>
                     <div class="col-md-6 mb-2">
-                        <strong>Administrateur:</strong> <span id="summary-admin">admin</span> (<span id="summary-email">admin@example.com</span>)
+                        <strong>{{ t('base.administrateur', 'Administrateur:') }}</strong> <span id="summary-admin">{{ t('base.admin', 'admin') }}</span> (<span id="summary-email">{{ t('base.admin_example_com', 'admin@example.com') }}</span>)
                     </div>
                 </div>
             </div>
@@ -176,10 +176,10 @@
                 <!-- Application Parameters -->
                 <div>
                     <div class="summary-card">
-                        <h5 class="mb-3">Paramètres de l'application</h5>
+                        <h5 class="mb-3">{{ t('base.parametres_de_l_application', 'Paramètres de l\'application') }}</h5>
                         <div class="form-grid">
                             <div class="form-group">
-                                <label class="form-label" for="prefix_table">Préfixe des tables</label>
+                                <label class="form-label" for="prefix_table">{{ t('base.prefixe_des_tables', 'Préfixe des tables') }}</label>
                                 <input type="text" id="prefix_table" class="form-control" placeholder="ml_" value="ml_">
                             </div>
                         </div>
@@ -192,85 +192,85 @@
                                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                                 <polyline points="9 22 9 12 15 12 15 22" />
                             </svg>
-                            Agence Siège Social
+                            {{ t('base.agence_siege_social', 'Agence Siège Social') }}
                         </h5>
-                        <p class="text-secondary small mb-3">Ces informations seront utilisées pour créer
-                            automatiquement l'agence représentant le siège de votre organisation.</p>
+                        <p class="text-secondary small mb-3">{{ t('base.ces_informations_seront_utilisees', 'Ces informations seront utilisées pour créer
+                            automatiquement l\'agence représentant le siège de votre organisation.') }}</p>
 
                         <div class="form-grid">
                             <div class="form-group">
-                                <label class="form-label" for="hq_name">Nom Social <span
+                                <label class="form-label" for="hq_name">{{ t('base.nom_social', 'Nom Social') }} <span
                                         class="text-danger">*</span></label>
                                 <input type="text" id="hq_name" class="form-control" placeholder="Ex : BYT3LAB SARL" required>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_code">Code de l'agence <span
+                                <label class="form-label" for="hq_code">{{ t('base.code_de_l_agence', 'Code de l\'agence') }} <span
                                         class="text-danger">*</span></label>
                                 <input type="text" id="hq_code" class="form-control" placeholder="Ex : BT3L-SG"
                                     style="text-transform: uppercase;" required>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_email">Email de contact</label>
+                                <label class="form-label" for="hq_email">{{ t('base.email_de_contact', 'Email de contact') }}</label>
                                 <input type="email" id="hq_email" class="form-control"
                                     placeholder="siege@entreprise.com">
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_phone">Téléphone</label>
+                                <label class="form-label" for="hq_phone">{{ t('base.telephone', 'Téléphone') }}</label>
                                 <input type="text" id="hq_phone" class="form-control" placeholder="+237 6XX XXX XXX">
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_country">Pays <span
+                                <label class="form-label" for="hq_country">{{ t('base.pays', 'Pays') }} <span
                                         class="text-danger">*</span></label>
                                 <select id="hq_country" class="form-control"></select>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_currency">Devise par défaut</label>
+                                <label class="form-label" for="hq_currency">{{ t('base.devise_par_defaut', 'Devise par défaut') }}</label>
                                 <select id="hq_currency" class="form-control"></select>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_lang">Langue par défaut</label>
+                                <label class="form-label" for="hq_lang">{{ t('base.langue_par_defaut', 'Langue par défaut') }}</label>
                                 <select id="hq_lang" class="form-control"></select>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_timezone">Fuseau horaire</label>
+                                <label class="form-label" for="hq_timezone">{{ t('base.fuseau_horaire', 'Fuseau horaire') }}</label>
                                 <select id="hq_timezone" class="form-control"></select>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_region">Région <span class="text-danger">*</span></label>
+                                <label class="form-label" for="hq_region">{{ t('base.region', 'Région') }} <span class="text-danger">*</span></label>
                                 <input type="text" id="hq_region" class="form-control" placeholder="Ex : Littoral" required>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_region_code">Code Unique de la Région <span class="text-danger">*</span></label>
+                                <label class="form-label" for="hq_region_code">{{ t('base.code_unique_de_la', 'Code Unique de la Région') }} <span class="text-danger">*</span></label>
                                 <input type="text" id="hq_region_code" class="form-control" placeholder="Ex : LT" style="text-transform: uppercase;" required>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_city">Ville <span class="text-danger">*</span></label>
+                                <label class="form-label" for="hq_city">{{ t('base.ville', 'Ville') }} <span class="text-danger">*</span></label>
                                 <input type="text" id="hq_city" class="form-control" placeholder="Ex : Douala" required>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_city_code">Code Unique de la Ville <span class="text-danger">*</span></label>
+                                <label class="form-label" for="hq_city_code">{{ t('base.code_unique_de_la', 'Code Unique de la Ville') }} <span class="text-danger">*</span></label>
                                 <input type="text" id="hq_city_code" class="form-control" placeholder="Ex : DLA" style="text-transform: uppercase;" required>
                             </div>
 
                             <div class="form-group full-width">
-                                <label class="form-label" for="hq_street">Adresse</label>
+                                <label class="form-label" for="hq_street">{{ t('base.adresse', 'Adresse') }}</label>
                                 <input type="text" id="hq_street" class="form-control"
                                     placeholder="Ex : Rue de la Paix, Akwa">
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label" for="hq_zip_code">Code postal</label>
+                                <label class="form-label" for="hq_zip_code">{{ t('base.code_postal', 'Code postal') }}</label>
                                 <input type="text" id="hq_zip_code" class="form-control" placeholder="Ex : 1234">
                             </div>
 
@@ -283,10 +283,10 @@
 
                 <div class="actions">
                     <button type="button" id="btn-back" class="btn btn-secondary">
-                        Retour
+                        {{ t('base.retour', 'Retour') }}
                     </button>
                     <button type="submit" id="btn-submit" class="btn btn-primary">
-                        <span>Terminer l'installation</span>
+                        <span>{{ t('base.terminer_l_installation', 'Terminer l\'installation') }}</span>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2">
                             <path d="M5 12h14M12 5l7 7-7 7"></path>

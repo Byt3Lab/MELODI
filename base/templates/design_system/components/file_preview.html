@@ -13,12 +13,12 @@
   </div>
   <div class="ds-file-actions ms-2 d-flex gap-1">
     {% if url %}
-    <a href="{{ url }}" download class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" title="Télécharger">
+    <a href="{{ url }}" download class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" title="{{ t('common.download', 'Télécharger') }}">
       <img src="/static_base_icons?name=download" alt="" style="width: 14px; height: 14px;">
     </a>
     {% endif %}
     {% if delete_url %}
-    <a href="{{ delete_url }}" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm text-danger" title="Supprimer">
+    <a href="{{ delete_url }}" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm text-danger" title="{{ t('common.delete', 'Supprimer') }}">
       <img src="/static_base_icons?name=delete&fill=red" alt="" style="width: 14px; height: 14px;">
     </a>
     {% endif %}

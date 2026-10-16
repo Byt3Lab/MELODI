@@ -3,16 +3,16 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1">
-                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">Paramètres</a></li>
-                    <li class="breadcrumb-item"><a href="/admin/base/settings/storage" class="text-decoration-none">Stockage des Fichiers</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Google Cloud Storage</li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings" class="text-decoration-none">{{ t('base.parametres', 'Paramètres') }}</a></li>
+                    <li class="breadcrumb-item"><a href="/admin/base/settings/storage" class="text-decoration-none">{{ t('base.stockage_des_fichiers', 'Stockage des Fichiers') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('base.google_cloud_storage', 'Google Cloud Storage') }}</li>
                 </ol>
             </nav>
-            <h3 class="fw-bold mb-0">Configuration Google Cloud Storage (GCS)</h3>
-            <p class="text-muted small mb-0">Stockage d'objets sécurisé et évolutif sur l'infrastructure Google Cloud Platform.</p>
+            <h3 class="fw-bold mb-0">{{ t('base.configuration_google_cloud_storage', 'Configuration Google Cloud Storage (GCS)') }}</h3>
+            <p class="text-muted small mb-0">{{ t('base.stockage_d_objets_securise', 'Stockage d\'objets sécurisé et évolutif sur l\'infrastructure Google Cloud Platform.') }}</p>
         </div>
         <a href="/admin/base/settings/storage" class="btn btn-outline-secondary btn-sm rounded-2 d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> Retour aux modes de stockage
+            <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="Retour" style="width: 16px; height: 16px;"> {{ t('base.retour_aux_modes_de', 'Retour aux modes de stockage') }}
         </a>
     </div>
 
@@ -38,21 +38,21 @@
                 <img src="/static_base_icons?name=cloud&fill=%23dc2626" style="width: 24px; height: 24px;">
             </div>
             <div>
-                <h5 class="fw-bold mb-0">Paramètres Google Cloud Storage</h5>
-                <span class="text-muted small">Renseignez le nom du Bucket GCS et le chemin vers la clé de compte de service JSON</span>
+                <h5 class="fw-bold mb-0">{{ t('base.parametres_google_cloud_storage', 'Paramètres Google Cloud Storage') }}</h5>
+                <span class="text-muted small">{{ t('base.renseignez_le_nom_du', 'Renseignez le nom du Bucket GCS et le chemin vers la clé de compte de service JSON') }}</span>
             </div>
         </div>
 
         <form method="POST" action="/admin/base/settings/storage/gcs">
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label text-dark fw-semibold small">Nom du Bucket GCS</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.nom_du_bucket_gcs', 'Nom du Bucket GCS') }}</label>
                     <input type="text" class="form-control" name="gcs_bucket_name" value="{{ settings.get('gcs_bucket_name', '') }}" placeholder="melodi-gcs-bucket" required>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label text-dark fw-semibold small">Chemin du fichier JSON de clés (Google Credentials)</label>
+                    <label class="form-label text-dark fw-semibold small">{{ t('base.chemin_du_fichier_json', 'Chemin du fichier JSON de clés (Google Credentials)') }}</label>
                     <input type="text" class="form-control" name="gcs_credentials_path" value="{{ settings.get('gcs_credentials_path', '') }}" placeholder="/chemin/vers/service-account.json" required>
-                    <div class="form-text small">Chemin absolu ou relatif vers le fichier de clé JSON du compte de service GCP.</div>
+                    <div class="form-text small">{{ t('base.chemin_absolu_ou_relatif', 'Chemin absolu ou relatif vers le fichier de clé JSON du compte de service GCP.') }}</div>
                 </div>
             </div>
 
@@ -61,11 +61,11 @@
             <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
                 <button type="button" onclick="testGCSConnection()" id="btn_test_gcs" class="btn btn-outline-primary btn-sm px-3 fw-semibold rounded-2 d-inline-flex align-items-center gap-1.5">
                     <img src="/static_base_icons?name=cloud&fill=%232563eb" style="width: 16px; height: 16px;">
-                    <span>Tester la connexion GCS</span>
+                    <span>{{ t('base.tester_la_connexion_gcs', 'Tester la connexion GCS') }}</span>
                 </button>
                 <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold rounded-2 shadow-sm d-inline-flex align-items-center gap-1.5">
                     <img src="/static_base_icons?name=check&fill=white" style="width: 16px; height: 16px;">
-                    <span>Enregistrer les paramètres GCS</span>
+                    <span>{{ t('base.enregistrer_les_parametres_gcs', 'Enregistrer les paramètres GCS') }}</span>
                 </button>
             </div>
         </form>

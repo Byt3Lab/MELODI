@@ -165,7 +165,7 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
     <!-- Navigation Back Link -->
     <div class="mb-3">
         <a href="/admin/base/modules" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold shadow-sm">
-            <img src="/static_base_icons?name=arrow_back" style="width: 16px; height: 16px;" class="me-1"> Retour aux modules
+            <img src="/static_base_icons?name=arrow_back" style="width: 16px; height: 16px;" class="me-1"> {{ t('base.retour_aux_modules', 'Retour aux modules') }}
         </a>
     </div>
 
@@ -178,11 +178,11 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                         <img id="moduleHeroLogo" src="/static_module_img?name={{ mod }}&target=icon" class="img-fluid" style="max-height: 100%; object-fit: contain;" onerror="this.onerror=null; this.src='/static/base/melodi.png';">
                     </div>
                     <div>
-                        <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 x-small fw-bold mb-1">MELODI Module Manager</span>
+                        <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 x-small fw-bold mb-1">{{ t('base.melodi_module_manager', 'MELODI Module Manager') }}</span>
                         <h2 class="fw-bold mb-0 text-white">{{ mod|capitalize }}</h2>
                     </div>
                 </div>
-                <p class="text-white-50 small mb-0 ms-1">Mises à jour à chaud, contrôle de version et maintenance du module</p>
+                <p class="text-white-50 small mb-0 ms-1">{{ t('base.mises_a_jour_a', 'Mises à jour à chaud, contrôle de version et maintenance du module') }}</p>
             </div>
             <div class="col-md-5 text-md-end mt-3 mt-md-0 d-flex flex-column align-items-md-end gap-3">
                 <div id="moduleStatusBadge" class="status-badge-premium badge-up-to-date shadow">
@@ -191,14 +191,14 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                 </div>
                 <div class="d-flex gap-2 align-items-center flex-wrap justify-content-end">
                     <a href="/admin/base/feedback?type=review&mod={{ mod }}" class="btn btn-light btn-sm rounded-pill px-3 fw-bold shadow-sm">
-                        <img src="/static_base_icons?name=rate_review" style="width: 16px; height: 16px;" class="me-1"> Avis
+                        <img src="/static_base_icons?name=rate_review" style="width: 16px; height: 16px;" class="me-1"> {{ t('base.avis', 'Avis') }}
                     </a>
                     <a href="/admin/base/feedback?type=bug&mod={{ mod }}" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-bold">
-                        <img src="/static_base_icons?name=bug_report&fill=white" style="width: 16px; height: 16px;" class="me-1"> Signaler bug
+                        <img src="/static_base_icons?name=bug_report&fill=white" style="width: 16px; height: 16px;" class="me-1"> {{ t('base.signaler_bug', 'Signaler bug') }}
                     </a>
                     <a href="/admin/base/settings/hub" class="btn btn-outline-light btn-sm px-3 rounded-pill d-inline-flex align-items-center gap-1">
                         <img src="/static_base_icons?name=settings&fill=white" style="width: 16px; height: 16px;" alt="Config">
-                        <span>Configuration du Hub</span>
+                        <span>{{ t('base.configuration_du_hub', 'Configuration du Hub') }}</span>
                     </a>
                 </div>
             </div>
@@ -212,7 +212,7 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                 <div class="d-flex align-items-center gap-2 mb-2">
                     <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
                         <img src="/static_base_icons?name=cloud_download&fill=white" style="width: 14px; height: 14px;">
-                        <span>MELODI Hub Store</span>
+                        <span>{{ t('base.melodi_hub_store', 'MELODI Hub Store') }}</span>
                     </span>
                     <span class="x-small text-muted font-monospace d-inline-flex align-items-center gap-1">
                         <img src="/static_base_icons?name=language" style="width: 14px; height: 14px;">
@@ -220,18 +220,18 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                     </span>
                 </div>
                 <h5 class="fw-bold mb-1 text-melodi-primary" id="hubModuleStatusTitle">
-                    <span class="spinner-border spinner-border-sm me-2 text-melodi-accent"></span>Vérification des versions sur le Hub...
+                    <span class="spinner-border spinner-border-sm me-2 text-melodi-accent"></span>{{ t('base.verification_des_versions_sur', 'Vérification des versions sur le Hub...') }}
                 </h5>
-                <p class="text-muted small mb-0" id="hubModuleStatusDesc">Chargement des releases disponibles...</p>
+                <p class="text-muted small mb-0" id="hubModuleStatusDesc">{{ t('base.chargement_des_releases_disponibles', 'Chargement des releases disponibles...') }}</p>
             </div>
             <div id="hubModuleActionArea">
                 <button id="btnCheckModuleHub" class="btn btn-outline-primary btn-sm rounded-pill px-4 fw-bold shadow-sm">
-                    <img src="/static_base_icons?name=refresh" style="width: 14px; height: 14px;" class="me-1"> Vérifier le Hub
+                    <img src="/static_base_icons?name=refresh" style="width: 14px; height: 14px;" class="me-1"> {{ t('base.verifier_le_hub', 'Vérifier le Hub') }}
                 </button>
             </div>
         </div>
         <div id="hubModuleNotesBox" class="mt-3 p-3 bg-light rounded-3 border d-none">
-            <h6 class="fw-bold x-small text-melodi-primary mb-1"><i class="bi bi-file-text me-1"></i>Notes de publication pour cette version :</h6>
+            <h6 class="fw-bold x-small text-melodi-primary mb-1"><i class="bi bi-file-text me-1"></i>{{ t('base.notes_de_publication_pour', 'Notes de publication pour cette version :') }}</h6>
             <div id="hubModuleNotesContent" class="x-small text-muted font-monospace"></div>
         </div>
     </div>
@@ -245,24 +245,24 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                         <i class="bi bi-file-earmark-zip fs-4"></i>
                     </div>
                     <div>
-                        <h5 class="fw-bold mb-0 text-melodi-primary">Mise à jour par archive (.ZIP)</h5>
-                        <p class="text-muted x-small mb-0">Téléverser manuellement un paquet ZIP</p>
+                        <h5 class="fw-bold mb-0 text-melodi-primary">{{ t('base.mise_a_jour_par', 'Mise à jour par archive (.ZIP)') }}</h5>
+                        <p class="text-muted x-small mb-0">{{ t('base.televerser_manuellement_un_paquet', 'Téléverser manuellement un paquet ZIP') }}</p>
                     </div>
                 </div>
 
                 <form id="moduleUploadForm">
                     <div class="mb-4">
-                        <label class="form-label-modern">Archive du module (.ZIP)</label>
+                        <label class="form-label-modern">{{ t('base.archive_du_module_zip', 'Archive du module (.ZIP)') }}</label>
                         <div class="upload-box" onclick="document.getElementById('moduleFile').click()">
                             <i class="bi bi-cloud-arrow-up display-5 mb-2 d-block text-melodi-accent"></i>
-                            <span class="small fw-bold text-melodi-primary d-block mb-1" id="fileHint">Sélectionner une archive .zip</span>
-                            <span class="x-small text-muted">Glissez-déposez le fichier ici ou cliquez pour parcourir</span>
+                            <span class="small fw-bold text-melodi-primary d-block mb-1" id="fileHint">{{ t('base.selectionner_une_archive_zip', 'Sélectionner une archive .zip') }}</span>
+                            <span class="x-small text-muted">{{ t('base.glissez_deposez_le_fichier', 'Glissez-déposez le fichier ici ou cliquez pour parcourir') }}</span>
                             <input type="file" id="moduleFile" name="file" accept=".zip" required class="d-none">
                         </div>
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label-modern">Hash SHA-256 de signature (Optionnel)</label>
+                        <label class="form-label-modern">{{ t('base.hash_sha_256_de', 'Hash SHA-256 de signature (Optionnel)') }}</label>
                         <div class="input-group">
                             <span class="input-group-text bg-white border-end-0"><i class="bi bi-shield-check text-melodi-accent"></i></span>
                             <input type="text" id="moduleHashFile" name="module_hash" class="form-control border-start-0 font-monospace x-small" placeholder="Hash SHA-256 de vérification...">
@@ -273,8 +273,8 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                         <label class="checkbox-card" for="allowUpgrade">
                             <input type="checkbox" id="allowUpgrade" name="allow_upgrade">
                             <div class="small">
-                                <span class="fw-bold d-block text-melodi-primary">Autoriser le Downgrade / Replacement forcé</span>
-                                <span class="text-muted">Autorise le remplacement si la version est identique ou antérieure</span>
+                                <span class="fw-bold d-block text-melodi-primary">{{ t('base.autoriser_le_downgrade_replacement', 'Autoriser le Downgrade / Replacement forcé') }}</span>
+                                <span class="text-muted">{{ t('base.autorise_le_remplacement_si', 'Autorise le remplacement si la version est identique ou antérieure') }}</span>
                             </div>
                         </label>
                     </div>
@@ -283,15 +283,15 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                         <label class="checkbox-card" for="allowBackup">
                             <input type="checkbox" id="allowBackup" name="allow_backup" checked>
                             <div class="small">
-                                <span class="fw-bold d-block text-melodi-primary">Sauvegarde préventive</span>
-                                <span class="text-muted">Archiver automatiquement la version actuelle dans storage/backups/</span>
+                                <span class="fw-bold d-block text-melodi-primary">{{ t('base.sauvegarde_preventive', 'Sauvegarde préventive') }}</span>
+                                <span class="text-muted">{{ t('base.archiver_automatiquement_la_version', 'Archiver automatiquement la version actuelle dans storage/backups/') }}</span>
                             </div>
                         </label>
                     </div>
 
                     <button class="btn btn-melodi-primary w-100 py-3 shadow rounded-pill mt-2 fw-bold" type="submit" id="uploadBtn">
                         <i class="bi bi-lightning-fill me-2"></i>
-                        <span>Installer l'archive ZIP sélectionnée</span>
+                        <span>{{ t('base.installer_l_archive_zip', 'Installer l\'archive ZIP sélectionnée') }}</span>
                     </button>
                 </form>
             </div>
@@ -302,8 +302,8 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
             <div class="h-100 d-flex flex-column">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <div>
-                        <h6 class="fw-bold text-melodi-primary mb-0"><i class="bi bi-terminal me-2"></i>Journal des opérations</h6>
-                        <p class="text-muted x-small mb-0">Suivi des requêtes de mise à jour en temps réel</p>
+                        <h6 class="fw-bold text-melodi-primary mb-0"><i class="bi bi-terminal me-2"></i>{{ t('base.journal_des_operations', 'Journal des opérations') }}</h6>
+                        <p class="text-muted x-small mb-0">{{ t('base.suivi_des_requetes_de', 'Suivi des requêtes de mise à jour en temps réel') }}</p>
                     </div>
                 </div>
 

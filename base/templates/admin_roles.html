@@ -1,7 +1,7 @@
 <div class="ds-page-header mb-4">
   <div class="ds-page-header-title-box">
-    <h1 class="ds-page-header-title h4 mb-1">Rôles & Permissions</h1>
-    <p class="ds-page-header-subtitle mb-0">Définissez les rôles métier et configurez les droits d'accès granulaires par module.</p>
+    <h1 class="ds-page-header-title h4 mb-1">{{ t('base.roles_permissions', 'Rôles & Permissions') }}</h1>
+    <p class="ds-page-header-subtitle mb-0">{{ t('base.definissez_les_roles_metier', 'Définissez les rôles métier et configurez les droits d\'accès granulaires par module.') }}</p>
   </div>
 </div>
 
@@ -10,24 +10,24 @@
   <div class="col-md-4">
     <div class="ds-card">
       <div class="ds-card-header">
-        <h3 class="ds-card-title h6 mb-0">Créer un nouveau rôle</h3>
+        <h3 class="ds-card-title h6 mb-0">{{ t('base.creer_un_nouveau_role', 'Créer un nouveau rôle') }}</h3>
       </div>
       <div class="ds-card-body">
         <form method="POST">
           <div class="mb-3">
-            <label for="name" class="ds-form-label">Nom du rôle <span class="required-star">*</span></label>
+            <label for="name" class="ds-form-label">{{ t('base.nom_du_role', 'Nom du rôle') }} <span class="required-star">*</span></label>
             <input type="text" class="ds-input ds-input-sm" id="name" name="name" required placeholder="ex: Responsable RH">
           </div>
           <div class="mb-3">
-            <label for="slug" class="ds-form-label">Identifiant unique (slug) <span class="required-star">*</span></label>
+            <label for="slug" class="ds-form-label">{{ t('base.identifiant_unique_slug', 'Identifiant unique (slug)') }} <span class="required-star">*</span></label>
             <input type="text" class="ds-input ds-input-sm font-monospace" id="slug" name="slug" required placeholder="ex: rh_manager">
           </div>
           <div class="mb-3">
-            <label for="description" class="ds-form-label">Description</label>
+            <label for="description" class="ds-form-label">{{ t('base.description', 'Description') }}</label>
             <textarea class="ds-form-control" id="description" name="description" rows="3" placeholder="Description des attributions..."></textarea>
           </div>
           <div class="mb-3">
-            <label class="ds-form-label">Permissions associées</label>
+            <label class="ds-form-label">{{ t('base.permissions_associees', 'Permissions associées') }}</label>
             <div class="ds-input-icon-wrapper mb-2">
               <span class="ds-input-icon"><img src="/static_base_icons?name=search" style="width: 14px; height: 14px;"></span>
               <input type="text" class="ds-input ds-input-sm ds-input-with-icon" id="permissionFilter" placeholder="Filtrer les permissions..." onkeyup="filterPermissions()">
@@ -53,7 +53,7 @@
           </div>
           <button type="submit" class="ds-btn ds-btn-primary ds-btn-sm w-100">
             <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 14px; height: 14px;">
-            <span>Créer le rôle</span>
+            <span>{{ t('base.creer_le_role', 'Créer le rôle') }}</span>
           </button>
         </form>
       </div>
@@ -64,17 +64,17 @@
   <div class="col-md-8">
     <div class="ds-card">
       <div class="ds-card-header">
-        <h3 class="ds-card-title h6 mb-0">Rôles configurés</h3>
+        <h3 class="ds-card-title h6 mb-0">{{ t('base.roles_configures', 'Rôles configurés') }}</h3>
       </div>
       <div class="ds-card-body p-0">
         <div class="table-responsive">
           <table class="ds-table ds-table-hover mb-0">
             <thead class="table-light">
               <tr>
-                <th class="ps-4">Nom</th>
-                <th>Identifiant (Slug)</th>
-                <th>Description</th>
-                <th class="text-end pe-4">Actions</th>
+                <th class="ps-4">{{ t('base.nom', 'Nom') }}</th>
+                <th>{{ t('base.identifiant_slug', 'Identifiant (Slug)') }}</th>
+                <th>{{ t('base.description', 'Description') }}</th>
+                <th class="text-end pe-4">{{ t('base.actions', 'Actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -87,7 +87,7 @@
                   <div class="d-flex justify-content-end gap-1">
                     <a href="/admin/base/users/roles/edit?role_id={{ r.role_id }}" class="ds-btn ds-btn-secondary ds-btn-sm">
                       <img src="/static_base_icons?name=lock_open" alt="" style="width: 14px; height: 14px;">
-                      <span>Permissions</span>
+                      <span>{{ t('base.permissions', 'Permissions') }}</span>
                     </a>
                     <a href="/admin/base/users/roles/delete?role_id={{ r.role_id }}" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm text-danger" onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce rôle ?')" title="Supprimer">
                       <img src="/static_base_icons?name=delete&fill=red" alt="Supprimer" style="width: 16px; height: 16px;">
@@ -97,7 +97,7 @@
               </tr>
               {% else %}
               <tr>
-                <td colspan="4" class="text-center py-4 text-muted small">Aucun rôle défini.</td>
+                <td colspan="4" class="text-center py-4 text-muted small">{{ t('base.aucun_role_defini', 'Aucun rôle défini.') }}</td>
               </tr>
               {% endfor %}
             </tbody>

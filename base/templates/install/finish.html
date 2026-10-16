@@ -90,8 +90,8 @@
 <div class="melodi-install">
     <div class="install-container">
         <div class="install-header">
-            <h1 class="install-title">Finaliser l'installation</h1>
-            <p class="install-subtitle">Dernière étape pour initialiser l'application.</p>
+            <h1 class="install-title">{{ t('base.finaliser_l_installation', 'Finaliser l\'installation') }}</h1>
+            <p class="install-subtitle">{{ t('base.derniere_etape_pour_initialiser', 'Dernière étape pour initialiser l\'application.') }}</p>
         </div>
 
         <div class="install-body">
@@ -108,10 +108,10 @@
                     </svg>
                 </div>
 
-                <h3 class="mb-2 fw-bold" style="color: #1e293b;">Configuration sauvegardée !</h3>
+                <h3 class="mb-2 fw-bold" style="color: #1e293b;">{{ t('base.configuration_sauvegardee', 'Configuration sauvegardée !') }}</h3>
 
                 <p class="text-secondary mb-4">
-                    Les configurations ont été enregistrées avec succès. Cliquez sur le bouton ci-dessous pour créer les tables de la base de données, configurer l'agence siège et finaliser la création du compte administrateur.
+                    {{ t('base.les_configurations_ont_ete', 'Les configurations ont été enregistrées avec succès. Cliquez sur le bouton ci-dessous pour créer les tables de la base de données, configurer l\'agence siège et finaliser la création du compte administrateur.') }}
                 </p>
 
                 <div class="d-flex justify-content-center mt-3">
@@ -121,12 +121,12 @@
                                 <path d="M5 12h14M12 5l7 7-7 7"></path>
                             </svg>
                         </span>
-                        <span id="btn-text" class="ms-2">Finaliser l'installation</span>
+                        <span id="btn-text" class="ms-2">{{ t('base.finaliser_l_installation', 'Finaliser l\'installation') }}</span>
                     </button>
                 </div>
 
                 <div id="status-box" class="alert status-alert alert-info">
-                    Initialisation de la base de données et des données de base en cours...
+                    {{ t('base.initialisation_de_la_base', 'Initialisation de la base de données et des données de base en cours...') }}
                 </div>
             </div>
         </div>

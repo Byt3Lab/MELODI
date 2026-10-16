@@ -4,22 +4,22 @@
   {# En-tête avec fil d'ariane #}
   <div style="margin-bottom: 24px;">
     <div style="display: flex; gap: 8px; font-size: 0.85rem; color: var(--ds-text-secondary, #64748b); margin-bottom: 8px;">
-      <a href="/admin/base/languages" style="color: var(--ds-primary, #0284c7); text-decoration: none;">Langues</a>
+      <a href="/admin/base/languages" style="color: var(--ds-primary, #0284c7); text-decoration: none;">{{ t('base.langues', 'Langues') }}</a>
       <span>/</span>
-      <span>Installer une nouvelle langue</span>
+      <span>{{ t('base.installer_une_nouvelle_langue', 'Installer une nouvelle langue') }}</span>
     </div>
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
       <div>
         <h2 style="margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--ds-text-primary, #0f172a);">
-          Installer un pack de langue
+          {{ t('base.installer_un_pack_de', 'Installer un pack de langue') }}
         </h2>
         <p style="margin: 4px 0 0; color: var(--ds-text-secondary, #64748b); font-size: 0.875rem;">
-          Installez manuellement une archive ZIP ou recherchez des langues officielles sur le Hub.
+          {{ t('base.installez_manuellement_une_archive', 'Installez manuellement une archive ZIP ou recherchez des langues officielles sur le Hub.') }}
         </p>
       </div>
       <div>
         <a href="/admin/base/languages" class="ds-btn ds-btn-outline" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--ds-border-color, #cbd5e1); color: var(--ds-text-primary, #0f172a); text-decoration: none; font-size: 0.875rem; font-weight: 600; background: #fff;">
-          ← Retour aux langues
+          {{ t('base.retour_aux_langues', '← Retour aux langues') }}
         </a>
       </div>
     </div>
@@ -28,10 +28,10 @@
   {# Onglets de choix : Hub vs Manuel #}
   <div style="display: flex; gap: 8px; border-bottom: 2px solid var(--ds-border-color, #e2e8f0); margin-bottom: 24px;">
     <button id="tab-hub-btn" type="button" onclick="switchTab('hub')" style="padding: 10px 18px; border: none; background: none; font-weight: 700; font-size: 0.9rem; color: var(--ds-primary, #0284c7); border-bottom: 3px solid var(--ds-primary, #0284c7); cursor: pointer; margin-bottom: -2px;">
-      🌐 Rechercher sur le Hub
+      {{ t('base.rechercher_sur_le_hub', '🌐 Rechercher sur le Hub') }}
     </button>
     <button id="tab-manual-btn" type="button" onclick="switchTab('manual')" style="padding: 10px 18px; border: none; background: none; font-weight: 600; font-size: 0.9rem; color: var(--ds-text-secondary, #64748b); border-bottom: 3px solid transparent; cursor: pointer; margin-bottom: -2px;">
-      📦 Installation Manuelle (ZIP)
+      {{ t('base.installation_manuelle_zip', '📦 Installation Manuelle (ZIP)') }}
     </button>
   </div>
 
@@ -41,9 +41,9 @@
     <div class="ds-card" style="padding: 18px; border-radius: var(--ds-radius-lg, 12px); border: 1px solid var(--ds-border-color, #e2e8f0); background: var(--ds-surface-card, #ffffff); margin-bottom: 20px;">
       <form method="GET" action="/admin/base/languages/add" style="display: flex; gap: 12px; flex-wrap: wrap;">
         <div style="flex: 1; min-width: 220px;">
-          <label style="display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--ds-text-secondary, #64748b); margin-bottom: 4px;">Filtrer par module</label>
+          <label style="display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--ds-text-secondary, #64748b); margin-bottom: 4px;">{{ t('base.filtrer_par_module', 'Filtrer par module') }}</label>
           <select name="mod" onchange="this.form.submit()" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--ds-border-color, #cbd5e1); font-size: 0.875rem;">
-            <option value="all" {% if target_mod == 'all' %}selected{% endif %}>Tous les modules</option>
+            <option value="all" {% if target_mod == 'all' %}selected{% endif %}>{{ t('base.tous_les_modules', 'Tous les modules') }}</option>
             {% for mod_key, mod in modules_data.items() %}
               <option value="{{ mod.name }}" {% if target_mod == mod.name %}selected{% endif %}>{{ mod.title }} ({{ mod.name }})</option>
             {% endfor %}
@@ -72,7 +72,7 @@
             </div>
 
             <div style="margin-bottom: 12px; font-size: 0.85rem; color: var(--ds-text-secondary, #475569);">
-              Module cible : <strong>{{ hl.module_slug or hl.module }}</strong><br>
+              {{ t('base.module_cible', 'Module cible :') }} <strong>{{ hl.module_slug or hl.module }}</strong><br>
               <span style="font-size: 0.75rem; color: var(--ds-text-muted, #94a3b8);">
                 Support : ≥ {{ hl.min_module_version or '0.0.0' }} {% if hl.max_module_version %}et ≤ {{ hl.max_module_version }}{% endif %}
               </span>
@@ -85,7 +85,7 @@
           <div>
             <button type="button" onclick="installFromHub('{{ hl.download_url }}', '{{ hl.module_slug or hl.module }}', '{{ hl.signature_hash or '' }}')" style="width: 100%; padding: 8px 14px; border-radius: 6px; border: none; background: var(--ds-primary, #0284c7); color: #fff; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
               <img src="/static_base_icons?name=cloud_download&fill=white" alt="" style="width: 14px; height: 14px;">
-              Installer en 1 clic
+              {{ t('base.installer_en_1_clic', 'Installer en 1 clic') }}
             </button>
           </div>
         </div>
@@ -94,12 +94,12 @@
     {% else %}
       <div class="ds-card" style="padding: 40px 20px; text-align: center; border-radius: var(--ds-radius-lg, 12px); border: 1px dashed var(--ds-border-color, #cbd5e1); background: var(--ds-surface-card, #ffffff);">
         <div style="font-size: 2.5rem; margin-bottom: 12px;">🌐</div>
-        <h4 style="margin: 0 0 8px; font-size: 1.1rem; color: var(--ds-text-primary, #0f172a);">Aucun pack de langue distant trouvé</h4>
+        <h4 style="margin: 0 0 8px; font-size: 1.1rem; color: var(--ds-text-primary, #0f172a);">{{ t('base.aucun_pack_de_langue', 'Aucun pack de langue distant trouvé') }}</h4>
         <p style="margin: 0 0 16px; font-size: 0.85rem; color: var(--ds-text-secondary, #64748b); max-width: 480px; margin: 0 auto 16px;">
           Le serveur Hub ({{ hub_url }}) ne propose pas encore de pack disponible pour ce filtre, ou vous pouvez installer votre propre fichier ZIP ci-dessous.
         </p>
         <button type="button" onclick="switchTab('manual')" style="padding: 8px 16px; border-radius: 6px; border: 1px solid var(--ds-border-color, #cbd5e1); background: #fff; font-weight: 600; font-size: 0.85rem; cursor: pointer;">
-          Passer à l'installation manuelle
+          {{ t('base.passer_a_l_installation', 'Passer à l\'installation manuelle') }}
         </button>
       </div>
     {% endif %}
@@ -110,17 +110,17 @@
     <div class="ds-card" style="padding: 24px; border-radius: var(--ds-radius-lg, 12px); border: 1px solid var(--ds-border-color, #e2e8f0); background: var(--ds-surface-card, #ffffff);">
       
       <div style="margin-bottom: 20px;">
-        <h3 style="margin: 0 0 6px; font-size: 1.1rem; font-weight: 700; color: var(--ds-text-primary, #0f172a);">Téléversement d'archive ZIP</h3>
+        <h3 style="margin: 0 0 6px; font-size: 1.1rem; font-weight: 700; color: var(--ds-text-primary, #0f172a);">{{ t('base.televersement_d_archive_zip', 'Téléversement d\'archive ZIP') }}</h3>
         <p style="margin: 0; font-size: 0.85rem; color: var(--ds-text-secondary, #64748b);">
-          L'archive doit contenir le dossier de langue avec au minimum un fichier <code>infos.json</code> décrivant les versions supportées (<code>min_module_version</code>, <code>max_module_version</code>).
+          {{ t('base.l_archive_doit_contenir', 'L\'archive doit contenir le dossier de langue avec au minimum un fichier') }} <code>{{ t('base.infos_json', 'infos.json') }}</code> {{ t('base.decrivant_les_versions_supportees', 'décrivant les versions supportées (') }}<code>{{ t('base.min_module_version', 'min_module_version') }}</code>, <code>{{ t('base.max_module_version', 'max_module_version') }}</code>).
         </p>
       </div>
 
       <form id="uploadLangForm" onsubmit="handleManualUpload(event)" style="display: flex; flex-direction: column; gap: 16px;">
         <div>
-          <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--ds-text-primary, #0f172a); margin-bottom: 6px;">Module cible (optionnel si spécifié dans infos.json)</label>
+          <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--ds-text-primary, #0f172a); margin-bottom: 6px;">{{ t('base.module_cible_optionnel_si', 'Module cible (optionnel si spécifié dans infos.json)') }}</label>
           <select id="target_module_input" name="module" style="width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--ds-border-color, #cbd5e1); font-size: 0.875rem;">
-            <option value="">-- Auto-détecter depuis infos.json --</option>
+            <option value="">{{ t('base.auto_detecter_depuis_infos', '-- Auto-détecter depuis infos.json --') }}</option>
             {% for mod_key, mod in modules_data.items() %}
               <option value="{{ mod.name }}" {% if target_mod == mod.name %}selected{% endif %}>{{ mod.title }} ({{ mod.name }})</option>
             {% endfor %}
@@ -128,14 +128,14 @@
         </div>
 
         <div>
-          <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--ds-text-primary, #0f172a); margin-bottom: 6px;">Fichier ZIP de la langue (.zip)</label>
+          <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--ds-text-primary, #0f172a); margin-bottom: 6px;">{{ t('base.fichier_zip_de_la', 'Fichier ZIP de la langue (.zip)') }}</label>
           <input type="file" id="lang_file_input" name="file" accept=".zip" required style="width: 100%; padding: 10px; border-radius: 6px; border: 1px dashed var(--ds-border-color, #94a3b8); font-size: 0.875rem; background: var(--ds-surface-subtle, #f8fafc);">
         </div>
 
         <div style="display: flex; align-items: center; gap: 8px;">
           <input type="checkbox" id="force_checkbox" name="force" value="true">
           <label for="force_checkbox" style="font-size: 0.85rem; color: var(--ds-text-secondary, #475569); cursor: pointer;">
-            Forcer l'installation même en cas d'avertissement de version mineure
+            {{ t('base.forcer_l_installation_meme', 'Forcer l\'installation même en cas d\'avertissement de version mineure') }}
           </label>
         </div>
 
@@ -144,7 +144,7 @@
         <div style="display: flex; gap: 12px; margin-top: 8px;">
           <button type="submit" id="submitBtn" style="padding: 10px 20px; border-radius: 6px; border: none; background: var(--ds-primary, #0284c7); color: #fff; font-weight: 600; font-size: 0.875rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
             <img src="/static_base_icons?name=cloud_upload&fill=white" alt="" style="width: 16px; height: 16px;">
-            Valider et Installer
+            {{ t('base.valider_et_installer', 'Valider et Installer') }}
           </button>
         </div>
       </form>

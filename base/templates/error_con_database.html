@@ -212,9 +212,9 @@
         </svg>
     </div>
 
-    <h1 class="error-title">Erreur de Connexion Base de Données</h1>
+    <h1 class="error-title">{{ t('base.erreur_de_connexion_base', 'Erreur de Connexion Base de Données') }}</h1>
     <p class="error-description">
-        Impossible de se connecter à la base de données PostgreSQL de l'application. Veuillez vérifier vos paramètres et le statut de votre serveur de base de données.
+        {{ t('base.impossible_de_se_connecter', 'Impossible de se connecter à la base de données PostgreSQL de l\'application. Veuillez vérifier vos paramètres et le statut de votre serveur de base de données.') }}
     </p>
 
     <div class="troubleshoot-box">
@@ -224,12 +224,12 @@
                 <line x1="12" y1="16" x2="12" y2="12"></line>
                 <line x1="12" y1="8" x2="12.01" y2="8"></line>
             </svg>
-            Pistes de résolution
+            {{ t('base.pistes_de_resolution', 'Pistes de résolution') }}
         </div>
         <ul class="troubleshoot-list">
-            <li>Vérifiez que votre serveur PostgreSQL est actif et accessible.</li>
-            <li>Assurez-vous que les informations d'identification dans le fichier <code>config/db_conf.json</code> sont correctes.</li>
-            <li>Vérifiez les ports de connexion et les autorisations d'accès réseau (ex. <code>pg_hba.conf</code>).</li>
+            <li>{{ t('base.verifiez_que_votre_serveur', 'Vérifiez que votre serveur PostgreSQL est actif et accessible.') }}</li>
+            <li>{{ t('base.assurez_vous_que_les', 'Assurez-vous que les informations d\'identification dans le fichier') }} <code>{{ t('base.config_db_conf_json', 'config/db_conf.json') }}</code> {{ t('base.sont_correctes', 'sont correctes.') }}</li>
+            <li>{{ t('base.verifiez_les_ports_de', 'Vérifiez les ports de connexion et les autorisations d\'accès réseau (ex.') }} <code>{{ t('base.pg_hba_conf', 'pg_hba.conf') }}</code>).</li>
         </ul>
     </div>
 
@@ -239,11 +239,11 @@
                 <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
             </svg>
         </span>
-        <span id="btn-text">Réessayer la connexion</span>
+        <span id="btn-text">{{ t('base.reessayer_la_connexion', 'Réessayer la connexion') }}</span>
     </button>
     
     <div id="loader-msg" class="loader-message">
-        Redémarrage des services de l'application en cours...
+        {{ t('base.redemarrage_des_services_de', 'Redémarrage des services de l\'application en cours...') }}
     </div>
 </div>
 

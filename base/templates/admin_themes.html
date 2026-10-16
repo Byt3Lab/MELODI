@@ -82,7 +82,7 @@
               </h3>
               {% if t_data.is_org_default %}
               <span style="font-size: 0.7rem; font-weight: 700; background: var(--ds-color-primary, #002a4e); color: #fff; padding: 2px 8px; border-radius: 9999px;">
-                DÉFAUT ERP
+                {{ t('base.defaut_erp', 'DÉFAUT ERP') }}
               </span>
               {% endif %}
             </div>
@@ -93,9 +93,9 @@
 
           <div>
             {% if t_data.is_active %}
-            <span style="font-size: 0.75rem; font-weight: 600; color: #16a34a; background: #dcfce7; padding: 3px 8px; border-radius: 6px;">Actif</span>
+            <span style="font-size: 0.75rem; font-weight: 600; color: #16a34a; background: #dcfce7; padding: 3px 8px; border-radius: 6px;">{{ t('base.actif', 'Actif') }}</span>
             {% else %}
-            <span style="font-size: 0.75rem; font-weight: 600; color: #64748b; background: #f1f5f9; padding: 3px 8px; border-radius: 6px;">Désactivé</span>
+            <span style="font-size: 0.75rem; font-weight: 600; color: #64748b; background: #f1f5f9; padding: 3px 8px; border-radius: 6px;">{{ t('base.desactive', 'Désactivé') }}</span>
             {% endif %}
           </div>
         </div>
@@ -107,7 +107,7 @@
           </p>
 
           {# Barres d'échantillons de couleurs du thème #}
-          <div style="font-size: 0.72rem; font-weight: 600; color: var(--ds-color-text-muted, #64748b); text-transform: uppercase; margin-bottom: 6px;">Palette de couleurs</div>
+          <div style="font-size: 0.72rem; font-weight: 600; color: var(--ds-color-text-muted, #64748b); text-transform: uppercase; margin-bottom: 6px;">{{ t('base.palette_de_couleurs', 'Palette de couleurs') }}</div>
           <div style="display: flex; height: 32px; border-radius: 6px; overflow: hidden; border: 1px solid var(--ds-color-border, #e2e8f0); margin-bottom: 12px;">
             <div style="flex: 2; background: {{ t_data.tokens.color_primary or '#002a4e' }};" title="Primary : {{ t_data.tokens.color_primary }}"></div>
             <div style="flex: 1.5; background: {{ t_data.tokens.color_accent or '#0b5ed7' }};" title="Accent : {{ t_data.tokens.color_accent }}"></div>
@@ -117,9 +117,9 @@
           </div>
 
           <div style="display: flex; gap: 8px; font-size: 0.75rem; color: var(--ds-color-text-muted, #64748b);">
-            <span>Mode : <strong>{% if t_data.is_dark %}🌙 Sombre{% else %}☀️ Clair{% endif %}</strong></span>
+            <span>{{ t('base.mode', 'Mode :') }} <strong>{% if t_data.is_dark %}🌙 Sombre{% else %}☀️ Clair{% endif %}</strong></span>
             <span>•</span>
-            <span>Origine : <strong>{% if t_data.is_system %}Système{% else %}Personnalisé{% endif %}</strong></span>
+            <span>{{ t('base.origine', 'Origine :') }} <strong>{% if t_data.is_system %}Système{% else %}Personnalisé{% endif %}</strong></span>
           </div>
         </div>
       </div>
@@ -130,14 +130,14 @@
           {# Bouton tester sur ma session #}
           <a href="/set-theme?theme={{ t_data.name }}&redirect=/admin/base/themes" class="ds-btn ds-btn-sm" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; text-decoration: none; border-radius: 6px; background: #fff; border: 1px solid var(--ds-color-border, #cbd5e1); color: var(--ds-color-text, #0f172a);">
             <img src="/static_base_icons?name=visibility" alt="" style="width: 14px; height: 14px;">
-            Tester
+            {{ t('base.tester', 'Tester') }}
           </a>
 
           {# Bouton définir par défaut pour l'organisation #}
           {% if not t_data.is_org_default %}
           <a href="/admin/base/themes/set-org-default?theme={{ t_data.name }}" class="ds-btn ds-btn-sm" style="flex: 1.2; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; text-decoration: none; border-radius: 6px; background: var(--ds-color-primary, #002a4e); color: #fff;">
             <img src="/static_base_icons?name=check&fill=white" alt="" style="width: 14px; height: 14px;">
-            Défaut ERP
+            {{ t('base.defaut_erp', 'Défaut ERP') }}
           </a>
           {% endif %}
         </div>
@@ -161,7 +161,7 @@
             {# Supprimer (pour les custom uniquement) #}
             {% if not t_data.is_system and not t_data.is_org_default %}
             <a href="javascript:void(0)" onclick="confirmDeleteTheme('{{ t_data.name }}', '{{ t_data.title }}')" style="font-size: 0.78rem; font-weight: 600; color: #e11d48; text-decoration: none;">
-              Supprimer
+              {{ t('base.supprimer', 'Supprimer') }}
             </a>
             {% endif %}
           </div>

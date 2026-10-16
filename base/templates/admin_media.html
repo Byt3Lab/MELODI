@@ -45,21 +45,21 @@
                 <option value="{{ s.id }}" {% if s.is_default %}selected{% endif %}>{{ s.name }}{% if s.is_default %} (défaut){% endif %}</option>
               {% endfor %}
             {% else %}
-              <option value="local" selected>Stockage Local (défaut)</option>
+              <option value="local" selected>{{ t('base.stockage_local_defaut', 'Stockage Local (défaut)') }}</option>
             {% endif %}
           </select>
         </div>
         <br>
 
         <button type="button" class="btn btn-outline-primary btn-sm px-4" id="btn-browse-admin-files">
-          Sélectionner des fichiers
+          {{ t('base.selectionner_des_fichiers', 'Sélectionner des fichiers') }}
         </button>
       </div>
       <div id="admin-upload-progress" class="d-none mt-3">
         <div class="ds-progress progress" style="height: 6px;">
           <div class="ds-progress-bar progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%"></div>
         </div>
-        <span class="small text-muted mt-2 d-block upload-status-text">Téléversement en cours...</span>
+        <span class="small text-muted mt-2 d-block upload-status-text">{{ t('base.televersement_en_cours', 'Téléversement en cours...') }}</span>
       </div>
     </div>
   </div>
@@ -79,18 +79,18 @@
       </div>
       <div class="col-md-2">
         <select id="filter-type-select" class="form-select form-select-sm">
-          <option value="">Tous les types</option>
-          <option value="image">Images</option>
-          <option value="document">Documents</option>
-          <option value="video">Vidéos</option>
-          <option value="audio">Audio</option>
-          <option value="archive">Archives</option>
-          <option value="other">Autres</option>
+          <option value="">{{ t('base.tous_les_types', 'Tous les types') }}</option>
+          <option value="image">{{ t('base.images', 'Images') }}</option>
+          <option value="document">{{ t('base.documents', 'Documents') }}</option>
+          <option value="video">{{ t('base.videos', 'Vidéos') }}</option>
+          <option value="audio">{{ t('base.audio', 'Audio') }}</option>
+          <option value="archive">{{ t('base.archives', 'Archives') }}</option>
+          <option value="other">{{ t('base.autres', 'Autres') }}</option>
         </select>
       </div>
       <div class="col-md-2">
         <select id="filter-storage-select" class="form-select form-select-sm">
-          <option value="">Tous les stockages</option>
+          <option value="">{{ t('base.tous_les_stockages', 'Tous les stockages') }}</option>
           {% if all_storage_services and all_storage_services | length > 0 %}
             {% for s in all_storage_services %}
               <option value="{{ s.id }}">{{ s.name }}</option>
@@ -100,25 +100,25 @@
               <option value="{{ s.id }}">{{ s.name }}</option>
             {% endfor %}
           {% else %}
-            <option value="local">Stockage Local</option>
-            <option value="s3">Amazon S3</option>
-            <option value="gcstorage">Google Cloud Storage</option>
+            <option value="local">{{ t('base.stockage_local', 'Stockage Local') }}</option>
+            <option value="s3">{{ t('base.amazon_s3', 'Amazon S3') }}</option>
+            <option value="gcstorage">{{ t('base.google_cloud_storage', 'Google Cloud Storage') }}</option>
           {% endif %}
         </select>
       </div>
       <div class="col-md-3">
         <select id="filter-sort-select" class="form-select form-select-sm">
-          <option value="created_desc">Date (récentes en premier)</option>
-          <option value="created_asc">Date (anciennes en premier)</option>
-          <option value="name_asc">Nom (A-Z)</option>
-          <option value="name_desc">Nom (Z-A)</option>
-          <option value="size_desc">Taille (décroissant)</option>
+          <option value="created_desc">{{ t('base.date_recentes_en_premier', 'Date (récentes en premier)') }}</option>
+          <option value="created_asc">{{ t('base.date_anciennes_en_premier', 'Date (anciennes en premier)') }}</option>
+          <option value="name_asc">{{ t('base.nom_a_z', 'Nom (A-Z)') }}</option>
+          <option value="name_desc">{{ t('base.nom_z_a', 'Nom (Z-A)') }}</option>
+          <option value="size_desc">{{ t('base.taille_decroissant', 'Taille (décroissant)') }}</option>
         </select>
       </div>
       <div class="col-md-2 d-flex gap-2">
         <button type="button" id="btn-refresh-media" class="btn btn-light btn-sm w-100 border d-inline-flex align-items-center justify-content-center gap-1">
           <img src="/static_base_icons?name=refresh" style="width: 14px; height: 14px;">
-          <span>Actualiser</span>
+          <span>{{ t('base.actualiser', 'Actualiser') }}</span>
         </button>
       </div>
     </div>
@@ -131,7 +131,7 @@
     <!-- Spinner de chargement -->
     <div id="media-loading-spinner" class="text-center py-5 text-muted">
       <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-      <span>Chargement de la médiathèque...</span>
+      <span>{{ t('base.chargement_de_la_mediatheque', 'Chargement de la médiathèque...') }}</span>
     </div>
 
     <!-- Vue Grille -->
@@ -142,14 +142,14 @@
       <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;">
         <thead class="table-light">
           <tr>
-            <th style="width: 50px;">Aperçu</th>
-            <th>Titre / Nom</th>
-            <th>MIME / Type</th>
-            <th>Stockage</th>
-            <th>Taille</th>
-            <th>Dimensions</th>
-            <th>Date</th>
-            <th class="text-end pe-3">Actions</th>
+            <th style="width: 50px;">{{ t('base.apercu', 'Aperçu') }}</th>
+            <th>{{ t('base.titre_nom', 'Titre / Nom') }}</th>
+            <th>{{ t('base.mime_type', 'MIME / Type') }}</th>
+            <th>{{ t('base.stockage', 'Stockage') }}</th>
+            <th>{{ t('base.taille', 'Taille') }}</th>
+            <th>{{ t('base.dimensions', 'Dimensions') }}</th>
+            <th>{{ t('base.date', 'Date') }}</th>
+            <th class="text-end pe-3">{{ t('base.actions', 'Actions') }}</th>
           </tr>
         </thead>
         <tbody id="media-list-tbody"></tbody>
@@ -159,13 +159,13 @@
     <!-- Etat vide -->
     <div id="media-empty-state" class="text-center py-5 text-muted d-none">
       <img src="/static_base_icons?name=folder_open&fill=%2394a3b8" style="width: 48px; height: 48px;" class="mb-2">
-      <h6>Aucun média trouvé</h6>
-      <p class="small text-muted mb-0">Essayez de modifier vos filtres ou téléversez de nouveaux fichiers.</p>
+      <h6>{{ t('base.aucun_media_trouve', 'Aucun média trouvé') }}</h6>
+      <p class="small text-muted mb-0">{{ t('base.essayez_de_modifier_vos', 'Essayez de modifier vos filtres ou téléversez de nouveaux fichiers.') }}</p>
     </div>
   </div>
   <!-- Pagination -->
   <div class="card-footer bg-light py-2 px-3 d-flex justify-content-between align-items-center" id="media-pagination-container">
-    <span class="small text-muted" id="media-pagination-info">0 médias</span>
+    <span class="small text-muted" id="media-pagination-info">{{ t('base.0_medias', '0 médias') }}</span>
     <nav aria-label="Pagination des médias">
       <ul class="ds-pagination pagination pagination-sm mb-0" id="media-pagination-ul"></ul>
     </nav>
@@ -179,7 +179,7 @@
       <div class="ds-modal-header modal-header">
         <h6 class="ds-modal-title modal-title fw-bold d-flex align-items-center gap-2" id="mediaDetailModalLabel">
           <img src="/static_base_icons?name=info" style="width: 18px; height: 18px;">
-          <span>Détails du Média</span>
+          <span>{{ t('base.details_du_media', 'Détails du Média') }}</span>
         </h6>
         <button type="button" class="ds-btn-close btn-close" data-bs-dismiss="modal" data-ds-dismiss="modal" aria-label="Fermer"></button>
       </div>
@@ -189,13 +189,13 @@
           <div class="col-md-5 text-center bg-light rounded p-3 d-flex flex-column align-items-center justify-content-center" style="min-height: 250px;">
             <div id="modal-preview-box" class="w-100 d-flex align-items-center justify-content-center"></div>
             <div class="mt-2 text-start w-100 border-top pt-2" style="font-size: 0.78rem;">
-              <div><strong>ID :</strong> <code id="modal-media-id" class="text-dark"></code></div>
-              <div><strong>Nom original :</strong> <span id="modal-orig-name"></span></div>
-              <div><strong>Stockage :</strong> <span id="modal-storage-backend" class="badge bg-secondary-subtle text-dark border"></span></div>
-              <div><strong>Taille :</strong> <span id="modal-file-size"></span></div>
-              <div><strong>Dimensions :</strong> <span id="modal-dimensions"></span></div>
-              <div><strong>Format :</strong> <span id="modal-mime-type"></span></div>
-              <div><strong>Date :</strong> <span id="modal-created-at"></span></div>
+              <div><strong>{{ t('base.id', 'ID :') }}</strong> <code id="modal-media-id" class="text-dark"></code></div>
+              <div><strong>{{ t('base.nom_original', 'Nom original :') }}</strong> <span id="modal-orig-name"></span></div>
+              <div><strong>{{ t('base.stockage', 'Stockage :') }}</strong> <span id="modal-storage-backend" class="badge bg-secondary-subtle text-dark border"></span></div>
+              <div><strong>{{ t('base.taille', 'Taille :') }}</strong> <span id="modal-file-size"></span></div>
+              <div><strong>{{ t('base.dimensions', 'Dimensions :') }}</strong> <span id="modal-dimensions"></span></div>
+              <div><strong>{{ t('base.format', 'Format :') }}</strong> <span id="modal-mime-type"></span></div>
+              <div><strong>{{ t('base.date', 'Date :') }}</strong> <span id="modal-created-at"></span></div>
             </div>
           </div>
           <!-- Colonne Édition Métadonnées -->
@@ -203,26 +203,26 @@
             <form id="modal-edit-form">
               <input type="hidden" id="modal-input-id">
               <div class="mb-2">
-                <label class="form-label small fw-semibold text-muted mb-1">Titre</label>
+                <label class="form-label small fw-semibold text-muted mb-1">{{ t('base.titre', 'Titre') }}</label>
                 <input type="text" id="modal-input-title" class="form-control form-control-sm">
               </div>
               <div class="mb-2">
-                <label class="form-label small fw-semibold text-muted mb-1">Texte alternatif (Alt Text)</label>
+                <label class="form-label small fw-semibold text-muted mb-1">{{ t('base.texte_alternatif_alt_text', 'Texte alternatif (Alt Text)') }}</label>
                 <input type="text" id="modal-input-alt" class="form-control form-control-sm" placeholder="Description pour l'accessibilité & SEO">
               </div>
               <div class="mb-2">
-                <label class="form-label small fw-semibold text-muted mb-1">Légende (Caption)</label>
+                <label class="form-label small fw-semibold text-muted mb-1">{{ t('base.legende_caption', 'Légende (Caption)') }}</label>
                 <input type="text" id="modal-input-caption" class="form-control form-control-sm">
               </div>
               <div class="mb-3">
-                <label class="form-label small fw-semibold text-muted mb-1">Description</label>
+                <label class="form-label small fw-semibold text-muted mb-1">{{ t('base.description', 'Description') }}</label>
                 <textarea id="modal-input-description" class="form-control form-control-sm" rows="2"></textarea>
               </div>
               <div class="mb-3">
-                <label class="form-label small fw-semibold text-muted mb-1">URL Publique directe</label>
+                <label class="form-label small fw-semibold text-muted mb-1">{{ t('base.url_publique_directe', 'URL Publique directe') }}</label>
                 <div class="input-group input-group-sm">
                   <input type="text" id="modal-input-url" class="form-control form-control-sm bg-white" readonly>
-                  <button type="button" class="btn btn-outline-secondary" id="btn-copy-url">Copier</button>
+                  <button type="button" class="btn btn-outline-secondary" id="btn-copy-url">{{ t('base.copier', 'Copier') }}</button>
                 </div>
               </div>
             </form>
@@ -232,11 +232,11 @@
       <div class="modal-footer bg-light py-2 px-3 justify-content-between">
         <button type="button" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1" id="btn-delete-media">
           <img src="/static_base_icons?name=delete&fill=red" style="width: 14px; height: 14px;">
-          <span>Supprimer définitivement</span>
+          <span>{{ t('base.supprimer_definitivement', 'Supprimer définitivement') }}</span>
         </button>
         <div>
-          <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-dismiss="modal">Fermer</button>
-          <button type="button" class="btn btn-dark btn-sm px-3" id="btn-save-metadata">Enregistrer</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-dismiss="modal">{{ t('base.fermer', 'Fermer') }}</button>
+          <button type="button" class="btn btn-dark btn-sm px-3" id="btn-save-metadata">{{ t('base.enregistrer', 'Enregistrer') }}</button>
         </div>
       </div>
     </div>

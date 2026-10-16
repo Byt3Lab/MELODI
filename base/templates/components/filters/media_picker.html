@@ -39,8 +39,8 @@
             <img src="/static_base_icons?name=image&fill=%2394a3b8" class="preview-img-icon" style="width: 24px; height: 24px;">
           </div>
           <div class="overflow-hidden">
-            <span class="fw-semibold text-dark d-block text-truncate small preview-title">Aucun média sélectionné</span>
-            <span class="text-muted d-block text-truncate preview-subtitle" style="font-size: 0.72rem;">Cliquez sur choisir pour ouvrir la médiathèque</span>
+            <span class="fw-semibold text-dark d-block text-truncate small preview-title">{{ t('base.aucun_media_selectionne', 'Aucun média sélectionné') }}</span>
+            <span class="text-muted d-block text-truncate preview-subtitle" style="font-size: 0.72rem;">{{ t('base.cliquez_sur_choisir_pour', 'Cliquez sur choisir pour ouvrir la médiathèque') }}</span>
           </div>
         </div>
 
@@ -51,7 +51,7 @@
           <button type="button" class="btn btn-dark btn-sm px-3 d-inline-flex align-items-center gap-1.5 btn-trigger-picker"
                   data-bs-toggle="modal" data-bs-target="#modal_{{ _picker_id }}">
             <img src="/static_base_icons?name=perm_media&fill=white" style="width: 16px; height: 16px;">
-            <span>Choisir</span>
+            <span>{{ t('base.choisir', 'Choisir') }}</span>
           </button>
         </div>
       </div>
@@ -109,12 +109,12 @@
           <ul class="nav nav-tabs border-bottom-0" role="tablist">
             <li class="nav-item" role="presentation">
               <button class="nav-link active py-2 small fw-semibold" id="tab-library-{{ _picker_id }}" data-bs-toggle="tab" data-bs-target="#panel-library-{{ _picker_id }}" type="button" role="tab">
-                Médiathèque
+                {{ t('base.mediatheque', 'Médiathèque') }}
               </button>
             </li>
             <li class="nav-item" role="presentation">
               <button class="nav-link py-2 small fw-semibold" id="tab-upload-{{ _picker_id }}" data-bs-toggle="tab" data-bs-target="#panel-upload-{{ _picker_id }}" type="button" role="tab">
-                Téléverser des fichiers
+                {{ t('base.televerser_des_fichiers', 'Téléverser des fichiers') }}
               </button>
             </li>
           </ul>
@@ -136,12 +136,12 @@
                 </div>
                 <div class="col-4">
                   <select class="form-select form-select-sm picker-type-select">
-                    <option value="">Tous les types</option>
-                    <option value="image" {% if _media_type_filter == 'image' %}selected{% endif %}>Images</option>
-                    <option value="document" {% if _media_type_filter == 'document' %}selected{% endif %}>Documents</option>
-                    <option value="video" {% if _media_type_filter == 'video' %}selected{% endif %}>Vidéos</option>
-                    <option value="audio" {% if _media_type_filter == 'audio' %}selected{% endif %}>Audio</option>
-                    <option value="archive" {% if _media_type_filter == 'archive' %}selected{% endif %}>Archives</option>
+                    <option value="">{{ t('base.tous_les_types', 'Tous les types') }}</option>
+                    <option value="image" {% if _media_type_filter == 'image' %}selected{% endif %}>{{ t('base.images', 'Images') }}</option>
+                    <option value="document" {% if _media_type_filter == 'document' %}selected{% endif %}>{{ t('base.documents', 'Documents') }}</option>
+                    <option value="video" {% if _media_type_filter == 'video' %}selected{% endif %}>{{ t('base.videos', 'Vidéos') }}</option>
+                    <option value="audio" {% if _media_type_filter == 'audio' %}selected{% endif %}>{{ t('base.audio', 'Audio') }}</option>
+                    <option value="archive" {% if _media_type_filter == 'archive' %}selected{% endif %}>{{ t('base.archives', 'Archives') }}</option>
                   </select>
                 </div>
               </div>
@@ -153,13 +153,13 @@
                 <!-- Spinner de chargement -->
                 <div class="picker-loading-spinner text-center py-5 text-muted">
                   <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-                  <span>Chargement des médias...</span>
+                  <span>{{ t('base.chargement_des_medias', 'Chargement des médias...') }}</span>
                 </div>
 
                 <!-- Etat vide -->
                 <div class="picker-empty-state text-center py-5 text-muted d-none">
                   <img src="/static_base_icons?name=folder_open&fill=%2394a3b8" style="width: 36px; height: 36px;" class="mb-2">
-                  <p class="small mb-0">Aucun média disponible dans la médiathèque.</p>
+                  <p class="small mb-0">{{ t('base.aucun_media_disponible_dans', 'Aucun média disponible dans la médiathèque.') }}</p>
                 </div>
               </div>
             </div>
@@ -169,29 +169,29 @@
               <div class="border-2 border-dashed rounded-3 p-4 text-center bg-light picker-dropzone" style="border-style: dashed !important; border-color: #cbd5e1 !important; cursor: pointer;">
                 <input type="file" class="d-none picker-file-input" {% if _is_multi %}multiple{% endif %}>
                 <img src="/static_base_icons?name=cloud_upload&fill=%234f46e5" style="width: 42px; height: 42px; opacity: 0.8;" class="mb-2">
-                <h6 class="fw-bold mb-1">Glissez-déposez des fichiers ici</h6>
-                <p class="text-muted small mb-2">Ils seront téléversés et automatiquement ajoutés à votre sélection.</p>
+                <h6 class="fw-bold mb-1">{{ t('base.glissez_deposez_des_fichiers', 'Glissez-déposez des fichiers ici') }}</h6>
+                <p class="text-muted small mb-2">{{ t('base.ils_seront_televerses_et', 'Ils seront téléversés et automatiquement ajoutés à votre sélection.') }}</p>
                 
                 <div class="d-inline-flex align-items-center gap-2 p-1.5 bg-white border rounded-2 mb-3 picker-storage-container" onclick="event.stopPropagation();">
                   <label class="form-label small fw-semibold text-muted mb-0 d-flex align-items-center gap-1">
                     <img src="/static_base_icons?name=folder_open&fill=%234f46e5" style="width: 14px; height: 14px;">
-                    <span>Stocker sur :</span>
+                    <span>{{ t('base.stocker_sur', 'Stocker sur :') }}</span>
                   </label>
                   <select class="form-select form-select-sm w-auto picker-storage-select" style="min-width: 150px; font-size: 0.8rem;">
-                    <option value="local" selected>Stockage Local (par défaut)</option>
+                    <option value="local" selected>{{ t('base.stockage_local_par_defaut', 'Stockage Local (par défaut)') }}</option>
                   </select>
                 </div>
                 <br>
 
                 <button type="button" class="btn btn-outline-primary btn-sm px-4 btn-browse-files">
-                  Sélectionner depuis l'ordinateur
+                  {{ t('base.selectionner_depuis_l_ordinateur', 'Sélectionner depuis l\'ordinateur') }}
                 </button>
 
                 <div class="picker-upload-progress d-none mt-3">
                   <div class="progress" style="height: 6px;">
                     <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%"></div>
                   </div>
-                  <span class="small text-muted mt-2 d-block upload-status-text">Téléversement en cours...</span>
+                  <span class="small text-muted mt-2 d-block upload-status-text">{{ t('base.televersement_en_cours', 'Téléversement en cours...') }}</span>
                 </div>
               </div>
             </div>
@@ -199,10 +199,10 @@
         </div>
 
         <div class="modal-footer bg-light py-2 px-3 justify-content-between">
-          <span class="small text-muted picker-count-label">0 média(s) sélectionné(s)</span>
+          <span class="small text-muted picker-count-label">{{ t('base.0_media_s_selectionne', '0 média(s) sélectionné(s)') }}</span>
           <div>
-            <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-dismiss="modal">Annuler</button>
-            <button type="button" class="btn btn-dark btn-sm px-4 btn-confirm-picker" data-bs-dismiss="modal">Valider la sélection</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+            <button type="button" class="btn btn-dark btn-sm px-4 btn-confirm-picker" data-bs-dismiss="modal">{{ t('base.valider_la_selection', 'Valider la sélection') }}</button>
           </div>
         </div>
       </div>

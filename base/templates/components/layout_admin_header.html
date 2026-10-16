@@ -38,9 +38,9 @@ Inclus depuis layout_admin.html uniquement.
                 data-bs-toggle="modal" data-bs-target="#switchBranchModal" aria-label="Changer d'agence active">
                 <img src="/static_base_icons?name=corporate_fare&fill=%23198754" style="width:18px;height:18px;">
                 <span class="small fw-semibold text-success">
-                    {% set ns = namespace(name="Sélectionner l'agence") %}
+                    {% set ns = namespace(name=t('base.selectionner_l_agence', "Sélectionner l'agence")) %}
                     {% if user.active_branch == "all" %}
-                        {% set ns.name = "Toutes les agences" %}
+                        {% set ns.name = t('base.toutes_les_agences', "Toutes les agences") %}
                     {% else %}
                         {% for b in user.branches %}
                             {% if b.id == user.active_branch %}
@@ -50,7 +50,7 @@ Inclus depuis layout_admin.html uniquement.
                     {% endif %}
                     {{ ns.name }}
                 </span>
-                <span class="badge bg-secondary-subtle text-secondary border px-2 py-0.5 rounded-pill" style="font-size: 0.65rem;">Changer</span>
+                <span class="badge bg-secondary-subtle text-secondary border px-2 py-0.5 rounded-pill" style="font-size: 0.65rem;">{{ t('base.changer', 'Changer') }}</span>
             </button>
         </div>
         {% endif %}
@@ -86,16 +86,16 @@ Inclus depuis layout_admin.html uniquement.
                     <li>
                         <a class="dropdown-item py-2 small d-flex align-items-center justify-content-between {% if l.code == current_lang %}active fw-bold{% endif %}" href="/set-language?lang={{ l.code }}&redirect={{ request.path if request else '/admin/base' }}">
                             <span><span class="me-2">{{ l.flag or '🌐' }}</span>{{ l.name }}</span>
-                            {% if l.code == current_lang %}<span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.65rem;">Actif</span>{% endif %}
+                            {% if l.code == current_lang %}<span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.65rem;">{{ t('base.actif', 'Actif') }}</span>{% endif %}
                         </a>
                     </li>
                     {% endfor %}
                 {% else %}
-                    <li><a class="dropdown-item py-2 small" href="/set-language?lang=fr&redirect={{ request.path if request else '/admin/base' }}">🇫🇷 Français</a></li>
-                    <li><a class="dropdown-item py-2 small" href="/set-language?lang=en&redirect={{ request.path if request else '/admin/base' }}">🇬🇧 English</a></li>
+                    <li><a class="dropdown-item py-2 small" href="/set-language?lang=fr&redirect={{ request.path if request else '/admin/base' }}">{{ t('base.francais', '🇫🇷 Français') }}</a></li>
+                    <li><a class="dropdown-item py-2 small" href="/set-language?lang=en&redirect={{ request.path if request else '/admin/base' }}">{{ t('base.english', '🇬🇧 English') }}</a></li>
                 {% endif %}
                 <li><hr class="dropdown-divider my-1"></li>
-                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/languages"><img src="/static_base_icons?name=tune" class="me-2" style="width:14px;height:14px;"> Gérer les langues</a></li>
+                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/languages"><img src="/static_base_icons?name=tune" class="me-2" style="width:14px;height:14px;"> {{ t('base.gerer_les_langues', 'Gérer les langues') }}</a></li>
             </ul>
         </div>
 
@@ -114,18 +114,18 @@ Inclus depuis layout_admin.html uniquement.
                                 {{ th.title }}
                             </span>
                             {% if th.name == (active_theme or theme) %}
-                            <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.65rem;">Actif</span>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.65rem;">{{ t('base.actif', 'Actif') }}</span>
                             {% endif %}
                         </button>
                     </li>
                     {% endfor %}
                 {% else %}
-                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('melodi')"><img src="/static_base_icons?name=brightness_auto" class="me-2" style="width:14px;height:14px;"> Par défaut</button></li>
-                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('light')"><img src="/static_base_icons?name=light_mode" class="me-2" style="width:14px;height:14px;"> Clair</button></li>
-                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('dark')"><img src="/static_base_icons?name=dark_mode" class="me-2" style="width:14px;height:14px;"> Sombre</button></li>
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('melodi')"><img src="/static_base_icons?name=brightness_auto" class="me-2" style="width:14px;height:14px;"> {{ t('base.par_defaut', 'Par défaut') }}</button></li>
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('light')"><img src="/static_base_icons?name=light_mode" class="me-2" style="width:14px;height:14px;"> {{ t('base.clair', 'Clair') }}</button></li>
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('dark')"><img src="/static_base_icons?name=dark_mode" class="me-2" style="width:14px;height:14px;"> {{ t('base.sombre', 'Sombre') }}</button></li>
                 {% endif %}
                 <li><hr class="dropdown-divider my-1"></li>
-                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/themes"><img src="/static_base_icons?name=tune" class="me-2" style="width:14px;height:14px;"> Gérer les thèmes</a></li>
+                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/themes"><img src="/static_base_icons?name=tune" class="me-2" style="width:14px;height:14px;"> {{ t('base.gerer_les_themes', 'Gérer les thèmes') }}</a></li>
             </ul>
         </div>
 
@@ -153,13 +153,13 @@ Inclus depuis layout_admin.html uniquement.
                 <li>
                     <a class="dropdown-item py-2" href="/admin/base/profile">
                         <img src="/static_base_icons?name=person" class="me-2"
-                            style="width:16px;height:16px;opacity:0.6;"> Mon Profil
+                            style="width:16px;height:16px;opacity:0.6;"> {{ t('base.mon_profil', 'Mon Profil') }}
                     </a>
                 </li>
                 <li>
                     <a class="dropdown-item py-2" href="/">
                         <img src="/static_base_icons?name=open_in_new" class="me-2"
-                            style="width:16px;height:16px;opacity:0.6;"> Voir le site
+                            style="width:16px;height:16px;opacity:0.6;"> {{ t('base.voir_le_site', 'Voir le site') }}
                     </a>
                 </li>
                 <li>
@@ -168,7 +168,7 @@ Inclus depuis layout_admin.html uniquement.
                 <li>
                     <a class="dropdown-item py-2 text-danger" href="/admin/logout">
                         <img src="/static_base_icons?name=logout&fill=%23dc3545" class="me-2"
-                            style="width:16px;height:16px;"> Déconnexion
+                            style="width:16px;height:16px;"> {{ t('base.deconnexion', 'Déconnexion') }}
                     </a>
                 </li>
             </ul>

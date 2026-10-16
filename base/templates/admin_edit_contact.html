@@ -7,13 +7,13 @@
   <div class="mb-2">
     <a href="/admin/base/contacts" class="ds-btn ds-btn-ghost ds-btn-sm">
       <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;">
-      <span>Retour à la liste des contacts</span>
+      <span>{{ t('base.retour_a_la_liste', 'Retour à la liste des contacts') }}</span>
     </a>
   </div>
   <div class="ds-page-header-title-box">
     <h1 class="ds-page-header-title h4 mb-0">
       {% if contact %}
-        <span class="text-muted fw-light">Modifier :</span> {{ contact.name }}
+        <span class="text-muted fw-light">{{ t('base.modifier', 'Modifier :') }}</span> {{ contact.name }}
       {% else %}
         Créer un nouveau contact
       {% endif %}
@@ -27,17 +27,17 @@
     <ul class="nav nav-tabs card-header-tabs border-bottom-0 gap-1" id="contactTab" role="tablist">
       <li class="nav-item" role="presentation">
         <button class="nav-link active border-0 px-4 py-2.5 fw-semibold d-flex align-items-center gap-2" id="general-tab" data-bs-toggle="tab" data-bs-target="#general-pane" type="button" role="tab" aria-controls="general-pane" aria-selected="true">
-          <i class="bi bi-person-badge text-primary"></i> Informations Générales
+          <i class="bi bi-person-badge text-primary"></i> {{ t('base.informations_generales', 'Informations Générales') }}
         </button>
       </li>
       <li class="nav-item" role="presentation">
         <button class="nav-link border-0 px-4 py-2.5 fw-semibold d-flex align-items-center gap-2" id="addresses-tab" data-bs-toggle="tab" data-bs-target="#addresses-pane" type="button" role="tab" aria-controls="addresses-pane" aria-selected="false">
-          <i class="bi bi-geo-alt-fill text-success"></i> Adresses
+          <i class="bi bi-geo-alt-fill text-success"></i> {{ t('base.adresses', 'Adresses') }}
         </button>
       </li>
       <li class="nav-item" role="presentation">
         <button class="nav-link border-0 px-4 py-2.5 fw-semibold d-flex align-items-center gap-2" id="communication-tab" data-bs-toggle="tab" data-bs-target="#communication-pane" type="button" role="tab" aria-controls="communication-pane" aria-selected="false">
-          <i class="bi bi-chat-dots-fill text-info"></i> Canaux & Notes
+          <i class="bi bi-chat-dots-fill text-info"></i> {{ t('base.canaux_notes', 'Canaux & Notes') }}
         </button>
       </li>
     </ul>
@@ -54,15 +54,15 @@
         <div class="tab-pane fade show active" id="general-pane" role="tabpanel" aria-labelledby="general-tab" tabindex="0">
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label fw-semibold small">Type de contact</label>
+              <label class="form-label fw-semibold small">{{ t('base.type_de_contact', 'Type de contact') }}</label>
               <select name="type" class="form-select" id="contactTypeSelect">
-                <option value="person" {% if contact and contact.type == 'person' %}selected{% endif %}>Particulier (Individu)</option>
-                <option value="company" {% if contact and contact.type == 'company' %}selected{% endif %}>Société / Organisation</option>
+                <option value="person" {% if contact and contact.type == 'person' %}selected{% endif %}>{{ t('base.particulier_individu', 'Particulier (Individu)') }}</option>
+                <option value="company" {% if contact and contact.type == 'company' %}selected{% endif %}>{{ t('base.societe_organisation', 'Société / Organisation') }}</option>
               </select>
             </div>
 
             <div class="col-md-6" id="parentCompanyGroup">
-              <label class="form-label fw-semibold small">Rattaché aux entreprises</label>
+              <label class="form-label fw-semibold small">{{ t('base.rattache_aux_entreprises', 'Rattaché aux entreprises') }}</label>
               <div class="border rounded p-2 bg-light" style="max-height: 120px; overflow-y: auto;">
                 {% for comp in companies %}
                   <div class="form-check mb-1">
@@ -77,34 +77,34 @@
             </div>
 
             <div class="col-md-6">
-              <label class="form-label fw-semibold small">Nom complet / Raison sociale</label>
+              <label class="form-label fw-semibold small">{{ t('base.nom_complet_raison_sociale', 'Nom complet / Raison sociale') }}</label>
               <input type="text" name="name" class="form-control" required placeholder="Ex: Jean Dupont ou SARL Innova" value="{{ contact.name if contact else '' }}">
             </div>
 
             <div class="col-md-6" id="jobTitleGroup">
-              <label class="form-label fw-semibold small">Poste occupé</label>
+              <label class="form-label fw-semibold small">{{ t('base.poste_occupe', 'Poste occupé') }}</label>
               <input type="text" name="job_title" class="form-control" placeholder="Ex: Directeur Commercial" value="{{ contact.job_title if contact else '' }}">
             </div>
 
             <div class="col-md-4">
-              <label class="form-label fw-semibold small">Adresse email</label>
+              <label class="form-label fw-semibold small">{{ t('base.adresse_email', 'Adresse email') }}</label>
               <input type="email" name="email" class="form-control" placeholder="Ex: contact@email.com" value="{{ contact.email if contact else '' }}">
             </div>
 
             <div class="col-md-4">
-              <label class="form-label fw-semibold small">Téléphone fixe</label>
+              <label class="form-label fw-semibold small">{{ t('base.telephone_fixe', 'Téléphone fixe') }}</label>
               <input type="text" name="phone" class="form-control" placeholder="+33..." value="{{ contact.phone if contact else '' }}">
             </div>
 
             <div class="col-md-4">
-              <label class="form-label fw-semibold small">Site Web</label>
+              <label class="form-label fw-semibold small">{{ t('base.site_web', 'Site Web') }}</label>
               <input type="text" name="website" class="form-control" placeholder="https://..." value="{{ contact.website if contact else '' }}">
             </div>
 
             <div class="col-12 mt-4">
               <div class="card bg-light border-0">
                 <div class="card-body p-3">
-                  <label class="form-label fw-bold small mb-2 d-block text-secondary">Catégories de contact</label>
+                  <label class="form-label fw-bold small mb-2 d-block text-secondary">{{ t('base.categories_de_contact', 'Catégories de contact') }}</label>
                   <div class="d-flex flex-wrap gap-4">
                     {% for cat in categories %}
                     <div class="form-check">
@@ -126,7 +126,7 @@
         <!-- 2. ONGLET: ADRESSES -->
         <div class="tab-pane fade" id="addresses-pane" role="tabpanel" aria-labelledby="addresses-tab" tabindex="0">
           <div class="mb-3">
-            <span class="text-muted small">Configurez jusqu'à 3 adresses pour ce contact. Choisissez-en une par défaut.</span>
+            <span class="text-muted small">{{ t('base.configurez_jusqu_a_3', 'Configurez jusqu\'à 3 adresses pour ce contact. Choisissez-en une par défaut.') }}</span>
           </div>
           
           <div class="accordion" id="accordionAddresses">
@@ -142,7 +142,7 @@
                         <span id="label_addr_type_{{ i }}" class="badge bg-secondary ms-2 text-capitalize small">{% if addr and addr.type %}{{ addr.type }}{% else %}Non définie{% endif %}</span>
                       </span>
                       {% if addr and addr.is_default %}
-                        <span id="badge_addr_default_{{ i }}" class="badge bg-success small"><i class="bi bi-check-circle me-1"></i>Par défaut</span>
+                        <span id="badge_addr_default_{{ i }}" class="badge bg-success small"><i class="bi bi-check-circle me-1"></i>{{ t('base.par_defaut', 'Par défaut') }}</span>
                       {% endif %}
                     </div>
                   </button>
@@ -150,27 +150,27 @@
                 <div id="collapseAddr{{ i }}" class="accordion-collapse collapse {% if i == 0 %}show{% endif %}" aria-labelledby="headingAddr{{ i }}" data-bs-parent="#accordionAddresses">
                   <div class="accordion-body bg-light-subtle row g-3">
                     <div class="col-md-6">
-                      <label class="form-label small mb-1 fw-semibold">Type d'adresse</label>
+                      <label class="form-label small mb-1 fw-semibold">{{ t('base.type_d_adresse', 'Type d\'adresse') }}</label>
                       <select name="address_type_{{ i }}" class="form-select form-select-sm" onchange="updateAddressBadge({{ i }}, this.value)">
-                        <option value="">-- Non définie --</option>
-                        <option value="office" {% if addr and addr.type == 'office' %}selected{% endif %}>Bureau (Office)</option>
-                        <option value="invoice" {% if addr and addr.type == 'invoice' %}selected{% endif %}>Facturation (Invoice)</option>
-                        <option value="delivery" {% if addr and addr.type == 'delivery' %}selected{% endif %}>Livraison (Delivery)</option>
-                        <option value="other" {% if addr and addr.type == 'other' %}selected{% endif %}>Autre</option>
+                        <option value="">{{ t('base.non_definie', '-- Non définie --') }}</option>
+                        <option value="office" {% if addr and addr.type == 'office' %}selected{% endif %}>{{ t('base.bureau_office', 'Bureau (Office)') }}</option>
+                        <option value="invoice" {% if addr and addr.type == 'invoice' %}selected{% endif %}>{{ t('base.facturation_invoice', 'Facturation (Invoice)') }}</option>
+                        <option value="delivery" {% if addr and addr.type == 'delivery' %}selected{% endif %}>{{ t('base.livraison_delivery', 'Livraison (Delivery)') }}</option>
+                        <option value="other" {% if addr and addr.type == 'other' %}selected{% endif %}>{{ t('base.autre', 'Autre') }}</option>
                       </select>
                     </div>
 
                     <div class="col-md-6 d-flex align-items-end">
                       <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" name="address_default_{{ i }}" id="address_default_{{ i }}" {% if addr and addr.is_default %}checked{% endif %}>
-                        <label class="form-check-label small fw-bold" for="address_default_{{ i }}">Définir comme adresse par défaut</label>
+                        <label class="form-check-label small fw-bold" for="address_default_{{ i }}">{{ t('base.definir_comme_adresse_par', 'Définir comme adresse par défaut') }}</label>
                       </div>
                     </div>
 
                     <div class="col-md-6">
-                      <label class="form-label small mb-1 fw-semibold">Pays</label>
+                      <label class="form-label small mb-1 fw-semibold">{{ t('base.pays', 'Pays') }}</label>
                       <select name="address_country_{{ i }}" class="form-select form-select-sm">
-                        <option value="">-- Choisir le pays --</option>
+                        <option value="">{{ t('base.choisir_le_pays', '-- Choisir le pays --') }}</option>
                         {% for country in countries %}
                           <option value="{{ country.name }}" {% if addr and (addr.country == country.name or addr.country == country.country_code) %}selected{% endif %}>
                             {{ country.flag }} {{ country.name }}
@@ -180,27 +180,27 @@
                     </div>
 
                     <div class="col-md-6">
-                      <label class="form-label small mb-1 fw-semibold">État / Région</label>
+                      <label class="form-label small mb-1 fw-semibold">{{ t('base.etat_region', 'État / Région') }}</label>
                       <input type="text" name="address_state_{{ i }}" class="form-control form-control-sm" placeholder="Région" value="{{ addr.state if addr else '' }}">
                     </div>
 
                     <div class="col-md-6">
-                      <label class="form-label small mb-1 fw-semibold">Ville</label>
+                      <label class="form-label small mb-1 fw-semibold">{{ t('base.ville', 'Ville') }}</label>
                       <input type="text" name="address_city_{{ i }}" class="form-control form-control-sm" placeholder="Ville" value="{{ addr.city if addr else '' }}">
                     </div>
 
                     <div class="col-md-6">
-                      <label class="form-label small mb-1 fw-semibold">Rue / Ligne 1</label>
+                      <label class="form-label small mb-1 fw-semibold">{{ t('base.rue_ligne_1', 'Rue / Ligne 1') }}</label>
                       <input type="text" name="address_street_{{ i }}" class="form-control form-control-sm" placeholder="Rue..." value="{{ addr.street if addr else '' }}">
                     </div>
                     
                     <div class="col-md-6">
-                      <label class="form-label small mb-1 fw-semibold">Rue (ligne 2)</label>
+                      <label class="form-label small mb-1 fw-semibold">{{ t('base.rue_ligne_2', 'Rue (ligne 2)') }}</label>
                       <input type="text" name="address_street2_{{ i }}" class="form-control form-control-sm" placeholder="Appt, bureau..." value="{{ addr.street2 if addr else '' }}">
                     </div>
 
                     <div class="col-md-6">
-                      <label class="form-label small mb-1 fw-semibold">Code postal</label>
+                      <label class="form-label small mb-1 fw-semibold">{{ t('base.code_postal', 'Code postal') }}</label>
                       <input type="text" name="address_zip_{{ i }}" class="form-control form-control-sm" placeholder="Code postal" value="{{ addr.zip_code if addr else '' }}">
                     </div>
                   </div>
@@ -215,8 +215,8 @@
           <div class="row g-4">
             <div class="col-lg-6">
               <div class="mb-3">
-                <h6 class="fw-bold text-secondary mb-1">Canaux additionnels</h6>
-                <span class="text-muted small">Ajoutez d'autres canaux (Skype, WhatsApp, email alternatif).</span>
+                <h6 class="fw-bold text-secondary mb-1">{{ t('base.canaux_additionnels', 'Canaux additionnels') }}</h6>
+                <span class="text-muted small">{{ t('base.ajoutez_d_autres_canaux', 'Ajoutez d\'autres canaux (Skype, WhatsApp, email alternatif).') }}</span>
               </div>
               
               <div class="accordion" id="accordionChannels">
@@ -232,7 +232,7 @@
                             <span id="label_chan_type_{{ i }}" class="badge bg-secondary ms-2 text-capitalize small">{% if chan and chan.type %}{{ chan.type }}{% else %}Non défini{% endif %}</span>
                           </span>
                           {% if chan and chan.is_primary %}
-                            <span class="badge bg-primary small"><i class="bi bi-star-fill me-1"></i>Principal</span>
+                            <span class="badge bg-primary small"><i class="bi bi-star-fill me-1"></i>{{ t('base.principal', 'Principal') }}</span>
                           {% endif %}
                         </div>
                       </button>
@@ -240,27 +240,27 @@
                     <div id="collapseChan{{ i }}" class="accordion-collapse collapse {% if i == 0 %}show{% endif %}" aria-labelledby="headingChan{{ i }}" data-bs-parent="#accordionChannels">
                       <div class="accordion-body bg-light-subtle row g-3">
                         <div class="col-md-6">
-                          <label class="form-label small mb-1 fw-semibold">Type de canal</label>
+                          <label class="form-label small mb-1 fw-semibold">{{ t('base.type_de_canal', 'Type de canal') }}</label>
                           <select name="channel_type_{{ i }}" class="form-select form-select-sm" onchange="updateChannelBadge({{ i }}, this.value)">
-                            <option value="">-- Non défini --</option>
-                            <option value="email" {% if chan and chan.type == 'email' %}selected{% endif %}>Email secondaire</option>
-                            <option value="phone" {% if chan and chan.type == 'phone' %}selected{% endif %}>Téléphone secondaire</option>
-                            <option value="whatsapp" {% if chan and chan.type == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
-                            <option value="skype" {% if chan and chan.type == 'skype' %}selected{% endif %}>Skype</option>
-                            <option value="linkedin" {% if chan and chan.type == 'linkedin' %}selected{% endif %}>LinkedIn</option>
-                            <option value="other" {% if chan and chan.type == 'other' %}selected{% endif %}>Autre</option>
+                            <option value="">{{ t('base.non_defini', '-- Non défini --') }}</option>
+                            <option value="email" {% if chan and chan.type == 'email' %}selected{% endif %}>{{ t('base.email_secondaire', 'Email secondaire') }}</option>
+                            <option value="phone" {% if chan and chan.type == 'phone' %}selected{% endif %}>{{ t('base.telephone_secondaire', 'Téléphone secondaire') }}</option>
+                            <option value="whatsapp" {% if chan and chan.type == 'whatsapp' %}selected{% endif %}>{{ t('base.whatsapp', 'WhatsApp') }}</option>
+                            <option value="skype" {% if chan and chan.type == 'skype' %}selected{% endif %}>{{ t('base.skype', 'Skype') }}</option>
+                            <option value="linkedin" {% if chan and chan.type == 'linkedin' %}selected{% endif %}>{{ t('base.linkedin', 'LinkedIn') }}</option>
+                            <option value="other" {% if chan and chan.type == 'other' %}selected{% endif %}>{{ t('base.autre', 'Autre') }}</option>
                           </select>
                         </div>
 
                         <div class="col-md-6 d-flex align-items-end">
                           <div class="form-check form-switch mb-2">
                             <input class="form-check-input" type="checkbox" name="channel_primary_{{ i }}" id="channel_primary_{{ i }}" {% if chan and chan.is_primary %}checked{% endif %}>
-                            <label class="form-check-label small fw-bold" for="channel_primary_{{ i }}">Définir comme principal</label>
+                            <label class="form-check-label small fw-bold" for="channel_primary_{{ i }}">{{ t('base.definir_comme_principal', 'Définir comme principal') }}</label>
                           </div>
                         </div>
 
                         <div class="col-12">
-                          <label class="form-label small mb-1 fw-semibold">Valeur / Identifiant</label>
+                          <label class="form-label small mb-1 fw-semibold">{{ t('base.valeur_identifiant', 'Valeur / Identifiant') }}</label>
                           <input type="text" name="channel_value_{{ i }}" class="form-control form-control-sm" placeholder="Ex: +336... ou linkedin.com/in/..." value="{{ chan.value if chan else '' }}">
                         </div>
                       </div>
@@ -272,8 +272,8 @@
 
             <div class="col-lg-6 d-flex flex-column">
               <div class="mb-3">
-                <h6 class="fw-bold text-secondary mb-1">Notes internes</h6>
-                <span class="text-muted small">Notes particulières ou informations internes à conserver.</span>
+                <h6 class="fw-bold text-secondary mb-1">{{ t('base.notes_internes', 'Notes internes') }}</h6>
+                <span class="text-muted small">{{ t('base.notes_particulieres_ou_informations', 'Notes particulières ou informations internes à conserver.') }}</span>
               </div>
               <div class="flex-grow-1 d-flex">
                 <textarea name="notes" class="form-control flex-grow-1" style="min-height: 180px;" placeholder="Saisir des notes particulières sur ce contact...">{{ contact.notes if contact else '' }}</textarea>
@@ -284,7 +284,7 @@
       </div>
 
       <div class="border-top mt-4 pt-3 d-flex justify-content-end gap-2">
-        <a href="/admin/base/contacts" class="btn btn-light border">Annuler</a>
+        <a href="/admin/base/contacts" class="btn btn-light border">{{ t('base.annuler', 'Annuler') }}</a>
         <button type="submit" class="btn btn-dark shadow-sm px-4">
           {% if contact %}Sauvegarder les modifications{% else %}Créer le contact{% endif %}
         </button>

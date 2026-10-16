@@ -4,12 +4,12 @@ Ajouter un Module | MELODI ERP
     <!-- Header Interface -->
     <div class="ds-page-header mb-4">
         <div class="ds-page-header-content">
-            <h1 class="ds-page-header-title h3 mb-1 fw-bold text-primary">Ajouter un Module</h1>
+            <h1 class="ds-page-header-title h3 mb-1 fw-bold text-primary">{{ t('base.ajouter_un_module', 'Ajouter un Module') }}</h1>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-0 small">
                     <li class="breadcrumb-item"><a href="/admin/base/modules"
-                            class="text-decoration-none text-muted">Modules</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Magasin &amp; Installation</li>
+                            class="text-decoration-none text-muted">{{ t('base.modules', 'Modules') }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ t('base.magasin_amp_installation', 'Magasin &amp; Installation') }}</li>
                 </ol>
             </nav>
         </div>
@@ -18,13 +18,13 @@ Ajouter un Module | MELODI ERP
                 class="ds-btn ds-btn-secondary ds-btn-sm px-3 rounded-pill shadow-sm d-inline-flex align-items-center gap-1">
                 <img src="/static_base_icons?name=settings&fill=%234f46e5" style="width: 15px; height: 15px;"
                     alt="Config">
-                <span>Configuration du Hub</span>
+                <span>{{ t('base.configuration_du_hub', 'Configuration du Hub') }}</span>
             </a>
             <a href="/admin/base/modules"
                 class="ds-btn ds-btn-secondary ds-btn-sm px-3 rounded-pill shadow-sm d-inline-flex align-items-center gap-1">
                 <img src="/static_base_icons?name=arrow_back&fill=%23475569" style="width: 15px; height: 15px;"
                     alt="Back">
-                <span>Mes Modules</span>
+                <span>{{ t('base.mes_modules', 'Mes Modules') }}</span>
             </a>
         </div>
     </div>
@@ -41,7 +41,7 @@ Ajouter un Module | MELODI ERP
                         role="tab">
                         <img src="/static_base_icons?name=store&fill=white" style="width: 18px; height: 18px;"
                             alt="Store">
-                        <span>Magasin en ligne (MELODI Hub)</span>
+                        <span>{{ t('base.magasin_en_ligne_melodi', 'Magasin en ligne (MELODI Hub)') }}</span>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -51,7 +51,7 @@ Ajouter un Module | MELODI ERP
                         role="tab">
                         <img src="/static_base_icons?name=folder_zip&fill=%2364748b" style="width: 18px; height: 18px;"
                             alt="Zip">
-                        <span>Installation manuelle (.ZIP)</span>
+                        <span>{{ t('base.installation_manuelle_zip', 'Installation manuelle (.ZIP)') }}</span>
                     </button>
                 </li>
             </ul>
@@ -65,14 +65,14 @@ Ajouter un Module | MELODI ERP
                 <div
                     class="p-4 bg-melodi-gradient text-white d-flex flex-wrap justify-content-between align-items-center gap-3 position-relative">
                     <div>
-                        <h4 class="fw-bold mb-1"><i class="bi bi-cloud-arrow-down-fill me-2"></i>MELODI Store Officiel
+                        <h4 class="fw-bold mb-1"><i class="bi bi-cloud-arrow-down-fill me-2"></i>{{ t('base.melodi_store_officiel', 'MELODI Store Officiel') }}
                         </h4>
-                        <p class="mb-0 text-white-50 small">Explorez et installez des modules certifiés directement en
-                            1-clic</p>
+                        <p class="mb-0 text-white-50 small">{{ t('base.explorez_et_installez_des', 'Explorez et installez des modules certifiés directement en
+                            1-clic') }}</p>
                     </div>
                     <button id="btnRefreshHubStore"
                         class="ds-btn ds-btn-secondary ds-btn-sm rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center gap-2">
-                        <i class="bi bi-arrow-clockwise"></i> Actualiser le catalogue
+                        <i class="bi bi-arrow-clockwise"></i> {{ t('base.actualiser_le_catalogue', 'Actualiser le catalogue') }}
                     </button>
                 </div>
                 <div class="p-4">
@@ -93,24 +93,24 @@ Ajouter un Module | MELODI ERP
                                 <span class="input-group-text bg-white border-end-0"><i
                                         class="bi bi-funnel text-muted"></i></span>
                                 <select id="hubTypeFilter" class="form-select border-start-0 fw-bold text-secondary">
-                                    <option value="all">Tous les types de distribution</option>
-                                    <option value="central">Centrale / Cloud</option>
-                                    <option value="local">Locale</option>
+                                    <option value="all">{{ t('base.tous_les_types_de', 'Tous les types de distribution') }}</option>
+                                    <option value="central">{{ t('base.centrale_cloud', 'Centrale / Cloud') }}</option>
+                                    <option value="local">{{ t('base.locale', 'Locale') }}</option>
                                 </select>
                             </div>
                         </div>
                         <div class="col-md-3 d-flex justify-content-md-end align-items-center gap-2">
-                            <span class="x-small text-muted fw-bold">Affichage :</span>
+                            <span class="x-small text-muted fw-bold">{{ t('base.affichage', 'Affichage :') }}</span>
                             <div class="btn-group btn-group-sm shadow-sm rounded-pill p-1 bg-light border" role="group">
                                 <button type="button"
                                     class="ds-btn ds-btn-secondary ds-btn-sm rounded-pill px-3 fw-bold btn-layout-toggle active"
                                     id="btnLayoutList" data-layout="list">
-                                    <i class="bi bi-list-task me-1"></i> Liste
+                                    <i class="bi bi-list-task me-1"></i> {{ t('base.liste', 'Liste') }}
                                 </button>
                                 <button type="button"
                                     class="ds-btn ds-btn-secondary ds-btn-sm rounded-pill px-3 fw-bold btn-layout-toggle text-muted"
                                     id="btnLayoutGrid" data-layout="grid">
-                                    <i class="bi bi-grid-3x3-gap-fill me-1"></i> Grille
+                                    <i class="bi bi-grid-3x3-gap-fill me-1"></i> {{ t('base.grille', 'Grille') }}
                                 </button>
                             </div>
                         </div>
@@ -120,7 +120,7 @@ Ajouter un Module | MELODI ERP
                     <div id="hubStoreSpinner" class="text-center py-5">
                         <div class="spinner-border text-melodi-accent" role="status" style="width: 3rem; height: 3rem;">
                         </div>
-                        <p class="text-muted mt-3 small">Connexion au Hub MELODI et chargement des modules...</p>
+                        <p class="text-muted mt-3 small">{{ t('base.connexion_au_hub_melodi', 'Connexion au Hub MELODI et chargement des modules...') }}</p>
                     </div>
 
                     <div id="hubStoreContainer" class="row g-3 d-none"></div>
@@ -139,8 +139,8 @@ Ajouter un Module | MELODI ERP
                                 <div class="position-relative z-index-1">
                                     <i
                                         class="bi bi-file-earmark-zip display-4 mb-3 d-block op-8 text-melodi-accent"></i>
-                                    <h4 class="fw-bold mb-1">Installation locale par archive</h4>
-                                    <p class="mb-0 text-white-50 small">Déployez vos archives .zip personnalisées</p>
+                                    <h4 class="fw-bold mb-1">{{ t('base.installation_locale_par_archive', 'Installation locale par archive') }}</h4>
+                                    <p class="mb-0 text-white-50 small">{{ t('base.deployez_vos_archives_zip', 'Déployez vos archives .zip personnalisées') }}</p>
                                 </div>
                             </div>
 
@@ -158,14 +158,14 @@ Ajouter un Module | MELODI ERP
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <h5 class="fw-bold">Glissez-déposez l'archive ZIP ici</h5>
-                                                <p class="text-muted small px-4 mb-4">L'archive doit contenir un module
-                                                    MELODI valide (<code>infos.json</code> et <code>module.py</code>)
+                                                <h5 class="fw-bold">{{ t('base.glissez_deposez_l_archive', 'Glissez-déposez l\'archive ZIP ici') }}</h5>
+                                                <p class="text-muted small px-4 mb-4">{{ t('base.l_archive_doit_contenir', 'L\'archive doit contenir un module
+                                                    MELODI valide (') }}<code>{{ t('base.infos_json', 'infos.json') }}</code> {{ t('base.et', 'et') }} <code>{{ t('base.module_py', 'module.py') }}</code>)
                                                 </p>
 
                                                 <label for="moduleZipInput"
                                                     class="ds-btn ds-btn-primary px-5 rounded-pill shadow-sm transition-all hover-lift">
-                                                    <i class="bi bi-folder2-open me-2"></i>Parcourir les fichiers
+                                                    <i class="bi bi-folder2-open me-2"></i>{{ t('base.parcourir_les_fichiers', 'Parcourir les fichiers') }}
                                                 </label>
                                                 <input type="file" id="moduleZipInput" name="file" class="d-none"
                                                     accept=".zip" required>
@@ -182,8 +182,8 @@ Ajouter un Module | MELODI ERP
                                                         </div>
                                                         <div>
                                                             <div class="fw-bold text-melodi-primary small mb-0"
-                                                                id="fileNameDisplay">module.zip</div>
-                                                            <div class="text-muted x-small" id="fileSizeDisplay">-- KB
+                                                                id="fileNameDisplay">{{ t('base.module_zip', 'module.zip') }}</div>
+                                                            <div class="text-muted x-small" id="fileSizeDisplay">{{ t('base.kb', '-- KB') }}
                                                             </div>
                                                         </div>
                                                     </div>
@@ -199,10 +199,10 @@ Ajouter un Module | MELODI ERP
                                         <div class="d-flex align-items-center mb-2">
                                             <label for="moduleHashInput"
                                                 class="form-label mb-0 small fw-bold text-melodi-primary">
-                                                Signature SHA-256 (Optionnel)
+                                                {{ t('base.signature_sha_256_optionnel', 'Signature SHA-256 (Optionnel)') }}
                                             </label>
                                             <span
-                                                class="ds-badge ms-2 fw-normal rounded-pill x-small">Optionnel</span>
+                                                class="ds-badge ms-2 fw-normal rounded-pill x-small">{{ t('base.optionnel', 'Optionnel') }}</span>
                                         </div>
                                         <div class="input-group input-group-modern shadow-sm">
                                             <span class="input-group-text border-end-0 bg-white"><i
@@ -221,7 +221,7 @@ Ajouter un Module | MELODI ERP
                                             class="ds-btn ds-btn-primary w-100 py-3 rounded-pill fw-bold transition-all shadow hover-lift d-flex align-items-center justify-content-center"
                                             id="btnUploadSubmit" disabled>
                                             <i class="bi bi-lightning-fill me-2"></i>
-                                            <span>Installer le module depuis le fichier ZIP</span>
+                                            <span>{{ t('base.installer_le_module_depuis', 'Installer le module depuis le fichier ZIP') }}</span>
                                             <span class="spinner-border spinner-border-sm ms-2 d-none" role="status"
                                                 aria-hidden="true"></span>
                                         </button>
@@ -245,9 +245,9 @@ Ajouter un Module | MELODI ERP
                     <img id="detailModLogo" src="/static/base/melodi.png" class="rounded-3 border border-white"
                         style="width: 56px; height: 56px; object-fit: cover;">
                     <div>
-                        <h4 class="modal-title ds-modal-title fw-bold text-white mb-0" id="detailModName">Chargement...</h4>
+                        <h4 class="modal-title ds-modal-title fw-bold text-white mb-0" id="detailModName">{{ t('base.chargement', 'Chargement...') }}</h4>
                         <span class="badge bg-melodi-accent text-white rounded-pill x-small"
-                            id="detailModVersion">v0.0.0</span>
+                            id="detailModVersion">{{ t('base.v0_0_0', 'v0.0.0') }}</span>
                     </div>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
@@ -261,14 +261,14 @@ Ajouter un Module | MELODI ERP
                     <!-- Presentation Description -->
                     <div class="mb-4">
                         <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-2"><i
-                                class="bi bi-file-text me-2"></i>Description Complète</h6>
+                                class="bi bi-file-text me-2"></i>{{ t('base.description_complete', 'Description Complète') }}</h6>
                         <div id="detailModDesc" class="text-muted small lh-base"></div>
                     </div>
 
                     <!-- Presentation Screenshots / Gallery -->
                     <div id="detailModImagesSection" class="mb-4 d-none">
                         <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-3"><i
-                                class="bi bi-images me-2"></i>Captures d'écran & Présentation</h6>
+                                class="bi bi-images me-2"></i>{{ t('base.captures_d_ecran_presentation', 'Captures d\'écran & Présentation') }}</h6>
                         <div id="detailModImagesGallery" class="row g-2"></div>
                     </div>
 
@@ -276,20 +276,20 @@ Ajouter un Module | MELODI ERP
                     <div id="detailModVideoSection" class="mb-4 d-none">
                         <a id="detailModVideoLink" href="#" target="_blank"
                             class="ds-btn ds-btn-danger ds-btn-sm rounded-pill">
-                            <i class="bi bi-youtube me-1"></i> Regarder la vidéo de démonstration
+                            <i class="bi bi-youtube me-1"></i> {{ t('base.regarder_la_video_de', 'Regarder la vidéo de démonstration') }}
                         </a>
                     </div>
 
                     <!-- Reviews / Testimonials -->
                     <div class="mb-4">
                         <h6 class="fw-bold text-melodi-primary border-bottom pb-2 mb-3"><i
-                                class="bi bi-star-fill text-warning me-2"></i>Avis et Témoignages des utilisateurs</h6>
+                                class="bi bi-star-fill text-warning me-2"></i>{{ t('base.avis_et_temoignages_des', 'Avis et Témoignages des utilisateurs') }}</h6>
                         <div id="detailModTestimonialsList" class="d-flex flex-column gap-3"></div>
                     </div>
                 </div>
             </div>
             <div class="modal-footer ds-modal-footer bg-light p-3 d-flex justify-content-end gap-2">
-                <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm rounded-pill px-3" data-bs-dismiss="modal">Fermer</button>
+                <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm rounded-pill px-3" data-bs-dismiss="modal">{{ t('base.fermer', 'Fermer') }}</button>
             </div>
         </div>
     </div>
@@ -305,7 +305,7 @@ Ajouter un Module | MELODI ERP
                         style="width: 48px; height: 48px; object-fit: cover;"
                         onerror="this.src='/static/base/melodi.png'">
                     <div>
-                        <h5 class="modal-title ds-modal-title fw-bold text-white mb-0" id="installModTitle">Installation du module</h5>
+                        <h5 class="modal-title ds-modal-title fw-bold text-white mb-0" id="installModTitle">{{ t('base.installation_du_module', 'Installation du module') }}</h5>
                         <span class="badge bg-melodi-accent text-white rounded-pill x-small"
                             id="installModSlug">--</span>
                     </div>
@@ -316,7 +316,7 @@ Ajouter un Module | MELODI ERP
             <div class="modal-body ds-modal-body p-4">
                 <div id="installModSpinner" class="text-center py-4">
                     <div class="spinner-border text-melodi-accent" role="status"></div>
-                    <p class="text-muted small mt-2">Chargement des versions disponibles depuis le Hub...</p>
+                    <p class="text-muted small mt-2">{{ t('base.chargement_des_versions_disponibles', 'Chargement des versions disponibles depuis le Hub...') }}</p>
                 </div>
                 <div id="installModContent" class="d-none">
                     <p class="text-muted small mb-3" id="installModDesc"></p>
@@ -324,7 +324,7 @@ Ajouter un Module | MELODI ERP
                     <div class="mb-3 bg-light p-3 rounded-3 border">
                         <label for="installModalVersionSelect"
                             class="form-label fw-bold small text-melodi-primary mb-2">
-                            <i class="bi bi-layers me-1 text-melodi-accent"></i> Sélectionner la version à installer :
+                            <i class="bi bi-layers me-1 text-melodi-accent"></i> {{ t('base.selectionner_la_version_a', 'Sélectionner la version à installer :') }}
                         </label>
                         <select id="installModalVersionSelect"
                             class="form-select font-monospace shadow-sm rounded-3 fw-bold">
@@ -335,10 +335,10 @@ Ajouter un Module | MELODI ERP
                 </div>
             </div>
             <div class="modal-footer ds-modal-footer bg-light p-3 d-flex justify-content-between align-items-center">
-                <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm rounded-pill px-4" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
                 <button type="button" class="ds-btn ds-btn-primary ds-btn-sm rounded-pill px-4 fw-bold"
                     id="btnConfirmInstallVersion">
-                    <i class="bi bi-download me-1"></i> Installer
+                    <i class="bi bi-download me-1"></i> {{ t('base.installer', 'Installer') }}
                 </button>
             </div>
         </div>

@@ -2,34 +2,34 @@
 <div class="ds-page-header mb-4">
   <div class="ds-page-header-content">
     <a href="/admin/base/settings" class="text-decoration-none small text-muted d-inline-flex align-items-center gap-1 mb-2">
-      <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> Retour aux paramètres
+      <img src="/static_base_icons?name=arrow_back&fill=6c757d" style="width: 14px; height: 14px;"> {{ t('base.retour_aux_parametres', 'Retour aux paramètres') }}
     </a>
     <div class="d-flex align-items-center gap-3">
       <div class="rounded-3 p-2.5 d-flex align-items-center justify-content-center" style="background: rgba(33, 37, 41, 0.05); border: 1px solid rgba(0,0,0,0.08);">
         <img src="/static_base_icons?name=public&fill=212529" style="width: 24px; height: 24px;">
       </div>
       <div>
-        <h4 class="ds-page-header-title mb-0 fw-bold">Structure Géographique</h4>
-        <p class="ds-page-header-subtitle text-muted small mb-0">Gérez la hiérarchie administrative (Pays → Régions → Villes) et les zones commerciales.</p>
+        <h4 class="ds-page-header-title mb-0 fw-bold">{{ t('base.structure_geographique', 'Structure Géographique') }}</h4>
+        <p class="ds-page-header-subtitle text-muted small mb-0">{{ t('base.gerez_la_hierarchie_administrative', 'Gérez la hiérarchie administrative (Pays → Régions → Villes) et les zones commerciales.') }}</p>
       </div>
     </div>
   </div>
   <div class="ds-page-header-actions">
     {% if active_tab == 'countries' %}
       <button class="ds-btn ds-btn-primary ds-btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddCountry">
-        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter un pays
+        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> {{ t('base.ajouter_un_pays', 'Ajouter un pays') }}
       </button>
     {% elif active_tab == 'regions' %}
       <button class="ds-btn ds-btn-primary ds-btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddRegion">
-        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter une région
+        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> {{ t('base.ajouter_une_region', 'Ajouter une région') }}
       </button>
     {% elif active_tab == 'cities' %}
       <button class="ds-btn ds-btn-primary ds-btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddCity">
-        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter une ville
+        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> {{ t('base.ajouter_une_ville', 'Ajouter une ville') }}
       </button>
     {% elif active_tab == 'zones' %}
       <button class="ds-btn ds-btn-primary ds-btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalAddZone">
-        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> Ajouter une zone
+        <img src="/static_base_icons?name=add&fill=white" style="width:16px;height:16px;"> {{ t('base.ajouter_une_zone', 'Ajouter une zone') }}
       </button>
     {% endif %}
   </div>
@@ -64,28 +64,28 @@
       <a class="nav-link geo-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2 {% if active_tab=='countries' %}active{% endif %}"
          href="?tab=countries" style="font-size:.95rem;">
         <img src="/static_base_icons?name=public&fill={% if active_tab=='countries' %}#212529{% else %}#6c757d{% endif %}" style="width:18px;height:18px;">
-        Pays <span class="badge bg-secondary-subtle text-dark border ms-1">{{ countries|length }}</span>
+        {{ t('base.pays', 'Pays') }} <span class="badge bg-secondary-subtle text-dark border ms-1">{{ countries|length }}</span>
       </a>
     </li>
     <li class="nav-item">
       <a class="nav-link geo-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2 {% if active_tab=='regions' %}active{% endif %}"
          href="?tab=regions" style="font-size:.95rem;">
         <img src="/static_base_icons?name=map&fill={% if active_tab=='regions' %}#212529{% else %}#6c757d{% endif %}" style="width:18px;height:18px;">
-        Règions <span class="badge bg-secondary-subtle text-dark border ms-1">{{ regions|length }}</span>
+        {{ t('base.regions', 'Règions') }} <span class="badge bg-secondary-subtle text-dark border ms-1">{{ regions|length }}</span>
       </a>
     </li>
     <li class="nav-item">
       <a class="nav-link geo-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2 {% if active_tab=='cities' %}active{% endif %}"
          href="?tab=cities" style="font-size:.95rem;">
         <img src="/static_base_icons?name=location_city&fill={% if active_tab=='cities' %}#212529{% else %}#6c757d{% endif %}" style="width:18px;height:18px;">
-        Villes <span class="badge bg-secondary-subtle text-dark border ms-1">{{ cities|length }}</span>
+        {{ t('base.villes', 'Villes') }} <span class="badge bg-secondary-subtle text-dark border ms-1">{{ cities|length }}</span>
       </a>
     </li>
     <li class="nav-item">
       <a class="nav-link geo-nav-link border-0 py-2.5 px-1 d-flex align-items-center gap-2 {% if active_tab=='zones' %}active{% endif %}"
          href="?tab=zones" style="font-size:.95rem;">
         <img src="/static_base_icons?name=layers&fill={% if active_tab=='zones' %}#212529{% else %}#6c757d{% endif %}" style="width:18px;height:18px;">
-        Zones commerciales <span class="badge bg-secondary-subtle text-dark border ms-1">{{ zones|length }}</span>
+        {{ t('base.zones_commerciales', 'Zones commerciales') }} <span class="badge bg-secondary-subtle text-dark border ms-1">{{ zones|length }}</span>
       </a>
     </li>
   </ul>
@@ -99,10 +99,10 @@
       <table class="ds-table table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th class="ps-4" style="width:100px;">Code ISO</th>
-            <th>Pays</th>
-            <th>Devise par défaut</th>
-            <th class="text-end pe-4">Actions</th>
+            <th class="ps-4" style="width:100px;">{{ t('base.code_iso', 'Code ISO') }}</th>
+            <th>{{ t('base.pays', 'Pays') }}</th>
+            <th>{{ t('base.devise_par_defaut', 'Devise par défaut') }}</th>
+            <th class="text-end pe-4">{{ t('base.actions', 'Actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -142,17 +142,17 @@
                     <div class="modal-body">
                       <div class="row g-3">
                         <div class="col-md-8">
-                          <label class="form-label fw-bold small">Nom du pays</label>
+                          <label class="form-label fw-bold small">{{ t('base.nom_du_pays', 'Nom du pays') }}</label>
                           <input type="text" name="name" class="form-control form-control-sm" required value="{{ c.name }}">
                         </div>
                         <div class="col-md-4">
-                          <label class="form-label fw-bold small">Code ISO (3 lettres)</label>
+                          <label class="form-label fw-bold small">{{ t('base.code_iso_3_lettres', 'Code ISO (3 lettres)') }}</label>
                           <input type="text" name="code_iso" class="form-control form-control-sm font-monospace text-uppercase" required maxlength="3" value="{{ c.code_iso }}">
                         </div>
                         <div class="col-12">
-                          <label class="form-label fw-bold small">Devise par défaut (prise en charge)</label>
+                          <label class="form-label fw-bold small">{{ t('base.devise_par_defaut_prise', 'Devise par défaut (prise en charge)') }}</label>
                           <select name="default_currency_code" class="form-select form-select-sm font-monospace">
-                            <option value="">-- Aucune (non définie) --</option>
+                            <option value="">{{ t('base.aucune_non_definie', '-- Aucune (non définie) --') }}</option>
                             {% for currency in currencies_list %}
                               <option value="{{ currency.code }}" {% if c.default_currency_code == currency.code %}selected{% endif %}>
                                 {{ currency.name }} ({{ currency.code }} - {{ currency.symbol }})
@@ -163,8 +163,8 @@
                       </div>
                     </div>
                     <div class="modal-footer border-top">
-                      <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-                      <button type="submit" class="btn btn-dark btn-sm px-3">Enregistrer</button>
+                      <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+                      <button type="submit" class="btn btn-dark btn-sm px-3">{{ t('base.enregistrer', 'Enregistrer') }}</button>
                     </div>
                   </form>
                 </div>
@@ -175,7 +175,7 @@
             <tr>
               <td colspan="4" class="text-center py-5 text-muted">
                 <img src="/static_base_icons?name=public&fill=6c757d" style="width:36px;height:36px;" class="d-block mx-auto mb-2 opacity-50">
-                Aucun pays configuré.
+                {{ t('base.aucun_pays_configure', 'Aucun pays configuré.') }}
               </td>
             </tr>
           {% endif %}
@@ -191,38 +191,38 @@
     <div class="modal-content rounded-3 border-0 shadow">
       <form action="/admin/base/settings/geo/country/save" method="POST">
         <div class="modal-header border-bottom">
-          <h6 class="modal-title fw-bold">Ajouter un pays</h6>
+          <h6 class="modal-title fw-bold">{{ t('base.ajouter_un_pays', 'Ajouter un pays') }}</h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="row g-3">
             <!-- Sélection standard -->
             <div class="col-12" id="std-country-wrapper">
-              <label class="form-label fw-bold small">Sélectionner un pays standard</label>
+              <label class="form-label fw-bold small">{{ t('base.selectionner_un_pays_standard', 'Sélectionner un pays standard') }}</label>
               <select id="std-country-select" class="form-select form-select-sm">
-                <option value="">-- Choisir un pays --</option>
+                <option value="">{{ t('base.choisir_un_pays', '-- Choisir un pays --') }}</option>
                 {% for sc in standard_countries %}
                   <option value="{{ sc.country_code }}" data-name="{{ sc.name }}" data-currency="{{ sc.currencies[0] if sc.currencies else '' }}">
                     {{ sc.flag }} {{ sc.name }} ({{ sc.country_code }})
                   </option>
                 {% endfor %}
-                <option value="__MANUAL__">✍️ Saisir manuellement un autre pays...</option>
+                <option value="__MANUAL__">{{ t('base.saisir_manuellement_un_autre', '✍️ Saisir manuellement un autre pays...') }}</option>
               </select>
             </div>
 
             <!-- Champs du formulaire -->
             <div class="col-md-8">
-              <label class="form-label fw-bold small">Nom du pays</label>
+              <label class="form-label fw-bold small">{{ t('base.nom_du_pays', 'Nom du pays') }}</label>
               <input type="text" name="name" id="country-name-input" class="form-control form-control-sm" required placeholder="Ex: France">
             </div>
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Code ISO (3 lettres)</label>
+              <label class="form-label fw-bold small">{{ t('base.code_iso_3_lettres', 'Code ISO (3 lettres)') }}</label>
               <input type="text" name="code_iso" id="country-code-input" class="form-control form-control-sm font-monospace text-uppercase" required maxlength="3" placeholder="FRA">
             </div>
             <div class="col-12">
-              <label class="form-label fw-bold small">Devise par défaut (prise en charge)</label>
+              <label class="form-label fw-bold small">{{ t('base.devise_par_defaut_prise', 'Devise par défaut (prise en charge)') }}</label>
               <select name="default_currency_code" id="country-currency-select" class="form-select form-select-sm font-monospace">
-                <option value="">-- Aucune (non définie) --</option>
+                <option value="">{{ t('base.aucune_non_definie', '-- Aucune (non définie) --') }}</option>
                 {% for currency in currencies_list %}
                   <option value="{{ currency.code }}">
                     {{ currency.name }} ({{ currency.code }} - {{ currency.symbol }})
@@ -233,8 +233,8 @@
           </div>
         </div>
         <div class="modal-footer border-top">
-          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-          <button type="submit" class="btn btn-dark btn-sm px-3">Créer le pays</button>
+          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+          <button type="submit" class="btn btn-dark btn-sm px-3">{{ t('base.creer_le_pays', 'Créer le pays') }}</button>
         </div>
       </form>
     </div>
@@ -282,9 +282,9 @@
 <div class="d-flex align-items-center gap-3 mb-3">
   <form method="GET" class="d-flex align-items-center gap-2">
     <input type="hidden" name="tab" value="regions">
-    <label class="form-label fw-bold small mb-0 text-nowrap">Filtrer par pays :</label>
+    <label class="form-label fw-bold small mb-0 text-nowrap">{{ t('base.filtrer_par_pays', 'Filtrer par pays :') }}</label>
     <select name="country_id" class="form-select form-select-sm" style="max-width:260px;" onchange="this.form.submit()">
-      <option value="">— Tous les pays —</option>
+      <option value="">{{ t('base.tous_les_pays', '— Tous les pays —') }}</option>
       {% for c in countries %}
         <option value="{{ c.code_iso }}" {% if filter_country_id == c.code_iso %}selected{% endif %}>{{ c.name }} ({{ c.code_iso }})</option>
       {% endfor %}
@@ -299,9 +299,9 @@
         <thead class="table-light">
           <tr>
             <th class="ps-4" style="width:80px;">ID</th>
-            <th>Région / Province</th>
-            <th>Pays</th>
-            <th class="text-end pe-4">Actions</th>
+            <th>{{ t('base.region_province', 'Région / Province') }}</th>
+            <th>{{ t('base.pays', 'Pays') }}</th>
+            <th class="text-end pe-4">{{ t('base.actions', 'Actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -339,7 +339,7 @@
                     <div class="modal-body">
                       <div class="row g-3">
                         <div class="col-12">
-                          <label class="form-label fw-bold small">Pays</label>
+                          <label class="form-label fw-bold small">{{ t('base.pays', 'Pays') }}</label>
                           <select name="country_id" class="form-select form-select-sm" required>
                             {% for c in countries %}
                               <option value="{{ c.code_iso }}" {% if r.country_id == c.code_iso %}selected{% endif %}>{{ c.name }} ({{ c.code_iso }})</option>
@@ -347,14 +347,14 @@
                           </select>
                         </div>
                         <div class="col-12">
-                          <label class="form-label fw-bold small">Nom de la région</label>
+                          <label class="form-label fw-bold small">{{ t('base.nom_de_la_region', 'Nom de la région') }}</label>
                           <input type="text" name="name" class="form-control form-control-sm" required value="{{ r.name }}">
                         </div>
                       </div>
                     </div>
                     <div class="modal-footer border-top">
-                      <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-                      <button type="submit" class="btn btn-dark btn-sm px-3">Enregistrer</button>
+                      <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+                      <button type="submit" class="btn btn-dark btn-sm px-3">{{ t('base.enregistrer', 'Enregistrer') }}</button>
                     </div>
                   </form>
                 </div>
@@ -381,33 +381,33 @@
     <div class="modal-content rounded-3 border-0 shadow">
       <form action="/admin/base/settings/geo/region/save" method="POST">
         <div class="modal-header border-bottom">
-          <h6 class="modal-title fw-bold">Ajouter une région</h6>
+          <h6 class="modal-title fw-bold">{{ t('base.ajouter_une_region', 'Ajouter une région') }}</h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="row g-3">
             <div class="col-12">
-              <label class="form-label fw-bold small">Pays de rattachement</label>
+              <label class="form-label fw-bold small">{{ t('base.pays_de_rattachement', 'Pays de rattachement') }}</label>
               <select name="country_id" class="form-select form-select-sm" required>
-                <option value="">— Choisir un pays —</option>
+                <option value="">{{ t('base.choisir_un_pays', '— Choisir un pays —') }}</option>
                 {% for c in countries %}
                   <option value="{{ c.code_iso }}" {% if filter_country_id == c.code_iso %}selected{% endif %}>{{ c.name }} ({{ c.code_iso }})</option>
                 {% endfor %}
               </select>
             </div>
             <div class="col-12">
-              <label class="form-label fw-bold small">Identifiant unique (Optionnel - ex: centre, littoral)</label>
+              <label class="form-label fw-bold small">{{ t('base.identifiant_unique_optionnel_ex', 'Identifiant unique (Optionnel - ex: centre, littoral)') }}</label>
               <input type="text" name="custom_id" class="form-control form-control-sm font-monospace" placeholder="Saisir un identifiant unique (laissé vide = généré automatiquement)">
             </div>
             <div class="col-12">
-              <label class="form-label fw-bold small">Nom de la région / province</label>
+              <label class="form-label fw-bold small">{{ t('base.nom_de_la_region', 'Nom de la région / province') }}</label>
               <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: Île-de-France, Centre">
             </div>
           </div>
         </div>
         <div class="modal-footer border-top">
-          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-          <button type="submit" class="btn btn-dark btn-sm px-3">Créer la région</button>
+          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+          <button type="submit" class="btn btn-dark btn-sm px-3">{{ t('base.creer_la_region', 'Créer la région') }}</button>
         </div>
       </form>
     </div>
@@ -421,9 +421,9 @@
 <div class="d-flex align-items-center gap-3 mb-3">
   <form method="GET" class="d-flex align-items-center gap-2">
     <input type="hidden" name="tab" value="cities">
-    <label class="form-label fw-bold small mb-0 text-nowrap">Filtrer par région :</label>
+    <label class="form-label fw-bold small mb-0 text-nowrap">{{ t('base.filtrer_par_region', 'Filtrer par région :') }}</label>
     <select name="region_id" class="form-select form-select-sm" style="max-width:300px;" onchange="this.form.submit()">
-      <option value="">— Toutes les régions —</option>
+      <option value="">{{ t('base.toutes_les_regions', '— Toutes les régions —') }}</option>
       {% for r in all_regions %}
         <option value="{{ r.id }}" {% if filter_region_id == r.id %}selected{% endif %}>
           {{ r.name }}{% if r.country %} ({{ r.country.code_iso }}){% endif %}
@@ -440,10 +440,10 @@
         <thead class="table-light">
           <tr>
             <th class="ps-4" style="width:80px;">ID</th>
-            <th>Ville</th>
-            <th>Région</th>
-            <th style="width:140px;">Code postal</th>
-            <th class="text-end pe-4">Actions</th>
+            <th>{{ t('base.ville', 'Ville') }}</th>
+            <th>{{ t('base.region', 'Région') }}</th>
+            <th style="width:140px;">{{ t('base.code_postal', 'Code postal') }}</th>
+            <th class="text-end pe-4">{{ t('base.actions', 'Actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -482,7 +482,7 @@
                     <div class="modal-body">
                       <div class="row g-3">
                         <div class="col-12">
-                          <label class="form-label fw-bold small">Région de rattachement</label>
+                          <label class="form-label fw-bold small">{{ t('base.region_de_rattachement', 'Région de rattachement') }}</label>
                           <select name="region_id" class="form-select form-select-sm" required>
                             {% for r in all_regions %}
                               <option value="{{ r.id }}" {% if city.region_id == r.id %}selected{% endif %}>
@@ -492,18 +492,18 @@
                           </select>
                         </div>
                         <div class="col-md-8">
-                          <label class="form-label fw-bold small">Nom de la ville</label>
+                          <label class="form-label fw-bold small">{{ t('base.nom_de_la_ville', 'Nom de la ville') }}</label>
                           <input type="text" name="name" class="form-control form-control-sm" required value="{{ city.name }}">
                         </div>
                         <div class="col-md-4">
-                          <label class="form-label fw-bold small">Code postal</label>
+                          <label class="form-label fw-bold small">{{ t('base.code_postal', 'Code postal') }}</label>
                           <input type="text" name="postal_code" class="form-control form-control-sm font-monospace" value="{{ city.postal_code or '' }}" placeholder="Ex: 75001">
                         </div>
                       </div>
                     </div>
                     <div class="modal-footer border-top">
-                      <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-                      <button type="submit" class="btn btn-dark btn-sm px-3">Enregistrer</button>
+                      <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+                      <button type="submit" class="btn btn-dark btn-sm px-3">{{ t('base.enregistrer', 'Enregistrer') }}</button>
                     </div>
                   </form>
                 </div>
@@ -530,15 +530,15 @@
     <div class="modal-content rounded-3 border-0 shadow">
       <form action="/admin/base/settings/geo/city/save" method="POST">
         <div class="modal-header border-bottom">
-          <h6 class="modal-title fw-bold">Ajouter une ville</h6>
+          <h6 class="modal-title fw-bold">{{ t('base.ajouter_une_ville', 'Ajouter une ville') }}</h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="row g-3">
             <div class="col-12">
-              <label class="form-label fw-bold small">Région de rattachement</label>
+              <label class="form-label fw-bold small">{{ t('base.region_de_rattachement', 'Région de rattachement') }}</label>
               <select name="region_id" class="form-select form-select-sm" required>
-                <option value="">— Choisir une région —</option>
+                <option value="">{{ t('base.choisir_une_region', '— Choisir une région —') }}</option>
                 {% for r in all_regions %}
                   <option value="{{ r.id }}" {% if filter_region_id == r.id %}selected{% endif %}>
                     {{ r.name }}{% if r.country %} ({{ r.country.code_iso }}){% endif %}
@@ -547,22 +547,22 @@
               </select>
             </div>
             <div class="col-12">
-              <label class="form-label fw-bold small">Identifiant unique (Optionnel - ex: douala, yaounde)</label>
+              <label class="form-label fw-bold small">{{ t('base.identifiant_unique_optionnel_ex', 'Identifiant unique (Optionnel - ex: douala, yaounde)') }}</label>
               <input type="text" name="custom_id" class="form-control form-control-sm font-monospace" placeholder="Saisir un identifiant unique (laissé vide = généré automatiquement)">
             </div>
             <div class="col-md-8">
-              <label class="form-label fw-bold small">Nom de la ville</label>
+              <label class="form-label fw-bold small">{{ t('base.nom_de_la_ville', 'Nom de la ville') }}</label>
               <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: Paris, Douala, Lagos">
             </div>
             <div class="col-md-4">
-              <label class="form-label fw-bold small">Code postal</label>
+              <label class="form-label fw-bold small">{{ t('base.code_postal', 'Code postal') }}</label>
               <input type="text" name="postal_code" class="form-control form-control-sm font-monospace" placeholder="75001">
             </div>
           </div>
         </div>
         <div class="modal-footer border-top">
-          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-          <button type="submit" class="btn btn-dark btn-sm px-3">Créer la ville</button>
+          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+          <button type="submit" class="btn btn-dark btn-sm px-3">{{ t('base.creer_la_ville', 'Créer la ville') }}</button>
         </div>
       </form>
     </div>
@@ -578,10 +578,10 @@
         <thead class="table-light">
           <tr>
             <th class="ps-4" style="width:80px;">ID</th>
-            <th>Zone commerciale</th>
-            <th>Description</th>
-            <th>Pays rattachés</th>
-            <th class="text-end pe-4">Actions</th>
+            <th>{{ t('base.zone_commerciale', 'Zone commerciale') }}</th>
+            <th>{{ t('base.description', 'Description') }}</th>
+            <th>{{ t('base.pays_rattaches', 'Pays rattachés') }}</th>
+            <th class="text-end pe-4">{{ t('base.actions', 'Actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -631,15 +631,15 @@
                     <div class="modal-body">
                       <div class="row g-3">
                         <div class="col-12">
-                          <label class="form-label fw-bold small">Nom de la zone</label>
+                          <label class="form-label fw-bold small">{{ t('base.nom_de_la_zone', 'Nom de la zone') }}</label>
                           <input type="text" name="name" class="form-control form-control-sm" required value="{{ z.name }}">
                         </div>
                         <div class="col-12">
-                          <label class="form-label fw-bold small">Description</label>
+                          <label class="form-label fw-bold small">{{ t('base.description', 'Description') }}</label>
                           <textarea name="description" class="form-control form-control-sm" rows="2">{{ z.description or '' }}</textarea>
                         </div>
                         <div class="col-12">
-                          <label class="form-label fw-bold small">Pays rattachés à cette zone</label>
+                          <label class="form-label fw-bold small">{{ t('base.pays_rattaches_a_cette', 'Pays rattachés à cette zone') }}</label>
                           <div class="border rounded p-3" style="max-height:200px;overflow-y:auto;">
                             {% set zone_country_ids = z.countries | map(attribute='code_iso') | list %}
                             {% for c in countries %}
@@ -654,14 +654,14 @@
                             {% endfor %}
                           </div>
                           {% if not countries %}
-                            <p class="small text-muted mb-0 mt-2">Aucun pays disponible — créez d'abord des pays dans l'onglet "Pays".</p>
+                            <p class="small text-muted mb-0 mt-2">{{ t('base.aucun_pays_disponible_creez', 'Aucun pays disponible — créez d\'abord des pays dans l\'onglet "Pays".') }}</p>
                           {% endif %}
                         </div>
                       </div>
                     </div>
                     <div class="modal-footer border-top">
-                      <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-                      <button type="submit" class="btn btn-dark btn-sm px-3">Enregistrer</button>
+                      <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+                      <button type="submit" class="btn btn-dark btn-sm px-3">{{ t('base.enregistrer', 'Enregistrer') }}</button>
                     </div>
                   </form>
                 </div>
@@ -672,7 +672,7 @@
             <tr>
               <td colspan="5" class="text-center py-5 text-muted">
                 <img src="/static_base_icons?name=layers&fill=6c757d" style="width:36px;height:36px;" class="d-block mx-auto mb-2 opacity-50">
-                Aucune zone commerciale configurée.
+                {{ t('base.aucune_zone_commerciale_configuree', 'Aucune zone commerciale configurée.') }}
               </td>
             </tr>
           {% endif %}
@@ -688,21 +688,21 @@
     <div class="modal-content rounded-3 border-0 shadow">
       <form action="/admin/base/settings/geo/zone/save" method="POST">
         <div class="modal-header border-bottom">
-          <h6 class="modal-title fw-bold">Ajouter une zone commerciale</h6>
+          <h6 class="modal-title fw-bold">{{ t('base.ajouter_une_zone_commerciale', 'Ajouter une zone commerciale') }}</h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="row g-3">
             <div class="col-12">
-              <label class="form-label fw-bold small">Nom de la zone</label>
+              <label class="form-label fw-bold small">{{ t('base.nom_de_la_zone', 'Nom de la zone') }}</label>
               <input type="text" name="name" class="form-control form-control-sm" required placeholder="Ex: Zone CEMAC, Zone Europe, Zone Afrique de l'Ouest">
             </div>
             <div class="col-12">
-              <label class="form-label fw-bold small">Description</label>
+              <label class="form-label fw-bold small">{{ t('base.description', 'Description') }}</label>
               <textarea name="description" class="form-control form-control-sm" rows="2" placeholder="Objectif de tarification, segment géographique..."></textarea>
             </div>
             <div class="col-12">
-              <label class="form-label fw-bold small">Pays à rattacher à cette zone</label>
+              <label class="form-label fw-bold small">{{ t('base.pays_a_rattacher_a', 'Pays à rattacher à cette zone') }}</label>
               {% if countries %}
               <div class="border rounded p-3" style="max-height:200px;overflow-y:auto;">
                 {% for c in countries %}
@@ -715,14 +715,14 @@
                 {% endfor %}
               </div>
               {% else %}
-              <p class="small text-muted">Aucun pays disponible — créez d'abord des pays dans l'onglet "Pays".</p>
+              <p class="small text-muted">{{ t('base.aucun_pays_disponible_creez', 'Aucun pays disponible — créez d\'abord des pays dans l\'onglet "Pays".') }}</p>
               {% endif %}
             </div>
           </div>
         </div>
         <div class="modal-footer border-top">
-          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Annuler</button>
-          <button type="submit" class="btn btn-dark btn-sm px-3">Créer la zone</button>
+          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">{{ t('base.annuler', 'Annuler') }}</button>
+          <button type="submit" class="btn btn-dark btn-sm px-3">{{ t('base.creer_la_zone', 'Créer la zone') }}</button>
         </div>
       </form>
     </div>

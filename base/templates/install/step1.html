@@ -133,28 +133,28 @@
 <div class="melodi-install">
     <div class="install-container">
         <div class="install-header">
-            <h1 class="install-title">Vérification Système</h1>
-            <p class="install-subtitle">Étape 1 : Compatibilité de l'environnement</p>
+            <h1 class="install-title">{{ t('base.verification_systeme', 'Vérification Système') }}</h1>
+            <p class="install-subtitle">{{ t('base.etape_1_compatibilite_de', 'Étape 1 : Compatibilité de l\'environnement') }}</p>
         </div>
 
         <div class="install-body">
             <div id="check-list">
                 <div class="text-center py-4" id="loading-spinner">
                     <div class="spinner-border text-primary" role="status"></div>
-                    <p class="text-secondary mt-2">Analyse de la configuration du système...</p>
+                    <p class="text-secondary mt-2">{{ t('base.analyse_de_la_configuration', 'Analyse de la configuration du système...') }}</p>
                 </div>
             </div>
 
             <div id="system-error-alert" class="alert alert-danger d-none mt-3">
-                <strong>Attention!</strong> Certaines vérifications ont échoué. Veuillez corriger les permissions ou la version de Python avant de continuer.
+                <strong>{{ t('base.attention', 'Attention!') }}</strong> {{ t('base.certaines_verifications_ont_echoue', 'Certaines vérifications ont échoué. Veuillez corriger les permissions ou la version de Python avant de continuer.') }}
             </div>
 
             <div class="actions">
                 <button type="button" class="btn btn-secondary" onclick="window.location.href='/install'">
-                    Retour
+                    {{ t('base.retour', 'Retour') }}
                 </button>
                 <button type="button" id="btn-next" class="btn btn-primary" disabled onclick="window.location.href='/install/step2'">
-                    <span>Continuer l'installation</span>
+                    <span>{{ t('base.continuer_l_installation', 'Continuer l\'installation') }}</span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M5 12h14M12 5l7 7-7 7"></path>
                     </svg>

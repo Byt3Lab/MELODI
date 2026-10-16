@@ -11,8 +11,8 @@
                     alt="Dashboard">
             </div>
             <div>
-                <h6 class="mb-1 fw-bold text-dark fs-6 tracking-tight">Aperçu Général du Système</h6>
-                <span class="text-muted small">Vue d'ensemble et métriques clé de votre instance ERP</span>
+                <h6 class="mb-1 fw-bold text-dark fs-6 tracking-tight">{{ t('base_widget.apercu_general_du_systeme', 'Aperçu Général du Système') }}</h6>
+                <span class="text-muted small">{{ t('base_widget.vue_d_ensemble_et', 'Vue d\'ensemble et métriques clé de votre instance ERP') }}</span>
             </div>
         </div>
         <div class="d-flex align-items-center gap-2.5">
@@ -40,7 +40,7 @@
                 <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
                     style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #e2e8f0;">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Utilisateurs</span>
+                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">{{ t('base_widget.utilisateurs', 'Utilisateurs') }}</span>
                         <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
                             style="width: 42px; height: 42px; background: #e0e7ff;">
                             <img src="/static_base_icons?name=groups&fill=3730a3" style="width: 22px; height: 22px;"
@@ -58,7 +58,7 @@
                     <a href="/admin/base/users"
                         class="text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1.5 pt-1"
                         style="color: #4338ca;">
-                        Gérer les utilisateurs
+                        {{ t('base_widget.gerer_les_utilisateurs', 'Gérer les utilisateurs') }}
                         <img src="/static_base_icons?name=chevron_right&fill=4338ca" style="width: 14px; height: 14px;"
                             alt="Go">
                     </a>
@@ -70,7 +70,7 @@
                 <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
                     style="background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); border: 1px solid #bbf7d0;">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Contacts & Tiers</span>
+                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">{{ t('base_widget.contacts_tiers', 'Contacts & Tiers') }}</span>
                         <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
                             style="width: 42px; height: 42px; background: #dcfce7;">
                             <img src="/static_base_icons?name=contact_page&fill=15803d"
@@ -86,7 +86,7 @@
                     </div>
                     <a href="/admin/base/contacts"
                         class="text-decoration-none small fw-semibold text-success d-inline-flex align-items-center gap-1.5 pt-1">
-                        Voir le répertoire
+                        {{ t('base_widget.voir_le_repertoire', 'Voir le répertoire') }}
                         <img src="/static_base_icons?name=chevron_right&fill=15803d" style="width: 14px; height: 14px;"
                             alt="Go">
                     </a>
@@ -98,7 +98,7 @@
                 <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
                     style="background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); border: 1px solid #bfdbfe;">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Agences</span>
+                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">{{ t('base_widget.agences', 'Agences') }}</span>
                         <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
                             style="width: 42px; height: 42px; background: #dbeafe;">
                             <img src="/static_base_icons?name=corporate_fare&fill=1d4ed8"
@@ -115,7 +115,7 @@
                     </div>
                     <a href="/admin/base/branches"
                         class="text-decoration-none small fw-semibold text-primary d-inline-flex align-items-center gap-1.5 pt-1">
-                        Gérer les agences
+                        {{ t('base_widget.gerer_les_agences', 'Gérer les agences') }}
                         <img src="/static_base_icons?name=chevron_right&fill=1d4ed8" style="width: 14px; height: 14px;"
                             alt="Go">
                     </a>
@@ -127,7 +127,7 @@
                 <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
                     style="background: linear-gradient(135deg, #ffffff 0%, #faf5ff 100%); border: 1px solid #e9d5ff;">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Modules Métier</span>
+                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">{{ t('base_widget.modules_metier', 'Modules Métier') }}</span>
                         <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
                             style="width: 42px; height: 42px; background: #f3e8ff;">
                             <img src="/static_base_icons?name=extension&fill=6b21a8" style="width: 22px; height: 22px;"
@@ -139,13 +139,13 @@
                             stats.modules_count is not none else 0 }}</h3>
                         <span class="badge rounded-pill small fw-semibold px-2.5 py-1"
                             style="background: #f3e8ff; color: #6b21a8;">
-                            Hot-Plug
+                            {{ t('base_widget.hot_plug', 'Hot-Plug') }}
                         </span>
                     </div>
                     <a href="/admin/base/modules"
                         class="text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1.5 pt-1"
                         style="color: #7e22ce;">
-                        Explorer le Hub
+                        {{ t('base_widget.explorer_le_hub', 'Explorer le Hub') }}
                         <img src="/static_base_icons?name=chevron_right&fill=7e22ce" style="width: 14px; height: 14px;"
                             alt="Go">
                     </a>
@@ -164,13 +164,13 @@
                             class="mb-0 fw-bold text-dark small text-uppercase tracking-wider d-flex align-items-center gap-2">
                             <img src="/static_base_icons?name=dns&fill=0b5ed7" style="width: 20px; height: 20px;"
                                 alt="Infrastructure">
-                            Services Cœur & Infrastructure
+                            {{ t('base_widget.services_c_ur_infrastructure', 'Services Cœur & Infrastructure') }}
                         </h6>
                         <a href="/admin/base/settings/services"
                             class="text-decoration-none small text-muted hover-primary d-inline-flex align-items-center gap-1.5">
                             <img src="/static_base_icons?name=settings&fill=64748b" style="width: 15px; height: 15px;"
                                 alt="Config">
-                            Configurer
+                            {{ t('base_widget.configurer', 'Configurer') }}
                         </a>
                     </div>
 
@@ -180,14 +180,14 @@
                                 style="border-color: #f1f5f9 !important;">
                                 <img src="/static_base_icons?name=code&fill=64748b" style="width: 20px; height: 20px;"
                                     class="mb-1.5" alt="Sidecar">
-                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">Sidecar
-                                    Process</span>
+                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">{{ t('base_widget.sidecar_process', 'Sidecar
+                                    Process') }}</span>
                                 {% if stats.sidecar_enabled %}
                                 <span class="badge bg-success-subtle text-success fw-semibold px-2.5 py-1"><i
-                                        class="bi bi-check-circle-fill me-1"></i>Activé</span>
+                                        class="bi bi-check-circle-fill me-1"></i>{{ t('base_widget.active', 'Activé') }}</span>
                                 {% else %}
                                 <span class="badge bg-secondary-subtle text-secondary fw-semibold px-2.5 py-1"><i
-                                        class="bi bi-slash-circle me-1"></i>Désactivé</span>
+                                        class="bi bi-slash-circle me-1"></i>{{ t('base_widget.desactive', 'Désactivé') }}</span>
                                 {% endif %}
                             </div>
                         </div>
@@ -197,7 +197,7 @@
                                 style="border-color: #f1f5f9 !important;">
                                 <img src="/static_base_icons?name=hub&fill=06b6d4" style="width: 20px; height: 20px;"
                                     class="mb-1.5" alt="WebSocket">
-                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">WebSocket</span>
+                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">{{ t('base_widget.websocket', 'WebSocket') }}</span>
                                 <span class="badge bg-info-subtle text-info fw-semibold text-capitalize px-2.5 py-1">{{
                                     stats.websocket_mode or 'Natif' }}</span>
                             </div>
@@ -208,7 +208,7 @@
                                 style="border-color: #f1f5f9 !important;">
                                 <img src="/static_base_icons?name=folder&fill=f59e0b" style="width: 20px; height: 20px;"
                                     class="mb-1.5" alt="Storage">
-                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">Stockage</span>
+                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">{{ t('base_widget.stockage', 'Stockage') }}</span>
                                 <span
                                     class="badge bg-warning-subtle text-warning fw-semibold text-uppercase px-2.5 py-1">{{
                                     stats.storage_type or 'Local' }}</span>
@@ -220,8 +220,8 @@
                                 style="border-color: #f1f5f9 !important;">
                                 <img src="/static_base_icons?name=bolt&fill=ef4444" style="width: 20px; height: 20px;"
                                     class="mb-1.5" alt="Cache">
-                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">Cache
-                                    Engine</span>
+                                <span class="d-block text-muted small mb-2" style="font-size: 0.75rem;">{{ t('base_widget.cache_engine', 'Cache
+                                    Engine') }}</span>
                                 <span
                                     class="badge bg-danger-subtle text-danger fw-semibold text-uppercase px-2.5 py-1">{{
                                     stats.cache_mode or 'Local' }}</span>
@@ -239,7 +239,7 @@
                         class="mb-3.5 pb-1 fw-bold text-dark small text-uppercase tracking-wider d-flex align-items-center gap-2">
                         <img src="/static_base_icons?name=auto_awesome&fill=f59e0b" style="width: 20px; height: 20px;"
                             alt="Actions">
-                        Raccourcis Rapides
+                        {{ t('base_widget.raccourcis_rapides', 'Raccourcis Rapides') }}
                     </h6>
                     <div class="row g-3">
                         <div class="col-6">
@@ -247,7 +247,7 @@
                                 class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
                                 <img src="/static_base_icons?name=add&fill=10b981" style="width: 18px; height: 18px;"
                                     alt="+">
-                                <span class="small fw-semibold text-dark text-truncate">+ Contact</span>
+                                <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.contact', '+ Contact') }}</span>
                             </a>
                         </div>
 
@@ -256,7 +256,7 @@
                                 class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
                                 <img src="/static_base_icons?name=person_add&fill=0b5ed7"
                                     style="width: 18px; height: 18px;" alt="+">
-                                <span class="small fw-semibold text-dark text-truncate">+ Utilisateur</span>
+                                <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.utilisateur', '+ Utilisateur') }}</span>
                             </a>
                         </div>
 
@@ -265,7 +265,7 @@
                                 class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
                                 <img src="/static_base_icons?name=add_business&fill=6366f1"
                                     style="width: 18px; height: 18px;" alt="+">
-                                <span class="small fw-semibold text-dark text-truncate">+ Agence</span>
+                                <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.agence', '+ Agence') }}</span>
                             </a>
                         </div>
 
@@ -274,7 +274,7 @@
                                 class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
                                 <img src="/static_base_icons?name=settings&fill=64748b"
                                     style="width: 18px; height: 18px;" alt="Settings">
-                                <span class="small fw-semibold text-dark text-truncate">Paramètres</span>
+                                <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.parametres', 'Paramètres') }}</span>
                             </a>
                         </div>
                     </div>

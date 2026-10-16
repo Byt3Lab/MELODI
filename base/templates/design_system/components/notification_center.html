@@ -8,7 +8,7 @@
   </button>
   <div class="ds-dropdown-menu ds-dropdown-align-right ds-notification-menu">
     <div class="ds-dropdown-header d-flex justify-content-between align-items-center p-3 border-bottom">
-      <span class="fw-bold">Notifications</span>
+      <span class="fw-bold">{{ t('base.notifications', 'Notifications') }}</span>
       {% if unread_count and unread_count > 0 %}
       <span class="badge bg-primary rounded-pill">{{ unread_count }} nouvelles</span>
       {% endif %}
@@ -24,13 +24,13 @@
       </div>
       {% else %}
       <div class="text-center py-4 text-muted small">
-        Aucune notification pour le moment
+        {{ t('base.aucune_notification_pour_le', 'Aucune notification pour le moment') }}
       </div>
       {% endfor %}
     </div>
     {% if view_all_url %}
     <div class="p-2 text-center border-top">
-      <a href="{{ view_all_url }}" class="small text-decoration-none">Voir toutes les notifications</a>
+      <a href="{{ view_all_url }}" class="small text-decoration-none">{{ t('base.voir_toutes_les_notifications', 'Voir toutes les notifications') }}</a>
     </div>
     {% endif %}
   </div>
