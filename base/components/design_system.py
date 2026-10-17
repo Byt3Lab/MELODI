@@ -171,6 +171,7 @@ def ds_data_table(
     rows: list[dict[str, Any]],
     empty_message: str = "Aucune donnée enregistrée.",
     css_class: str = "",
+    mobile_cards: bool = False,
 ) -> Component:
     """
     Factory helper for DataTable component.
@@ -185,6 +186,7 @@ def ds_data_table(
             "rows": rows,
             "empty_message": empty_message,
             "css_class": css_class,
+            "mobile_cards": mobile_cards,
         }
     ))
 

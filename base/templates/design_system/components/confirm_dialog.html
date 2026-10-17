@@ -1,10 +1,10 @@
 {# Design System Component: Confirm Dialog #}
-<div id="{{ id|default('ds-confirm-modal') }}" class="ds-modal-backdrop {{ css_class|default('') }}" style="display: none;" {{ extra_attrs|default('') }}>
-  <div class="ds-modal-dialog ds-modal-sm">
+<div id="{{ id|default('ds-confirm-modal') }}" class="ds-modal-backdrop {{ css_class|default('') }}" style="display: none;" role="dialog" aria-modal="true" onclick="if(event.target === this) closeDsModal('{{ id|default('ds-confirm-modal') }}')" {{ extra_attrs|default('') }}>
+  <div class="ds-modal-dialog ds-modal-sm" onclick="event.stopPropagation()">
     <div class="ds-modal-content">
       <div class="ds-modal-header">
         <h5 class="ds-modal-title">{{ title|default(t('common.confirm_title', 'Confirmer la suppression')) }}</h5>
-        <button type="button" class="ds-modal-close" onclick="closeDsModal('{{ id|default('ds-confirm-modal') }}')">✕</button>
+        <button type="button" class="ds-modal-close" aria-label="{{ t('close', 'Fermer') }}" onclick="closeDsModal('{{ id|default('ds-confirm-modal') }}')">✕</button>
       </div>
       <div class="ds-modal-body text-center py-4">
         <div class="mb-3">
@@ -17,7 +17,7 @@
           {{ cancel_label|default(t('common.cancel', 'Annuler')) }}
         </button>
         <form action="{{ confirm_url|default('') }}" method="{{ method|default('POST') }}" style="display: inline;">
-          <button type="submit" class="ds-btn ds-btn-danger">
+          <button type="submit" class="ds-btn ds-btn-{{ variant|default('danger') }}">
             {{ confirm_label|default(t('common.confirm', 'Confirmer')) }}
           </button>
         </form>

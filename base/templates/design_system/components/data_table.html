@@ -1,6 +1,6 @@
 {# Design System Component: Data Table #}
 <div class="ds-data-table-container {{ css_class|default('') }}">
-  <table class="ds-data-table">
+  <table class="ds-data-table {% if mobile_cards %}ds-table-mobile-cards{% endif %}">
     <thead>
       <tr>
         {% for col in columns %}
@@ -15,7 +15,7 @@
         {% for row in rows %}
         <tr>
           {% for col in columns %}
-          <td style="{% if col.align %}text-align: {{ col.align }};{% endif %}">
+          <td data-label="{{ col.label }}" style="{% if col.align %}text-align: {{ col.align }};{% endif %}">
             {% if col.key in row %}
               {{ row[col.key]|safe }}
             {% else %}
@@ -28,7 +28,7 @@
       {% else %}
         <tr>
           <td colspan="{{ columns|length }}" class="text-center py-5 text-muted">
-            {{ empty_message|default('Aucune donnée enregistrée.') }}
+            {{ empty_message if empty_message else t('no_data_recorded', 'Aucune donnée enregistrée.') }}
           </td>
         </tr>
       {% endif %}

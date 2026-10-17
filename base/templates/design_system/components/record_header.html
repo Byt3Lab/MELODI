@@ -1,15 +1,17 @@
 {# Design System Component: ERP Record Header #}
 <div class="ds-record-header p-4 bg-white rounded border mb-4 {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
-    <div class="d-flex align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3" style="min-width: 0;">
       {% if icon %}
-      <div class="p-3 rounded-circle bg-light border">
+      <div class="p-3 rounded-circle bg-light border flex-shrink-0">
         <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 28px; height: 28px;">
       </div>
       {% endif %}
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="text-muted small fw-mono">#{{ record_id|default('') }}</span>
+      <div style="min-width: 0;">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          {% if record_id %}
+          <span class="text-muted small fw-mono">#{{ record_id }}</span>
+          {% endif %}
           {% if status %}
           <span class="ds-badge ds-badge-{{ status_variant|default('neutral') }} ds-badge-pill">
             <span class="ds-badge-dot" aria-hidden="true"></span>
@@ -17,13 +19,13 @@
           </span>
           {% endif %}
         </div>
-        <h2 class="h4 mb-0 fw-bold">{{ title|default('Détails de l\'enregistrement') }}</h2>
+        <h2 class="h4 mb-0 fw-bold text-truncate">{{ title|default(t('record_details', 'Détails de l\'enregistrement')) }}</h2>
         {% if subtitle %}
         <p class="text-muted small mb-0 mt-1">{{ subtitle }}</p>
         {% endif %}
       </div>
     </div>
-    <div class="ds-record-header-actions d-flex gap-2">
+    <div class="ds-record-header-actions d-flex flex-wrap gap-2">
       <!-- MELODI_CHILDREN:actions -->
     </div>
   </div>

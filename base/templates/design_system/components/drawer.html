@@ -2,16 +2,19 @@
 <div id="{{ id|default('ds-drawer') }}"
      class="ds-drawer-backdrop {{ css_class|default('') }}"
      style="display: none;"
+     role="dialog"
+     aria-modal="true"
+     onclick="if(event.target === this) closeDsDrawer('{{ id|default('ds-drawer') }}')"
      {{ extra_attrs|default('') }}>
-  <div class="ds-drawer ds-drawer-{{ position|default('right') }}" style="width: {{ width|default('420px') }};">
+  <div class="ds-drawer ds-drawer-{{ position|default('right') }}" style="width: {{ width|default('420px') }}; max-width: 100vw;" onclick="event.stopPropagation()">
     <div class="ds-drawer-header">
       <div class="ds-drawer-title-box">
-        <h4 class="ds-drawer-title">{{ title|default('Détails') }}</h4>
+        <h4 class="ds-drawer-title">{{ title|default(t('details', 'Détails')) }}</h4>
         {% if subtitle %}
         <p class="ds-drawer-subtitle">{{ subtitle }}</p>
         {% endif %}
       </div>
-      <button type="button" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" onclick="closeDsDrawer('{{ id|default('ds-drawer') }}')">
+      <button type="button" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" aria-label="{{ t('close', 'Fermer') }}" onclick="closeDsDrawer('{{ id|default('ds-drawer') }}')">
         ✕
       </button>
     </div>
@@ -25,16 +28,3 @@
     {% endif %}
   </div>
 </div>
-
-<script>
-if (typeof closeDsDrawer === 'undefined') {
-  function closeDsDrawer(id) {
-    const el = document.getElementById(id);
-    if (el) el.style.display = 'none';
-  }
-  function openDsDrawer(id) {
-    const el = document.getElementById(id);
-    if (el) el.style.display = 'block';
-  }
-}
-</script>

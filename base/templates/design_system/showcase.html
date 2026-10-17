@@ -1,43 +1,43 @@
-<div class="container-fluid p-4">
+<div class="container-fluid p-0 p-sm-2">
 
   {# ── Header du Showcase avec Sélecteur de Thème en direct ── #}
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom">
     <div>
-      <div class="d-flex align-items-center gap-2 mb-1">
-        <span class="ds-badge ds-badge-primary ds-badge-pill">{{ t('base.design_system_v1_0', 'Design System v1.0') }}</span>
-        <span class="text-muted small">{{ t('base.bull_architecture_centralisee', '&bull; Architecture Centralisée') }}</span>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <span class="ds-badge ds-badge-primary ds-badge-pill">{{ t('base.design_system_v1_0', 'Design System v2.0') }}</span>
+        <span class="text-muted small">{{ t('base.bull_architecture_centralisee', '&bull; Architecture Centralisée &amp; Responsive') }}</span>
       </div>
       <h2 class="fw-bold mb-1" style="color: var(--ds-color-text);">{{ t('showcase.title', 'MELODI Design System & Composants') }}</h2>
       <p class="text-muted small mb-0">{{ t('showcase.subtitle', "Référence visuelle centrale des tokens, thèmes et composants réutilisables de l'ERP.") }}</p>
     </div>
 
     {# Live Theme Switcher #}
-    <div class="d-flex align-items-center gap-2 bg-white p-2 rounded-pill border shadow-sm" style="background-color: var(--ds-color-surface) !important;">
+    <div class="d-flex flex-wrap align-items-center gap-1 bg-white p-1 rounded-pill border shadow-sm" style="background-color: var(--ds-color-surface) !important;">
       <span class="text-muted small fw-semibold px-2">{{ t('showcase.theme', 'Thème :') }}</span>
-      <button type="button" class="ds-btn ds-btn-sm {% if active_theme == 'melodi' %}ds-btn-primary{% else %}ds-btn-ghost{% endif %}" onclick="switchTheme('melodi')">{{ t('base.melodi', 'MELODI') }}</button>
-      <button type="button" class="ds-btn ds-btn-sm {% if active_theme == 'light' %}ds-btn-primary{% else %}ds-btn-ghost{% endif %}" onclick="switchTheme('light')">{{ t('base.clair', 'Clair') }}</button>
-      <button type="button" class="ds-btn ds-btn-sm {% if active_theme == 'dark' or active_theme == 'nigth' %}ds-btn-primary{% else %}ds-btn-ghost{% endif %}" onclick="switchTheme('dark')">{{ t('base.sombre', 'Sombre') }}</button>
+      <button type="button" data-theme-btn="melodi" class="ds-btn ds-btn-sm {% if active_theme == 'melodi' or not active_theme %}ds-btn-primary{% else %}ds-btn-ghost{% endif %}" onclick="switchTheme('melodi')">{{ t('base.melodi', 'MELODI') }}</button>
+      <button type="button" data-theme-btn="light" class="ds-btn ds-btn-sm {% if active_theme == 'light' %}ds-btn-primary{% else %}ds-btn-ghost{% endif %}" onclick="switchTheme('light')">{{ t('base.clair', 'Clair') }}</button>
+      <button type="button" data-theme-btn="dark" class="ds-btn ds-btn-sm {% if active_theme == 'dark' or active_theme == 'nigth' %}ds-btn-primary{% else %}ds-btn-ghost{% endif %}" onclick="switchTheme('dark')">{{ t('base.sombre', 'Sombre') }}</button>
     </div>
   </div>
 
   {# ── Section 1 : Stat Cards / KPIs ── #}
   <div class="row g-3 mb-4">
-    <div class="col-md-3">
+    <div class="col-12 col-sm-6 col-xl-3">
       <!-- MELODI_CHILDREN:kpi_1 -->
     </div>
-    <div class="col-md-3">
+    <div class="col-12 col-sm-6 col-xl-3">
       <!-- MELODI_CHILDREN:kpi_2 -->
     </div>
-    <div class="col-md-3">
+    <div class="col-12 col-sm-6 col-xl-3">
       <!-- MELODI_CHILDREN:kpi_3 -->
     </div>
-    <div class="col-md-3">
+    <div class="col-12 col-sm-6 col-xl-3">
       <!-- MELODI_CHILDREN:kpi_4 -->
     </div>
   </div>
 
   <div class="row g-4 mb-4">
-    {# ── Section 2 : Boutons & Badges ── #}
+    {# ── Section 2 : Boutons, Badges & Actions Interactives ── #}
     <div class="col-lg-6">
       <div class="ds-card h-100">
         <div class="ds-card-header">
@@ -48,26 +48,27 @@
           <div class="mb-3">
             <div class="text-muted small fw-semibold mb-2">{{ t('base.variantes_de_style', 'Variantes de style') }}</div>
             <div class="d-flex flex-wrap gap-2">
-              <button class="ds-btn ds-btn-primary">{{ t('base.primary', 'Primary') }}</button>
-              <button class="ds-btn ds-btn-secondary">{{ t('base.secondary', 'Secondary') }}</button>
-              <button class="ds-btn ds-btn-outline">{{ t('base.outline', 'Outline') }}</button>
-              <button class="ds-btn ds-btn-ghost">{{ t('base.ghost', 'Ghost') }}</button>
-              <button class="ds-btn ds-btn-success">{{ t('base.success', 'Success') }}</button>
-              <button class="ds-btn ds-btn-danger">{{ t('base.danger', 'Danger') }}</button>
+              <button type="button" class="ds-btn ds-btn-primary">{{ t('base.primary', 'Primary') }}</button>
+              <button type="button" class="ds-btn ds-btn-secondary">{{ t('base.secondary', 'Secondary') }}</button>
+              <button type="button" class="ds-btn ds-btn-outline">{{ t('base.outline', 'Outline') }}</button>
+              <button type="button" class="ds-btn ds-btn-ghost">{{ t('base.ghost', 'Ghost') }}</button>
+              <button type="button" class="ds-btn ds-btn-success">{{ t('base.success', 'Success') }}</button>
+              <button type="button" class="ds-btn ds-btn-warning">{{ t('base.warning', 'Warning') }}</button>
+              <button type="button" class="ds-btn ds-btn-danger">{{ t('base.danger', 'Danger') }}</button>
             </div>
           </div>
 
           <div class="mb-3">
             <div class="text-muted small fw-semibold mb-2">{{ t('base.tailles_amp_etats', 'Tailles &amp; États') }}</div>
             <div class="d-flex flex-wrap align-items-center gap-2">
-              <button class="ds-btn ds-btn-primary ds-btn-sm">{{ t('base.petit_sm', 'Petit (sm)') }}</button>
-              <button class="ds-btn ds-btn-primary">{{ t('base.normal_md', 'Normal (md)') }}</button>
-              <button class="ds-btn ds-btn-primary ds-btn-lg">{{ t('base.grand_lg', 'Grand (lg)') }}</button>
-              <button class="ds-btn ds-btn-primary" disabled>{{ t('base.desactive', 'Désactivé') }}</button>
+              <button type="button" class="ds-btn ds-btn-primary ds-btn-sm">{{ t('base.petit_sm', 'Petit (sm)') }}</button>
+              <button type="button" class="ds-btn ds-btn-primary">{{ t('base.normal_md', 'Normal (md)') }}</button>
+              <button type="button" class="ds-btn ds-btn-primary ds-btn-lg">{{ t('base.grand_lg', 'Grand (lg)') }}</button>
+              <button type="button" class="ds-btn ds-btn-primary" disabled>{{ t('base.desactive', 'Désactivé') }}</button>
             </div>
           </div>
 
-          <div>
+          <div class="mb-3">
             <div class="text-muted small fw-semibold mb-2">{{ t('base.badges_de_statut', 'Badges de statut') }}</div>
             <div class="d-flex flex-wrap gap-2">
               <span class="ds-badge ds-badge-primary">{{ t('base.primaire', 'Primaire') }}</span>
@@ -76,6 +77,21 @@
               <span class="ds-badge ds-badge-danger ds-badge-dot">{{ t('base.annule', 'Annulé') }}</span>
               <span class="ds-badge ds-badge-info ds-badge-pill">{{ t('base.information', 'Information') }}</span>
               <span class="ds-badge ds-badge-neutral ds-badge-pill">{{ t('base.brouillon', 'Brouillon') }}</span>
+            </div>
+          </div>
+
+          <div class="pt-2 border-top">
+            <div class="text-muted small fw-semibold mb-2">{{ t('showcase.interactive_demos', 'Démonstrations Interactives (Modale, Tiroir, Toast)') }}</div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="ds-btn ds-btn-outline ds-btn-sm" onclick="openDsModal('showcase-confirm-modal')">
+                {{ t('showcase.open_modal', 'Ouvrir Modale') }}
+              </button>
+              <button type="button" class="ds-btn ds-btn-outline ds-btn-sm" onclick="openDsDrawer('showcase-drawer')">
+                {{ t('showcase.open_drawer', 'Ouvrir Tiroir (Drawer)') }}
+              </button>
+              <button type="button" class="ds-btn ds-btn-success ds-btn-sm" onclick="showDsToast('{{ t('showcase.toast_msg', 'Synchronisation effectuée avec succès !') }}', 'success', '{{ t('base.succes_de_l_operation', 'Opération réussie') }}')">
+                {{ t('showcase.trigger_toast', 'Notification Toast') }}
+              </button>
             </div>
           </div>
         </div>
@@ -90,25 +106,25 @@
           <span class="ds-badge ds-badge-info ds-badge-pill">{{ t('base.feedback', 'Feedback') }}</span>
         </div>
         <div class="ds-card-body d-flex flex-column gap-3">
-          <div class="ds-alert ds-alert-info">
+          <div class="ds-alert ds-alert-info show">
             <div class="flex-grow-1">
               <div class="ds-alert-title">{{ t('base.information_systeme', 'Information système') }}</div>
               <span>{{ t('base.le_design_system_centralise', 'Le Design System centralisé unifie tous les modules de MELODI ERP sans rupture.') }}</span>
             </div>
           </div>
-          <div class="ds-alert ds-alert-success">
+          <div class="ds-alert ds-alert-success show">
             <div class="flex-grow-1">
               <div class="ds-alert-title">{{ t('base.succes_de_l_operation', 'Succès de l\'opération') }}</div>
               <span>{{ t('base.la_synchronisation_des_tokens', 'La synchronisation des tokens CSS et composants a été validée avec succès.') }}</span>
             </div>
           </div>
-          <div class="ds-alert ds-alert-warning">
+          <div class="ds-alert ds-alert-warning show">
             <div class="flex-grow-1">
               <div class="ds-alert-title">{{ t('base.avertissement', 'Avertissement') }}</div>
               <span>{{ t('base.pensez_a_utiliser_des', 'Pensez à utiliser des identifiants logiques et des hooks pour l\'inter-modularité.') }}</span>
             </div>
           </div>
-          <div class="ds-alert ds-alert-danger">
+          <div class="ds-alert ds-alert-danger show">
             <div class="flex-grow-1">
               <div class="ds-alert-title">{{ t('base.alerte_critique', 'Alerte critique') }}</div>
               <span>{{ t('base.les_controleurs_ne_doivent', 'Les contrôleurs ne doivent pas modifier directement les tables internes d\'autres modules.') }}</span>
@@ -124,12 +140,17 @@
     <div class="col-lg-4">
       <div class="ds-card h-100">
         <div class="ds-card-header">
-          <h3 class="ds-card-title">{{ t('base.formulaire_standard', 'Formulaire Standard') }}</h3>
+          <h3 class="ds-card-title">{{ t('base.formulaire_standard', 'Formulaire &amp; Contrôles') }}</h3>
         </div>
         <div class="ds-card-body">
           <div class="ds-form-group">
             <label class="ds-form-label">{{ t('base.nom_du_composant', 'Nom du composant') }} <span class="required-star">*</span></label>
-            <input type="text" class="ds-form-control" value="DataTable" placeholder="Ex: DataTable">
+            <div class="ds-input-icon-wrapper">
+              <span class="ds-input-icon">
+                <img src="/static_base_icons?name=search" alt="" style="width: 14px; height: 14px;">
+              </span>
+              <input type="text" class="ds-input ds-input-with-icon" value="DataTable" placeholder="Ex: DataTable">
+            </div>
             <div class="ds-form-hint">{{ t('base.nom_technique_unique_dans', 'Nom technique unique dans le registre.') }}</div>
           </div>
 
@@ -144,13 +165,21 @@
           </div>
 
           <div class="ds-form-group">
+            <label class="ds-switch">
+              <input type="checkbox" class="ds-switch-input" checked>
+              <span class="ds-switch-track"><span class="ds-switch-thumb"></span></span>
+              <span class="ds-switch-label">{{ t('showcase.responsive_mode', 'Mode Responsive Mobile Cards actif') }}</span>
+            </label>
+          </div>
+
+          <div class="ds-form-group">
             <label class="ds-form-label">{{ t('base.description', 'Description') }}</label>
-            <textarea class="ds-form-control" style="min-height: 80px;" placeholder="Détails du composant..."></textarea>
+            <textarea class="ds-form-control" style="min-height: 72px;" placeholder="{{ t('showcase.component_details', 'Détails du composant...') }}"></textarea>
           </div>
 
           <div class="d-flex justify-content-end gap-2 mt-4">
             <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm">{{ t('base.annuler', 'Annuler') }}</button>
-            <button type="button" class="ds-btn ds-btn-primary ds-btn-sm">{{ t('base.sauvegarder', 'Sauvegarder') }}</button>
+            <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" onclick="showDsToast('{{ t('showcase.saved_msg', 'Modifications enregistrées') }}', 'info')">{{ t('base.sauvegarder', 'Sauvegarder') }}</button>
           </div>
         </div>
       </div>
@@ -160,8 +189,8 @@
       <div class="ds-card h-100">
         <div class="ds-card-header">
           <div>
-            <h3 class="ds-card-title">{{ t('base.tableau_de_donnees_datatable', 'Tableau de Données (DataTable)') }}</h3>
-            <span class="text-muted small">{{ t('base.exemple_de_liste_metier', 'Exemple de liste métier intégrant les classes du Design System') }}</span>
+            <h3 class="ds-card-title">{{ t('base.tableau_de_donnees_datatable', 'Tableau de Données (DataTable Responsive)') }}</h3>
+            <span class="text-muted small">{{ t('base.exemple_de_liste_metier', 'Bascule automatiquement en cartes empilées sur écran mobile') }}</span>
           </div>
           <div>
             <!-- MELODI_CHILDREN:table_action -->
@@ -174,7 +203,83 @@
     </div>
   </div>
 
-  {# ── Section 5 : Tokens Visuels & Guide pour les Modules ── #}
+  {# ── Section 5 : Navigation par Onglets (Tabs) & Accordéon ── #}
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="ds-card h-100">
+        <div class="ds-card-header">
+          <h3 class="ds-card-title">{{ t('showcase.tabs_progress', 'Navigation par Onglets &amp; Progression') }}</h3>
+        </div>
+        <div class="ds-card-body">
+          <div class="ds-tabs-container">
+            <div class="ds-tabs-nav" role="tablist">
+              <button type="button" class="ds-tab-btn active" role="tab" aria-selected="true" onclick="switchDsTab(this, 'overview')">
+                {{ t('showcase.tab_overview', 'Vue générale') }}
+              </button>
+              <button type="button" class="ds-tab-btn" role="tab" aria-selected="false" onclick="switchDsTab(this, 'metrics')">
+                {{ t('showcase.tab_metrics', 'Performances') }} <span class="ds-badge ds-badge-primary ds-badge-pill ms-1">99%</span>
+              </button>
+              <button type="button" class="ds-tab-btn" role="tab" aria-selected="false" onclick="switchDsTab(this, 'accessibility')">
+                {{ t('showcase.tab_a11y', 'Accessibilité') }}
+              </button>
+            </div>
+            <div class="ds-tabs-content">
+              <div id="tab-overview" class="ds-tab-pane active" style="display: block;">
+                <p class="text-muted small mb-3">{{ t('showcase.tab_overview_desc', 'Les onglets supportent le défilement tactile horizontal sur mobile et la navigation fluide sans rechargement.') }}</p>
+                <div class="ds-progress-wrapper">
+                  <div class="ds-progress-header">
+                    <span class="ds-progress-label">{{ t('showcase.adoption_rate', 'Adoption Design System') }}</span>
+                    <span class="ds-progress-value">92%</span>
+                  </div>
+                  <div class="ds-progress">
+                    <div class="ds-progress-bar ds-progress-bar-success" style="width: 92%;"></div>
+                  </div>
+                </div>
+              </div>
+              <div id="tab-metrics" class="ds-tab-pane" style="display: none;">
+                <p class="text-muted small mb-0">{{ t('showcase.tab_metrics_desc', 'Zéro dépendance externe Bootstrap : empreinte CSS/JS minimale et rendu instantané.') }}</p>
+              </div>
+              <div id="tab-accessibility" class="ds-tab-pane" style="display: none;">
+                <p class="text-muted small mb-0">{{ t('showcase.tab_a11y_desc', 'Focus clavier visible (:focus-visible), contrastes optimisés en mode clair et sombre, et attributs ARIA.') }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="ds-card h-100">
+        <div class="ds-card-header">
+          <h3 class="ds-card-title">{{ t('showcase.accordion_title', 'Accordéon &amp; Workflow ERP') }}</h3>
+        </div>
+        <div class="ds-card-body">
+          <div class="ds-accordion">
+            <div class="ds-accordion-item">
+              <button type="button" class="ds-accordion-header active" aria-expanded="true" onclick="toggleDsAccordion(this, 'acc-demo-1', false)">
+                <span class="ds-accordion-title">{{ t('showcase.acc_1_title', '1. Tokens CSS & Thèmes Dynamiques') }}</span>
+                <span class="ds-accordion-icon" style="transform: rotate(180deg);">▾</span>
+              </button>
+              <div id="acc-demo-1" class="ds-accordion-body" style="display: block;">
+                {{ t('showcase.acc_1_body', 'Toutes les couleurs, ombres, espacements et typographies utilisent les variables var(--ds-*) compatibles avec le mode sombre.') }}
+              </div>
+            </div>
+            <div class="ds-accordion-item">
+              <button type="button" class="ds-accordion-header" aria-expanded="false" onclick="toggleDsAccordion(this, 'acc-demo-2', false)">
+                <span class="ds-accordion-title">{{ t('showcase.acc_2_title', '2. Grille & Composants 100% Responsives') }}</span>
+                <span class="ds-accordion-icon">▾</span>
+              </button>
+              <div id="acc-demo-2" class="ds-accordion-body" style="display: none;">
+                {{ t('showcase.acc_2_body', 'Les grilles, modales, tiroirs et tableaux s\'adaptent automatiquement aux smartphones, tablettes et écrans larges.') }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Section 6 : Tokens Visuels & Guide pour les Modules ── #}
   <div class="ds-card mb-4">
     <div class="ds-card-header">
       <h3 class="ds-card-title">{{ t('base.nuancier_des_tokens_semantiques', 'Nuancier des Tokens Sémantiques') }}</h3>
@@ -182,46 +287,91 @@
     </div>
     <div class="ds-card-body">
       <div class="row g-3 text-center">
-        <div class="col-md-2 col-4">
-          <div class="p-3 rounded-3 shadow-xs mb-1" style="background-color: var(--ds-color-primary); color: var(--ds-color-primary-text); min-height: 60px;">{{ t('base.primary', 'Primary') }}</div>
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded-3 shadow-xs mb-1 d-flex align-items-center justify-content-center fw-semibold" style="background-color: var(--ds-color-primary); color: var(--ds-color-primary-text); min-height: 60px;">{{ t('base.primary', 'Primary') }}</div>
           <div class="small fw-semibold">{{ t('base.ds_color_primary', '--ds-color-primary') }}</div>
         </div>
-        <div class="col-md-2 col-4">
-          <div class="p-3 rounded-3 shadow-xs mb-1" style="background-color: var(--ds-color-accent); color: #fff; min-height: 60px;">{{ t('base.accent', 'Accent') }}</div>
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded-3 shadow-xs mb-1 d-flex align-items-center justify-content-center fw-semibold" style="background-color: var(--ds-color-accent); color: #fff; min-height: 60px;">{{ t('base.accent', 'Accent') }}</div>
           <div class="small fw-semibold">{{ t('base.ds_color_accent', '--ds-color-accent') }}</div>
         </div>
-        <div class="col-md-2 col-4">
-          <div class="p-3 rounded-3 shadow-xs mb-1 border" style="background-color: var(--ds-color-surface); color: var(--ds-color-text); min-height: 60px;">{{ t('base.surface', 'Surface') }}</div>
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded-3 shadow-xs mb-1 border d-flex align-items-center justify-content-center fw-semibold" style="background-color: var(--ds-color-surface); color: var(--ds-color-text); min-height: 60px;">{{ t('base.surface', 'Surface') }}</div>
           <div class="small fw-semibold">{{ t('base.ds_color_surface', '--ds-color-surface') }}</div>
         </div>
-        <div class="col-md-2 col-4">
-          <div class="p-3 rounded-3 shadow-xs mb-1" style="background-color: var(--ds-color-success); color: #fff; min-height: 60px;">{{ t('base.success', 'Success') }}</div>
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded-3 shadow-xs mb-1 d-flex align-items-center justify-content-center fw-semibold" style="background-color: var(--ds-color-success); color: #fff; min-height: 60px;">{{ t('base.success', 'Success') }}</div>
           <div class="small fw-semibold">{{ t('base.ds_color_success', '--ds-color-success') }}</div>
         </div>
-        <div class="col-md-2 col-4">
-          <div class="p-3 rounded-3 shadow-xs mb-1" style="background-color: var(--ds-color-warning); color: #fff; min-height: 60px;">{{ t('base.warning', 'Warning') }}</div>
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded-3 shadow-xs mb-1 d-flex align-items-center justify-content-center fw-semibold" style="background-color: var(--ds-color-warning); color: #fff; min-height: 60px;">{{ t('base.warning', 'Warning') }}</div>
           <div class="small fw-semibold">{{ t('base.ds_color_warning', '--ds-color-warning') }}</div>
         </div>
-        <div class="col-md-2 col-4">
-          <div class="p-3 rounded-3 shadow-xs mb-1" style="background-color: var(--ds-color-danger); color: #fff; min-height: 60px;">{{ t('base.danger', 'Danger') }}</div>
+        <div class="col-md-2 col-6">
+          <div class="p-3 rounded-3 shadow-xs mb-1 d-flex align-items-center justify-content-center fw-semibold" style="background-color: var(--ds-color-danger); color: #fff; min-height: 60px;">{{ t('base.danger', 'Danger') }}</div>
           <div class="small fw-semibold">{{ t('base.ds_color_danger', '--ds-color-danger') }}</div>
         </div>
       </div>
     </div>
   </div>
 
-  {# ── Section 6 : État Vide (Empty State) ── #}
+  {# ── Section 7 : État Vide (Empty State) ── #}
   <div class="mb-4">
     <!-- MELODI_CHILDREN:empty_state -->
+  </div>
+
+  {# ── Modale & Tiroir de démonstration ── #}
+  <div id="showcase-confirm-modal" class="ds-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" onclick="if(event.target === this) closeDsModal('showcase-confirm-modal')">
+    <div class="ds-modal-dialog ds-modal-sm" onclick="event.stopPropagation()">
+      <div class="ds-modal-content">
+        <div class="ds-modal-header">
+          <h5 class="ds-modal-title">{{ t('showcase.modal_demo_title', 'Confirmation d\'action') }}</h5>
+          <button type="button" class="ds-modal-close" aria-label="{{ t('close', 'Fermer') }}" onclick="closeDsModal('showcase-confirm-modal')">✕</button>
+        </div>
+        <div class="ds-modal-body">
+          <p class="mb-0 text-muted">{{ t('showcase.modal_demo_body', 'Cette fenêtre modale est 100% native, accessible au clavier (touche Échap) et adaptée aux écrans mobiles.') }}</p>
+        </div>
+        <div class="ds-modal-footer">
+          <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm" onclick="closeDsModal('showcase-confirm-modal')">{{ t('base.annuler', 'Annuler') }}</button>
+          <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" onclick="closeDsModal('showcase-confirm-modal'); showDsToast('{{ t('showcase.action_confirmed', 'Action confirmée !') }}', 'success');">{{ t('common.confirm', 'Confirmer') }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="showcase-drawer" class="ds-drawer-backdrop" style="display: none;" role="dialog" aria-modal="true" onclick="if(event.target === this) closeDsDrawer('showcase-drawer')">
+    <div class="ds-drawer ds-drawer-right" style="width: 400px; max-width: 100vw;" onclick="event.stopPropagation()">
+      <div class="ds-drawer-header">
+        <div>
+          <h4 class="ds-drawer-title">{{ t('showcase.drawer_demo_title', 'Panneau Latéral (Drawer)') }}</h4>
+          <p class="ds-drawer-subtitle">{{ t('showcase.drawer_demo_subtitle', 'Inspection rapide sans quitter la page') }}</p>
+        </div>
+        <button type="button" class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" onclick="closeDsDrawer('showcase-drawer')">✕</button>
+      </div>
+      <div class="ds-drawer-body">
+        <p class="text-muted small">{{ t('showcase.drawer_demo_body', 'Idéal pour afficher les détails d\'un enregistrement ERP, des filtres avancés ou un formulaire secondaire sur ordinateur comme sur mobile.') }}</p>
+      </div>
+      <div class="ds-drawer-footer">
+        <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm" onclick="closeDsDrawer('showcase-drawer')">{{ t('close', 'Fermer') }}</button>
+      </div>
+    </div>
   </div>
 
 </div>
 
 <script>
   function switchTheme(themeName) {
-    document.documentElement.setAttribute('data-theme', themeName);
-    document.body.setAttribute('data-theme', themeName);
-    // Persist in session/localStorage
-    fetch('/admin/design-system/set-theme?theme=' + themeName, { method: 'POST' }).catch(() => {});
+    if (typeof window.setDsTheme === 'function') {
+      window.setDsTheme(themeName);
+    } else {
+      document.documentElement.setAttribute('data-theme', themeName);
+      document.body.setAttribute('data-theme', themeName);
+      fetch('/admin/design-system/set-theme?theme=' + encodeURIComponent(themeName), { method: 'POST' }).catch(() => {});
+    }
+    document.querySelectorAll('[data-theme-btn]').forEach(function (btn) {
+      var isTarget = btn.getAttribute('data-theme-btn') === themeName;
+      btn.classList.toggle('ds-btn-primary', isTarget);
+      btn.classList.toggle('ds-btn-ghost', !isTarget);
+    });
   }
 </script>

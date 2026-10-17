@@ -79,7 +79,7 @@ class DesignSystemWebController:
             {"code": "<code>TBL-01</code>", "name": "DataTable", "category": "Données", "status": '<span class="ds-badge ds-badge-success ds-badge-dot">Actif</span>'},
             {"code": "<code>KPI-01</code>", "name": "StatCard", "category": "Données", "status": '<span class="ds-badge ds-badge-success ds-badge-dot">Actif</span>'},
         ]
-        table_comp = ds_data_table(columns=columns, rows=rows)
+        table_comp = ds_data_table(columns=columns, rows=rows, mobile_cards=True)
         content.add(table_comp, "data_table")
 
         table_action = ds_button("Exporter", variant="outline", size="sm", icon="download")

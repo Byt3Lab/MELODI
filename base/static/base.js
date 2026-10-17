@@ -485,9 +485,12 @@
             const inst = new Dropdown(dropdownTrigger);
             inst.toggle();
             return;
-        } else if (!e.target.closest('.dropdown-menu, .ds-dropdown-menu')) {
+        } else if (!e.target.closest('.dropdown-menu, .ds-dropdown-menu, .ds-dropdown')) {
             // Close open dropdowns when clicking outside
-            document.querySelectorAll('.dropdown-menu.show, .ds-dropdown-menu.show').forEach(m => m.classList.remove('show'));
+            document.querySelectorAll('.dropdown-menu.show, .ds-dropdown-menu.show, .ds-dropdown-menu[style*="block"]').forEach(m => {
+                m.classList.remove('show');
+                if (m.style.display === 'block') m.style.display = 'none';
+            });
         }
 
         // H. Offcanvas Trigger
@@ -534,10 +537,223 @@
                     inst.hide();
                 }
             }
+            document.querySelectorAll('.ds-drawer-backdrop, .ds-modal-backdrop:has(.ds-modal-dialog)').forEach(el => {
+                if (el.style.display !== 'none') {
+                    el.style.display = 'none';
+                    document.body.style.overflow = '';
+                }
+            });
         }
     });
 
-    /* ── 8. Fallback & Compatibility Exports ──────────────────────────────────── */
+    /* ── 8. Global Design System Component Helpers ────────────────────────────── */
+    window.toggleDsDropdown = window.toggleDsDropdown || function (btn) {
+        if (!btn) return;
+        const container = btn.closest('.ds-dropdown, .dropdown');
+        if (!container) return;
+        const menu = container.querySelector('.ds-dropdown-menu, .dropdown-menu');
+        if (!menu) return;
+        const isVisible = menu.classList.contains('show') || menu.style.display === 'block';
+        document.querySelectorAll('.ds-dropdown-menu, .dropdown-menu').forEach(m => {
+            m.classList.remove('show');
+            if (m.style.display === 'block') m.style.display = 'none';
+        });
+        if (!isVisible) {
+            menu.classList.add('show');
+            menu.style.display = 'block';
+            btn.setAttribute('aria-expanded', 'true');
+        } else {
+            btn.setAttribute('aria-expanded', 'false');
+        }
+    };
+
+    window.switchDsTab = window.switchDsTab || function (btn, targetId) {
+        if (!btn) return;
+        const container = btn.closest('.ds-tabs-container, .nav, [role="tablist"]') || btn.parentElement;
+        if (container) {
+            container.querySelectorAll('.ds-tab-btn, .nav-link, [role="tab"]').forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-selected', 'false');
+            });
+        }
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+
+        const root = btn.closest('.ds-tabs-container') || document;
+        if (targetId) {
+            root.querySelectorAll('.ds-tab-pane, .tab-pane').forEach(p => {
+                p.classList.remove('active', 'show');
+                p.style.display = 'none';
+            });
+            const target = document.getElementById('tab-' + targetId) || document.getElementById(targetId);
+            if (target) {
+                target.classList.add('active', 'show');
+                target.style.display = 'block';
+            }
+        }
+    };
+
+    window.toggleDsAccordion = window.toggleDsAccordion || function (btn, bodyId, allowMultiple) {
+        if (!btn) return;
+        const accordion = btn.closest('.ds-accordion');
+        const body = document.getElementById(bodyId);
+        if (!body) return;
+        const isOpen = body.style.display !== 'none' && !body.classList.contains('collapse');
+
+        if (!allowMultiple && accordion) {
+            accordion.querySelectorAll('.ds-accordion-body').forEach(b => {
+                b.style.display = 'none';
+            });
+            accordion.querySelectorAll('.ds-accordion-header').forEach(h => {
+                h.classList.remove('active');
+                h.setAttribute('aria-expanded', 'false');
+                const icon = h.querySelector('.ds-accordion-icon');
+                if (icon) icon.style.transform = 'rotate(0deg)';
+            });
+        }
+
+        if (!isOpen) {
+            body.style.display = 'block';
+            btn.classList.add('active');
+            btn.setAttribute('aria-expanded', 'true');
+            const icon = btn.querySelector('.ds-accordion-icon');
+            if (icon) icon.style.transform = 'rotate(180deg)';
+        } else {
+            body.style.display = 'none';
+            btn.classList.remove('active');
+            btn.setAttribute('aria-expanded', 'false');
+            const icon = btn.querySelector('.ds-accordion-icon');
+            if (icon) icon.style.transform = 'rotate(0deg)';
+        }
+    };
+
+    window.openDsDrawer = window.openDsDrawer || function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.classList.contains('offcanvas') || el.classList.contains('ds-offcanvas')) {
+            Offcanvas.getOrCreateInstance(el).show();
+            return;
+        }
+        el.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    };
+
+    window.closeDsDrawer = window.closeDsDrawer || function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.classList.contains('offcanvas') || el.classList.contains('ds-offcanvas')) {
+            Offcanvas.getOrCreateInstance(el).hide();
+            return;
+        }
+        el.style.display = 'none';
+        document.body.style.overflow = '';
+    };
+
+    window.openDsModal = window.openDsModal || function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.classList.contains('modal') || el.classList.contains('ds-modal')) {
+            Modal.getOrCreateInstance(el).show();
+            return;
+        }
+        el.style.display = 'flex';
+        el.classList.add('show');
+        document.body.style.overflow = 'hidden';
+    };
+
+    window.closeDsModal = window.closeDsModal || function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.classList.contains('modal') || el.classList.contains('ds-modal')) {
+            Modal.getOrCreateInstance(el).hide();
+            return;
+        }
+        el.style.display = 'none';
+        el.classList.remove('show');
+        document.body.style.overflow = '';
+    };
+
+    window.copyDsText = window.copyDsText || function (btn) {
+        if (!btn) return;
+        const text = btn.getAttribute('data-copy-text') || '';
+        const successLabel = btn.getAttribute('data-success-label') || 'Copied!';
+        const labelSpan = btn.querySelector('.ds-copy-label');
+        const originalText = labelSpan ? labelSpan.innerText : '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+                if (labelSpan) labelSpan.innerText = successLabel;
+                btn.classList.add('ds-btn-success');
+                setTimeout(function () {
+                    if (labelSpan) labelSpan.innerText = originalText;
+                    btn.classList.remove('ds-btn-success');
+                }, 1800);
+            });
+        }
+    };
+
+    window.updateDsFileName = window.updateDsFileName || function (input) {
+        if (!input) return;
+        const wrapper = input.closest('.ds-file-dropzone');
+        if (!wrapper) return;
+        const label = wrapper.querySelector('.ds-file-selected-name');
+        if (!label) return;
+        if (input.files && input.files.length > 0) {
+            const names = Array.from(input.files).map(f => f.name).join(', ');
+            label.textContent = names;
+            label.style.display = 'block';
+        } else {
+            label.style.display = 'none';
+        }
+    };
+
+    window.toggleDsTreeNode = window.toggleDsTreeNode || function (el) {
+        if (!el) return;
+        const li = el.closest('li');
+        if (!li) return;
+        const sub = li.querySelector('.ds-tree-sub');
+        const toggle = el.querySelector('.ds-tree-toggle');
+        if (sub) {
+            const isHidden = sub.style.display === 'none';
+            sub.style.display = isHidden ? 'block' : 'none';
+            if (toggle) toggle.textContent = isHidden ? '▾' : '▸';
+        }
+    };
+
+    window.showDsToast = window.showDsToast || function (message, variant, title) {
+        if (window.MelodiUI && window.MelodiUI.Toast && typeof window.MelodiUI.Toast.notify === 'function') {
+            return window.MelodiUI.Toast.notify({ message: message, variant: variant || 'info', title: title || '' });
+        }
+        let container = document.getElementById('ds-toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'ds-toast-container';
+            container.style.cssText = 'position:fixed;bottom:1.25rem;right:1.25rem;z-index:1090;display:flex;flex-direction:column;gap:0.65rem;max-width:calc(100vw - 2.5rem);';
+            document.body.appendChild(container);
+        }
+        const colors = {
+            success: 'var(--ds-color-success, #10b981)',
+            danger: 'var(--ds-color-danger, #ef4444)',
+            warning: 'var(--ds-color-warning, #f59e0b)',
+            info: 'var(--ds-color-primary, #002a4e)'
+        };
+        const accent = colors[variant] || colors.info;
+        const toast = document.createElement('div');
+        toast.className = 'ds-toast show';
+        toast.style.borderLeft = '4px solid ' + accent;
+        toast.innerHTML =
+            '<div style="flex:1;min-width:0;">' +
+            (title ? '<div style="font-weight:600;font-size:0.875rem;color:var(--ds-color-text);margin-bottom:2px;">' + title + '</div>' : '') +
+            '<div style="font-size:0.8125rem;color:var(--ds-color-text-muted);">' + (message || '') + '</div>' +
+            '</div>' +
+            '<button type="button" class="ds-toast-close" aria-label="Close">&times;</button>';
+        toast.querySelector('.ds-toast-close').addEventListener('click', () => toast.remove());
+        container.appendChild(toast);
+        setTimeout(() => {
+            if (toast.parentNode) toast.remove();
+        }, 4000);
+    };
+
+    /* ── 9. Fallback & Compatibility Exports ──────────────────────────────────── */
     const UI = {
         Modal,
         Tab,
@@ -557,6 +773,9 @@
             show() {}
             hide() {}
             dispose() {}
+            static notify(opts = {}) {
+                window.showDsToast(opts.message, opts.variant, opts.title);
+            }
         }
     };
 
@@ -570,6 +789,9 @@
         if (!theme) return;
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('melodi_theme', theme);
+        document.querySelectorAll('.ds-theme-switcher select').forEach(sel => {
+            if (sel.value !== theme) sel.value = theme;
+        });
         // Persist to user session via API/route
         try {
             fetch('/admin/design-system/set-theme?theme=' + encodeURIComponent(theme), {
