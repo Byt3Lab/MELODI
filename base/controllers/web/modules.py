@@ -2,6 +2,7 @@ from core.routing import Request, Response
 from core.page_builder import Page, Component
 from base.components import admin_layout
 from base.services.hub_client_service import HubClientService
+from core.utils import is_docker
 
 class ModulesWebController:
     @staticmethod
@@ -63,12 +64,14 @@ class ModulesWebController:
         base_infos = request.app.module_manager.get_module_infos("base") or {}
         current_version = base_infos.get("version") or getattr(request.app.config, "APP_VERSION", "0.1.0")
         platform_info = hub_service.get_system_platform_info()
+        is_docker_env = is_docker(request.app)
         content = Component(module_name="base", name="update", context={
             "hub_url": hub_url,
             "current_version": current_version,
             "platform_info": platform_info,
             "system_platform": platform_info["full_name"],
-            "target_platform": platform_info["target_platform"]
+            "target_platform": platform_info["target_platform"],
+            "is_docker": is_docker_env,
         })
         page = Page("Mise à jour de l'application", admin_layout(content))
         return await response.render_page(page)

@@ -108,18 +108,13 @@ def get_datetime():
     return datetime.now()
 
 def is_docker(app=None) -> bool:
-    if os.path.exists("/.dockerenv") or os.environ.get("IS_DOCKER") == "1" or os.environ.get("DOCKER_CONTAINER") == "1":
-        return True
     if app and hasattr(app, "running_config") and isinstance(app.running_config, dict):
-        if "docker" in str(app.running_config.get("plateform", "")).lower():
+        if str(app.running_config.get("plateform", "")).strip().lower() == "docker":
             return True
     try:
-        from core.config import PATH_DIR_CONFIG
-        p = join_paths(PATH_DIR_CONFIG, "core_plateform.config")
-        if path_exist(p):
-            val = read_file(p)
-            if "docker" in str(val or "").lower():
-                return True
+        val = get_config("plateform")
+        if str(val or "").strip().lower() == "docker":
+            return True
     except Exception:
         pass
     return False

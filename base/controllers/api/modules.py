@@ -2,6 +2,7 @@ from core.routing.request import Request
 from core.routing.response import Response
 from base.services.module_service import ModuleService
 from core.routing import Request, Response
+from core.utils import is_docker
 
 class ModulesAPIController:
     @staticmethod
@@ -79,6 +80,13 @@ class ModulesAPIController:
 
     @staticmethod
     async def upload_core_to_update(request: Request, response: Response):
+        if is_docker(request.app):
+            error_msg = request.module.t(
+                "base.docker_core_update_blocked",
+                "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker."
+            )
+            return response.render_json({"error": error_msg}, status_code=403)
+
         files = request.files   
         file_storage = files.get("file")
         form = request.form

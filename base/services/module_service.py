@@ -4,7 +4,7 @@ import shutil
 import json
 import uuid
 from werkzeug.utils import secure_filename
-from core.utils import join_paths, path_exist, create_dir_if_not_exist, read_file, calculateSHA256
+from core.utils import join_paths, path_exist, create_dir_if_not_exist, read_file, calculateSHA256, is_docker
 from core.service import Service
 
 class ModuleService(Service):
@@ -209,6 +209,12 @@ class ModuleService(Service):
         - scripts/
         - les fichiers racines (main.py, etc.)
         """
+        if is_docker(self.app):
+            return False, self.module.t(
+                "base.docker_core_update_blocked",
+                "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker."
+            )
+
         allow_backup = options.get("allow_backup", True)
         allow_upgrade = options.get("allow_upgrade", False)
         module_hash = options.get("module_hash", None)

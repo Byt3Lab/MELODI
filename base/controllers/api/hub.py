@@ -1,5 +1,6 @@
 from core.routing import Request, Response
 from base.services.hub_client_service import HubClientService
+from core.utils import is_docker
 
 class BaseHubAPIController:
 
@@ -112,6 +113,13 @@ class BaseHubAPIController:
 
     @staticmethod
     async def update_remote_core_api(request: Request, response: Response):
+        if is_docker(request.app):
+            error_msg = request.module.t(
+                "base.docker_core_update_blocked",
+                "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker."
+            )
+            return response.render_json({"error": error_msg}, status_code=403)
+
         json_body = request.json or {}
         form = request.form or {}
         download_url = json_body.get("download_url") or form.get("download_url")

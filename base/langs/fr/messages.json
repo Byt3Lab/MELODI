@@ -1559,5 +1559,9 @@
   "Dumps Contexte (Démo)": "Dumps Contexte (Démo)",
   "base.selectionner_l_agence": "Sélectionner l'agence",
   "base.rechercher_par_nom_pays": "Rechercher par nom, pays, ville, code...",
-  "base.tous_droits_reserves": "Tous droits réservés."
+  "base.tous_droits_reserves": "Tous droits réservés.",
+  "base.docker_core_update_blocked": "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker.",
+  "base.docker_core_update_warning_title": "Mise à jour du Core verrouillée en environnement Docker",
+  "base.docker_core_update_warning_desc": "Cette instance de MELODI s'exécute au sein d'un conteneur Docker. La mise à jour directe du Core via cette interface est bloquée afin de garantir la cohérence de l'image de conteneur. Veuillez utiliser MELODI Launcher pour mettre à jour MELODI et relancer Docker.",
+  "base.docker_launcher_required": "Mise à jour via MELODI Launcher requise"
 }

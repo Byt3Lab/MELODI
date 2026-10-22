@@ -42,3 +42,10 @@ class EventListener:
             task = asyncio.create_task(callback(data)) 
             self.background_tasks.add(task)
             task.add_done_callback(self.background_tasks.discard)
+
+    # Aliases for explicit naming and backward compatibility
+    add_event_listener = add
+    remove_event_listener = remove
+    clear_event_listeners = clear
+    remove_all_listeners = remove_all
+    notify_event = notify

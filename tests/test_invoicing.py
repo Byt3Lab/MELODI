@@ -106,41 +106,40 @@ class TestInvoicingService(unittest.TestCase):
             session = MagicMock()
             session.flush = AsyncMock()
 
-            # Mock TreasuryService create_transaction
+            # Mock TreasuryService create_transaction safely with patch.object
             from modules.melodi_treasury.services.services import TreasuryService
-            TreasuryService.create_transaction = AsyncMock()
+            with patch.object(TreasuryService, "create_transaction", new_callable=AsyncMock) as mock_create_tx:
+                invoice = InvoiceModel(
+                    invoice_id="inv-123",
+                    branch_id="branch-1",
+                    invoice_type=InvoiceType.IN_CUSTOMER,
+                    invoice_number="INV-2026-0001",
+                    contact_id="contact-1",
+                    status=InvoiceStatus.VALIDATED,
+                    total_amount=Decimal("500.0000"),
+                    amount_paid=Decimal("0.0000")
+                )
 
-            invoice = InvoiceModel(
-                invoice_id="inv-123",
-                branch_id="branch-1",
-                invoice_type=InvoiceType.IN_CUSTOMER,
-                invoice_number="INV-2026-0001",
-                contact_id="contact-1",
-                status=InvoiceStatus.VALIDATED,
-                total_amount=Decimal("500.0000"),
-                amount_paid=Decimal("0.0000")
-            )
+                result_mock = MagicMock()
+                result_mock.scalar_one_or_none = MagicMock(return_value=invoice)
+                session.execute = AsyncMock(return_value=result_mock)
 
-            result_mock = MagicMock()
-            result_mock.scalar_one_or_none = MagicMock(return_value=invoice)
-            session.execute = AsyncMock(return_value=result_mock)
+                res_invoice = await InvoicingService.register_invoice_payment(
+                    session=session,
+                    invoice_id="inv-123",
+                    journal_id="journal-456",
+                    amount="200.00",
+                    created_by_user_id="user-999"
+                )
 
-            res_invoice = await InvoicingService.register_invoice_payment(
-                session=session,
-                invoice_id="inv-123",
-                journal_id="journal-456",
-                amount="200.00",
-                created_by_user_id="user-999"
-            )
-
-            self.assertEqual(res_invoice.amount_paid, Decimal("200.0000"))
-            self.assertEqual(res_invoice.status, InvoiceStatus.PARTIALLY_PAID)
-            
-            # Verify treasury service was called with IN direction
-            TreasuryService.create_transaction.assert_called_once()
-            args, kwargs = TreasuryService.create_transaction.call_args
-            self.assertEqual(kwargs.get("direction"), TransactionDirection.IN)
-            self.assertEqual(kwargs.get("amount"), Decimal("200.00"))
+                self.assertEqual(res_invoice.amount_paid, Decimal("200.0000"))
+                self.assertEqual(res_invoice.status, InvoiceStatus.PARTIALLY_PAID)
+                
+                # Verify treasury service was called with IN direction
+                mock_create_tx.assert_called_once()
+                args, kwargs = mock_create_tx.call_args
+                self.assertEqual(kwargs.get("direction"), TransactionDirection.IN)
+                self.assertEqual(kwargs.get("amount"), Decimal("200.00"))
 
         self.loop.run_until_complete(run_test())
 

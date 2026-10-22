@@ -19,9 +19,10 @@ class Cache:
     Main Cache service class that delegates directly to a configured backend.
     """
     
-    def __init__(self, type: str = "memory", app: Application | None = None, **kwargs):
+    def __init__(self, type: str = "memory", app: Application | None = None, backend: str | None = None, **kwargs):
         self.app = app
-        self.backend: CacheInterface = self._create_backend(type, **kwargs)
+        backend_type = backend or type
+        self.backend: CacheInterface = self._create_backend(backend_type, **kwargs)
 
     def _create_backend(self, type: str = "memory", **kwargs) -> CacheInterface:
         backend_kwargs = kwargs.copy()

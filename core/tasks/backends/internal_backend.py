@@ -50,7 +50,11 @@ class InternalTaskBackend(TaskBackend):
         self._tasks: dict[str, dict[str, Any]] = {}
         self._workers: list[asyncio.Task] = []
         self._running = False
-        self._init_lock = asyncio.Lock() if asyncio.get_event_loop().is_running() else None
+        try:
+            loop = asyncio.get_running_loop()
+            self._init_lock = asyncio.Lock() if loop.is_running() else None
+        except RuntimeError:
+            self._init_lock = None
 
     async def _init_redis(self) -> bool:
         """Attempt to verify or establish connection to Redis."""

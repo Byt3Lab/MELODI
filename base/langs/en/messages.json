@@ -1559,5 +1559,9 @@
   "Dumps Contexte (Démo)": "Context Dumps (Demo)",
   "base.selectionner_l_agence": "Select Branch",
   "base.rechercher_par_nom_pays": "Search by name, country, city, code...",
-  "base.tous_droits_reserves": "All rights reserved."
+  "base.tous_droits_reserves": "All rights reserved.",
+  "base.docker_core_update_blocked": "Core update is disabled inside a Docker container. Please use MELODI Launcher to update MELODI and restart Docker.",
+  "base.docker_core_update_warning_title": "Core update locked in Docker environment",
+  "base.docker_core_update_warning_desc": "This MELODI instance is running inside a Docker container. Direct Core updates via this web interface are blocked to maintain container image consistency. Please use MELODI Launcher to update MELODI and restart Docker.",
+  "base.docker_launcher_required": "Update via MELODI Launcher required"
 }

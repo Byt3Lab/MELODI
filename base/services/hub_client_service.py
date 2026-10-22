@@ -3,7 +3,7 @@ import uuid
 import shutil
 import httpx
 from core.service import Service
-from core.utils import join_paths, create_dir_if_not_exist
+from core.utils import join_paths, create_dir_if_not_exist, is_docker
 from base.repositories.setting_repository import SettingRepository
 from base.services.module_service import ModuleService
 
@@ -360,6 +360,12 @@ class HubClientService(Service):
         """
         Downloads a core update ZIP from the Hub and updates the application core.
         """
+        if is_docker(self.app):
+            return False, self.module.t(
+                "base.docker_core_update_blocked",
+                "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker."
+            )
+
         if options is None:
             options = {}
 

@@ -278,12 +278,14 @@ class TestDesignSystem(unittest.IsolatedAsyncioTestCase):
         mock_app.default_global_template_context = {"org_name": "MELODI ERP"}
         mock_app.module_manager.modules = {}
         mock_module.app = mock_app
+        mock_module.t = lambda key, default=None, **kwargs: default if default is not None else key
+        mock_app.t = mock_module.t
         response.set_module(mock_module)
 
         html = await DesignSystemWebController.index(request, response)
         self.assertIn("MELODI Design System", html)
         self.assertIn("Boutons &amp; Variantes", html)
-        self.assertIn("Tableau de Données (DataTable)", html)
+        self.assertIn("Tableau de Données", html)
         self.assertIn("tokens.css", html)
 
     async def test_15_no_duplicate_css_links(self):

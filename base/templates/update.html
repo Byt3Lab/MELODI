@@ -173,6 +173,8 @@ Système de Mises à jour du Core | MELODI ERP
     }
 </style>
 
+{% set is_docker_active = (is_docker or (running_config is defined and running_config.plateform == 'docker')) %}
+
 <div class="container-modern">
     <!-- Header Banner -->
     <div class="hero-banner-card p-4 p-md-5 mb-4 animate-fade-in position-relative overflow-hidden">
@@ -186,7 +188,9 @@ Système de Mises à jour du Core | MELODI ERP
                         <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
                             <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1 x-small fw-bold">{{ t('base.moteur_principal_core', 'Moteur Principal Core') }}</span>
                             <span class="platform-badge-pill">
-                                {% if target_platform == 'windows' %}
+                                {% if is_docker_active %}
+                                  🐳 {{ t('base.docker', 'Docker') }}
+                                {% elif target_platform == 'windows' %}
                                   🪟 Windows
                                 {% elif target_platform == 'mac' %}
                                   🍎 macOS
@@ -224,6 +228,30 @@ Système de Mises à jour du Core | MELODI ERP
         </div>
     </div>
 
+    {% if is_docker_active %}
+    <!-- Docker Environment Warning Banner -->
+    <div class="glass-card mb-4 p-4 border-start border-5 border-warning animate-fade-in" style="background: rgba(254, 252, 232, 0.98);">
+        <div class="d-flex align-items-start gap-3">
+            <div class="p-3 rounded-4 bg-warning bg-opacity-25 flex-shrink-0 d-flex align-items-center justify-content-center" style="width: 52px; height: 52px;">
+                <img src="/static_base_icons?name=lock&fill=%23b45309" style="width: 26px; height: 26px;">
+            </div>
+            <div class="flex-grow-1">
+                <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                    <span class="badge bg-warning text-dark rounded-pill px-3 py-1 x-small fw-bold">{{ t('base.docker', 'Docker') }}</span>
+                    <h5 class="fw-bold mb-0 text-dark">{{ t('base.docker_core_update_warning_title', 'Mise à jour du Core verrouillée en environnement Docker') }}</h5>
+                </div>
+                <p class="text-secondary small mb-3">
+                    {{ t('base.docker_core_update_warning_desc', 'Cette instance de MELODI s\'exécute au sein d\'un conteneur Docker. La mise à jour directe du Core via cette interface est bloquée afin de garantir la cohérence de l\'image de conteneur. Veuillez utiliser MELODI Launcher pour mettre à jour MELODI et relancer Docker.') }}
+                </p>
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-1.5 rounded-pill bg-white border border-warning-subtle text-warning-emphasis small fw-bold shadow-sm">
+                    <img src="/static_base_icons?name=info&fill=%23b45309" style="width: 16px; height: 16px;">
+                    <span>{{ t('base.docker_launcher_required', 'Mise à jour via MELODI Launcher requise') }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Status Overview Cards -->
     <div class="row g-3 mb-4 animate-fade-in">
         <div class="col-md-3">
@@ -245,7 +273,8 @@ Système de Mises à jour du Core | MELODI ERP
                 <div>
                     <div class="text-muted x-small fw-bold text-uppercase">{{ t('base.plateforme_os', 'Plateforme OS') }}</div>
                     <div class="fs-6 fw-bold text-dark text-truncate" style="max-width: 150px;">
-                        {% if target_platform == 'windows' %}🪟 Windows
+                        {% if is_docker_active %}🐳 {{ t('base.docker', 'Docker') }}
+                        {% elif target_platform == 'windows' %}🪟 Windows
                         {% elif target_platform == 'mac' %}🍎 macOS
                         {% else %}🐧 Linux{% endif %}
                     </div>
@@ -333,22 +362,34 @@ Système de Mises à jour du Core | MELODI ERP
                     <form id="uploadForm">
                         <div class="mb-4">
                             <label class="form-label fw-bold small text-primary uppercase">{{ t('base.archive_de_mise_a', 'Archive de Mise à Jour') }}</label>
-                            <div class="upload-box" onclick="document.getElementById('updateFile').click()">
-                                <img src="/static_base_icons?name=folder_zip" style="width: 42px; height: 42px; opacity: 0.7;" class="mb-2">
-                                <div class="fw-bold text-dark small" id="fileNameHint">{{ t('base.selectionner_un_fichier_zip', 'Sélectionner un fichier .zip') }}</div>
-                                <div class="text-muted x-small">{{ t('base.cliquez_ou_glissez_deposez', 'Cliquez ou glissez-déposez le fichier ici') }}</div>
-                                <input type="file" id="updateFile" name="file" accept=".zip" required class="d-none" />
+                            <div class="upload-box {% if is_docker_active %}opacity-50{% endif %}" {% if not is_docker_active %}onclick="document.getElementById('updateFile').click()"{% else %}style="cursor: not-allowed; pointer-events: none;"{% endif %}>
+                                <img src="/static_base_icons?name={% if is_docker_active %}lock&fill=%23b45309{% else %}folder_zip{% endif %}" style="width: 42px; height: 42px; opacity: 0.7;" class="mb-2">
+                                <div class="fw-bold text-dark small" id="fileNameHint">
+                                    {% if is_docker_active %}
+                                        {{ t('base.docker_core_update_blocked', 'Mise à jour verrouillée sous Docker') }}
+                                    {% else %}
+                                        {{ t('base.selectionner_un_fichier_zip', 'Sélectionner un fichier .zip') }}
+                                    {% endif %}
+                                </div>
+                                <div class="text-muted x-small">
+                                    {% if is_docker_active %}
+                                        {{ t('base.docker_launcher_required', 'Mise à jour via MELODI Launcher requise') }}
+                                    {% else %}
+                                        {{ t('base.cliquez_ou_glissez_deposez', 'Cliquez ou glissez-déposez le fichier ici') }}
+                                    {% endif %}
+                                </div>
+                                <input type="file" id="updateFile" name="file" accept=".zip" required class="d-none" {% if is_docker_active %}disabled{% endif %} />
                             </div>
                         </div>
 
                         <div class="mb-4">
                             <label for="hashFile" class="form-label fw-bold small text-primary">{{ t('base.signature_sha_256_optionnel', 'Signature SHA-256 (Optionnel)') }}</label>
-                            <input type="text" id="hashFile" name="module_hash" class="form-control rounded-3 font-monospace small" placeholder="ex: 8b1a9953c461...">
+                            <input type="text" id="hashFile" name="module_hash" class="form-control rounded-3 font-monospace small" placeholder="ex: 8b1a9953c461..." {% if is_docker_active %}disabled{% endif %}>
                         </div>
 
                         <div class="mb-3">
                             <label class="checkbox-card" for="backupCheckbox">
-                                <input type="checkbox" id="backupCheckbox" name="allow_backup" checked class="form-check-input">
+                                <input type="checkbox" id="backupCheckbox" name="allow_backup" checked class="form-check-input" {% if is_docker_active %}disabled{% endif %}>
                                 <div>
                                     <div class="fw-bold small text-dark">{{ t('base.sauvegarde_automatique', 'Sauvegarde automatique') }}</div>
                                     <div class="text-muted x-small">{{ t('base.archiver_le_core_actuel', 'Archiver le Core actuel avant application de la mise à jour') }}</div>
@@ -358,7 +399,7 @@ Système de Mises à jour du Core | MELODI ERP
 
                         <div class="mb-4">
                             <label class="checkbox-card border-warning-subtle" for="upgradeCheckbox">
-                                <input type="checkbox" id="upgradeCheckbox" name="allow_upgrade" class="form-check-input">
+                                <input type="checkbox" id="upgradeCheckbox" name="allow_upgrade" class="form-check-input" {% if is_docker_active %}disabled{% endif %}>
                                 <div>
                                     <div class="fw-bold small text-warning">{{ t('base.forcer_la_version', 'Forcer la version') }}</div>
                                     <div class="text-muted x-small">{{ t('base.autoriser_la_reinstallation_ou', 'Autoriser la réinstallation ou le downgrade du Core') }}</div>
@@ -366,9 +407,15 @@ Système de Mises à jour du Core | MELODI ERP
                             </label>
                         </div>
 
-                        <button type="submit" id="uploadBtn" class="btn btn-gradient-primary w-100 d-inline-flex align-items-center justify-content-center gap-2">
-                            <img src="/static_base_icons?name=rocket_launch&fill=white" style="width: 18px; height: 18px;">
-                            <span>{{ t('base.lancer_la_mise_a', 'Lancer la mise à jour du Core') }}</span>
+                        <button type="submit" id="uploadBtn" class="btn {% if is_docker_active %}btn-secondary{% else %}btn-gradient-primary{% endif %} w-100 d-inline-flex align-items-center justify-content-center gap-2" {% if is_docker_active %}disabled title="{{ t('base.docker_core_update_blocked', 'La mise à jour du Core est désactivée dans un conteneur Docker.') }}"{% endif %}>
+                            <img src="/static_base_icons?name={% if is_docker_active %}lock&fill=white{% else %}rocket_launch&fill=white{% endif %}" style="width: 18px; height: 18px;">
+                            <span>
+                                {% if is_docker_active %}
+                                    {{ t('base.docker_launcher_required', 'Mise à jour via MELODI Launcher requise') }}
+                                {% else %}
+                                    {{ t('base.lancer_la_mise_a', 'Lancer la mise à jour du Core') }}
+                                {% endif %}
+                            </span>
                         </button>
                     </form>
                 </div>
@@ -398,8 +445,11 @@ Système de Mises à jour du Core | MELODI ERP
                         </button>
                     </div>
                 </div>
-                <pre class="terminal-body flex-grow-1 mb-0" id="outputPane">[{{ current_time|default('00:00:00') }}] Console de mise à jour initialisée ({{ system_platform|default('Linux') }}).
-En attente d'instruction...</pre>
+                <pre class="terminal-body flex-grow-1 mb-0" id="outputPane">[{{ current_time|default('00:00:00') }}] Console de mise à jour initialisée ({% if is_docker_active %}Docker{% else %}{{ system_platform|default('Linux') }}{% endif %}).
+{% if is_docker_active %}[INFO] Environnement Docker actif (plateform=docker).
+[VERROU] La mise à jour directe du Core via cette interface est désactivée.
+[ACTION] Utilisez MELODI Launcher pour mettre à jour MELODI et relancer le conteneur.
+{% else %}En attente d'instruction...{% endif %}</pre>
             </div>
         </div>
     </div>
@@ -495,10 +545,17 @@ En attente d'instruction...</pre>
                                     ${optionsHtml}
                                 </select>
                             </div>
+                            {% if is_docker_active %}
+                            <button id="btnRemoteUpdateCore" class="btn btn-secondary text-white rounded-pill px-4 fw-bold shadow-sm d-inline-flex align-items-center gap-1" disabled title="{{ t('base.docker_core_update_blocked', 'La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker.') }}">
+                                <img src="/static_base_icons?name=lock&fill=white" style="width: 16px; height: 16px;">
+                                <span>{{ t('base.docker_launcher_required', 'Mise à jour via MELODI Launcher requise') }}</span>
+                            </button>
+                            {% else %}
                             <button id="btnRemoteUpdateCore" class="btn btn-warning text-dark rounded-pill px-4 fw-bold shadow-sm d-inline-flex align-items-center gap-1">
                                 <img src="/static_base_icons?name=cloud_download" style="width: 16px; height: 16px;">
                                 <span>Appliquer cette version</span>
                             </button>
+                            {% endif %}
                         </div>`;
 
                     const newPlatFilter = document.getElementById('hubPlatformFilter');
@@ -535,6 +592,10 @@ En attente d'instruction...</pre>
 
                     // Online 1-click install button handler
                     btnRemote.addEventListener('click', async () => {
+                        {% if is_docker_active %}
+                        alert("{{ t('base.docker_core_update_blocked', 'La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker.') }}");
+                        return;
+                        {% endif %}
                         const opt = versionSelect.options[versionSelect.selectedIndex];
                         const downloadUrl = opt.getAttribute('data-url');
                         const hash = opt.getAttribute('data-hash');
@@ -623,6 +684,11 @@ En attente d'instruction...</pre>
         // Manual zip upload submit
         document.getElementById('uploadForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            {% if is_docker_active %}
+            logMsg("{{ t('base.docker_core_update_blocked', 'La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker.') }}", 'error');
+            alert("{{ t('base.docker_core_update_blocked', 'La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker.') }}");
+            return;
+            {% endif %}
             const formData = new FormData();
             const file = fileInput.files[0];
             const allow_backup = document.getElementById('backupCheckbox').checked;

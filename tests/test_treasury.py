@@ -24,6 +24,11 @@ class TestTreasuryService(unittest.TestCase):
         async def run_test():
             session = MagicMock()
             session.flush = AsyncMock()
+            branch_mock = MagicMock()
+            branch_mock.currency_code = "XAF"
+            mock_res = MagicMock()
+            mock_res.scalar_one_or_none.return_value = branch_mock
+            session.execute = AsyncMock(return_value=mock_res)
             branch_id = "branch_douala"
             name = "Caisse Principale Douala"
             j_type = JournalType.CASH

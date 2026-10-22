@@ -7,17 +7,7 @@ from unittest.mock import MagicMock, patch
 # Add project root to path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-# Mock werkzeug and core.storage.storage to avoid import errors
-from unittest.mock import MagicMock
-sys.modules['werkzeug'] = MagicMock()
-sys.modules['werkzeug.utils'] = MagicMock()
-sys.modules['flask'] = MagicMock()
-sys.modules['flask'] = MagicMock()
-sys.modules['sqlalchemy'] = MagicMock()
-sys.modules['sqlalchemy.orm'] = MagicMock()
-sys.modules['sqlalchemy.ext'] = MagicMock()
-sys.modules['sqlalchemy.ext.declarative'] = MagicMock()
-# Also mock core.storage.storage if needed, but werkzeug should be enough if that's the only error
+# Tests for core.cache.Cache
 
 from core.cache import Cache
 
@@ -93,7 +83,7 @@ class TestCacheService(unittest.TestCase):
                 shutil.rmtree(test_dir)
         print("FileCache tests passed.")
 
-    @patch('core.cache.cache.redis')
+    @patch('core.cache.redis_cache.redis')
     def test_redis_cache(self, mock_redis_module):
         print("\nTesting RedisCache (Mocked)...")
         

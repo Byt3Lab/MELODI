@@ -122,12 +122,17 @@ class Component:
         # 2. Jinja pre-compilation of component template with isolated context
         if template and ("{%" in template or "{{" in template):
             try:
+                def _default_t(key, default=None, **kwargs):
+                    return default if default is not None else key
+
                 render_ctx = {
                     "hasattr": hasattr,
                     "getattr": getattr,
                     "len": len,
                     "str": str,
                     "int": int,
+                    "t": collected_context.get("t", _default_t),
+                    "_": collected_context.get("_", _default_t),
                     **collected_context
                 }
                 template = jinja2.Template(template).render(**render_ctx)
