@@ -179,109 +179,179 @@ commerce
 
 When an important operation happens, a module should emit hooks or events so other modules can react without direct coupling.
 
-This is especially important during deletion flows. The module owning the data is responsible for emitting the event; other modules subscribe to it.
+### Mandatory Deletion Filter Pattern: Virtual Foreign Key Simulation and Transactional Integrity
 
-### Example: deleting a contact
+Without physical PostgreSQL foreign keys between modules, data integrity and relational constraints must be orchestrated programmatically.
 
-Suppose:
+> **MANDATORY RULE**: Whenever a module deletes an entity that may be referenced by other modules, it **MUST ALWAYS execute a sequential Filter Hook** (`execute_filter` / `hook_manager.filter.execute`) before performing the SQL deletion. It must pass the active database `session` within an atomic transaction.
+
+#### Why a Filter Hook instead of an Event for Deletions?
+- **Events are asynchronous and fire-and-forget**: They run in the background after the fact, cannot participate in the calling database transaction, and cannot halt a deletion that has already occurred.
+- **Filters are synchronous, sequential pipeline hooks**: They allow subscribed modules to inspect the database, perform cascade operations, or veto the deletion before any permanent change is committed.
+
+#### The Three Foreign Key Simulation Modes
+By intercepting a `before_delete` filter, dependent modules can replicate classic SQL foreign key behaviors:
+1. **RESTRICT / NO ACTION (Veto Deletion)**: If dependent records exist that prohibit deletion (e.g. invoices attached to a contact), the subscribing module raises an exception (or sets `payload["allowed"] = False`), which immediately halts the process and triggers a database rollback.
+2. **CASCADE (Transactional Cleanup)**: The subscribing module deletes its own related records using the **exact same database session** provided in the payload.
+3. **SET NULL (Safe Detachment)**: The subscribing module sets its logical foreign key to `NULL` (or reassigns it to an archive ID) using the shared database session.
+
+#### Shared Transaction and Atomic Rollback
+All operations—the `before_delete` filter execution, third-party module cleanup/validation queries, and the parent record's `DELETE`—**must execute inside the same database transaction**:
 
 ```text
-base.contact.id = 125
+               BEGIN TRANSACTION (session)
+                          │
+                          ▼
+            Execute Deletion Filter Hook
+            (passing entity_id + active session)
+                          │
+          ┌───────────────┴───────────────┐
+          ▼                               ▼
+    Module A (Checks)               Module B (Cleanup)
+    Validates rules using session   Cleans related records using session
+          │                               │
+          └───────────────┬───────────────┘
+                          │
+        ┌─────────────────┴─────────────────┐
+        ▼                                   ▼
+[Any Error or Veto Raised]       [All Filters Succeeded]
+        │                                   │
+        ▼                                   ▼
+    ROLLBACK                             DELETE
+(All DB changes reverted            parent record in DB
+ across all modules)                        │
+                                            ▼
+                                         COMMIT
+                                (All changes persisted atomically)
 ```
 
-and:
+If any participating module raises an error or rejects the deletion, the entire database transaction is rolled back: neither the parent record nor any related records are deleted, leaving the database in a consistent state.
 
-```text
-commerce.invoice.customer_id = 125
-```
+### Code Example: Deleting a Contact with Transactional Filter Hook
 
-`commerce` does not need a SQL foreign key.
-
-When `base` tries to delete the contact, it emits:
-
-```text
-base.contact.before_delete
-```
-
-The `commerce` module may intercept it:
+#### 1. The Owning Module (`base`) executes the Filter inside a Transaction
 
 ```python
-@hook("base.contact.before_delete")
-async def check_contact_usage(contact):
-    invoices = await Invoice.where(
-        Invoice.customer_id == contact.id
-    ).all()
+async def delete_contact(self, contact_id: str):
+    async with self.app.db.transaction() as session:
+        # 1. Fetch the target entity
+        contact = await self.contact_repo.get_by_id(contact_id, session=session)
+        if not contact:
+            raise NotFoundError(f"Contact {contact_id} not found.")
 
-    if invoices:
-        raise CannotDeleteContact(
-            "This contact is used by invoices."
-        )
+        # 2. Build the deletion filter payload with the active database session
+        filter_payload = {
+            "entity": contact,
+            "entity_id": contact_id,
+            "session": session,
+            "allowed": True,
+            "reason": None
+        }
+
+        # 3. Execute the filter hook across all listening modules
+        filter_payload = await self.execute_filter("contact.before_delete", filter_payload)
+
+        # 4. Check if a module programmatically rejected the deletion
+        if not filter_payload.get("allowed", True):
+            raise CannotDeleteEntityError(
+                filter_payload.get("reason", "Deletion rejected by a dependent module.")
+            )
+
+        # 5. Perform the SQL deletion of the contact within the same session
+        await self.contact_repo.delete(contact_id, session=session)
+        
+        # 6. Optional: Publish an asynchronous event for audit/logging after commit
+        await self.app.event_bus.publish("base", "contact.deleted", {"contact_id": contact_id})
 ```
 
-This allows the delete to be prevented cleanly.
+#### 2. Dependent Module A (`melodi_invoicing`) simulates RESTRICT (Blocks deletion)
+
+```python
+# In InvoicingModule._register_hooks() / load()
+self.add_filter("base", "contact.before_delete", self.prevent_deletion_if_invoiced)
+
+async def prevent_deletion_if_invoiced(self, payload: dict) -> dict:
+    session = payload["session"]
+    contact_id = payload["entity_id"]
+
+    # Query invoices using the shared active session
+    stmt = select(func.count(InvoiceModel.id)).where(InvoiceModel.customer_id == contact_id)
+    result = await session.execute(stmt)
+    invoice_count = result.scalar() or 0
+
+    if invoice_count > 0:
+        # Option A: Raise an exception to abort and trigger automatic transaction rollback
+        raise CannotDeleteEntityError(
+            f"Cannot delete contact {contact_id}: {invoice_count} existing invoice(s) depend on it."
+        )
+        
+        # Option B: Or set allowed=False in payload
+        # payload["allowed"] = False
+        # payload["reason"] = f"Contact has {invoice_count} existing invoices."
+
+    return payload
+```
+
+#### 3. Dependent Module B (`melodi_project`) simulates SET NULL or CASCADE (Cleans up data)
+
+```python
+# In ProjectModule._register_hooks() / load()
+self.add_filter("base", "contact.before_delete", self.cleanup_contact_projects)
+
+async def cleanup_contact_projects(self, payload: dict) -> dict:
+    session = payload["session"]
+    contact_id = payload["entity_id"]
+
+    # Detach contact from projects in the same transaction
+    stmt = (
+        update(ProjectModel)
+        .where(ProjectModel.client_contact_id == contact_id)
+        .values(client_contact_id=None)
+    )
+    await session.execute(stmt)
+
+    return payload
+```
 
 ### Hook lifecycle: before and after
 
-MELODI should support lifecycle hooks such as:
+MELODI supports lifecycle hooks such as:
 
 ```text
 before_create
 after_create
 before_update
 after_update
-before_delete
-after_delete
+before_delete (MANDATORY FILTER with DB session)
+after_delete (EVENT for asynchronous side effects)
 ```
 
 Examples:
 
 ```text
-base.contact.before_delete
-base.contact.after_delete
+base.contact.before_delete (Filter: veto + cascade cleanup in shared DB session)
+base.contact.after_delete (Event: notification, logging, cache invalidation)
 ```
 
-#### before_delete
+#### before_delete (Filter)
 
-This hook allows other modules to:
+This filter allows other modules to:
 
-- verify dependencies,
-- block deletions,
-- validate business rules,
-- prepare related operations.
+- verify dependencies and simulate foreign key constraints (`RESTRICT`),
+- block deletions by raising exceptions or updating the payload,
+- clean up related data (`CASCADE` or `SET NULL`) within the **same database transaction session**,
+- validate business rules before any data is permanently lost.
 
-A `before_delete` hook may abort the process.
+A `before_delete` filter can abort the entire process, triggering a clean SQL `ROLLBACK`.
 
-#### after_delete
+#### after_delete (Event)
 
-This hook runs after the delete has happened. It may be used to:
+This event runs after the transaction has been committed. It may be used to:
 
-- clean related data,
-- clear derived records,
-- update indexes,
-- store activity logs,
-- trigger secondary processing.
-
-### Example after-delete reaction
-
-If the business rules allow deleting a contact, then after:
-
-```text
-base.contact.after_delete
-```
-
-`commerce` may do:
-
-```python
-@hook("base.contact.after_delete")
-async def handle_contact_deleted(contact):
-    await Invoice.where(
-        Invoice.customer_id == contact.id
-    ).update(
-        customer_id=None
-    )
-```
-
-The module `commerce` decides how to react; `base` does not need to know every consumer.
+- clear external caches (e.g. Redis),
+- send asynchronous notifications or webhooks,
+- record audit logs,
+- trigger background task processing.
 
 ### The owning module should not know all consumers
 
@@ -763,33 +833,47 @@ Rules:
 
 ### 12.2 Filters
 
-Use filters when you want to transform or enrich an object while it moves through a pipeline.
+Use filters when you want to transform or enrich an object while it moves through a pipeline, or **when you need a synchronous pipeline to validate, block, or cascade data operations (such as simulating foreign key constraints during entity deletion)**.
 
 Declaration:
 
 ```python
+# In subscribing module:
+self.add_filter(
+    "base",
+    "contact.before_delete",
+    self.check_and_clean_contact_dependencies
+)
+# or via HookManager directly:
 self.app.hook_manager.filter.register(
     "base",
-    "user.display_name",
-    self.format_name
+    "contact.before_delete",
+    self.check_and_clean_contact_dependencies
 )
 ```
 
 Execution:
 
 ```python
-name = await self.app.hook_manager.filter.execute(
-    "base",
-    "user.display_name",
-    name
+# In owning module:
+payload = await self.execute_filter(
+    "contact.before_delete",
+    {
+        "entity_id": contact_id,
+        "session": session,
+        "allowed": True,
+        "reason": None
+    }
 )
 ```
 
 Rules:
 
-- filter = transformation pattern,
-- they receive the current value and return a modified value,
-- do not mutate state in a way that hides side effects.
+- filter = transformation and interceptor pattern,
+- they receive the current payload and return a modified payload sequentially,
+- **Mandatory for deletions**: Always execute a filter hook (`<entity>.before_delete`) before deleting any record that other modules might logically reference,
+- **Pass the DB Session**: Always pass the active `session` in the filter payload so that all dependent checks and cascade updates participate in the same database transaction,
+- Raising an exception inside a filter immediately halts execution and triggers a transaction rollback, preventing data corruption or orphaned references.
 
 ### 12.3 Events
 
@@ -880,23 +964,37 @@ Payloads must be validated before processing.
 Critical operations must be transactional.
 
 ```python
-async with self.app.db.transaction():
+async with self.app.db.transaction() as session:
 
-    invoice = await InvoiceRepository.create(...)
+    # 1. For creations / modifications:
+    invoice = await InvoiceRepository.create(..., session=session)
 
-    await self.app.event_bus.publish(
-        "invoice",
-        "invoice.created",
-        payload
+    # 2. For deletions: execute before_delete filter within this session
+    filter_payload = await self.execute_filter(
+        "invoice.before_delete",
+        {"entity_id": invoice.id, "session": session, "allowed": True}
     )
+    if not filter_payload.get("allowed", True):
+        raise CannotDeleteEntityError(filter_payload.get("reason", "Deletion forbidden."))
+
+    await InvoiceRepository.delete(invoice.id, session=session)
+
+# 3. Publish asynchronous events ONLY after transaction commits successfully
+await self.app.event_bus.publish(
+    "invoice",
+    "invoice.deleted",
+    {"invoice_id": invoice.id}
+)
 ```
 
 Rules:
 
-- publish events only after validation succeeds,
+- publish events only after validation and transaction commit succeeds,
 - never emit an event for a canceled/rolled back operation,
+- **Pass the transaction session into deletion filters**: All cascade updates, relationship cleanups, or dependency checks performed by other modules must use this exact session,
+- if any module raises an exception or rejects a deletion, the transaction aborts and all database writes across all modules are automatically rolled back,
 - keep transaction scope as narrow as possible,
-- do not perform external side effects inside the transaction unless explicitly required.
+- do not perform external side effects (HTTP calls, email dispatch, Redis broadcasts) inside the transaction unless explicitly required.
 
 ## 16. Naming conventions
 
@@ -1026,6 +1124,8 @@ The following are prohibited:
 - hardcoding raw user-facing text strings in templates or controllers without using `t()` / `_()` (deferred translation / "translating later" is strictly prohibited)
 - omitting language packs (`langs/fr` and `langs/en`) when creating a module
 - embedding core business calculations and database mutations directly into HTML/web route handlers instead of reusable services exposed via API endpoints
+- deleting records without executing a transactional `before_delete` Filter hook passing the active DB session, preventing third-party modules from validating foreign references, cleaning related records, or vetoing the deletion
+- using an asynchronous Event (`app.event_bus.publish`) instead of a synchronous Filter (`execute_filter`) to authorize or block a deletion
 
 ## 20. Common pitfalls
 
@@ -1063,6 +1163,7 @@ Before considering a module complete, verify that:
 - [ ] persistent events are used when needed,
 - [ ] payloads are documented,
 - [ ] transactions are used for critical operations,
+- [ ] entity deletion systematically executes a `before_delete` Filter hook passing the active DB `session` inside an atomic transaction (allowing third-party modules to simulate foreign key constraints, clean up data, or abort with full rollback),
 - [ ] code is fully asynchronous,
 - [ ] no blocking calls are present,
 - [ ] the module can be loaded without hidden dependencies.

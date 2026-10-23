@@ -1,6 +1,6 @@
 import unittest
 import asyncio
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch, patch
 from decimal import Decimal
 from datetime import datetime
 from modules.melodi_invoicing.models.models import (
