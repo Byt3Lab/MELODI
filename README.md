@@ -120,7 +120,7 @@ REDIS_PASSWORD=votre_redis_password_securise
 Pour compiler et démarrer l'application MELODI conjointement avec la base PostgreSQL et le serveur Redis :
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.postgres.yml -f docker-compose-redis.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose-postgres.yml -f docker-compose-redis.yml up -d --build
 ```
 
 ##### Option B : Déploiement de l'application seule
