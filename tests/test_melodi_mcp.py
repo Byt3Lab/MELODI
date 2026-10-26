@@ -14,10 +14,13 @@ from modules.melodi_mcp.contract import (
     ToolNotFoundError,
 )
 from modules.melodi_mcp.controllers.api import MCPAPIController
+from modules.melodi_mcp.controllers.web import MCPWebController
 from modules.melodi_mcp.module import MelodiMCPModule
 from modules.melodi_mcp.services.executor import ToolExecutor
 from modules.melodi_mcp.services.tool_registry import ToolRegistry
 from modules.melodi_mcp.services.validator import ArgumentValidator
+from modules.melodi_mcp.services.api_key_service import MCPApiKeyService
+from modules.melodi_mcp.repositories.api_key_repository import MCPApiKeyRepository
 
 
 class TestMelodiMCPModule(unittest.TestCase):
@@ -31,7 +34,12 @@ class TestMelodiMCPModule(unittest.TestCase):
         # Mock de l'application MELODI
         self.mock_app = MagicMock()
         self.mock_app.db = MagicMock()
-        self.mock_app.db.get_session = MagicMock()
+        mock_session = AsyncMock()
+        mock_session.execute = AsyncMock(return_value=MagicMock(scalar_one_or_none=lambda: None, scalars=lambda: MagicMock(all=lambda: [])))
+        mock_ctx = MagicMock()
+        mock_ctx.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_ctx.__aexit__ = AsyncMock(return_value=None)
+        self.mock_app.db.get_session = MagicMock(return_value=mock_ctx)
         self.mock_app.cache = MagicMock()
         self.mock_app.cache.get.return_value = {}
         self.mock_app.config = MagicMock()
@@ -603,6 +611,662 @@ class TestMelodiMCPModule(unittest.TestCase):
             cat_res2 = await mod.action_get_catalog({})
             tool_names2 = [t["name"] for t in cat_res2["tools"]]
             self.assertNotIn("action_tool_test", tool_names2)
+
+        self.loop.run_until_complete(run_test())
+
+    # --------------------------------------------------------------------------
+    # 18. Cycle de vie et gestion des clés d'API (MCPApiKeyService)
+    # --------------------------------------------------------------------------
+    def test_18_api_key_service_lifecycle(self):
+        async def run_test():
+            service = MCPApiKeyService(app=self.mock_app)
+            
+            # Stockage mémoire simulé pour le repository
+            keys_db = {}
+            seq = [1]
+
+            async def mock_create_key(name, key, role="service", permissions="*", created_by=None, expires_at=None, session=None):
+                kid = seq[0]
+                seq[0] += 1
+                mock_model = MagicMock()
+                mock_model.id = kid
+                mock_model.name = name
+                mock_model.key = key
+                mock_model.key_prefix = key[:8] + "..." + key[-4:]
+                mock_model.role = role
+                mock_model.permissions = permissions
+                mock_model.is_active = True
+                mock_model.expires_at = expires_at
+                mock_model.last_used_at = None
+                mock_model.created_at = None
+                mock_model.to_dict = lambda m=mock_model: {
+                    "id": m.id,
+                    "name": m.name,
+                    "key": m.key,
+                    "key_prefix": m.key_prefix,
+                    "role": m.role,
+                    "permissions": [m.permissions],
+                    "is_active": m.is_active,
+                    "last_used_at": None,
+                }
+                keys_db[kid] = mock_model
+                return mock_model
+
+            async def mock_get_by_key(k, session=None):
+                for obj in keys_db.values():
+                    if obj.key == k:
+                        return obj
+                return None
+
+            async def mock_get_by_id(kid, session=None):
+                return keys_db.get(kid)
+
+            async def mock_list_keys(active_only=False, session=None):
+                if active_only:
+                    return [o for o in keys_db.values() if o.is_active]
+                return list(keys_db.values())
+
+            async def mock_update_status(kid, is_active, session=None):
+                obj = keys_db.get(kid)
+                if obj:
+                    obj.is_active = is_active
+                return obj
+
+            async def mock_delete_key(kid, session=None):
+                if kid in keys_db:
+                    del keys_db[kid]
+                    return True
+                return False
+
+            service.repo.create_key = AsyncMock(side_effect=mock_create_key)
+            service.repo.get_by_key = AsyncMock(side_effect=mock_get_by_key)
+            service.repo.get_by_id = AsyncMock(side_effect=mock_get_by_id)
+            service.repo.list_keys = AsyncMock(side_effect=mock_list_keys)
+            service.repo.update_status = AsyncMock(side_effect=mock_update_status)
+            service.repo.delete_key = AsyncMock(side_effect=mock_delete_key)
+            service.repo.update_last_used = AsyncMock()
+
+            # 1. Création d'une clé API générée
+            key_obj, raw_token = await service.create_key(
+                name="Claude Assistant",
+                role="service",
+                permissions="blog:read,blog:write"
+            )
+            self.assertIsNotNone(key_obj)
+            self.assertTrue(raw_token.startswith("mcp_live_"))
+            self.assertEqual(len(keys_db), 1)
+
+            # 2. Vérification de la clé active
+            user_ctx = await service.verify_key(raw_token)
+            self.assertIsNotNone(user_ctx)
+            self.assertEqual(user_ctx["username"], "Claude Assistant")
+            self.assertEqual(user_ctx["role"], "service")
+            self.assertIn("blog:read", user_ctx["permissions"])
+            service.repo.update_last_used.assert_called_with(raw_token)
+
+            # 3. Clé de secours interne MCP_INTERNAL_KEY
+            fallback_ctx = await service.verify_key(MCP_INTERNAL_KEY)
+            self.assertIsNotNone(fallback_ctx)
+            self.assertEqual(fallback_ctx["auth_type"], "service_key")
+
+            # 4. Désactivation de la clé
+            toggled = await service.toggle_status(key_obj.id)
+            self.assertFalse(toggled["is_active"])
+
+            # Tentative d'authentification avec la clé désactivée
+            rejected_ctx = await service.verify_key(raw_token)
+            self.assertIsNone(rejected_ctx)
+
+            # 5. Suppression de la clé
+            deleted = await service.delete_key(key_obj.id)
+            self.assertTrue(deleted)
+            self.assertEqual(len(keys_db), 0)
+
+        self.loop.run_until_complete(run_test())
+
+    # --------------------------------------------------------------------------
+    # 19. Authentification via Clé API personnalisée dans l'API MCP
+    # --------------------------------------------------------------------------
+    def test_19_api_authentication_with_custom_key(self):
+        async def run_test():
+            request = MagicMock()
+            response = MagicMock()
+            response.render_json = lambda data, status_code=200: (data, status_code)
+            request.query = {}
+            request.app = self.mock_app
+
+            custom_secret = "mcp_live_sec_test_secret_token_12345"
+
+            with patch("modules.melodi_mcp.controllers.api.MCPApiKeyService") as MockServiceCls:
+                mock_svc = MockServiceCls.return_value
+                
+                # Cas 1: Clé valide transmise via Bearer Token
+                mock_svc.verify_key = AsyncMock(return_value={
+                    "user_id": "api_key_1",
+                    "username": "Cursor IDE",
+                    "is_sudo": True,
+                    "permissions": ["*"],
+                    "auth_type": "api_key",
+                })
+
+                request.headers = {"Authorization": f"Bearer {custom_secret}"}
+                request.get_session.return_value = None
+
+                res, status = await MCPAPIController.list_tools(request, response)
+                self.assertEqual(status, 200)
+                self.assertTrue(res["success"])
+                mock_svc.verify_key.assert_called_with(custom_secret)
+
+                # Cas 2: Clé transmise via X-Internal-MCP-Key
+                request.headers = {"X-Internal-MCP-Key": custom_secret}
+                res2, status2 = await MCPAPIController.list_tools(request, response)
+                self.assertEqual(status2, 200)
+
+                # Cas 3: Clé révoquée ou inconnue
+                mock_svc.verify_key = AsyncMock(return_value=None)
+                request.headers = {"Authorization": f"Bearer {custom_secret}"}
+                res3, status3 = await MCPAPIController.list_tools(request, response)
+                self.assertEqual(status3, 401)
+                self.assertEqual(res3["error"]["code"], MCPErrorCode.AUTHENTICATION_REQUIRED.value)
+
+        self.loop.run_until_complete(run_test())
+
+    # --------------------------------------------------------------------------
+    # 20. Contrôleur Web d'administration des clés API (MCPWebController.admin_api_keys)
+    # --------------------------------------------------------------------------
+    def test_20_web_controller_api_keys_endpoints(self):
+        async def run_test():
+            request = MagicMock()
+            response = MagicMock()
+            response.render_page = AsyncMock(return_value="rendered_html")
+            request.app = self.mock_app
+
+            with patch("modules.melodi_mcp.controllers.web.MCPApiKeyService") as MockServiceCls:
+                mock_svc = MockServiceCls.return_value
+                mock_svc.list_keys = AsyncMock(return_value=[
+                    {"id": 1, "name": "Test Key", "key_prefix": "mcp_live_...", "is_active": True}
+                ])
+                mock_svc.create_key = AsyncMock(return_value=(MagicMock(), "mcp_live_new_token_secret"))
+                mock_svc.toggle_status = AsyncMock(return_value={"id": 1, "is_active": False})
+                mock_svc.delete_key = AsyncMock(return_value=True)
+
+                # 1. GET - Affichage de la page de gestion
+                request.method = "GET"
+                request.form = {}
+                res_get = await MCPWebController.admin_api_keys(request, response)
+                self.assertEqual(res_get, "rendered_html")
+                mock_svc.list_keys.assert_called_once()
+
+                # 2. POST - Création d'une clé
+                request.method = "POST"
+                request.form = {"action": "create", "name": "Agent IA", "role": "service", "permissions": "*"}
+                res_create = await MCPWebController.admin_api_keys(request, response)
+                self.assertEqual(res_create, "rendered_html")
+                mock_svc.create_key.assert_called_once()
+
+                # 3. POST - Basculement de statut
+                request.form = {"action": "toggle", "key_id": "1"}
+                res_toggle = await MCPWebController.admin_api_keys(request, response)
+                self.assertEqual(res_toggle, "rendered_html")
+                mock_svc.toggle_status.assert_called_with(1)
+
+                # 4. POST - Suppression
+                request.form = {"action": "delete", "key_id": "1"}
+                res_delete = await MCPWebController.admin_api_keys(request, response)
+                self.assertEqual(res_delete, "rendered_html")
+                mock_svc.delete_key.assert_called_with(1)
+
+        self.loop.run_until_complete(run_test())
+
+    # --------------------------------------------------------------------------
+    # 21. Token personnel utilisateur (validité 7 jours par défaut + permissions MELODI)
+    # --------------------------------------------------------------------------
+    def test_21_user_token_7_days_and_user_permissions(self):
+        from datetime import datetime, timedelta, timezone
+
+        async def run_test():
+            service = MCPApiKeyService(app=self.mock_app)
+            self.mock_app.cache.get = MagicMock(side_effect=lambda k: {
+                "user_permissions": {"user-alice": ["stock:read", "sales:read"]},
+                "user_branches": {"user-alice": ["branch-hq"]},
+            }.get(k, {}))
+
+            saved_keys = {}
+
+            async def mock_create_key(name, key, role="user", permissions="*", created_by=None, expires_at=None, session=None):
+                obj = MagicMock()
+                obj.id = 42
+                obj.name = name
+                obj.key = key
+                obj.key_prefix = key[:8] + "..."
+                obj.role = role
+                obj.permissions = permissions
+                obj.created_by = created_by
+                obj.is_active = True
+                obj.expires_at = expires_at
+                saved_keys[key] = obj
+                return obj
+
+            service.repo.create_key = AsyncMock(side_effect=mock_create_key)
+            service.repo.get_by_key = AsyncMock(side_effect=lambda k, session=None: saved_keys.get(k))
+            service.repo.update_last_used = AsyncMock()
+
+            mock_user = MagicMock()
+            mock_user.id = "user-alice"
+            mock_user.username = "alice"
+            mock_user.is_active = True
+            mock_user.is_sudo = False
+            service._load_user_from_melodi = AsyncMock(return_value=mock_user)
+
+            # 1. Création d'un token utilisateur (sans préciser expires_in_days -> 7 jours par défaut)
+            key_obj, raw_token = await service.create_key(
+                name="Agent Alice",
+                role="user",
+                created_by="user-alice",
+            )
+            self.assertIsNotNone(key_obj.expires_at)
+            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            delta = key_obj.expires_at - now
+            self.assertTrue(timedelta(days=6, hours=23) < delta <= timedelta(days=7, minutes=1))
+
+            # 2. Validation du token -> identifie Alice et récupère ses permissions MELODI
+            ctx = await service.verify_key(raw_token)
+            self.assertIsNotNone(ctx)
+            self.assertEqual(ctx["user_id"], "user-alice")
+            self.assertEqual(ctx["username"], "alice")
+            self.assertFalse(ctx["is_sudo"])
+            self.assertEqual(ctx["permissions"], ["stock:read", "sales:read"])
+            self.assertEqual(ctx["active_branch"], "branch-hq")
+
+            # 3. Utilisateur désactivé -> token refusé immédiatement
+            mock_user.is_active = False
+            self.assertIsNone(await service.verify_key(raw_token))
+            mock_user.is_active = True
+
+            # 4. Token expiré (> 7 jours) -> refusé
+            key_obj.expires_at = now - timedelta(seconds=10)
+            self.assertIsNone(await service.verify_key(raw_token))
+
+        self.loop.run_until_complete(run_test())
+
+    # --------------------------------------------------------------------------
+    # 22. Middleware d'authentification melodi_mcp et vérification des permissions
+    # --------------------------------------------------------------------------
+    def test_22_mcp_auth_middleware_and_permissions_enforcement(self):
+        from modules.melodi_mcp.middlewares import mcp_auth_middleware
+
+        async def run_test():
+            registry = ToolRegistry.get_instance(app=self.mock_app)
+            self.mock_action_manager.execute = AsyncMock(return_value={"items": ["A", "B"]})
+
+            # Enregistrement de deux outils avec permissions différentes
+            registry.register(ToolDefinition(
+                name="stock_view_items",
+                description="Consulte les articles en stock.",
+                module="stock",
+                input_schema={"type": "object", "properties": {}},
+                required_permissions=["stock:read"],
+                handler="stock:view_items",
+                read_only=True,
+            ))
+            registry.register(ToolDefinition(
+                name="stock_delete_item",
+                description="Supprime un article du stock.",
+                module="stock",
+                input_schema={"type": "object", "properties": {}},
+                required_permissions=["stock:delete"],
+                handler="stock:delete_item",
+            ))
+
+            self.mock_app.cache.get = MagicMock(side_effect=lambda k: {
+                "user_permissions": {"user-alice": ["stock:read"]},
+            }.get(k, {}))
+
+            response = MagicMock()
+            response.render_json = lambda data, status_code=200: (data, status_code)
+
+            # 1. Requête sans token sur route protégée -> bloquée par mcp_auth_middleware (401)
+            unauth_req = MagicMock()
+            unauth_req.path = "/api/melodi_mcp/tools"
+            unauth_req.headers = {}
+            unauth_req.get_session.return_value = None
+            unauth_req.data_context = {}
+            unauth_req.app = self.mock_app
+
+            mw_res = await mcp_auth_middleware(unauth_req, response)
+            self.assertIsNotNone(mw_res)
+            self.assertEqual(mw_res[1], 401)
+
+            # 2. Requête avec token valide d'Alice -> middleware injecte user_payload et laisse passer
+            auth_req = MagicMock()
+            auth_req.path = "/api/melodi_mcp/tools/execute"
+            auth_req.headers = {"Authorization": "Bearer mcp_live_alice_token"}
+            auth_req.get_session.return_value = None
+            auth_req.data_context = {}
+            auth_req.app = self.mock_app
+            auth_req.params = {}
+            auth_req.query = {}
+
+            with patch("modules.melodi_mcp.middlewares.MCPApiKeyService") as MockMwSvc:
+                MockMwSvc.return_value.verify_key = AsyncMock(return_value={
+                    "user_id": "user-alice",
+                    "username": "alice",
+                    "is_sudo": False,
+                    "permissions": ["stock:read"],
+                    "auth_type": "api_key",
+                })
+                mw_pass = await mcp_auth_middleware(auth_req, response)
+                self.assertIsNone(mw_pass)
+                self.assertEqual(auth_req.data_context["user_payload"]["user_id"], "user-alice")
+
+            # 3. Exécution d'un outil autorisé (stock:read) -> Middleware laisse passer (None) puis contrôleur réussit (200)
+            auth_req.get_json = lambda: {"tool_name": "stock_view_items", "arguments": {}}
+            with patch("modules.melodi_mcp.middlewares.MCPApiKeyService") as MockMwSvc:
+                MockMwSvc.return_value.verify_key = AsyncMock(return_value={
+                    "user_id": "user-alice",
+                    "username": "alice",
+                    "is_sudo": False,
+                    "permissions": ["stock:read"],
+                    "auth_type": "api_key",
+                })
+                mw_ok = await mcp_auth_middleware(auth_req, response)
+                self.assertIsNone(mw_ok)
+
+            res_ok, status_ok = await MCPAPIController.execute_tool(auth_req, response)
+            self.assertEqual(status_ok, 200)
+            self.assertTrue(res_ok["success"])
+
+            # 4. Exécution d'un outil non autorisé (stock:delete) -> Bloqué directement par mcp_auth_middleware (403 PERMISSION_DENIED)
+            denied_req = MagicMock()
+            denied_req.path = "/api/melodi_mcp/tools/stock_delete_item/execute"
+            denied_req.headers = {"Authorization": "Bearer mcp_live_alice_token"}
+            denied_req.get_session.return_value = None
+            denied_req.data_context = {}
+            denied_req.app = self.mock_app
+            denied_req.params = {"tool_name": "stock_delete_item"}
+            denied_req.query = {}
+            denied_req.get_json = lambda: {"tool_name": "stock_delete_item", "arguments": {}}
+
+            with patch("modules.melodi_mcp.middlewares.MCPApiKeyService") as MockMwSvc:
+                MockMwSvc.return_value.verify_key = AsyncMock(return_value={
+                    "user_id": "user-alice",
+                    "username": "alice",
+                    "is_sudo": False,
+                    "permissions": ["stock:read"],
+                    "auth_type": "api_key",
+                })
+                mw_denied = await mcp_auth_middleware(denied_req, response)
+                self.assertIsNotNone(mw_denied)
+                res_denied, status_denied = mw_denied
+                self.assertEqual(status_denied, 403)
+                self.assertFalse(res_denied["success"])
+                self.assertEqual(res_denied["error"]["code"], MCPErrorCode.PERMISSION_DENIED.value)
+
+        self.loop.run_until_complete(run_test())
+
+    # --------------------------------------------------------------------------
+    # 23. Mise à jour de la clé d'authentification interne (Manifeste / Serveur MCP)
+    # --------------------------------------------------------------------------
+    def test_23_update_internal_key_on_manifest_page(self):
+        async def run_test():
+            request = MagicMock()
+            response = MagicMock()
+            response.render_page = AsyncMock(return_value="manifest_rendered_html")
+            request.app = self.mock_app
+
+            service = MCPApiKeyService(app=self.mock_app)
+            new_test_key = "mcp_internal_custom_token_999888"
+
+            # Mock des dépendances repo et setting
+            service.repo.get_by_key = AsyncMock(return_value=None)
+            service.repo.list_keys = AsyncMock(return_value=[])
+            service.repo.create_key = AsyncMock(return_value=None)
+
+            with patch("base.repositories.setting_repository.SettingRepository.set_setting", new_callable=AsyncMock) as mock_set_setting:
+                # 1. Requête POST pour mettre à jour la clé interne
+                request.method = "POST"
+                request.form = {"action": "update_key", "internal_key": new_test_key}
+
+                page_res = await MCPWebController.admin_manifest(request, response)
+                self.assertEqual(page_res, "manifest_rendered_html")
+
+                # Vérifie que la clé est bien mise à jour
+                current_key = service.get_internal_key()
+                self.assertEqual(current_key, new_test_key)
+                mock_set_setting.assert_called_with("melodi_mcp_internal_key", new_test_key)
+
+                # 2. Requête GET pour afficher la page avec la clé mise à jour
+                request.method = "GET"
+                request.form = {}
+                page_res_get = await MCPWebController.admin_manifest(request, response)
+                self.assertEqual(page_res_get, "manifest_rendered_html")
+
+                # 3. Vérification de l'authentification avec la nouvelle clé interne
+                auth_ctx = await service.verify_key(new_test_key)
+                self.assertIsNotNone(auth_ctx)
+                self.assertEqual(auth_ctx["auth_type"], "service_key")
+                self.assertTrue(auth_ctx["is_sudo"])
+
+        self.loop.run_until_complete(run_test())
+
+    # --------------------------------------------------------------------------
+    # 24. Authentification double en-tête : X-Internal-MCP-Key + X-User-MCP-Key
+    # --------------------------------------------------------------------------
+    def test_24_dual_header_authentication_internal_and_user_key(self):
+        from modules.melodi_mcp.middlewares import mcp_auth_middleware
+
+        async def run_test():
+            ToolRegistry.reset_instance()
+            registry = ToolRegistry.get_instance(app=self.mock_app)
+
+            async def mock_inv_view(payload):
+                return {"items": ["item1", "item2"]}
+
+            async def mock_inv_delete(payload):
+                return {"deleted": True}
+
+            tool_view = ToolDefinition(
+                name="inventory_view",
+                description="Consulter l'inventaire",
+                input_schema={"type": "object", "properties": {}},
+                module="inventory",
+                handler=mock_inv_view,
+                required_permissions=["inventory:read"],
+            )
+            tool_del = ToolDefinition(
+                name="inventory_delete",
+                description="Supprimer un élément d'inventaire",
+                input_schema={"type": "object", "properties": {"id": {"type": "string"}}},
+                module="inventory",
+                handler=mock_inv_delete,
+                required_permissions=["inventory:delete"],
+            )
+            registry.register(tool_view)
+            registry.register(tool_del)
+
+            server_key = "mcp_internal_secure_test_key_xyz"
+            user_token = "mcp_live_user_charlie_token_abc"
+
+            response = MagicMock()
+            response.render_json = lambda data, status_code=200: (data, status_code)
+
+            # Mock MCPApiKeyService
+            service = MCPApiKeyService(app=self.mock_app)
+            service.get_internal_key = lambda: server_key
+
+            with patch("modules.melodi_mcp.middlewares.MCPApiKeyService") as MockMwSvc, \
+                 patch("modules.melodi_mcp.controllers.api.MCPApiKeyService") as MockApiSvc:
+
+                for svc_mock in (MockMwSvc.return_value, MockApiSvc.return_value):
+                    svc_mock.get_internal_key = lambda: server_key
+                    async def mock_verify(k):
+                        if k == server_key:
+                            return {"auth_type": "service_key", "is_sudo": True, "user_id": "service_mcp"}
+                        if k == user_token:
+                            return {
+                                "user_id": "user-charlie",
+                                "username": "charlie",
+                                "is_sudo": False,
+                                "permissions": ["inventory:read"],
+                                "auth_type": "api_key",
+                            }
+                        return None
+                    svc_mock.verify_key = AsyncMock(side_effect=mock_verify)
+
+                # Cas 1a : En-têtes X-MCP-API-KEY + X-User-MCP-Key -> Accès autorisé
+                req_ok = MagicMock()
+                req_ok.path = "/api/melodi_mcp/tools/execute"
+                req_ok.headers = {
+                    "X-MCP-API-KEY": server_key,
+                    "X-User-MCP-Key": user_token,
+                }
+                req_ok.get_session.return_value = None
+                req_ok.data_context = {}
+                req_ok.app = self.mock_app
+                req_ok.params = {}
+                req_ok.query = {}
+                req_ok.get_json = lambda: {"tool_name": "inventory_view", "arguments": {}}
+
+                mw_res1 = await mcp_auth_middleware(req_ok, response)
+                self.assertIsNone(mw_res1) # Laisse passer
+                self.assertEqual(req_ok.data_context["user_payload"]["user_id"], "user-charlie")
+                self.assertTrue(req_ok.data_context["user_payload"]["server_authenticated"])
+
+                exec_res, exec_status = await MCPAPIController.execute_tool(req_ok, response)
+                self.assertEqual(exec_status, 200)
+                self.assertTrue(exec_res["success"])
+                self.assertEqual(exec_res["data"]["result"]["items"], ["item1", "item2"])
+
+                # Cas 1b : En-têtes rétrocompatibles X-Internal-MCP-Key + X-User-MCP-Key -> Accès autorisé
+                req_compat = MagicMock()
+                req_compat.path = "/api/melodi_mcp/tools/execute"
+                req_compat.headers = {
+                    "X-Internal-MCP-Key": server_key,
+                    "X-User-MCP-Key": user_token,
+                }
+                req_compat.get_session.return_value = None
+                req_compat.data_context = {}
+                req_compat.app = self.mock_app
+                req_compat.params = {}
+                req_compat.query = {}
+                req_compat.get_json = lambda: {"tool_name": "inventory_view", "arguments": {}}
+
+                mw_res_compat = await mcp_auth_middleware(req_compat, response)
+                self.assertIsNone(mw_res_compat)
+                self.assertEqual(req_compat.data_context["user_payload"]["user_id"], "user-charlie")
+
+                # Cas 1c : Paramètres d'URL ?mcp_api_key= et ?user_mcp_api_key= (aucun en-tête) -> Accès autorisé
+                req_query = MagicMock()
+                req_query.path = "/api/melodi_mcp/tools/execute"
+                req_query.headers = {}
+                req_query.get_session.return_value = None
+                req_query.data_context = {}
+                req_query.app = self.mock_app
+                req_query.params = {}
+                req_query.query = {
+                    "mcp_api_key": server_key,
+                    "user_mcp_api_key": user_token,
+                }
+                req_query.get_json = lambda: {"tool_name": "inventory_view", "arguments": {}}
+
+                mw_res_qry = await mcp_auth_middleware(req_query, response)
+                self.assertIsNone(mw_res_qry)
+                self.assertEqual(req_query.data_context["user_payload"]["user_id"], "user-charlie")
+                self.assertTrue(req_query.data_context["user_payload"]["server_authenticated"])
+
+                exec_res_qry, exec_status_qry = await MCPAPIController.execute_tool(req_query, response)
+                self.assertEqual(exec_status_qry, 200)
+                self.assertTrue(exec_res_qry["success"])
+
+                # Cas 2 : Les deux clés fournies mais permission insuffisante (inventory:delete requis) -> 403
+                req_denied = MagicMock()
+                req_denied.path = "/api/melodi_mcp/tools/inventory_delete/execute"
+                req_denied.headers = {
+                    "X-Internal-MCP-Key": server_key,
+                    "X-User-MCP-Key": user_token,
+                }
+                req_denied.get_session.return_value = None
+                req_denied.data_context = {}
+                req_denied.app = self.mock_app
+                req_denied.params = {"tool_name": "inventory_delete"}
+                req_denied.query = {}
+                req_denied.get_json = lambda: {"tool_name": "inventory_delete", "arguments": {"id": "1"}}
+
+                mw_res2 = await mcp_auth_middleware(req_denied, response)
+                self.assertIsNotNone(mw_res2)
+                res_payload, res_code = mw_res2
+                self.assertEqual(res_code, 403)
+                self.assertEqual(res_payload["error"]["code"], MCPErrorCode.PERMISSION_DENIED.value)
+
+                # Cas 3 : Clé serveur présente mais token utilisateur absent lors d'une exécution d'outil -> 401
+                req_no_user = MagicMock()
+                req_no_user.path = "/api/melodi_mcp/tools/execute"
+                req_no_user.headers = {
+                    "X-Internal-MCP-Key": server_key,
+                }
+                req_no_user.get_session.return_value = None
+                req_no_user.data_context = {}
+                req_no_user.app = self.mock_app
+                req_no_user.params = {}
+                req_no_user.query = {}
+                req_no_user.get_json = lambda: {"tool_name": "inventory_view", "arguments": {}}
+
+                mw_res3 = await mcp_auth_middleware(req_no_user, response)
+                self.assertIsNotNone(mw_res3)
+                res_payload3, res_code3 = mw_res3
+                self.assertEqual(res_code3, 401)
+                self.assertEqual(res_payload3["error"]["code"], MCPErrorCode.AUTHENTICATION_REQUIRED.value)
+
+                # Cas 4a : Clé serveur X-MCP-API-KEY autorisée pour la découverte du catalogue (/tools)
+                req_catalog = MagicMock()
+                req_catalog.path = "/api/melodi_mcp/tools"
+                req_catalog.headers = {
+                    "X-MCP-API-KEY": server_key,
+                }
+                req_catalog.get_session.return_value = None
+                req_catalog.data_context = {}
+                req_catalog.app = self.mock_app
+                req_catalog.params = {}
+                req_catalog.query = {}
+
+                mw_res4 = await mcp_auth_middleware(req_catalog, response)
+                self.assertIsNone(mw_res4)
+                cat_res, cat_status = await MCPAPIController.list_tools(req_catalog, response)
+                self.assertEqual(cat_status, 200)
+                self.assertTrue(cat_res["success"])
+
+                # Cas 4b : Paramètre ?mcp_api_key= seul autorisé pour la découverte du catalogue (/tools)
+                req_catalog_qry = MagicMock()
+                req_catalog_qry.path = "/api/melodi_mcp/tools"
+                req_catalog_qry.headers = {}
+                req_catalog_qry.get_session.return_value = None
+                req_catalog_qry.data_context = {}
+                req_catalog_qry.app = self.mock_app
+                req_catalog_qry.params = {}
+                req_catalog_qry.query = {"mcp_api_key": server_key}
+
+                mw_res4_qry = await mcp_auth_middleware(req_catalog_qry, response)
+                self.assertIsNone(mw_res4_qry)
+                cat_res_qry, cat_status_qry = await MCPAPIController.list_tools(req_catalog_qry, response)
+                self.assertEqual(cat_status_qry, 200)
+                self.assertTrue(cat_res_qry["success"])
+
+                # Cas 5 : Clé serveur invalide -> 401
+                req_bad_key = MagicMock()
+                req_bad_key.path = "/api/melodi_mcp/tools"
+                req_bad_key.headers = {
+                    "X-Internal-MCP-Key": "invalid_wrong_key",
+                }
+                req_bad_key.get_session.return_value = None
+                req_bad_key.data_context = {}
+                req_bad_key.app = self.mock_app
+                req_bad_key.params = {}
+                req_bad_key.query = {}
+
+                mw_res5 = await mcp_auth_middleware(req_bad_key, response)
+                self.assertIsNotNone(mw_res5)
+                _, bad_status = mw_res5
+                self.assertEqual(bad_status, 401)
 
         self.loop.run_until_complete(run_test())
 

@@ -6,7 +6,7 @@ __pycache__/
 # C extensions
 *.so
 .VSCodeCounter
-
+.mcp.json
 launcher.exe
 launcher
 melodi_launcher.log

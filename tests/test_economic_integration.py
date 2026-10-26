@@ -100,3 +100,24 @@ class TestEconomicIntegration(unittest.TestCase):
             session.commit.assert_called_once()
 
         self.loop.run_until_complete(run_test())
+
+    def test_bilingual_translations(self):
+        mod = EconomicModule(name="melodi_economic", router_name="melodi_economic")
+        app_mock = MagicMock()
+        app_mock.config.LANG = "fr"
+        app_mock.config.PATH_DIR_MODULES = "/home/gomsugaetant/Documents/byt3lab/projets/MELODI/modules"
+        app_mock.config.PATH_DIR_BASE_MODULE = "/home/gomsugaetant/Documents/byt3lab/projets/MELODI/base"
+        app_mock.prefix_table.get.return_value = "ml_eco_"
+        mod.init(app_mock, "melodi_economic")
+
+        # Test French
+        self.assertEqual(mod.t("melodi_economic.dashboard_title", lang="fr"), "Moteur Économique Universel")
+        self.assertEqual(mod.t("melodi_economic.nav_root", lang="fr"), "Moteur Économique")
+        self.assertEqual(mod.t("melodi_economic.status_confirmed", lang="fr"), "Confirmé")
+
+        # Test English
+        self.assertEqual(mod.t("melodi_economic.dashboard_title", lang="en"), "Universal Economic Engine")
+        self.assertEqual(mod.t("melodi_economic.nav_root", lang="en"), "Economic Engine")
+        self.assertEqual(mod.t("melodi_economic.status_confirmed", lang="en"), "Confirmed")
+        self.assertEqual(mod.t("melodi_economic.btn_explore_ledger", lang="en"), "Explore Ledger")
+        self.assertEqual(mod.t("melodi_economic.perm_op_read", lang="en"), "View operations and economic events")

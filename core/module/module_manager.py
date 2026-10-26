@@ -1,5 +1,6 @@
 from __future__ import annotations
 import importlib.util
+import inspect
 import json
 import os
 import sys
@@ -35,7 +36,7 @@ class ModuleManager:
 
     async def run_func_when_module_loaded(self, func: Callable, module_name: str):
         if self.isLoad(module_name):
-            if asyncio.iscoroutinefunction(func):
+            if inspect.iscoroutinefunction(func):
                 await func()
             else:
                 func()
@@ -197,7 +198,7 @@ class ModuleManager:
         try:
             module_instance.init(app=self.app, dirname=name_module)
             # Check if load is async
-            if asyncio.iscoroutinefunction(module_instance.load):
+            if inspect.iscoroutinefunction(module_instance.load):
                 await module_instance.load()
             else:
                 module_instance.load()

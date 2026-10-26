@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import asyncio
+import inspect
 from typing import TYPE_CHECKING, Any, Callable, TypedDict
 from core.routing import Router, AdminRouter
 from core.utils import join_paths, path_exist, Translation, read_file
@@ -70,7 +70,7 @@ class Module:
                 self.integration[module_name]["is_loaded"] = True
                 self.integration[module_name]["integration_is_done"] = True
             
-            if asyncio.iscoroutinefunction(func):
+            if inspect.iscoroutinefunction(func):
                 await func()
             else:
                 func()
@@ -89,7 +89,7 @@ class Module:
             }
 
         if self.integration[module_name]["is_installed"] and self.integration[module_name]["is_active"] and self.integration[module_name]["is_compatible"]:
-            print(f"Integration request with module: {module_name} 3")
+            print(f"Integration request with module: {module_name}")
 
             await self.run_func_when_module_loaded(func, module_name)
 

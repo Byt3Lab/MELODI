@@ -4,7 +4,7 @@ FROM python:3.12-slim
 # Configuration des variables d'environnement
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PORT=8000
+    PORT=5000
 
 # Répertoire de travail dans le conteneur
 WORKDIR /app
@@ -27,12 +27,12 @@ RUN pip install --upgrade pip && \
 COPY . /app/
 
 # Exposition du port Web de MELODI (8000)
-EXPOSE 8000
+EXPOSE 5000
 
 # Healthcheck de l'application
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD curl -f http://localhost:8000/ || exit 1
+  CMD curl -f http://localhost:5000/ || exit 1
 
 # Commande de démarrage par défaut avec Hypercorn (serveur ASGI de production)
-# CMD ["hypercorn", "-b", "0.0.0.0:8000", "-w", "4", "main:app"]
-CMD ["python3", "-m", "scripts.start", "--plateform", "docker", "--env", "prod", "--port", "8000", "--service_name", "melodi_app", "--host", "0.0.0.0"]
+# CMD ["hypercorn", "-b", "0.0.0.0:5000", "-w", "4", "main:app"]
+CMD ["python3", "-m", "scripts.start", "--plateform", "docker", "--env", "prod", "--port", "5000", "--service_name", "melodi_app", "--host", "0.0.0.0"]
