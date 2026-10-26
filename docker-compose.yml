@@ -13,7 +13,6 @@ services:
 
     env_file:
       - .env
-      - required: false
 
     volumes:
       - melodi_storage:/app/storage
