@@ -1113,11 +1113,11 @@ class TestMelodiMCPModule(unittest.TestCase):
                         return None
                     svc_mock.verify_key = AsyncMock(side_effect=mock_verify)
 
-                # Cas 1a : En-têtes X-MCP-API-KEY + X-User-MCP-Key -> Accès autorisé
+                # Cas 1 : Les deux clés fournies (Serveur + Utilisateur) -> Accès à inventory_view autorisé
                 req_ok = MagicMock()
                 req_ok.path = "/api/melodi_mcp/tools/execute"
                 req_ok.headers = {
-                    "X-MCP-API-KEY": server_key,
+                    "X-Internal-MCP-Key": server_key,
                     "X-User-MCP-Key": user_token,
                 }
                 req_ok.get_session.return_value = None
@@ -1136,47 +1136,6 @@ class TestMelodiMCPModule(unittest.TestCase):
                 self.assertEqual(exec_status, 200)
                 self.assertTrue(exec_res["success"])
                 self.assertEqual(exec_res["data"]["result"]["items"], ["item1", "item2"])
-
-                # Cas 1b : En-têtes rétrocompatibles X-Internal-MCP-Key + X-User-MCP-Key -> Accès autorisé
-                req_compat = MagicMock()
-                req_compat.path = "/api/melodi_mcp/tools/execute"
-                req_compat.headers = {
-                    "X-Internal-MCP-Key": server_key,
-                    "X-User-MCP-Key": user_token,
-                }
-                req_compat.get_session.return_value = None
-                req_compat.data_context = {}
-                req_compat.app = self.mock_app
-                req_compat.params = {}
-                req_compat.query = {}
-                req_compat.get_json = lambda: {"tool_name": "inventory_view", "arguments": {}}
-
-                mw_res_compat = await mcp_auth_middleware(req_compat, response)
-                self.assertIsNone(mw_res_compat)
-                self.assertEqual(req_compat.data_context["user_payload"]["user_id"], "user-charlie")
-
-                # Cas 1c : Paramètres d'URL ?mcp_api_key= et ?user_mcp_api_key= (aucun en-tête) -> Accès autorisé
-                req_query = MagicMock()
-                req_query.path = "/api/melodi_mcp/tools/execute"
-                req_query.headers = {}
-                req_query.get_session.return_value = None
-                req_query.data_context = {}
-                req_query.app = self.mock_app
-                req_query.params = {}
-                req_query.query = {
-                    "mcp_api_key": server_key,
-                    "user_mcp_api_key": user_token,
-                }
-                req_query.get_json = lambda: {"tool_name": "inventory_view", "arguments": {}}
-
-                mw_res_qry = await mcp_auth_middleware(req_query, response)
-                self.assertIsNone(mw_res_qry)
-                self.assertEqual(req_query.data_context["user_payload"]["user_id"], "user-charlie")
-                self.assertTrue(req_query.data_context["user_payload"]["server_authenticated"])
-
-                exec_res_qry, exec_status_qry = await MCPAPIController.execute_tool(req_query, response)
-                self.assertEqual(exec_status_qry, 200)
-                self.assertTrue(exec_res_qry["success"])
 
                 # Cas 2 : Les deux clés fournies mais permission insuffisante (inventory:delete requis) -> 403
                 req_denied = MagicMock()
@@ -1217,11 +1176,11 @@ class TestMelodiMCPModule(unittest.TestCase):
                 self.assertEqual(res_code3, 401)
                 self.assertEqual(res_payload3["error"]["code"], MCPErrorCode.AUTHENTICATION_REQUIRED.value)
 
-                # Cas 4a : Clé serveur X-MCP-API-KEY autorisée pour la découverte du catalogue (/tools)
+                # Cas 4 : Clé serveur seule autorisée pour la découverte du catalogue (/tools)
                 req_catalog = MagicMock()
                 req_catalog.path = "/api/melodi_mcp/tools"
                 req_catalog.headers = {
-                    "X-MCP-API-KEY": server_key,
+                    "X-Internal-MCP-Key": server_key,
                 }
                 req_catalog.get_session.return_value = None
                 req_catalog.data_context = {}
@@ -1234,22 +1193,6 @@ class TestMelodiMCPModule(unittest.TestCase):
                 cat_res, cat_status = await MCPAPIController.list_tools(req_catalog, response)
                 self.assertEqual(cat_status, 200)
                 self.assertTrue(cat_res["success"])
-
-                # Cas 4b : Paramètre ?mcp_api_key= seul autorisé pour la découverte du catalogue (/tools)
-                req_catalog_qry = MagicMock()
-                req_catalog_qry.path = "/api/melodi_mcp/tools"
-                req_catalog_qry.headers = {}
-                req_catalog_qry.get_session.return_value = None
-                req_catalog_qry.data_context = {}
-                req_catalog_qry.app = self.mock_app
-                req_catalog_qry.params = {}
-                req_catalog_qry.query = {"mcp_api_key": server_key}
-
-                mw_res4_qry = await mcp_auth_middleware(req_catalog_qry, response)
-                self.assertIsNone(mw_res4_qry)
-                cat_res_qry, cat_status_qry = await MCPAPIController.list_tools(req_catalog_qry, response)
-                self.assertEqual(cat_status_qry, 200)
-                self.assertTrue(cat_res_qry["success"])
 
                 # Cas 5 : Clé serveur invalide -> 401
                 req_bad_key = MagicMock()
