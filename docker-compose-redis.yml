@@ -1,5 +1,5 @@
 services:
-  redis:
+  melodi_redis:
     image: redis:7-alpine
     container_name: melodi_redis
     restart: unless-stopped
@@ -13,7 +13,7 @@ services:
       - 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"'
 
     volumes:
-      - redis_data:/data
+      - melodi_redis_data:/data
 
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
@@ -27,4 +27,4 @@ services:
       retries: 10
 
 volumes:
-  redis_data:
+  melodi_redis_data:

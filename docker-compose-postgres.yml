@@ -1,5 +1,5 @@
 services:
-  postgres:
+  melodi_postgres:
     image: postgres:16-alpine
     container_name: melodi_postgres
     restart: unless-stopped
@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Définis DB_PASSWORD dans .env}
 
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - melodi_postgres_data:/var/lib/postgresql/data
 
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
@@ -24,4 +24,4 @@ services:
       retries: 10
 
 volumes:
-  postgres_data:
+  melodi_postgres_data:

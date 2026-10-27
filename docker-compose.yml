@@ -8,11 +8,11 @@ services:
     container_name: melodi_app
     restart: unless-stopped
 
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
     ports:
       - "${MELODI_PORT:-5000}:5000"
-
-    env_file:
-      - .env
 
     volumes:
       - melodi_storage:/app/storage
