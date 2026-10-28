@@ -1,6 +1,6 @@
 from core.service import Service
 from base.repositories import UserRepository
-from core.utils import join_paths, path_exist, write_file, read_file, get_config, save_config
+from core.utils import join_paths, path_exist, write_file, read_file, get_config, save_config, delete_config
 import json
 import os
 
@@ -94,8 +94,6 @@ class InstallService(Service):
                 "last_name": self.admin_last_name
             }
             save_config("admin_temp", json.dumps(admin_data, indent=4))
-            admin_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "admin_temp.json")
-            write_file(admin_conf_path, json.dumps(admin_data, indent=4))
             
             hq_data = {
                 "hq_name": self.hq_name,
@@ -110,16 +108,12 @@ class InstallService(Service):
                 "hq_city_code": self.hq_city_code
             }
             save_config("hq_temp", json.dumps(hq_data, indent=4))
-            hq_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "hq_temp.json")
-            write_file(hq_conf_path, json.dumps(hq_data, indent=4))
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de la sauvegarde des configurations: {str(e)}"}, status_code=500)
 
-        # Write "installing" into install.lock
+        # Write "installing" state
         try:
             save_config("install", "installing")
-            install_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "install.lock")
-            write_file(install_lock_path, "installing")
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de l'écriture du lock: {str(e)}"}, status_code=500)
 
@@ -139,14 +133,8 @@ class InstallService(Service):
             except Exception:
                 admin_data = None
 
-        admin_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "admin_temp.json")
         if not admin_data:
-            if not path_exist(admin_conf_path):
-                return self.response(data={"message": "Identifiants administrateurs temporaires introuvables."}, status_code=400)
-            try:
-                admin_data = json.loads(read_file(admin_conf_path))
-            except Exception as e:
-                return self.response(data={"message": f"Erreur lors de la lecture des données admin: {str(e)}"}, status_code=500)
+            return self.response(data={"message": "Identifiants administrateurs temporaires introuvables."}, status_code=400)
 
         self.admin_username = admin_data.get('username')
         self.admin_email = admin_data.get('email')
@@ -159,13 +147,8 @@ class InstallService(Service):
         self.lang = self.app.config.LANG
 
         country_val = get_config("country")
-        if country_val:
-            self.country = str(country_val).strip()
-        else:
-            country_path = join_paths(self.app.config.PATH_DIR_CONFIG, "country.txt")
-            self.country = read_file(country_path).strip() if path_exist(country_path) else "CM"
+        self.country = str(country_val).strip() if country_val else "CM"
 
-        hq_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "hq_temp.json")
         hq_data = None
         raw_hq = get_config("hq_temp")
         if raw_hq:
@@ -215,13 +198,8 @@ class InstallService(Service):
             sudo_exists = await self.app.verify_user_sudo_exist()
             if sudo_exists:
                 save_config("install", "finish")
-                instal_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "install.lock")
-                write_file(instal_lock_path, "finish")
-                
-                if path_exist(admin_conf_path):
-                    os.remove(admin_conf_path)
-                if path_exist(hq_conf_path):
-                    os.remove(hq_conf_path)
+                delete_config("admin_temp")
+                delete_config("hq_temp")
                     
                 self.app.config.__init__()
                 self.app.timer_manager.set_timeout(self.app.reload, 1000)
@@ -354,16 +332,8 @@ class InstallService(Service):
         # 4. Lock installation
         try:
             save_config("install", "finish")
-            instal_lock_path = join_paths(self.app.config.PATH_DIR_CONFIG, "install.lock")
-            write_file(instal_lock_path, "finish")
-            
-            if path_exist(admin_conf_path):
-                os.remove(admin_conf_path)
-            
-            hq_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "hq_temp.json")
-            if path_exist(hq_conf_path):
-                os.remove(hq_conf_path)
-
+            delete_config("admin_temp")
+            delete_config("hq_temp")
             self.app.config.__init__()
         except Exception as e:
             return self.response(data={"message": f"Erreur lors du verrouillage: {str(e)}"}, status_code=500)
@@ -419,50 +389,35 @@ class InstallService(Service):
         }
         content = json.dumps(mapping, indent=4)
         save_config("db_conf", content)
-        db_conf_path = join_paths(self.app.config.PATH_DIR_CONFIG, "db_conf.json")
-        write_file(db_conf_path, content)
         self.app.config.set_db_config(mapping)
 
     def _save_app_config(self):
-        cfg_path = self.app.config.PATH_DIR_CONFIG
-
         country = (self.country or 'CM').strip().upper()
         save_config("country", country)
-        write_file(join_paths(cfg_path, 'country.txt'), country)
 
         lang = (self.lang or 'fr').strip()
         save_config("lang", lang)
-        write_file(join_paths(cfg_path, 'lang.txt'), lang)
         self.app.config.LANG = lang
 
         tz = (self.time_zone or 'UTC').strip()
         save_config("time_zone", tz)
-        write_file(join_paths(cfg_path, 'time_zone.txt'), tz)
         self.app.config.TIME_ZONE = tz
 
         prefix = (self.prefix_table or 'ml_').strip().lower()
         if not prefix.endswith('_'):
             prefix += '_'
         save_config("prefix_table", prefix)
-        write_file(join_paths(cfg_path, 'prefix_table.txt'), prefix)
         self.app.config.PREFIX_TABLE = prefix
 
         cur = (self.currency or 'XAF').strip()
         save_config("currency", cur)
-        write_file(join_paths(cfg_path, 'currency.txt'), cur)
         self.app.config.CURRENCY = cur
 
-        infos_org_path = join_paths(cfg_path, 'infos_org.json')
         org_data = {}
         raw_org = get_config("infos_org")
         if raw_org:
             try:
                 org_data = json.loads(raw_org)
-            except Exception:
-                org_data = {}
-        elif path_exist(infos_org_path):
-            try:
-                org_data = json.loads(read_file(infos_org_path))
             except Exception:
                 org_data = {}
         org_data["name"] = self.hq_name.strip()
@@ -471,7 +426,6 @@ class InstallService(Service):
         org_data["timezone"] = tz
         org_content = json.dumps(org_data, indent=4)
         save_config("infos_org", org_content)
-        write_file(infos_org_path, org_content)
         self.app.config.infos_org = org_data
 
         import secrets
@@ -479,8 +433,6 @@ class InstallService(Service):
         new_jwt_key = secrets.token_hex(24)
         save_config("secret_key", new_secret_key)
         save_config("jwt_secret_key", new_jwt_key)
-        write_file(join_paths(cfg_path, 'secret_key.txt'), new_secret_key)
-        write_file(join_paths(cfg_path, 'jwt_secret_key.txt'), new_jwt_key)
 
     async def _init_database(self):
         await self.app.db.close_engine()

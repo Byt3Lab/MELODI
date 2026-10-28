@@ -534,7 +534,7 @@
   "base.pistes_de_resolution": "Pistes de résolution",
   "base.verifiez_que_votre_serveur": "Vérifiez que votre serveur PostgreSQL est actif et accessible.",
   "base.assurez_vous_que_les": "Assurez-vous que les informations d'identification dans le fichier",
-  "base.config_db_conf_json": "config/db_conf.json",
+  "base.config_db_conf_json": "config/core_db_conf.config",
   "base.sont_correctes": "sont correctes.",
   "base.verifiez_les_ports_de": "Vérifiez les ports de connexion et les autorisations d'accès réseau (ex.",
   "base.pg_hba_conf": "pg_hba.conf",

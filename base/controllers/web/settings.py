@@ -152,12 +152,10 @@ class SettingsWebController:
             if branch_id:
                 branch = await branch_repo.get_branch_by_id(branch_id)
                 if branch:
-                    from core.utils import write_file, join_paths, save_config
+                    from core.utils import save_config
                     if branch.currency_code:
                         cur_code = branch.currency_code.strip().upper()
                         save_config("currency", cur_code)
-                        cur_path = join_paths(request.app.config.PATH_DIR_CONFIG, "currency.txt")
-                        write_file(path_file=cur_path, content=cur_code)
                         request.app.config.CURRENCY = cur_code
                         
                     legacy_data = {
@@ -169,11 +167,9 @@ class SettingsWebController:
             
             lang_code = form.get("default_language")
             if lang_code:
-                from core.utils import write_file, join_paths, save_config
+                from core.utils import save_config
                 clean_lang = lang_code.strip().lower()
                 save_config("lang", clean_lang)
-                lang_path = join_paths(request.app.config.PATH_DIR_CONFIG, "lang.txt")
-                write_file(path_file=lang_path, content=clean_lang)
                 request.app.config.LANG = clean_lang
                 
             await request.app.inject_org_settings()
@@ -334,10 +330,8 @@ class SettingsWebController:
             setting_repo = SettingRepository(request.module)
             await setting_repo.set_setting("org_default_currency", code)
             
-            from core.utils import write_file, join_paths, save_config
+            from core.utils import save_config
             save_config("currency", code)
-            path = join_paths(request.app.config.PATH_DIR_CONFIG, "currency.txt")
-            write_file(path_file=path, content=code)
             request.app.config.CURRENCY = code
         return response.redirect("/admin/base/settings/currencies")
 

@@ -52,9 +52,11 @@ def is_config_file_excluded(filename: str) -> bool:
     name_lower = filename.lower()
     if name_lower in EXCLUDED_CONFIG_FILES:
         return True
+    if name_lower.endswith(".config"):
+        return True
     if "copy" in name_lower or "copie" in name_lower:
         return True
-    if name_lower.startswith("db_conf") or name_lower.startswith("install"):
+    if name_lower.startswith("db_conf") or name_lower.startswith("install") or name_lower.startswith("core_"):
         return True
     if name_lower.endswith("_log.txt") or name_lower.endswith(".log"):
         return True

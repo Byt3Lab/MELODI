@@ -184,21 +184,6 @@ class PostfixProvider(SMTPProvider):
             except Exception as exc:
                 logger.warning("[PostfixProvider] Impossible de lire mail_conf : %s", exc)
 
-        path_mail = join_paths(config.PATH_DIR_CONFIG, "mail_conf.json")
-        if path_exist(path_mail):
-            try:
-                raw = read_file(path_file=path_mail)
-                conf_dict = _json.loads(raw)
-                postfix_conf = conf_dict.get("postfix")
-                if postfix_conf:
-                    return cls.from_dict(postfix_conf)
-            except Exception as exc:
-                logger.warning(
-                    "[PostfixProvider] Impossible de lire mail_conf.json : %s — "
-                    "utilisation des valeurs par défaut.",
-                    exc,
-                )
-
         # Fallback : localhost:25 par défaut
         logger.info(
             "[PostfixProvider] Aucune configuration Postfix trouvée — "

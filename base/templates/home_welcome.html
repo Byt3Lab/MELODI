@@ -1,273 +1,671 @@
 <style>
     :root {
-        --mw-bg-dark: var(--ds-color-bg, #0f172a);
-        --mw-card-bg: var(--ds-color-surface, rgba(30, 41, 59, 0.7));
-        --mw-border: var(--ds-color-border, rgba(255, 255, 255, 0.1));
-        --mw-accent: var(--ds-color-primary, #3b82f6);
-        --mw-accent-glow: var(--ds-color-focus-ring, rgba(59, 130, 246, 0.3));
-        --mw-text-muted: var(--ds-color-text-muted, #94a3b8);
+        --mw-bg-main: #090d16;
+        --mw-surface: rgba(15, 23, 42, 0.75);
+        --mw-surface-card: rgba(30, 41, 59, 0.6);
+        --mw-surface-hover: rgba(51, 65, 85, 0.6);
+        --mw-border: rgba(148, 163, 184, 0.15);
+        --mw-border-hover: rgba(59, 130, 246, 0.5);
+        --mw-primary: #3b82f6;
+        --mw-primary-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        --mw-primary-glow: rgba(59, 130, 246, 0.35);
+        --mw-text: #f8fafc;
+        --mw-text-muted: #94a3b8;
+        --mw-text-dim: #64748b;
+        --mw-success: #10b981;
+        --mw-success-bg: rgba(16, 185, 129, 0.12);
+        --mw-radius-lg: 1.5rem;
+        --mw-radius-md: 1rem;
+        --mw-radius-sm: 0.6rem;
     }
 
-    .welcome-wrapper {
-        background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 60%, #090d16 100%);
-        color: #f8fafc;
+    .melodi-welcome-wrapper {
         min-height: 100vh;
+        background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 45%, var(--mw-bg-main) 100%);
+        color: var(--mw-text);
         display: flex;
         align-items: center;
         justify-content: center;
         padding: 3rem 1.5rem;
         position: relative;
         overflow: hidden;
+        font-family: inherit;
     }
 
-    .welcome-glow {
+    /* Background Ambient Grids & Glows */
+    .melodi-ambient-glow {
         position: absolute;
-        top: -200px;
+        top: -180px;
         left: 50%;
         transform: translateX(-50%);
-        width: 700px;
-        height: 500px;
-        background: radial-gradient(circle, rgba(59, 130, 246, 0.2) 0%, rgba(0, 0, 0, 0) 70%);
+        width: 850px;
+        height: 520px;
+        background: radial-gradient(ellipse at center, rgba(59, 130, 246, 0.22) 0%, rgba(99, 102, 241, 0.12) 40%, transparent 70%);
+        filter: blur(50px);
         pointer-events: none;
+        z-index: 0;
     }
 
-    .welcome-card {
-        background: var(--mw-card-bg);
+    .melodi-grid-pattern {
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+        background-size: 32px 32px;
+        opacity: 0.6;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    /* Main Container */
+    .melodi-welcome-card {
+        background: var(--mw-surface);
         border: 1px solid var(--mw-border);
-        border-radius: 1.75rem;
-        padding: 3.5rem 2.5rem;
-        max-width: 800px;
+        border-radius: var(--mw-radius-lg);
+        padding: 3rem 2.5rem;
+        max-width: 940px;
         width: 100%;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
-        backdrop-filter: blur(20px);
+        box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.65), 0 0 40px rgba(59, 130, 246, 0.08);
+        backdrop-filter: blur(28px);
+        -webkit-backdrop-filter: blur(28px);
         position: relative;
         z-index: 1;
-        text-align: center;
+        transition: border-color 0.3s ease;
     }
 
-    .logo-box {
-        width: 80px;
-        height: 80px;
-        border-radius: 1.25rem;
+    /* Header Nav / Quick Bar */
+    .melodi-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2.25rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--mw-border);
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .melodi-brand-group {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .melodi-brand-logo-box {
+        width: 52px;
+        height: 52px;
+        border-radius: var(--mw-radius-md);
         background: #ffffff;
-        padding: 0.75rem;
-        margin: 0 auto 1.75rem;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2), 0 0 20px var(--mw-accent-glow);
+        padding: 0.5rem;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25), 0 0 15px var(--mw-primary-glow);
         display: flex;
         align-items: center;
         justify-content: center;
+        transition: transform 0.3s ease;
     }
 
-    .logo-box img {
+    .melodi-brand-logo-box:hover {
+        transform: rotate(-3deg) scale(1.05);
+    }
+
+    .melodi-brand-logo-box img {
         max-width: 100%;
         max-height: 100%;
         object-fit: contain;
     }
 
-    .welcome-badge {
+    .melodi-brand-meta h2 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+    }
+
+    .melodi-brand-meta span {
+        font-size: 0.8rem;
+        color: var(--mw-text-muted);
+    }
+
+    .melodi-top-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    /* Language Switcher Component */
+    .melodi-lang-pill {
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid var(--mw-border);
+        border-radius: 9999px;
+        padding: 0.3rem 0.4rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .melodi-lang-btn {
+        background: transparent;
+        border: none;
+        color: var(--mw-text-muted);
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.35rem 0.75rem;
+        border-radius: 9999px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        transition: all 0.2s ease;
+    }
+
+    .melodi-lang-btn:hover {
+        color: #ffffff;
+    }
+
+    .melodi-lang-btn.active {
+        background: var(--mw-primary);
+        color: #ffffff;
+        box-shadow: 0 2px 8px var(--mw-primary-glow);
+    }
+
+    /* System Pre-check live badge */
+    .melodi-status-badge {
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
-        padding: 0.35rem 0.9rem;
+        padding: 0.4rem 0.9rem;
+        border-radius: 9999px;
+        background: var(--mw-success-bg);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #34d399;
+    }
+
+    .melodi-pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--mw-success);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+        animation: pulseAnimation 2s infinite;
+    }
+
+    @keyframes pulseAnimation {
+        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+        70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Hero Center Section */
+    .melodi-hero-section {
+        text-align: center;
+        margin-bottom: 2.75rem;
+    }
+
+    .melodi-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.35rem 0.85rem;
         border-radius: 9999px;
         background: rgba(59, 130, 246, 0.12);
         border: 1px solid rgba(59, 130, 246, 0.25);
-        font-size: 0.85rem;
+        font-size: 0.82rem;
         font-weight: 600;
         color: #60a5fa;
         margin-bottom: 1.25rem;
     }
 
-    .welcome-title {
-        font-size: clamp(2rem, 3.5vw, 2.75rem);
+    .melodi-hero-title {
+        font-size: clamp(2rem, 3.8vw, 2.85rem);
         font-weight: 800;
         line-height: 1.2;
-        margin-bottom: 1rem;
-        background: linear-gradient(135deg, #ffffff 40%, #cbd5e1 100%);
+        margin: 0 0 1rem 0;
+        letter-spacing: -0.03em;
+        background: linear-gradient(135deg, #ffffff 30%, #cbd5e1 75%, #94a3b8 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
     }
 
-    .welcome-subtitle {
-        font-size: 1.1rem;
+    .melodi-hero-subtitle {
+        font-size: 1.08rem;
         color: var(--mw-text-muted);
-        max-width: 580px;
-        margin: 0 auto 2.5rem;
-        line-height: 1.6;
+        max-width: 650px;
+        margin: 0 auto;
+        line-height: 1.65;
     }
 
-    /* Steps summary */
-    .steps-wrapper {
+    /* 4 Steps Journey Cards */
+    .melodi-steps-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 1rem;
-        margin-bottom: 2.5rem;
-        text-align: left;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.15rem;
+        margin-bottom: 2.75rem;
     }
 
-    .step-pill {
-        background: rgba(15, 23, 42, 0.5);
+    @media (max-width: 860px) {
+        .melodi-steps-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 520px) {
+        .melodi-steps-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .melodi-step-card {
+        background: var(--mw-surface-card);
         border: 1px solid var(--mw-border);
-        border-radius: 0.85rem;
-        padding: 1rem 1.25rem;
+        border-radius: var(--mw-radius-md);
+        padding: 1.35rem 1.15rem;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        cursor: default;
+    }
+
+    .melodi-step-card:hover {
+        background: var(--mw-surface-hover);
+        border-color: var(--mw-border-hover);
+        transform: translateY(-3px);
+        box-shadow: 0 12px 25px -5px rgba(0, 0, 0, 0.35);
+    }
+
+    .melodi-step-header {
         display: flex;
         align-items: center;
-        gap: 0.85rem;
+        justify-content: space-between;
+        margin-bottom: 1rem;
     }
 
-    .step-num {
-        width: 2rem;
-        height: 2rem;
-        border-radius: 50%;
-        background: var(--mw-accent);
-        color: #ffffff;
-        font-weight: 700;
-        font-size: 0.9rem;
+    .melodi-step-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: var(--mw-radius-sm);
+        background: rgba(59, 130, 246, 0.12);
+        color: #60a5fa;
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
+        border: 1px solid rgba(59, 130, 246, 0.2);
     }
 
-    .step-info-title {
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: #f1f5f9;
-        margin: 0;
-    }
-
-    .step-info-desc {
-        font-size: 0.78rem;
-        color: var(--mw-text-muted);
-        margin: 0;
-    }
-
-    /* CTA Button */
-    .btn-install {
-        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-        color: #ffffff !important;
+    .melodi-step-num {
+        font-size: 0.85rem;
         font-weight: 700;
-        font-size: 1.1rem;
-        padding: 1rem 2.5rem;
+        color: var(--mw-text-dim);
+        background: rgba(255, 255, 255, 0.05);
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .melodi-step-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #f1f5f9;
+        margin: 0 0 0.35rem 0;
+    }
+
+    .melodi-step-desc {
+        font-size: 0.8rem;
+        color: var(--mw-text-muted);
+        line-height: 1.45;
+        margin: 0;
+    }
+
+    /* Live Pre-Flight Health Bar */
+    .melodi-preflight-bar {
+        background: rgba(15, 23, 42, 0.6);
+        border: 1px solid var(--mw-border);
+        border-radius: var(--mw-radius-md);
+        padding: 1rem 1.35rem;
+        margin-bottom: 2.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .melodi-preflight-item {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        font-size: 0.84rem;
+        color: var(--mw-text-muted);
+    }
+
+    .melodi-preflight-item strong {
+        color: #f1f5f9;
+    }
+
+    .melodi-preflight-icon {
+        color: #10b981;
+        display: flex;
+        align-items: center;
+    }
+
+    /* Actions and CTA */
+    .melodi-cta-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.25rem;
+    }
+
+    .melodi-btn-primary {
+        background: var(--mw-primary-gradient);
+        color: #ffffff !important;
+        font-size: 1.12rem;
+        font-weight: 700;
+        padding: 1.05rem 3rem;
         border-radius: 9999px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        box-shadow: 0 10px 30px rgba(37, 99, 235, 0.4);
-        transition: all 0.25s ease;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        box-shadow: 0 10px 30px var(--mw-primary-glow), 0 2px 10px rgba(0, 0, 0, 0.2);
         display: inline-flex;
         align-items: center;
-        gap: 0.75rem;
+        gap: 0.85rem;
         text-decoration: none;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .btn-install:hover {
+    .melodi-btn-primary:hover {
         transform: translateY(-2px) scale(1.02);
-        box-shadow: 0 15px 35px rgba(37, 99, 235, 0.55);
-        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        box-shadow: 0 16px 38px rgba(59, 130, 246, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
     }
 
-    .btn-install svg {
+    .melodi-btn-primary:active {
+        transform: translateY(0) scale(0.99);
+    }
+
+    .melodi-btn-primary svg {
         transition: transform 0.25s ease;
     }
 
-    .btn-install:hover svg {
-        transform: translateX(4px);
+    .melodi-btn-primary:hover svg {
+        transform: translateX(5px);
     }
 
-    .welcome-footer-tags {
-        margin-top: 2.25rem;
+    /* Footer Tags */
+    .melodi-footer-meta {
         display: flex;
-        gap: 1.5rem;
         justify-content: center;
-        font-size: 0.85rem;
-        color: var(--mw-text-muted);
+        align-items: center;
+        gap: 2rem;
         flex-wrap: wrap;
+        margin-top: 1.5rem;
+        font-size: 0.83rem;
+        color: var(--mw-text-dim);
     }
 
-    .welcome-footer-tags span {
+    .melodi-footer-meta span {
         display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
+        gap: 0.45rem;
     }
 </style>
 
-<div class="welcome-wrapper">
-    <div class="welcome-glow"></div>
-    <div class="welcome-card">
+<div class="melodi-welcome-wrapper">
+    <div class="melodi-ambient-glow"></div>
+    <div class="melodi-grid-pattern"></div>
 
-        <!-- Logo -->
-        <div class="logo-box">
-            <img src="{{ org_logo_path|default('/static/base/icon.png') }}" alt="{{ org_name|default('MELODI') }}">
-        </div>
+    <div class="melodi-welcome-card">
 
-        <!-- Badge -->
-        <div class="welcome-badge">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polygon
-                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-                </polygon>
-            </svg>
-            {{ t('base.bienvenue_sur_melodi_erp', 'Bienvenue sur MELODI ERP') }}
-        </div>
-
-        <!-- Title & Subtitle -->
-        <h1 class="welcome-title">{{ t('base.initialisation_de_votre_erp', 'Initialisation de votre ERP') }}</h1>
-        <p class="welcome-subtitle">
-            {{ t('base.votre_environnement_est_pret', 'Votre environnement est prêt. Lancez l\'installation guidée en 3 étapes simples pour configurer votre base de
-            données et votre compte administrateur.') }}
-        </p>
-
-        <!-- Steps Summary -->
-        <div class="steps-wrapper">
-            <div class="step-pill">
-                <div class="step-num">1</div>
-                <div>
-                    <div class="step-info-title">{{ t('base.base_de_donnees', 'Base de Données') }}</div>
-                    <div class="step-info-desc">{{ t('base.postgresql_connexion', 'PostgreSQL / connexion') }}</div>
+        <!-- Top Bar: Brand, Version & Language Switcher -->
+        <div class="melodi-topbar">
+            <div class="melodi-brand-group">
+                <div class="melodi-brand-logo-box">
+                    <img src="{{ org_logo_path|default('/static/base/icon.png') }}" alt="{{ org_name|default('MELODI') }}">
+                </div>
+                <div class="melodi-brand-meta">
+                    <h2>MELODI ERP</h2>
+                    <span>v{{ app_version|default('1.0') }} &bull; {{ t('base.architecture_modulaire', 'Plateforme Modulaire Entreprise') }}</span>
                 </div>
             </div>
-            <div class="step-pill">
-                <div class="step-num">2</div>
-                <div>
-                    <div class="step-info-title">{{ t('base.organisation', 'Organisation') }}</div>
-                    <div class="step-info-desc">{{ t('base.nom_identite_visuelle', 'Nom & identité visuelle') }}</div>
+
+            <div class="melodi-top-controls">
+                <!-- Status Badge -->
+                <div class="melodi-status-badge">
+                    <span class="melodi-pulse-dot"></span>
+                    <span id="system-status-text">{{ t('base.systeme_pret', 'Système prêt') }}</span>
                 </div>
-            </div>
-            <div class="step-pill">
-                <div class="step-num">3</div>
-                <div>
-                    <div class="step-info-title">{{ t('base.administrateur', 'Administrateur') }}</div>
-                    <div class="step-info-desc">{{ t('base.creation_du_compte', 'Création du compte') }}</div>
+
+                <!-- Language Switcher Pill -->
+                <div class="melodi-lang-pill" id="lang-switcher">
+                    <button type="button" class="melodi-lang-btn active" data-lang="fr" title="Français">
+                        <span>🇫🇷</span> FR
+                    </button>
+                    <button type="button" class="melodi-lang-btn" data-lang="en" title="English">
+                        <span>🇺🇸</span> EN
+                    </button>
                 </div>
             </div>
         </div>
 
-        <!-- Action Button -->
-        <div>
-            <a href="/install" class="btn-install">
-                {{ t('base.commencer_l_installation', 'Commencer l\'installation') }}
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                    stroke-linecap="round" stroke-linejoin="round">
+        <!-- Hero Presentation -->
+        <div class="melodi-hero-section">
+            <div class="melodi-hero-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+                {{ t('base.bienvenue_sur_melodi_erp', 'Bienvenue sur MELODI ERP') }}
+            </div>
+
+            <h1 class="melodi-hero-title">{{ t('base.initialisation_de_votre_erp', 'Initialisation de votre ERP') }}</h1>
+            <p class="melodi-hero-subtitle">
+                {{ t('base.votre_environnement_est_pret', 'Votre environnement est prêt. Lancez l\'installation guidée pour configurer vos diagnostics, votre base PostgreSQL, les paramètres de l\'entreprise et votre compte administrateur.') }}
+            </p>
+        </div>
+
+        <!-- 4 Steps Journey Cards -->
+        <div class="melodi-steps-grid">
+            <!-- Step 1 -->
+            <div class="melodi-step-card">
+                <div class="melodi-step-header">
+                    <div class="melodi-step-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                    <span class="melodi-step-num">1</span>
+                </div>
+                <h3 class="melodi-step-title">{{ t('base.etape_pre_requis', 'Diagnostics') }}</h3>
+                <p class="melodi-step-desc">{{ t('base.desc_pre_requis', 'Vérification Python 3.12+, permissions storage et répertoires de config.') }}</p>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="melodi-step-card">
+                <div class="melodi-step-header">
+                    <div class="melodi-step-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                        </svg>
+                    </div>
+                    <span class="melodi-step-num">2</span>
+                </div>
+                <h3 class="melodi-step-title">{{ t('base.base_de_donnees', 'Base de Données') }}</h3>
+                <p class="melodi-step-desc">{{ t('base.desc_postgresql', 'Connexion PostgreSQL asyncpg, schémas relationnels et tables de base.') }}</p>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="melodi-step-card">
+                <div class="melodi-step-header">
+                    <div class="melodi-step-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                        </svg>
+                    </div>
+                    <span class="melodi-step-num">3</span>
+                </div>
+                <h3 class="melodi-step-title">{{ t('base.organisation', 'Organisation') }}</h3>
+                <p class="melodi-step-desc">{{ t('base.desc_organisation', 'Raison sociale, agence siège, devise de référence et fuseau horaire.') }}</p>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="melodi-step-card">
+                <div class="melodi-step-header">
+                    <div class="melodi-step-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </div>
+                    <span class="melodi-step-num">4</span>
+                </div>
+                <h3 class="melodi-step-title">{{ t('base.administrateur', 'Administrateur') }}</h3>
+                <p class="melodi-step-desc">{{ t('base.desc_admin', 'Compte super-admin racine avec privilèges complets et sécurisation.') }}</p>
+            </div>
+        </div>
+
+        <!-- Live Pre-flight Info Bar -->
+        <div class="melodi-preflight-bar" id="preflight-bar">
+            <div class="melodi-preflight-item">
+                <span class="melodi-preflight-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </span>
+                <span>{{ t('base.moteur_execution', 'Moteur') }}: <strong id="py-version-val">Python 3.12+</strong></span>
+            </div>
+
+            <div class="melodi-preflight-item">
+                <span class="melodi-preflight-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </span>
+                <span>{{ t('base.environnement_plateforme', 'Environnement') }}: <strong id="env-platform-val">{{ running_config.plateform|default('Docker / Linux')|capitalize }}</strong></span>
+            </div>
+
+            <div class="melodi-preflight-item">
+                <span class="melodi-preflight-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </span>
+                <span>{{ t('base.repertoire_ecriture', 'Stockage') }}: <strong id="storage-status-val">{{ t('base.accessible_en_ecriture', 'Lecture / Écriture OK') }}</strong></span>
+            </div>
+        </div>
+
+        <!-- Call to Action -->
+        <div class="melodi-cta-actions">
+            <a href="/install/step1" class="melodi-btn-primary" id="btn-start-install">
+                <span>{{ t('base.commencer_l_installation', 'Commencer l\'installation') }}</span>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                     <polyline points="12 5 19 12 12 19"></polyline>
                 </svg>
             </a>
-        </div>
 
-        <!-- Footer Meta -->
-        <div class="welcome-footer-tags">
-            <span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-                {{ t('base.auto_hebergeable', 'Auto-hébergeable') }}
-            </span>
-            <span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-                {{ t('base.moteur_async_python', 'Moteur Async Python') }}
-            </span>
+            <!-- Footer Reassurance Meta -->
+            <div class="melodi-footer-meta">
+                <span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    {{ t('base.auto_hebergeable', '100% Auto-hébergeable & Souverain') }}
+                </span>
+                <span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    {{ t('base.moteur_async_python', 'Moteur Asynchrone Haute Performance') }}
+                </span>
+                <span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.5">
+                        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                        <polyline points="2 17 12 22 22 17"></polyline>
+                        <polyline points="2 12 12 17 22 12"></polyline>
+                    </svg>
+                    {{ t('base.architecture_modulaire', 'Architecture Modulaire Hot-Pluggable') }}
+                </span>
+            </div>
         </div>
 
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Platform detection and default database host
+        const runningConfigPlateform = "{{ running_config.plateform|default('') }}".toLowerCase();
+        const defaultDbHost = (runningConfigPlateform.includes('docker')) ? 'host.docker.internal' : 'localhost';
+
+        // Retrieve or initialize install state
+        let state = JSON.parse(sessionStorage.getItem('melodi_install_state')) || {
+            db_config: { provider: 'postgresql', host: defaultDbHost, port: '5432', user: '', password: '', name: '' },
+            admin_user: { username: '', email: '', password: '', first_name: '', last_name: '' },
+            installation_status: '',
+            app_config: { lang: 'fr', currency: 'XAF', time_zone: 'UTC', prefix_table: 'ml_' }
+        };
+
+        if (state.db_config && (!state.db_config.host || state.db_config.host === 'localhost') && defaultDbHost === 'host.docker.internal') {
+            state.db_config.host = defaultDbHost;
+        }
+
+        // Language Buttons Management
+        const langBtns = document.querySelectorAll('.melodi-lang-btn');
+        const activeLang = state.app_config.lang || 'fr';
+
+        langBtns.forEach(btn => {
+            if (btn.dataset.lang === activeLang) {
+                langBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const selectedLang = btn.dataset.lang;
+                langBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                state.app_config.lang = selectedLang;
+                sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+            });
+        });
+
+        // Start Installation button click handler
+        const startBtn = document.getElementById('btn-start-install');
+        if (startBtn) {
+            startBtn.addEventListener('click', (e) => {
+                // Save current state prior to navigation
+                sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+            });
+        }
+
+        // Live pre-flight check call
+        fetch('/api/base/install/sys-check')
+            .then(res => res.json())
+            .then(data => {
+                const checkData = data.data || data;
+                if (checkData.python_version) {
+                    const pyEl = document.getElementById('py-version-val');
+                    if (pyEl) pyEl.textContent = `Python ${checkData.python_version}`;
+                }
+
+                if (checkData.system_ok) {
+                    const statusText = document.getElementById('system-status-text');
+                    if (statusText) statusText.textContent = "{{ t('base.systeme_pret', 'Système prêt') }}";
+                }
+            })
+            .catch(err => {
+                console.warn('Pre-check API non bloquant:', err);
+            });
+    });
+</script>

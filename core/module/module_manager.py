@@ -54,18 +54,9 @@ class ModuleManager:
             try:
                 self.modules_on = json.loads(val)
                 return
-            except:
+            except Exception:
                 pass
-
-        path = join_paths(self.app.config.PATH_DIR_CONFIG, "modules_on.json")
-        if not path_exist(path):
-            self.modules_on = [] 
-            return
-
-        try:
-            self.modules_on = json.loads(read_file(path_file=path))
-        except:
-            self.modules_on = []
+        self.modules_on = []
             
     def load_list_modules_installs(self):
         if not os.path.isdir(self.PATH_DIR_MODULES):
@@ -358,10 +349,6 @@ class ModuleManager:
         from core.utils import save_config
         content = json.dumps(self.modules_on, indent=4, ensure_ascii=False)
         save_config("modules_on", content)
-
-        PATH_FILE_MODULES_ON = self.app.config.PATH_DIR_CONFIG + "/modules_on.json"
-        with open(PATH_FILE_MODULES_ON, "w", encoding="utf-8") as fh:
-            fh.write(f"{content}")
 
     def add_module(self, module: Module, name_module:str):
         """Enregistre une instance de module dans le registre."""

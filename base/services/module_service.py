@@ -305,18 +305,13 @@ class ModuleService(Service):
             backup_melodi_erp = join_paths(backup_root, "melodi_erp")
             create_dir_if_not_exist(backup_melodi_erp, permissions={"read":True,"write":True,"execute":True})
 
-            # Read previous requirements.hash if present
+            # Read previous requirements_hash if present
             from core.utils import get_config, save_config
             old_req_hash = get_config("requirements_hash")
             if old_req_hash:
                 old_req_hash = str(old_req_hash).strip()
             else:
-                hash_file_path = join_paths(self.app.config.PATH_DIR_CONFIG, "requirements.hash")
-                if path_exist(hash_file_path):
-                    try:
-                        old_req_hash = read_file(hash_file_path).strip()
-                    except Exception:
-                        old_req_hash = None
+                old_req_hash = None
 
             backed_items = [] # (backup_path, original_path, type)
 
@@ -385,12 +380,6 @@ class ModuleService(Service):
                                 print(f"[Melodi] Error executing install.py: {e}")
 
                     save_config("requirements_hash", new_req_hash)
-                    create_dir_if_not_exist(self.app.config.PATH_DIR_CONFIG, permissions={"read":True,"write":True,"execute":True})
-                    try:
-                        with open(hash_file_path, "w") as f:
-                            f.write(new_req_hash)
-                    except Exception as e:
-                        print(f"[Melodi] Error writing requirements.hash: {e}")
 
                 # Post-installation
                 if "base" not in self.app.module_manager.list_modules_installs:

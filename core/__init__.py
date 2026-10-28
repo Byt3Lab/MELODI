@@ -1,5 +1,5 @@
 import pathlib
-from core.utils import join_paths, path_exist, read_file, get_config, save_config
+from core.utils import join_paths, path_exist, read_file, get_config, save_config, delete_config, config_exists
 
 PATH_DIR_RACINE = pathlib.Path(__file__).parent.parent.resolve()
 PATH_DIR_CONFIG = join_paths(PATH_DIR_RACINE, "config")
@@ -56,6 +56,8 @@ __all__ = [
     "get_prefix_table",
     "save_config",
     "get_config",
+    "delete_config",
+    "config_exists",
     "PATH_DIR_BASE_MODULE",
     "PATH_DIR_MODULES",
     "PATH_DIR_CORE",

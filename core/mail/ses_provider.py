@@ -504,20 +504,6 @@ class SESProvider(MailProvider):
             except Exception as exc:
                 logger.warning("[SESProvider] Impossible de lire mail_conf : %s", exc)
 
-        path_mail = join_paths(config.PATH_DIR_CONFIG, "mail_conf.json")
-        if path_exist(path_mail):
-            try:
-                raw = read_file(path_file=path_mail)
-                conf_dict = _json.loads(raw)
-                ses_conf = conf_dict.get("ses")
-                if ses_conf:
-                    return cls.from_dict(ses_conf)
-            except Exception as exc:
-                logger.warning(
-                    "[SESProvider] Impossible de lire mail_conf.json : %s",
-                    exc,
-                )
-
         # Fallback sur les attributs Config
         return cls(
             aws_access_key_id=getattr(config, "AWS_ACCESS_KEY_ID", None),

@@ -63,12 +63,10 @@ class Config:
 
     def load_env(self):
         val = get_config("env")
-        if val is not None:
+        if val is not None and str(val).strip():
             self.ENV = str(val).strip()
-            return
-        path = join_paths(self.PATH_DIR_CONFIG, "env.txt")
-        if path_exist(path):
-            self.ENV = read_file(path_file=path).strip()
+        else:
+            self.ENV = "dev"
 
     def load_port(self):
         val = get_config("port")
@@ -78,26 +76,16 @@ class Config:
                 return
             except ValueError:
                 pass
-        path = join_paths(self.PATH_DIR_CONFIG, "port.txt")
-        if path_exist(path):
-            self.PORT = int(read_file(path_file=path).strip())
-        else:
-            self.PORT = 5000
-            save_config("port", str(self.PORT))
-            write_file(path_file=path, content=str(self.PORT))
+        self.PORT = 5000
+        save_config("port", str(self.PORT))
 
     def load_task_backend(self):
         val = get_config("task_backend")
         if val is not None and str(val).strip():
             self.TASK_BACKEND = str(val).strip()
             return
-        path = join_paths(self.PATH_DIR_CONFIG, "task_backend.txt")
-        if path_exist(path):
-            self.TASK_BACKEND = read_file(path_file=path).strip()
-        else:
-            self.TASK_BACKEND = os.environ.get("TASK_BACKEND", "internal").strip()
-            save_config("task_backend", self.TASK_BACKEND)
-            write_file(path_file=path, content=self.TASK_BACKEND)
+        self.TASK_BACKEND = os.environ.get("TASK_BACKEND", "internal").strip()
+        save_config("task_backend", self.TASK_BACKEND)
 
     def __init__(self):
         self.ensure_storage_directories()
@@ -128,88 +116,56 @@ class Config:
                         sha256.update(chunk)
                 current_hash = sha256.hexdigest().strip()
                 save_config("requirements_hash", current_hash)
-                hash_file = join_paths(self.PATH_DIR_CONFIG, "requirements.hash")
-                write_file(path_file=hash_file, content=current_hash)
         except Exception as e:
-            print(f"[Melodi] Warning: Could not generate requirements.hash: {e}")
+            print(f"[Melodi] Warning: Could not generate requirements_hash: {e}")
 
     def load_prefix_table(self):
         val = get_config("prefix_table")
         if val is not None and str(val).strip():
             self.PREFIX_TABLE = str(val).strip().lower()
             return
-        path = join_paths(self.PATH_DIR_CONFIG, "prefix_table.txt")
-        if path_exist(path):
-            self.PREFIX_TABLE = read_file(path_file=path).strip().lower()
-        else:
-            self.PREFIX_TABLE = "ml_"
-            save_config("prefix_table", self.PREFIX_TABLE)
-            write_file(path_file=path, content=self.PREFIX_TABLE)
+        self.PREFIX_TABLE = "ml_"
+        save_config("prefix_table", self.PREFIX_TABLE)
 
     def load_currency(self):
         val = get_config("currency")
         if val is not None and str(val).strip():
             self.CURRENCY = str(val).strip()
             return
-        path = join_paths(self.PATH_DIR_CONFIG, "currency.txt")
-        if path_exist(path):
-            self.CURRENCY = read_file(path_file=path).strip()
-        else:
-            self.CURRENCY = "XAF"
-            save_config("currency", self.CURRENCY)
-            write_file(path_file=path, content=self.CURRENCY)
+        self.CURRENCY = "XAF"
+        save_config("currency", self.CURRENCY)
 
     def load_lang(self):
         val = get_config("lang")
         if val is not None and str(val).strip():
             self.LANG = str(val).strip()
             return
-        path = join_paths(self.PATH_DIR_CONFIG, "lang.txt")
-        if path_exist(path):
-            self.LANG = read_file(path_file=path).strip()
-        else:
-            self.LANG = "fr"
-            save_config("lang", self.LANG)
-            write_file(path_file=path, content=self.LANG)
+        self.LANG = "fr"
+        save_config("lang", self.LANG)
 
     def load_time_zone(self):
         val = get_config("time_zone")
         if val is not None and str(val).strip():
             self.TIME_ZONE = str(val).strip()
             return
-        path = join_paths(self.PATH_DIR_CONFIG, "time_zone.txt")
-        if path_exist(path):
-            self.TIME_ZONE = read_file(path_file=path).strip()
-        else:
-            self.TIME_ZONE = "UTC"
-            save_config("time_zone", self.TIME_ZONE)
-            write_file(path_file=path, content=self.TIME_ZONE)
+        self.TIME_ZONE = "UTC"
+        save_config("time_zone", self.TIME_ZONE)
 
     def load_secret_key(self):
         val = get_config("secret_key")
         if val is not None and str(val).strip():
             self.secret_key = str(val).strip()
             return
-        path = join_paths(self.PATH_DIR_CONFIG, "secret_key.txt")
-        if path_exist(path):
-            self.secret_key = read_file(path_file=path).strip()
-        else:
-            self.secret_key = os.urandom(24).hex()
-            save_config("secret_key", self.secret_key)
-            write_file(path_file=path, content=self.secret_key)
+        self.secret_key = os.urandom(24).hex()
+        save_config("secret_key", self.secret_key)
 
     def load_jwt_secret_key(self):
         val = get_config("jwt_secret_key")
         if val is not None and str(val).strip():
             self.jwt_secret_key = str(val).strip()
             return
-        path = join_paths(self.PATH_DIR_CONFIG, "jwt_secret_key.txt")
-        if path_exist(path):
-            self.jwt_secret_key = read_file(path_file=path).strip()
-        else:
-            self.jwt_secret_key = os.urandom(24).hex()
-            save_config("jwt_secret_key", self.jwt_secret_key)
-            write_file(path_file=path, content=self.jwt_secret_key)
+        self.jwt_secret_key = os.urandom(24).hex()
+        save_config("jwt_secret_key", self.jwt_secret_key)
 
     def set_db_config(self, config:dict):
         self.db_config = config
@@ -228,13 +184,6 @@ class Config:
                 self.db_config = json.loads(val)
             except Exception:
                 self.db_config = {}
-        if not self.db_config:
-            path = join_paths(self.PATH_DIR_CONFIG, "db_conf.json")
-            if path_exist(path):
-                try:
-                    self.db_config = json.loads(read_file(path_file=path))
-                except Exception:
-                    self.db_config = {}
         
         self.DB_PROVIDER = self.db_config.get("db_provider") or "postgresql"
         self.DB_USER = self.db_config.get("db_user") or "postgres"
@@ -251,42 +200,23 @@ class Config:
                 return
             except Exception:
                 pass
-        path = join_paths(self.PATH_DIR_CONFIG, "infos_org.json")
-        if not path_exist(path):
-            return
-        try:
-            self.infos_org = json.loads(read_file(path_file=path))
-        except Exception:
-            self.infos_org = {}
+        self.infos_org = {}
 
     def is_installed(self):
         val = get_config("install")
         if val and str(val).strip() == "finish":
             return True
-        path = join_paths(self.PATH_DIR_CONFIG, "install.lock")
-        if path_exist(path):
-            content = read_file(path_file=path)
-            if content.strip() == "finish":
-                return True
         return False
 
     def is_installing(self):
         val = get_config("install")
         if val and str(val).strip() == "installing":
             return True
-        path = join_paths(self.PATH_DIR_CONFIG, "install.lock")
-        if path_exist(path):
-            content = read_file(path_file=path)
-            if content.strip() == "installing":
-                return True
         return False
 
     def save_infos_org(self, data):
         content = json.dumps(data, indent=4)
         save_config("infos_org", content)
-        path = join_paths(self.PATH_DIR_CONFIG, "infos_org.json")
-        with open(path, "w") as f:
-            f.write(content)
         self.infos_org = data
 
     def get_db_url(self):
@@ -298,8 +228,6 @@ class Config:
 
     def ensure_config_directories(self):
         create_dir_if_not_exist(self.PATH_DIR_CONFIG, permissions={"read":True,"write":True,"execute":True})
-        path_init_py = join_paths(self.PATH_DIR_CONFIG, "__init__.py")
-        write_file(path_file=path_init_py, content="")
 
     def ensure_modules_directories(self):
         create_dir_if_not_exist(self.PATH_DIR_MODULES, permissions={"read":True,"write":True,"execute":True})

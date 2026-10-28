@@ -14,6 +14,7 @@ class HomeWebController:
     async def home_welcome(request: Request, response: Response):
         if request.app.config.is_installing():
             return response.redirect("/install/finish")
+        response.set_session("install_progress", 0)
         component = layout_comp().add(home_welcome_comp())
         page = Page("melodi erp installation", component)
         return await response.render_page(page)

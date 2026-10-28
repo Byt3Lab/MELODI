@@ -161,7 +161,7 @@ class AuthWebController:
 
     @staticmethod
     async def install(request: Request, response: Response):
-        if request.app.config.is_installed():
+        if request.app.config.is_installed() and getattr(request.app, "app_is_installed", True):
             return response.redirect("/")
         if request.app.config.is_installing():
             return response.redirect("/install/finish")
@@ -171,7 +171,7 @@ class AuthWebController:
 
     @staticmethod
     async def install_step1(request: Request, response: Response):
-        if request.app.config.is_installed():
+        if request.app.config.is_installed() and getattr(request.app, "app_is_installed", True):
             return response.redirect("/")
         if request.app.config.is_installing():
             return response.redirect("/install/finish")

@@ -39,12 +39,6 @@ class WebSiteManager:
     def clear(self):
         from core.utils import save_config
         save_config("site_active", "base")
-        path_file = os.path.join(self.PATH_DIR_CONFIG, "site_active.txt")
-        if os.path.exists(path_file):
-            try:
-                os.remove(path_file)
-            except:
-                pass
         
         old_router = self.get_active_router()
         self.site_active = "base"

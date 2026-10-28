@@ -510,27 +510,13 @@ class SMTPProvider(MailProvider):
             except Exception as exc:
                 logger.warning("[SMTPProvider] Impossible de parser la config mail : %s", exc)
 
-        path_mail = join_paths(config.PATH_DIR_CONFIG, "mail_conf.json")
-        if path_exist(path_mail):
-            try:
-                raw = read_file(path_file=path_mail)
-                conf_dict = _json.loads(raw)
-                smtp_conf = conf_dict.get("smtp") or conf_dict
-                return cls.from_dict(smtp_conf)
-            except Exception as exc:
-                logger.warning(
-                    "[SMTPProvider] Impossible de lire mail_conf.json : %s — "
-                    "utilisation des attributs Config.",
-                    exc,
-                )
-
         # Fallback sur les attributs de Config (si définis)
         host = getattr(config, "SMTP_HOST", None)
         port = getattr(config, "SMTP_PORT", None)
 
         if not host or not port:
             raise ValueError(
-                "Configuration SMTP introuvable. Créer 'config/mail_conf.json' "
+                "Configuration SMTP introuvable. Définir 'mail_conf' via save_config "
                 "ou définir SMTP_HOST et SMTP_PORT dans la configuration."
             )
 

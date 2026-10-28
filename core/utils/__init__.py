@@ -144,6 +144,24 @@ def get_config(param_name, prefix="core", default=None):
         return read_file(path_file)
     return default
 
+def delete_config(param_name, prefix="core") -> bool:
+    from core.config import PATH_DIR_CONFIG
+
+    path_file = join_paths(PATH_DIR_CONFIG, f"{prefix}_{param_name}.config")
+    if path_exist(path_file):
+        try:
+            os.remove(path_file)
+            return True
+        except Exception:
+            return False
+    return False
+
+def config_exists(param_name, prefix="core") -> bool:
+    from core.config import PATH_DIR_CONFIG
+
+    path_file = join_paths(PATH_DIR_CONFIG, f"{prefix}_{param_name}.config")
+    return path_exist(path_file)
+
 def get_port():
     val = get_config("port")
     if val:
@@ -178,6 +196,8 @@ __all__ = [
     "write_file",
     "save_config",
     "get_config",
+    "delete_config",
+    "config_exists",
     "join_paths",
     "path_exist",
     "file_exists",
