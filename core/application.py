@@ -1,3 +1,4 @@
+import os
 from core.routing import Router, Dispatcher, AdminDispatcher, AdminRouter   
 from core.utils import TimerManager, HookManager, MiddlewareManager, path_exist, read_file, WebSiteManager
 from core.component import Registry
@@ -24,6 +25,11 @@ class Application:
 
 
     def init(self):
+        import uuid
+        from datetime import datetime
+        self.boot_id = str(uuid.uuid4())
+        self.boot_time = datetime.now().isoformat()
+        self.booted_mode = "unknown"
         self.config = Config()
         self.prefix_table = PrefixTable()
         self._init_components()
@@ -57,6 +63,7 @@ class Application:
         self.storage = Storage(app=self)
         self.task_manager = TaskManager(active_backend_name=self.config.TASK_BACKEND, app=self)
         self.app_is_installed = self.config.is_installed()
+        self.app_is_finish_install = self.config.is_finish_install()
         self.app_is_installing = self.config.is_installing()
         self.user_sudo_exist = False
         self.cache = Cache()
@@ -64,8 +71,15 @@ class Application:
         self.component_registry = ComponentRegistry()
         self.server.set_secret_key(self.config.secret_key)
         
+        from core.utils import get_os_type, is_docker, get_restart_command
         self.default_global_template_context = {
-            "registry": self.registry
+            "registry": self.registry,
+            "config": self.config,
+            "boot_id": self.boot_id,
+            "booted_mode": getattr(self, "booted_mode", "unknown"),
+            "os_type": get_os_type(self),
+            "is_docker": is_docker(self),
+            "restart_command": get_restart_command(self)
         }
 
         self.server.before_serving(self.build)
@@ -207,29 +221,43 @@ class Application:
             self.default_global_template_context["running_config"] = self.running_config
 
     async def build(self): 
+        self.app_is_installed = self.config.is_installed()
+        self.app_is_finish_install = self.config.is_finish_install()
+        self.app_is_installing = self.config.is_installing()
+
+        # ÉTAT 2 : Mode Finalisation (après 1er redémarrage, core_install='finish_install')
+        if self.app_is_finish_install:
+            self.booted_mode = "finish_install"
+            self.default_global_template_context["booted_mode"] = self.booted_mode
+            await self.build_finish_install()
+            return
+
+        # ÉTAT 1 : Mode Installeur (application non installée)
         if not self.app_is_installed:
+            self.booted_mode = "installer"
+            self.default_global_template_context["booted_mode"] = self.booted_mode
             await self.build_installer()
             return
         
+        # ÉTAT 3 : Mode Installé (core_install='finish')
         db_connected = await self.test_database_connexion()
         if not db_connected:
+            self.booted_mode = "db_error"
+            self.default_global_template_context["booted_mode"] = self.booted_mode
             await self.build_error_database_connexion()
             return
         
         self.user_sudo_exist = await self.verify_user_sudo_exist()
         
         if not self.user_sudo_exist:
-            if self.app_is_installing:
-                try:
-                    await self.build_finish_install()
-                    return
-                except Exception:
-                    # self.stop()
-                    return
-
+            self.booted_mode = "installer"
+            self.default_global_template_context["booted_mode"] = self.booted_mode
             self.app_is_installed = False
             await self.build_installer()
             return
+
+        self.booted_mode = "normal"
+        self.default_global_template_context["booted_mode"] = self.booted_mode
 
         self.user_sudo_exist = True
 
@@ -348,16 +376,13 @@ class Application:
     async def verify_user_sudo_exist(self):
         from base.config import BaseTables
 
+        query = f"SELECT user_id from {BaseTables.USERS} WHERE is_sudo = true LIMIT 1;"
         try:
-            query = f"SELECT user_id from {BaseTables.USERS} WHERE is_sudo = true LIMIT 1;"
             res = await self.db.execute(query)
-                
-            if len(res) > 0:
-                return True
+            return len(res) > 0
         except Exception as e:
             print("Database connection error:", e)
             return False
-        return False
 
     def get_contact_roles(self):
         roles = []

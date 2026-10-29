@@ -14,10 +14,12 @@ def get_prefix_table(module_name: str | None = None) -> str:
     """
     prefix_global = ""
     
-    # 1. Récupération et nettoyage strict du préfixe global via get_config
+    # 1. Récupération et nettoyage strict du préfixe global via get_config (fallback "ml")
     global_val = get_config("prefix_table")
     if global_val:
         prefix_global = str(global_val).strip().lower().strip("_")
+    else:
+        prefix_global = "ml"
 
     # 2. Si aucun module n'est spécifié, on applique le global seul avec son suffixe
     if module_name is None:

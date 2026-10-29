@@ -86,7 +86,7 @@ class RegionModel(BaseModel):
     """
     __tablename__ = BaseTables.GEO_REGIONS
     __table_args__ = (
-        UniqueConstraint("country_id", "name", name="uq_region_country_name"),
+        UniqueConstraint("country_id", "name", name=f"uq_{BaseTables.GEO_REGIONS}_country_name"),
     )
 
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
@@ -127,7 +127,7 @@ class CityModel(BaseModel):
     """
     __tablename__ = BaseTables.GEO_CITIES
     __table_args__ = (
-        UniqueConstraint("region_id", "name", name="uq_city_region_name"),
+        UniqueConstraint("region_id", "name", name=f"uq_{BaseTables.GEO_CITIES}_region_name"),
     )
 
     id: Mapped[str] = mapped_column(String(100), primary_key=True)

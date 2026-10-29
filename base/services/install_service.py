@@ -111,17 +111,18 @@ class InstallService(Service):
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de la sauvegarde des configurations: {str(e)}"}, status_code=500)
 
-        # Write "installing" state
+        # Write "finish_install" state for enrollment
         try:
-            save_config("install", "installing")
+            save_config("install", "finish_install")
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de l'écriture du lock: {str(e)}"}, status_code=500)
 
-        # Restart app loop after 1 second
-        self.app.timer_manager.set_timeout(self.app.reload, 1000)
-        return self.response(data={"message": "ok"}, status_code=200)
+        return self.response(data={"message": "ok", "state": "restart_for_finish"}, status_code=200)
 
     async def finalize_install(self) -> dict:
+        if getattr(self.app, "booted_mode", None) != "finish_install":
+            return self.response(data={"message": "Veuillez redémarrer le conteneur ou serveur avant de finaliser l'installation."}, status_code=400)
+
         if not self.app.config.is_installing():
             return self.response(data={"message": "L'application n'est pas en cours d'installation."}, status_code=400)
 
@@ -130,7 +131,7 @@ class InstallService(Service):
         if raw_admin:
             try:
                 admin_data = json.loads(raw_admin)
-            except Exception:
+            except Exception as e:
                 admin_data = None
 
         if not admin_data:
@@ -156,12 +157,6 @@ class InstallService(Service):
                 hq_data = json.loads(raw_hq)
             except Exception:
                 hq_data = None
-
-        if not hq_data and path_exist(hq_conf_path):
-            try:
-                hq_data = json.loads(read_file(hq_conf_path))
-            except Exception as e:
-                return self.response(data={"message": f"Erreur lors de la lecture des données HQ temporaires: {str(e)}"}, status_code=500)
 
         if hq_data:
             self.hq_name = hq_data.get('hq_name', 'Siège Principal')
@@ -192,20 +187,6 @@ class InstallService(Service):
             await self.app.db.execute("SELECT 1")
         except Exception as e:
             return self.response(data={"message": f"Impossible de se connecter à la base de données: {str(e)}"}, status_code=500)
-
-        # Check if a sudo user already exists in the database
-        try:
-            sudo_exists = await self.app.verify_user_sudo_exist()
-            if sudo_exists:
-                save_config("install", "finish")
-                delete_config("admin_temp")
-                delete_config("hq_temp")
-                    
-                self.app.config.__init__()
-                self.app.timer_manager.set_timeout(self.app.reload, 1000)
-                return self.response(data={"message": "ok"}, status_code=200)
-        except Exception:
-            pass
 
         # 2. Create database schemas and seed data
         try:
@@ -335,11 +316,14 @@ class InstallService(Service):
             delete_config("admin_temp")
             delete_config("hq_temp")
             self.app.config.__init__()
+            self.app.app_is_installed = True
+            self.app.app_is_finish_install = False
+            self.app.app_is_installing = False
+            self.app.user_sudo_exist = True
         except Exception as e:
             return self.response(data={"message": f"Erreur lors du verrouillage: {str(e)}"}, status_code=500)
 
-        self.app.timer_manager.set_timeout(self.app.reload, 1000)
-        return self.response(data={"message": "ok"}, status_code=200)
+        return self.response(data={"message": "ok", "state": "restart_for_erp"}, status_code=200)
     
     def validate_form_data(self, data: dict) -> bool:
         required_db_fields = ['provider', 'user', 'password', 'host', 'port', 'name']
@@ -445,7 +429,8 @@ class InstallService(Service):
         user_repo = UserRepository(module=self.module)
         existing_admin = await user_repo.user_sudo_exists()
         if existing_admin:
-            raise Exception("Un utilisateur administrateur existe déjà.")
+            self.admin_user_id = existing_admin.user_id if hasattr(existing_admin, "user_id") else None
+            return
 
         user_id = gen_id_by_uuid4(prefix="user_")
         password = hash_password(self.admin_password)

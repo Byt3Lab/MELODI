@@ -204,15 +204,15 @@ class Config:
 
     def is_installed(self):
         val = get_config("install")
-        if val and str(val).strip() == "finish":
-            return True
-        return False
+        return bool(val and str(val).strip() == "finish")
+
+    def is_finish_install(self):
+        val = get_config("install")
+        return bool(val and str(val).strip() == "finish_install")
 
     def is_installing(self):
         val = get_config("install")
-        if val and str(val).strip() == "installing":
-            return True
-        return False
+        return bool(val and str(val).strip() in ("installing", "finish_install"))
 
     def save_infos_org(self, data):
         content = json.dumps(data, indent=4)

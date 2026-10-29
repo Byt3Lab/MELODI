@@ -34,6 +34,7 @@ storage/
 *.log
 
 # Tests et couverture
+test_storage/
 .pytest_cache/
 .coverage*
 htmlcov/

@@ -1,141 +1,438 @@
 <style>
+    :root {
+        --mw-bg-main: #090d16;
+        --mw-surface: rgba(15, 23, 42, 0.75);
+        --mw-surface-card: rgba(30, 41, 59, 0.6);
+        --mw-surface-hover: rgba(51, 65, 85, 0.6);
+        --mw-border: rgba(148, 163, 184, 0.15);
+        --mw-border-hover: rgba(59, 130, 246, 0.5);
+        --mw-primary: #3b82f6;
+        --mw-primary-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        --mw-primary-glow: rgba(59, 130, 246, 0.35);
+        --mw-success: #10b981;
+        --mw-success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        --mw-success-glow: rgba(16, 185, 129, 0.35);
+        --mw-text: #f8fafc;
+        --mw-text-muted: #94a3b8;
+        --mw-text-dim: #64748b;
+        --mw-radius-lg: 1.5rem;
+        --mw-radius-md: 1rem;
+        --mw-radius-sm: 0.6rem;
+    }
+
     .melodi-install {
         min-height: 100vh;
+        background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 45%, var(--mw-bg-main) 100%);
+        color: var(--mw-text);
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #f8fafc;
-        padding: 2rem;
+        padding: 3rem 1.5rem;
+        position: relative;
+        overflow: hidden;
+        font-family: inherit;
+    }
+
+    .melodi-ambient-glow {
+        position: absolute;
+        top: -180px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 750px;
+        height: 480px;
+        background: radial-gradient(ellipse at center, rgba(59, 130, 246, 0.2) 0%, rgba(99, 102, 241, 0.1) 40%, transparent 70%);
+        filter: blur(50px);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .melodi-grid-pattern {
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+        background-size: 32px 32px;
+        opacity: 0.6;
+        pointer-events: none;
+        z-index: 0;
     }
 
     .install-container {
+        background: var(--mw-surface);
+        border: 1px solid var(--mw-border);
+        border-radius: var(--mw-radius-lg);
         width: 100%;
-        max-width: 600px;
-        background: rgba(255, 255, 255, 0.9);
-        backdrop-filter: blur(10px);
-        border-radius: 1.5rem;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.5);
+        max-width: 620px;
+        box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.65), 0 0 40px rgba(59, 130, 246, 0.08);
+        backdrop-filter: blur(28px);
+        -webkit-backdrop-filter: blur(28px);
         overflow: hidden;
+        position: relative;
+        z-index: 1;
     }
 
     .install-header {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-        padding: 3rem 2rem;
+        padding: 2.5rem 2.25rem 1.25rem;
         text-align: center;
-        color: white;
+        position: relative;
+    }
+
+    .header-top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .step-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: rgba(59, 130, 246, 0.12);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        color: #93c5fd;
+        padding: 0.35rem 0.85rem;
+        border-radius: 9999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+    }
+
+    .lang-switcher-pills {
+        display: inline-flex;
+        background: rgba(30, 41, 59, 0.8);
+        border: 1px solid var(--mw-border);
+        border-radius: 9999px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+    .lang-pill {
+        color: var(--mw-text-muted);
+        text-decoration: none;
+        padding: 0.25rem 0.65rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .lang-pill:hover {
+        color: #ffffff;
+    }
+
+    .lang-pill.active {
+        background: var(--mw-primary);
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+    }
+
+    .install-logo-box {
+        width: 60px;
+        height: 60px;
+        border-radius: var(--mw-radius-md);
+        background: #ffffff;
+        padding: 0.6rem;
+        margin: 0 auto 1.25rem;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 0 20px var(--mw-primary-glow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .install-logo-box img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
     }
 
     .install-title {
-        font-size: 1.75rem;
+        font-size: 1.65rem;
         font-weight: 700;
-        margin-bottom: 0.5rem;
+        margin: 0 0 0.5rem;
+        letter-spacing: -0.02em;
+        background: linear-gradient(135deg, #ffffff 40%, #cbd5e1 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
 
     .install-subtitle {
-        color: #94a3b8;
-        font-size: 1rem;
+        color: var(--mw-text-muted);
+        font-size: 0.95rem;
+        margin: 0;
+        line-height: 1.5;
     }
 
     .install-body {
-        padding: 2.5rem;
+        padding: 1.5rem 2.25rem 2.5rem;
     }
 
-    .btn {
-        padding: 0.75rem 1.5rem;
-        border-radius: 0.75rem;
+    .info-card {
+        background: var(--mw-surface-card);
+        border: 1px solid var(--mw-border);
+        border-radius: var(--mw-radius-md);
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .info-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        font-size: 0.88rem;
+    }
+
+    .info-item:last-child {
+        border-bottom: none;
+    }
+
+    .info-label {
+        color: var(--mw-text-muted);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .info-val {
         font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s;
+        color: #ffffff;
+        font-family: monospace;
+    }
+
+    .btn-submit {
+        width: 100%;
+        padding: 0.95rem 1.5rem;
+        background: var(--mw-primary-gradient);
+        color: white;
         border: none;
-        display: inline-flex;
+        border-radius: var(--mw-radius-md);
+        font-weight: 600;
+        font-size: 1rem;
+        display: flex;
         align-items: center;
         justify-content: center;
-        gap: 0.5rem;
+        gap: 0.65rem;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        box-shadow: 0 10px 25px -5px var(--mw-primary-glow);
         text-decoration: none;
     }
 
-    .btn-primary {
-        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-        color: white;
-        box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+    .btn-submit:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 15px 30px -5px rgba(59, 130, 246, 0.5);
     }
 
-    .btn-primary:hover:not(:disabled) {
-        transform: translateY(-1px);
-        box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
-    }
-
-    .btn-primary:disabled {
-        background: #94a3b8;
+    .btn-submit:disabled {
+        opacity: 0.6;
         cursor: not-allowed;
-        box-shadow: none;
+        transform: none;
+    }
+
+    .btn-success {
+        background: var(--mw-success-gradient);
+        box-shadow: 0 10px 25px -5px var(--mw-success-glow);
+    }
+
+    .btn-success:hover:not(:disabled) {
+        box-shadow: 0 15px 30px -5px rgba(16, 185, 129, 0.5);
     }
 
     .status-alert {
         display: none;
-        margin-top: 1.5rem;
+        margin-top: 1.25rem;
+        padding: 1rem 1.25rem;
+        border-radius: var(--mw-radius-md);
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+
+    .status-alert.info {
+        background: rgba(59, 130, 246, 0.12);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        color: #bfdbfe;
+    }
+
+    .status-alert.success {
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #a7f3d0;
+    }
+
+    .status-alert.danger {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+    }
+
+    .command-box {
+        background: #020617;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: var(--mw-radius-sm);
+        padding: 0.75rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 1rem 0;
+        font-family: monospace;
+        font-size: 0.9rem;
+        color: #38bdf8;
+    }
+
+    .command-box button {
+        background: transparent;
+        border: none;
+        color: var(--mw-text-muted);
+        cursor: pointer;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        transition: all 0.2s;
+    }
+
+    .command-box button:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
     }
 
     @keyframes spin {
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
     }
-    
-    .spin-animation {
+    .spin {
         animation: spin 1s linear infinite;
     }
 </style>
 
 <div class="melodi-install">
+    <div class="melodi-ambient-glow"></div>
+    <div class="melodi-grid-pattern"></div>
+
     <div class="install-container">
         <div class="install-header">
-            <h1 class="install-title">{{ t('base.finaliser_l_installation', 'Finaliser l\'installation') }}</h1>
-            <p class="install-subtitle">{{ t('base.derniere_etape_pour_initialiser', 'Dernière étape pour initialiser l\'application.') }}</p>
+            <div class="header-top-bar">
+                <span class="step-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                    </svg>
+                    {{ t('base.etape_finalisation', 'Étape finale') }}
+                </span>
+
+                <div class="lang-switcher-pills">
+                    <a href="/set-language?lang=fr&redirect=/install/finish" class="lang-pill {{ 'active' if (current_lang|default(lang)|default('fr')) != 'en' else '' }}">FR</a>
+                    <a href="/set-language?lang=en&redirect=/install/finish" class="lang-pill {{ 'active' if (current_lang|default(lang)|default('fr')) == 'en' else '' }}">EN</a>
+                </div>
+            </div>
+
+            <div class="install-logo-box">
+                <img src="/static/base/melodi.png" alt="MELODI ERP" onerror="this.onerror=null; this.src='/static/base/icon.png';">
+            </div>
+
+            <h1 id="screen-title" class="install-title">{{ t('base.finaliser_l_installation', 'Finaliser l\'installation') }}</h1>
+            <p id="screen-subtitle" class="install-subtitle">{{ t('base.derniere_etape_pour_initialiser', 'Initialisation du schéma de la base de données et activation du compte administrateur.') }}</p>
         </div>
 
         <div class="install-body">
-            <div class="text-center">
-                <div class="success-icon mb-4" style="
-                    width: 80px; height: 80px; border-radius: 50%;
-                    background: #dbeafe; display: flex; align-items: center;
-                    justify-content: center; margin: 0 auto;
-                    box-shadow: 0 0 0 12px rgba(59, 130, 246, 0.12);
-                ">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            <!-- Phase 1 : Prêt à lancer la création des tables -->
+            <div id="phase-ready">
+                <div class="info-card">
+                    <div class="info-item">
+                        <span class="info-label">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                            </svg>
+                            {{ t('base.serveur_bd', 'Base de données') }}
+                        </span>
+                        <span class="info-val">{{ db_name if db_name is defined else (config.DB_NAME if config is defined and config else 'PostgreSQL') }}{% if (db_host is defined and db_host) or (config is defined and config and config.DB_HOST) %} ({{ db_host if db_host is defined else config.DB_HOST }}){% endif %}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="3" y1="9" x2="21" y2="9"></line>
+                                <line x1="9" y1="21" x2="9" y2="9"></line>
+                            </svg>
+                            {{ t('base.prefixe_des_tables', 'Préfixe des tables') }}
+                        </span>
+                        <span class="info-val">{{ prefix_table if prefix_table is defined else (config.PREFIX_TABLE if config is defined and config else 'ml_') }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                            {{ t('base.mode_demarrage', 'Mode') }}
+                        </span>
+                        <span class="info-val" style="color: #38bdf8;">{{ t('base.enrolement_finalisation', 'Enrôlement & Schémas') }}</span>
+                    </div>
+                </div>
+
+                <button id="btn-finalize" onclick="finalizeInstallation();" class="btn-submit">
+                    <span id="btn-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                    </span>
+                    <span id="btn-text">{{ t('base.lancer_la_finalisation', 'Créer les tables & activer l\'application') }}</span>
+                </button>
+
+                <div id="status-box" class="status-alert info">
+                    {{ t('base.creation_en_cours', 'Création des schémas, de la devise par défaut et de l\'administrateur...') }}
+                </div>
+            </div>
+
+            <!-- Phase 2 : Succès, redémarrage final requis pour démarrer l'ERP -->
+            <div id="phase-restart" style="display: none; text-align: center;">
+                <div style="width: 72px; height: 72px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; box-shadow: 0 0 30px var(--mw-success-glow);">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 6L9 17l-5-5"></path>
                     </svg>
                 </div>
 
-                <h3 class="mb-2 fw-bold" style="color: #1e293b;">{{ t('base.configuration_sauvegardee', 'Configuration sauvegardée !') }}</h3>
-
-                <p class="text-secondary mb-4">
-                    {{ t('base.les_configurations_ont_ete', 'Les configurations ont été enregistrées avec succès. Cliquez sur le bouton ci-dessous pour créer les tables de la base de données, configurer l\'agence siège et finaliser la création du compte administrateur.') }}
+                <h3 style="font-weight: 700; color: #ffffff; margin-bottom: 0.5rem;">
+                    {{ t('base.installation_reussie', 'Installation terminée avec succès !') }}
+                </h3>
+                <p style="color: var(--mw-text-muted); font-size: 0.92rem; line-height: 1.5; margin-bottom: 1.5rem;">
+                    {% if is_docker %}
+                        {{ t('base.consigne_redemarrage_erp_docker', 'Toutes les tables ont été créées et votre administrateur est configuré. Veuillez redémarrer le conteneur Docker pour démarrer l\'ERP.') }}
+                    {% elif os_type == 'windows' %}
+                        {{ t('base.consigne_redemarrage_erp_windows', 'Toutes les tables ont été créées et votre administrateur est configuré. Veuillez redémarrer le serveur MELODI sous Windows pour démarrer l\'ERP.') }}
+                    {% elif os_type == 'mac' %}
+                        {{ t('base.consigne_redemarrage_erp_mac', 'Toutes les tables ont été créées et votre administrateur est configuré. Veuillez redémarrer le serveur MELODI sous macOS pour démarrer l\'ERP.') }}
+                    {% else %}
+                        {{ t('base.consigne_redemarrage_erp_linux', 'Toutes les tables ont été créées et votre administrateur est configuré. Veuillez redémarrer le serveur MELODI sous Linux pour démarrer l\'ERP.') }}
+                    {% endif %}
                 </p>
 
-                <div class="d-flex justify-content-center mt-3">
-                    <button id="btn-finalize" onclick="finalizeInstallation();" class="btn btn-primary" style="min-width: 220px;">
-                        <span id="btn-icon" style="display: inline-flex; align-items: center;">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M5 12h14M12 5l7 7-7 7"></path>
-                            </svg>
-                        </span>
-                        <span id="btn-text" class="ms-2">{{ t('base.finaliser_l_installation', 'Finaliser l\'installation') }}</span>
+                <div class="command-box">
+                    <span id="cmd-text">{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}</span>
+                    <button onclick="navigator.clipboard.writeText('{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}'); this.textContent='Copié !'; setTimeout(() => this.textContent='Copier', 2000);">Copier</button>
+                </div>
+
+                <div style="margin-top: 1.5rem;">
+                    <button id="btn-ping" onclick="startPingCheck();" class="btn-submit btn-success">
+                        <svg id="ping-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <polyline points="1 20 1 14 7 14"></polyline>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                        </svg>
+                        <span id="ping-text">{{ t('base.verifier_redemarrage_et_acceder_accueil', 'Vérifier le redémarrage et accéder à l\'accueil') }}</span>
                     </button>
                 </div>
 
-                <div id="status-box" class="alert status-alert alert-info">
-                    {{ t('base.initialisation_de_la_base', 'Initialisation de la base de données et des données de base en cours...') }}
-                </div>
+                <p id="ping-status" style="margin-top: 1rem; font-size: 0.85rem; color: var(--mw-text-dim); display: none;">
+                    {{ t('base.attente_serveur', 'Recherche du serveur en cours...') }}
+                </p>
             </div>
         </div>
     </div>
 </div>
 
 <script type="module">
-import PingSever from "/static/base/utils/ping_server.js";
-
 async function finalizeInstallation() {
     const btn = document.getElementById('btn-finalize');
     const btnText = document.getElementById('btn-text');
@@ -144,10 +441,10 @@ async function finalizeInstallation() {
 
     btn.disabled = true;
     statusBox.style.display = 'block';
-    statusBox.className = 'alert status-alert alert-info';
-    statusBox.textContent = "Création des tables et du compte administrateur en cours...";
-    btnText.textContent = "Finalisation...";
-    btnIcon.innerHTML = `<svg class="spin-animation" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>`;
+    statusBox.className = 'status-alert info';
+    statusBox.textContent = "{{ t('base.creation_en_cours', 'Création des schémas, de la devise par défaut et de l\'administrateur...') }}";
+    btnText.textContent = "{{ t('base.finalisation_en_cours', 'Finalisation en cours...') }}";
+    btnIcon.innerHTML = `<svg class="spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-linecap="round"></circle></svg>`;
 
     try {
         const res = await fetch('/api/base/install/finish', {
@@ -159,32 +456,87 @@ async function finalizeInstallation() {
 
         const data = await res.json();
         if (res.status === 200) {
-            statusBox.className = 'alert status-alert alert-success';
-            statusBox.textContent = "Installation finalisée avec succès ! Redémarrage de l'application...";
+            document.getElementById('phase-ready').style.display = 'none';
+            document.getElementById('phase-restart').style.display = 'block';
+            document.getElementById('screen-title').textContent = "{{ t('base.installation_reussie', 'Installation terminée !') }}";
+            document.getElementById('screen-subtitle').textContent = "{{ t('base.redemarrage_requis_erp', 'Dernier redémarrage requis pour activer l\'ensemble des modules.') }}";
             
-            const pinger = new PingSever({
-                message: "Installation finalisée avec succès ! Redémarrage de l'application..."
-            });
-            pinger.ping(
-                () => window.location.href = '/',
-                () => window.location.href = '/'
-            );
+            // Lancer automatiquement la détection en tâche de fond
+            startPingCheck();
         } else {
-            statusBox.className = 'alert status-alert alert-danger';
-            statusBox.textContent = data.message || "Une erreur est survenue lors de la finalisation.";
+            statusBox.className = 'status-alert danger';
+            statusBox.textContent = data.message || "{{ t('base.erreur_finalisation', 'Une erreur est survenue lors de la finalisation.') }}";
             btn.disabled = false;
-            btnText.textContent = "Finaliser l'installation";
-            btnIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>`;
+            btnText.textContent = "{{ t('base.reessayer', 'Réessayer') }}";
+            btnIcon.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>`;
         }
     } catch (err) {
         console.error("Finalization error", err);
-        statusBox.className = 'alert status-alert alert-danger';
-        statusBox.textContent = "Erreur de communication avec le serveur lors de la finalisation.";
+        statusBox.className = 'status-alert danger';
+        statusBox.textContent = "{{ t('base.erreur_communication', 'Erreur de communication avec le serveur lors de la finalisation.') }}";
         btn.disabled = false;
-        btnText.textContent = "Finaliser l'installation";
-        btnIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>`;
+        btnText.textContent = "{{ t('base.reessayer', 'Réessayer') }}";
+        btnIcon.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>`;
     }
 }
 
+let pingInterval = null;
+function startPingCheck() {
+    const pingBtn = document.getElementById('btn-ping');
+    const pingIcon = document.getElementById('ping-icon');
+    const pingText = document.getElementById('ping-text');
+    const pingStatus = document.getElementById('ping-status');
+
+    if (pingInterval) return;
+
+    if (pingBtn) pingBtn.disabled = true;
+    if (pingIcon) pingIcon.classList.add('spin');
+    if (pingText) pingText.textContent = "{{ t('base.attente_redemarrage_titre', 'En attente du redémarrage du serveur...') }}";
+    if (pingStatus) {
+        pingStatus.style.display = 'block';
+        pingStatus.textContent = "{{ t('base.consigne_executer_redemarrage', 'Veuillez exécuter la commande de redémarrage dans votre terminal.') }}";
+    }
+
+    const initialBootId = "{{ boot_id if boot_id is defined else '' }}";
+    const restartCmd = "{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}";
+    const isDocker = {{ 'true' if (is_docker|default(false)) else 'false' }};
+    const entity = isDocker ? "Le conteneur Docker" : "Le serveur";
+    let attempts = 0;
+
+    pingInterval = setInterval(async () => {
+        attempts++;
+        try {
+            const res = await fetch('/api/base/ping', { cache: 'no-store' });
+            if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                
+                // Si le serveur répond mais qu'il tourne toujours sur l'ancienne session finish_install
+                if (data.booted_mode === 'finish_install' || (initialBootId && data.boot_id === initialBootId)) {
+                    if (pingStatus) {
+                        pingStatus.textContent = `Tentative ${attempts} : ${entity} tourne toujours sur la session actuelle. En attente de l'exécution de '${restartCmd}'...`;
+                    }
+                    return;
+                }
+
+                // Si le serveur a redémarré en mode NORMAL
+                if (data.booted_mode === 'normal' || (initialBootId && data.boot_id !== initialBootId && data.is_installed)) {
+                    clearInterval(pingInterval);
+                    if (pingStatus) pingStatus.textContent = `${entity} redémarré avec succès ! Redirection vers la page d'accueil...`;
+                    if (pingText) pingText.textContent = "En ligne !";
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 800);
+                }
+            }
+        } catch (e) {
+            // Le serveur est en train de s'éteindre / redémarrer
+            if (pingStatus) {
+                pingStatus.textContent = `${entity} en cours de redémarrage (tentative ${attempts})... Reconnexion dès qu'il est prêt.`;
+            }
+        }
+    }, 2000);
+}
+
 window.finalizeInstallation = finalizeInstallation;
+window.startPingCheck = startPingCheck;
 </script>

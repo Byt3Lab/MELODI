@@ -1220,6 +1220,7 @@ class Base(ApplicationModule):
         self.router.add_route("/install/step3", AuthWebController.install_step3, methods=["GET"])
         self.router.add_route("/install/step4", AuthWebController.install_step4, methods=["GET"])
         self.router.add_route("/install/finish", AuthWebController.install_finish, methods=["GET"])
+        self.router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
 
         # API installer route
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
@@ -1249,10 +1250,13 @@ class Base(ApplicationModule):
 
         # Web route
         self.router.add_route("/", HomeWebController.finish_install, methods=["GET"])
+        self.router.add_route("/install/finish", HomeWebController.finish_install, methods=["GET"])
+        self.router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
 
-        # API route to reload the server (public for error page fetch)
+        # API route
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
-        self.api_router.add_route("/finish_install", SystemAPIController.finish_install_api, methods=["GET"])
+        self.api_router.add_route("/install/finish", SystemAPIController.finish_install_api, methods=["POST"])
+        self.api_router.add_route("/finish_install", SystemAPIController.finish_install_api, methods=["POST", "GET"])
         self.api_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
 
         self.register_webSite(infos={"name": "base site web", "url": "/"})

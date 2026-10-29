@@ -34,7 +34,8 @@ home_page_comp = lambda: Component(module_name=MODULE_NAME, name="home")
 home_welcome_page_comp = lambda: Component(module_name=MODULE_NAME, name="home_welcome")
 home_welcome_comp = home_welcome_page_comp  # alias for compatibility
 error_database_connexion_page_comp = lambda: Component(module_name=MODULE_NAME, name="error_con_database")
-finish_install_page_comp = lambda: Component(module_name=MODULE_NAME, name="install.finish")
+finish_install_page_comp = lambda context=None: Component(module_name=MODULE_NAME, name="install.finish", context=context)
+restart_required_page_comp = lambda context=None: Component(module_name=MODULE_NAME, name="install.restart_required", context=context)
 
 login_page_comp = lambda: Component(module_name=MODULE_NAME, name="login")
 register_page_comp = lambda: Component(module_name=MODULE_NAME, name="register")

@@ -3,12 +3,19 @@ import threading
 from core.routing.request import Request
 from core.routing.response import Response
 from base.services.install_service import InstallService
-from core.routing import Request, Response
 
 class SystemAPIController:
     @staticmethod
     async def ping(request: Request, response: Response):
-        return response.render_json({"status": "API is working!"}), 200
+        app = request.app
+        config = getattr(app, "config", None)
+        return response.render_json({
+            "status": "API is working!",
+            "booted_mode": getattr(app, "booted_mode", "installer"),
+            "boot_id": getattr(app, "boot_id", None),
+            "is_installed": config.is_installed() if config else False,
+            "is_finish_install": config.is_finish_install() if config else False,
+        }), 200
 
     @staticmethod
     async def install_api(request: Request, response: Response):
@@ -117,7 +124,7 @@ class SystemAPIController:
             })
             
         system_ok = py_ok and all(d["writable"] for d in dir_checks)
-        
+
         return response.render_json({
             "python_version": py_version,
             "python_ok": py_ok,

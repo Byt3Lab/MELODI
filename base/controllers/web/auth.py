@@ -160,10 +160,27 @@ class AuthWebController:
         return response.redirect("/admin/login")
 
     @staticmethod
+    def _render_restart_required(request, target_mode="finish_install"):
+        from ...components import restart_required_page_comp
+        from core.utils import get_restart_instructions
+        lang = getattr(request.app.config, "LANG", "fr")
+        context = get_restart_instructions(request.app, target_mode=target_mode, lang=lang)
+        context["boot_id"] = getattr(request.app, "boot_id", "")
+        return Page("melodi - redémarrage requis", layout_comp().add(restart_required_page_comp(context=context)))
+
+    @staticmethod
     async def install(request: Request, response: Response):
-        if request.app.config.is_installed() and getattr(request.app, "app_is_installed", True):
+        is_installed = request.app.config.is_installed() and getattr(request.app, "app_is_installed", True)
+        is_finish_install = request.app.config.is_finish_install()
+        booted_mode = getattr(request.app, "booted_mode", "installer")
+        
+        if is_installed and booted_mode != "normal":
+            return await response.render_page(AuthWebController._render_restart_required(request, "normal"))
+        if is_installed:
             return response.redirect("/")
-        if request.app.config.is_installing():
+        if is_finish_install and booted_mode != "finish_install":
+            return await response.render_page(AuthWebController._render_restart_required(request, "finish_install"))
+        if is_finish_install and booted_mode == "finish_install":
             return response.redirect("/install/finish")
         response.set_session("install_progress", 0)
         page = Page("melodi installation", layout_comp().add(install_page_comp()))
@@ -171,11 +188,20 @@ class AuthWebController:
 
     @staticmethod
     async def install_step1(request: Request, response: Response):
-        if request.app.config.is_installed() and getattr(request.app, "app_is_installed", True):
+        is_installed = request.app.config.is_installed() and getattr(request.app, "app_is_installed", True)
+        is_finish_install = request.app.config.is_finish_install()
+        booted_mode = getattr(request.app, "booted_mode", "installer")
+        progress = response.session.get("install_progress", -1)
+
+        if is_installed and booted_mode != "normal":
+            return await response.render_page(AuthWebController._render_restart_required(request, "normal"))
+        if is_installed:
             return response.redirect("/")
-        if request.app.config.is_installing():
+        if is_finish_install and booted_mode != "finish_install":
+            return await response.render_page(AuthWebController._render_restart_required(request, "finish_install"))
+        if is_finish_install and booted_mode == "finish_install":
             return response.redirect("/install/finish")
-        if response.session.get("install_progress", -1) < 0:
+        if progress < 0:
             return response.redirect("/install")
         response.set_session("install_progress", 1)
         page = Page("melodi installation - étape 1", layout_comp().add(install_step_1_page_comp()))
@@ -183,11 +209,20 @@ class AuthWebController:
 
     @staticmethod
     async def install_step2(request: Request, response: Response):
-        if request.app.config.is_installed():
+        is_installed = request.app.config.is_installed() and getattr(request.app, "app_is_installed", True)
+        is_finish_install = request.app.config.is_finish_install()
+        booted_mode = getattr(request.app, "booted_mode", "installer")
+        progress = response.session.get("install_progress", -1)
+
+        if is_installed and booted_mode != "normal":
+            return await response.render_page(AuthWebController._render_restart_required(request, "normal"))
+        if is_installed:
             return response.redirect("/")
-        if request.app.config.is_installing():
+        if is_finish_install and booted_mode != "finish_install":
+            return await response.render_page(AuthWebController._render_restart_required(request, "finish_install"))
+        if is_finish_install and booted_mode == "finish_install":
             return response.redirect("/install/finish")
-        if response.session.get("install_progress", -1) < 1:
+        if progress < 1:
             return response.redirect("/install/step1")
         response.set_session("install_progress", 2)
         page = Page("melodi installation - étape 2", layout_comp().add(install_step_2_page_comp()))
@@ -195,13 +230,21 @@ class AuthWebController:
 
     @staticmethod
     async def install_step3(request: Request, response: Response):
-        if request.app.config.is_installed():
+        is_installed = request.app.config.is_installed() and getattr(request.app, "app_is_installed", True)
+        is_finish_install = request.app.config.is_finish_install()
+        booted_mode = getattr(request.app, "booted_mode", "installer")
+        progress = response.session.get("install_progress", -1)
+        db_verified = response.session.get("db_verified")
+
+        if is_installed and booted_mode != "normal":
+            return await response.render_page(AuthWebController._render_restart_required(request, "normal"))
+        if is_installed:
             return response.redirect("/")
-        if request.app.config.is_installing():
+        if is_finish_install and booted_mode != "finish_install":
+            return await response.render_page(AuthWebController._render_restart_required(request, "finish_install"))
+        if is_finish_install and booted_mode == "finish_install":
             return response.redirect("/install/finish")
-        if response.session.get("install_progress", -1) < 2:
-            return response.redirect("/install/step2")
-        if not response.session.get("db_verified"):
+        if progress < 2 or not db_verified:
             return response.redirect("/install/step2")
         response.set_session("install_progress", 3)
         page = Page("melodi installation - étape 3", layout_comp().add(install_step_3_page_comp()))
@@ -209,14 +252,21 @@ class AuthWebController:
 
     @staticmethod
     async def install_step4(request: Request, response: Response):
-        if request.app.config.is_installed():
-            return response.redirect("/")
-        if request.app.config.is_installing():
-            return response.redirect("/install/finish")
+        is_installed = request.app.config.is_installed() and getattr(request.app, "app_is_installed", True)
+        is_finish_install = request.app.config.is_finish_install()
+        booted_mode = getattr(request.app, "booted_mode", "installer")
         progress = response.session.get("install_progress", -1)
-        if progress < 2:
-            return response.redirect("/install/step2")
-        if progress == 2 and not response.session.get("db_verified"):
+        db_verified = response.session.get("db_verified")
+
+        if is_installed and booted_mode != "normal":
+            return await response.render_page(AuthWebController._render_restart_required(request, "normal"))
+        if is_installed:
+            return response.redirect("/")
+        if is_finish_install and booted_mode != "finish_install":
+            return await response.render_page(AuthWebController._render_restart_required(request, "finish_install"))
+        if is_finish_install and booted_mode == "finish_install":
+            return response.redirect("/install/finish")
+        if progress < 2 or not db_verified:
             return response.redirect("/install/step2")
         response.set_session("install_progress", 4)
         page = Page("melodi installation - étape 4", layout_comp().add(install_step_4_page_comp()))
@@ -224,11 +274,21 @@ class AuthWebController:
 
     @staticmethod
     async def install_finish(request: Request, response: Response):
-        if request.app.config.is_installed():
+        is_installed = request.app.config.is_installed() and getattr(request.app, "app_is_installed", True)
+        is_finish_install = request.app.config.is_finish_install()
+        booted_mode = getattr(request.app, "booted_mode", "installer")
+
+        if is_installed and booted_mode != "normal":
+            return await response.render_page(AuthWebController._render_restart_required(request, "normal"))
+        if is_installed:
             return response.redirect("/")
-        if request.app.config.is_installing():
-            pass
-        elif response.session.get("install_progress", -1) < 4:
-            return response.redirect("/install/step4")
-        page = Page("melodi installation - terminée", layout_comp().add(install_finish_page_comp()))
+        if is_finish_install and booted_mode != "finish_install":
+            return await response.render_page(AuthWebController._render_restart_required(request, "finish_install"))
+        context = {
+            "prefix_table": getattr(request.app.config, "PREFIX_TABLE", "ml_"),
+            "db_host": getattr(request.app.config, "DB_HOST", "localhost"),
+            "db_name": getattr(request.app.config, "DB_NAME", "melodi"),
+            "config": request.app.config
+        }
+        page = Page("melodi installation - finalisation", layout_comp().add(install_finish_page_comp(context=context)))
         return await response.render_page(page)

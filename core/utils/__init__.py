@@ -117,17 +117,121 @@ def is_docker(app=None) -> bool:
             return True
     except Exception:
         pass
+    if os.path.exists("/.dockerenv"):
+        return True
     return False
 
-def get_os_type():
-    if is_docker():
+def get_os_type(app=None) -> str:
+    if is_docker(app):
         return "docker"
-    if os.name == "nt":
+    import platform
+    import sys
+    sys_name = platform.system().lower()
+    if sys_name == "windows" or os.name == "nt" or sys.platform == "win32":
         return "windows"
-    elif os.name == "posix":
+    elif sys_name == "darwin" or sys.platform == "darwin":
+        return "mac"
+    elif sys_name == "linux" or sys.platform.startswith("linux"):
         return "linux"
+    return "linux" if os.name == "posix" else "unknown"
+
+def get_restart_command(app=None) -> str:
+    os_type = get_os_type(app)
+    if os_type == "docker":
+        return "docker compose restart melodi_app"
+    elif os_type == "windows":
+        return "python main.py"
+    elif os_type == "mac":
+        return "python3 main.py"
     else:
-        return "unknown"
+        return "python3 main.py"
+
+def get_restart_instructions(app=None, target_mode="finish_install", lang="fr") -> dict:
+    os_type = get_os_type(app)
+    is_dk = is_docker(app)
+    cmd = get_restart_command(app)
+
+    is_en = str(lang or "").strip().lower().startswith("en")
+
+    if target_mode == "normal":
+        badge = "Activation ERP requise" if not is_en else "ERP Activation Required"
+        title = "Installation terminée avec succès !" if not is_en else "Installation completed successfully!"
+        btn_text = "Vérifier le redémarrage et accéder à l'accueil" if not is_en else "Check restart and access home"
+        redirect_url = "/"
+        if is_dk:
+            subtitle = (
+                "Toutes les tables ont été créées et votre administrateur est configuré. Veuillez redémarrer le conteneur Docker pour démarrer l'ERP."
+                if not is_en else
+                "All database tables and administrator account have been created. Please restart the Docker container to launch the ERP."
+            )
+            wait_text = f"En attente de l'exécution de '{cmd}'..." if not is_en else f"Waiting for '{cmd}' execution..."
+        elif os_type == "windows":
+            subtitle = (
+                "Toutes les tables ont été créées et votre administrateur est configuré. Veuillez redémarrer le serveur MELODI sous Windows pour démarrer l'ERP."
+                if not is_en else
+                "All database tables and administrator account have been created. Please restart the MELODI server on Windows to launch the ERP."
+            )
+            wait_text = f"En attente du redémarrage du serveur ('{cmd}')..." if not is_en else f"Waiting for server restart ('{cmd}')..."
+        elif os_type == "mac":
+            subtitle = (
+                "Toutes les tables ont été créées et votre administrateur est configuré. Veuillez redémarrer le serveur MELODI sous macOS pour démarrer l'ERP."
+                if not is_en else
+                "All database tables and administrator account have been created. Please restart the MELODI server on macOS to launch the ERP."
+            )
+            wait_text = f"En attente du redémarrage du serveur ('{cmd}')..." if not is_en else f"Waiting for server restart ('{cmd}')..."
+        else:
+            subtitle = (
+                "Toutes les tables ont été créées et votre administrateur est configuré. Veuillez redémarrer le serveur MELODI sous Linux pour démarrer l'ERP."
+                if not is_en else
+                "All database tables and administrator account have been created. Please restart the MELODI server on Linux to launch the ERP."
+            )
+            wait_text = f"En attente du redémarrage du serveur ('{cmd}')..." if not is_en else f"Waiting for server restart ('{cmd}')..."
+    else:
+        badge = "Redémarrage Requis" if not is_en else "Restart Required"
+        title = "Configuration enregistrée !" if not is_en else "Configuration saved!"
+        btn_text = "Vérifier le redémarrage et finaliser" if not is_en else "Check restart and complete installation"
+        redirect_url = "/install/finish"
+        if is_dk:
+            subtitle = (
+                "Pour initialiser l'application avec vos paramètres, veuillez redémarrer le conteneur Docker."
+                if not is_en else
+                "To initialize the application with your settings, please restart the Docker container."
+            )
+            wait_text = f"En attente de l'exécution de '{cmd}'..." if not is_en else f"Waiting for '{cmd}' execution..."
+        elif os_type == "windows":
+            subtitle = (
+                "Pour initialiser l'application avec vos paramètres, veuillez redémarrer le serveur MELODI sous Windows (ex: python main.py)."
+                if not is_en else
+                "To initialize the application with your settings, please restart the MELODI server on Windows (python main.py)."
+            )
+            wait_text = f"En attente du redémarrage du serveur ('{cmd}')..." if not is_en else f"Waiting for server restart ('{cmd}')..."
+        elif os_type == "mac":
+            subtitle = (
+                "Pour initialiser l'application avec vos paramètres, veuillez redémarrer le serveur MELODI sous macOS (ex: python3 main.py)."
+                if not is_en else
+                "To initialize the application with your settings, please restart the MELODI server on macOS (python3 main.py)."
+            )
+            wait_text = f"En attente du redémarrage du serveur ('{cmd}')..." if not is_en else f"Waiting for server restart ('{cmd}')..."
+        else:
+            subtitle = (
+                "Pour initialiser l'application avec vos paramètres, veuillez redémarrer le serveur MELODI sous Linux (ex: python3 main.py ou ./start.sh)."
+                if not is_en else
+                "To initialize the application with your settings, please restart the MELODI server on Linux (python3 main.py or ./start.sh)."
+            )
+            wait_text = f"En attente du redémarrage du serveur ('{cmd}')..." if not is_en else f"Waiting for server restart ('{cmd}')..."
+
+    return {
+        "os_type": os_type,
+        "is_docker": is_dk,
+        "command": cmd,
+        "target_mode": target_mode,
+        "redirect_url": redirect_url,
+        "badge": badge,
+        "title": title,
+        "subtitle": subtitle,
+        "button_text": btn_text,
+        "wait_text": wait_text,
+    }
 
 def save_config(param_name, param_value, prefix="core"):
     from core.config import PATH_DIR_CONFIG
@@ -212,6 +316,8 @@ __all__ = [
     "get_datetime",
     "get_os_type",
     "is_docker",
+    "get_restart_command",
+    "get_restart_instructions",
     "get_port",
     "get_service_name",
     "TimerManager",

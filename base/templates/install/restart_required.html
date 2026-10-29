@@ -1,0 +1,352 @@
+<style>
+    :root {
+        --mw-bg-main: #090d16;
+        --mw-surface: rgba(15, 23, 42, 0.75);
+        --mw-surface-card: rgba(30, 41, 59, 0.6);
+        --mw-surface-hover: rgba(51, 65, 85, 0.6);
+        --mw-border: rgba(148, 163, 184, 0.15);
+        --mw-border-hover: rgba(59, 130, 246, 0.5);
+        --mw-primary: #3b82f6;
+        --mw-primary-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        --mw-primary-glow: rgba(59, 130, 246, 0.35);
+        --mw-text: #f8fafc;
+        --mw-text-muted: #94a3b8;
+        --mw-text-dim: #64748b;
+        --mw-radius-lg: 1.5rem;
+        --mw-radius-md: 1rem;
+        --mw-radius-sm: 0.6rem;
+    }
+
+    .melodi-install {
+        min-height: 100vh;
+        background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 45%, var(--mw-bg-main) 100%);
+        color: var(--mw-text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1.5rem;
+        position: relative;
+        overflow: hidden;
+        font-family: inherit;
+    }
+
+    .melodi-ambient-glow {
+        position: absolute;
+        top: -180px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 750px;
+        height: 480px;
+        background: radial-gradient(ellipse at center, rgba(59, 130, 246, 0.2) 0%, rgba(99, 102, 241, 0.1) 40%, transparent 70%);
+        filter: blur(50px);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .melodi-grid-pattern {
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+        background-size: 32px 32px;
+        opacity: 0.6;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .install-container {
+        background: var(--mw-surface);
+        border: 1px solid var(--mw-border);
+        border-radius: var(--mw-radius-lg);
+        width: 100%;
+        max-width: 620px;
+        box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.65), 0 0 40px rgba(59, 130, 246, 0.08);
+        backdrop-filter: blur(28px);
+        -webkit-backdrop-filter: blur(28px);
+        overflow: hidden;
+        position: relative;
+        z-index: 1;
+    }
+
+    .install-header {
+        padding: 2.5rem 2.25rem 1.25rem;
+        text-align: center;
+        position: relative;
+    }
+
+    .header-top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .step-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        color: #fcd34d;
+        padding: 0.35rem 0.85rem;
+        border-radius: 9999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+    }
+
+    .lang-switcher-pills {
+        display: inline-flex;
+        background: rgba(30, 41, 59, 0.8);
+        border: 1px solid var(--mw-border);
+        border-radius: 9999px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+    .lang-pill {
+        color: var(--mw-text-muted);
+        text-decoration: none;
+        padding: 0.25rem 0.65rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .lang-pill:hover {
+        color: #ffffff;
+    }
+
+    .lang-pill.active {
+        background: var(--mw-primary);
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+    }
+
+    .install-logo-box {
+        width: 60px;
+        height: 60px;
+        border-radius: var(--mw-radius-md);
+        background: #ffffff;
+        padding: 0.6rem;
+        margin: 0 auto 1.25rem;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 0 20px var(--mw-primary-glow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .install-logo-box img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+
+    .install-title {
+        font-size: 1.65rem;
+        font-weight: 700;
+        margin: 0 0 0.5rem;
+        letter-spacing: -0.02em;
+        background: linear-gradient(135deg, #ffffff 40%, #cbd5e1 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .install-subtitle {
+        color: var(--mw-text-muted);
+        font-size: 0.95rem;
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    .install-body {
+        padding: 1.5rem 2.25rem 2.5rem;
+        text-align: center;
+    }
+
+    .command-box {
+        background: #020617;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: var(--mw-radius-sm);
+        padding: 0.85rem 1.15rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 1.5rem 0;
+        font-family: monospace;
+        font-size: 0.92rem;
+        color: #38bdf8;
+    }
+
+    .command-box button {
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        color: #ffffff;
+        cursor: pointer;
+        padding: 0.35rem 0.75rem;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        transition: all 0.2s;
+    }
+
+    .command-box button:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-submit {
+        width: 100%;
+        padding: 0.95rem 1.5rem;
+        background: var(--mw-primary-gradient);
+        color: white;
+        border: none;
+        border-radius: var(--mw-radius-md);
+        font-weight: 600;
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        box-shadow: 0 10px 25px -5px var(--mw-primary-glow);
+        text-decoration: none;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 15px 30px -5px rgba(59, 130, 246, 0.5);
+    }
+
+    .btn-submit:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    .spin {
+        animation: spin 1s linear infinite;
+    }
+</style>
+
+<div class="melodi-install">
+    <div class="melodi-ambient-glow"></div>
+    <div class="melodi-grid-pattern"></div>
+
+    <div class="install-container">
+        <div class="install-header">
+            <div class="header-top-bar">
+                <span class="step-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    {{ badge if badge is defined else t('base.redemarrage_requis_titre', 'Redémarrage Requis') }}
+                </span>
+
+                <div class="lang-switcher-pills">
+                    <a href="/set-language?lang=fr&redirect=/" class="lang-pill {{ 'active' if (current_lang|default(lang)|default('fr')) != 'en' else '' }}">FR</a>
+                    <a href="/set-language?lang=en&redirect=/" class="lang-pill {{ 'active' if (current_lang|default(lang)|default('fr')) == 'en' else '' }}">EN</a>
+                </div>
+            </div>
+
+            <div class="install-logo-box">
+                <img src="/static/base/melodi.png" alt="MELODI ERP" onerror="this.onerror=null; this.src='/static/base/icon.png';">
+            </div>
+
+            <h1 class="install-title">{{ title if title is defined else t('base.configuration_enregistree_titre', 'Configuration enregistrée !') }}</h1>
+            <p class="install-subtitle">{{ subtitle if subtitle is defined else t('base.consigne_premier_redemarrage', 'Pour initialiser l\'application avec vos paramètres, veuillez redémarrer le conteneur Docker (ou le serveur).') }}</p>
+        </div>
+
+        <div class="install-body">
+            <div style="width: 72px; height: 72px; border-radius: 50%; background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.4); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; box-shadow: 0 0 30px var(--mw-primary-glow);">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6L9 17l-5-5"></path>
+                </svg>
+            </div>
+
+            <p style="color: var(--mw-text-muted); font-size: 0.92rem; line-height: 1.6; margin-bottom: 1.25rem;">
+                {{ explanation if explanation is defined else t('base.explication_redemarrage_necessaire', 'Le fichier de configuration a été créé. Le processus en cours doit redémarrer pour charger le préfixe de table et se connecter à votre base de données avant la finalisation.') }}
+            </p>
+
+            <div class="command-box">
+                <span>{{ command if (command is defined and command) else (restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py')) }}</span>
+                <button onclick="navigator.clipboard.writeText('{{ command if (command is defined and command) else (restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py')) }}'); this.textContent='Copié !'; setTimeout(() => this.textContent='Copier', 2000);">Copier</button>
+            </div>
+
+            <div style="margin-top: 1.75rem;">
+                <button id="btn-reboot-check" onclick="checkRebootAndRedirect();" class="btn-submit">
+                    <svg id="reboot-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                    <span id="reboot-text">{{ button_text if button_text is defined else t('base.verifier_redemarrage_vers_finaliser', 'Vérifier le redémarrage et finaliser') }}</span>
+                </button>
+            </div>
+
+            <p id="reboot-status" style="margin-top: 1rem; font-size: 0.85rem; color: var(--mw-text-dim); display: none;">
+                {{ t('base.attente_serveur', 'Recherche du serveur en cours...') }}
+            </p>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+const targetMode = "{{ target_mode if target_mode is defined else 'finish_install' }}";
+const redirectUrl = "{{ redirect_url if redirect_url is defined else '/install/finish' }}";
+const initialBootId = "{{ boot_id if boot_id is defined else '' }}";
+const isDocker = {{ 'true' if (is_docker|default(false)) else 'false' }};
+const restartCmd = "{{ command if (command is defined and command) else (restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py')) }}";
+
+let rebootInterval = null;
+function checkRebootAndRedirect() {
+    const btn = document.getElementById('btn-reboot-check');
+    const text = document.getElementById('reboot-text');
+    const spin = document.getElementById('reboot-spin');
+    const status = document.getElementById('reboot-status');
+
+    if (rebootInterval) return;
+    if (btn) btn.disabled = true;
+    if (spin) spin.classList.add('spin');
+    if (text) text.textContent = "Vérification en cours...";
+    if (status) status.style.display = 'block';
+
+    const entity = isDocker ? "Le conteneur Docker" : "Le serveur";
+    let attempts = 0;
+    rebootInterval = setInterval(async () => {
+        attempts++;
+        try {
+            const res = await fetch('/api/base/ping', { cache: 'no-store' });
+            if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                
+                // Si le serveur répond mais n'a pas encore changé de mode ou de boot_id
+                if (data.booted_mode !== targetMode || (initialBootId && data.boot_id === initialBootId)) {
+                    if (status) status.textContent = `Tentative ${attempts} : ${entity} tourne toujours sur l'ancienne session. En attente de l'exécution de '${restartCmd}'...`;
+                    return;
+                }
+
+                // Le serveur est dans le mode cible !
+                if (data.booted_mode === targetMode) {
+                    clearInterval(rebootInterval);
+                    if (status) status.textContent = `${entity} redémarré avec succès ! Redirection en cours...`;
+                    setTimeout(() => {
+                        window.location.href = redirectUrl;
+                    }, 800);
+                }
+            }
+        } catch (e) {
+            if (status) status.textContent = `${entity} en cours de redémarrage (tentative ${attempts})... Reconnexion dès qu'il est prêt.`;
+        }
+    }, 2000);
+}
+
+// Lancement automatique du polling
+setTimeout(checkRebootAndRedirect, 3000);
+window.checkRebootAndRedirect = checkRebootAndRedirect;
+</script>

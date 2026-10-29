@@ -819,7 +819,7 @@ class TestMelodiMCPModule(unittest.TestCase):
         self.loop.run_until_complete(run_test())
 
     # --------------------------------------------------------------------------
-    # 21. Token personnel utilisateur (validité 7 jours par défaut + permissions MELODI)
+    # 21. Token personnel utilisateur (validité 30 jours par défaut + permissions MELODI)
     # --------------------------------------------------------------------------
     def test_21_user_token_7_days_and_user_permissions(self):
         from datetime import datetime, timedelta, timezone
@@ -858,7 +858,7 @@ class TestMelodiMCPModule(unittest.TestCase):
             mock_user.is_sudo = False
             service._load_user_from_melodi = AsyncMock(return_value=mock_user)
 
-            # 1. Création d'un token utilisateur (sans préciser expires_in_days -> 7 jours par défaut)
+            # 1. Création d'un token utilisateur (sans préciser expires_in_days -> 30 jours par défaut)
             key_obj, raw_token = await service.create_key(
                 name="Agent Alice",
                 role="user",
@@ -867,7 +867,7 @@ class TestMelodiMCPModule(unittest.TestCase):
             self.assertIsNotNone(key_obj.expires_at)
             now = datetime.now(timezone.utc).replace(tzinfo=None)
             delta = key_obj.expires_at - now
-            self.assertTrue(timedelta(days=6, hours=23) < delta <= timedelta(days=7, minutes=1))
+            self.assertTrue(timedelta(days=29, hours=23) < delta <= timedelta(days=30, minutes=1))
 
             # 2. Validation du token -> identifie Alice et récupère ses permissions MELODI
             ctx = await service.verify_key(raw_token)
