@@ -121,3 +121,30 @@ async def test_check_health():
 
         health = await manager.check_health()
         assert health == {"status": "ok", "service": "melodi_websocket"}
+
+
+@pytest.mark.anyio
+async def test_check_health_scalable_mode():
+    app = MockApp()
+    manager = WebSocketManager(app=app)
+
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.json.return_value = {
+        "status": "ok",
+        "service": "melodi_websocket",
+        "scale_mode": "scalable",
+        "redis_status": "connected",
+        "node_id": "node_abc123"
+    }
+
+    with patch("httpx.AsyncClient") as mock_client_cls:
+        mock_client = AsyncMock()
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.get.return_value = mock_response
+        mock_client_cls.return_value = mock_client
+
+        health = await manager.check_health()
+        assert health["scale_mode"] == "scalable"
+        assert health["redis_status"] == "connected"
+        assert health["node_id"] == "node_abc123"

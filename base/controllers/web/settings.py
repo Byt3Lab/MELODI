@@ -745,12 +745,23 @@ class SettingsWebController:
             websocket_host = (form.get("websocket_host") or "127.0.0.1").strip()
             websocket_port = (form.get("websocket_port") or "8002").strip()
             websocket_secret = (form.get("websocket_secret") or "melodi_ws_secret_456").strip()
+            websocket_scale_mode = (form.get("websocket_scale_mode") or "autonome").strip().lower()
+            websocket_redis_host = (form.get("websocket_redis_host") or "localhost").strip()
+            websocket_redis_port = (form.get("websocket_redis_port") or "6379").strip()
+            websocket_redis_password = (form.get("websocket_redis_password") or "").strip()
+            websocket_redis_channel = (form.get("websocket_redis_channel") or "melodi:ws:events").strip()
 
             await repo.set_setting("websocket_host", websocket_host)
             await repo.set_setting("websocket_port", websocket_port)
             await repo.set_setting("websocket_secret", websocket_secret)
+            await repo.set_setting("websocket_scale_mode", websocket_scale_mode)
+            await repo.set_setting("websocket_redis_host", websocket_redis_host)
+            await repo.set_setting("websocket_redis_port", websocket_redis_port)
+            await repo.set_setting("websocket_redis_password", websocket_redis_password)
+            await repo.set_setting("websocket_redis_channel", websocket_redis_channel)
 
             request.app.config.WEBSOCKET_HOST = websocket_host
+            request.app.config.WEBSOCKET_SCALE_MODE = websocket_scale_mode
             if websocket_port.isdigit():
                 request.app.websocket_port = int(websocket_port)
                 if hasattr(request.app, "running_config") and isinstance(request.app.running_config, dict):
@@ -1768,6 +1779,31 @@ class SettingsWebController:
                 elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
                 return jsonify({"success": False, "message": f"Impossible de contacter le Process Manager ({port}): {exc}", "ping_ms": elapsed_ms})
 
+        elif target_type in ["websocket_redis", "redis_check"]:
+            import time
+            start = time.perf_counter()
+            r_host = (data.get("redis_host") or "localhost").strip()
+            r_port = int(data.get("redis_port") or 6379)
+            r_pass = (data.get("redis_password") or "").strip() or None
+            try:
+                import redis.asyncio as aioredis
+                client = aioredis.Redis(host=r_host, port=r_port, password=r_pass, socket_timeout=3.0)
+                pong = await client.ping()
+                await client.aclose()
+                elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+                return jsonify({
+                    "success": True,
+                    "message": f"Connexion au serveur Redis réussie sur {r_host}:{r_port} ({pong}).",
+                    "ping_ms": elapsed_ms
+                })
+            except Exception as exc:
+                elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+                return jsonify({
+                    "success": False,
+                    "message": f"Échec de connexion Redis sur {r_host}:{r_port} : {exc}",
+                    "ping_ms": elapsed_ms
+                })
+
         elif target_type == "websocket":
             import time
             start = time.perf_counter()
@@ -1797,10 +1833,13 @@ class SettingsWebController:
                     elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
                     if res.status_code == 200:
                         health = res.json()
+                        mode_label = health.get("scale_mode", "autonome")
+                        redis_info = f", Redis: {health.get('redis_status')}" if mode_label == "scalable" else ""
                         return jsonify({
                             "success": True,
-                            "message": f"Service WebSocket opérationnel sur {target_host}:{target_port} (Statut: {health.get('status', 'ok')}).",
-                            "ping_ms": elapsed_ms
+                            "message": f"Service WebSocket opérationnel sur {target_host}:{target_port} (Mode: {mode_label}{redis_info}).",
+                            "ping_ms": elapsed_ms,
+                            "details": health
                         })
                     else:
                         return jsonify({
