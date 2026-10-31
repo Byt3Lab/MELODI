@@ -27,6 +27,19 @@ async def test_target_url_resolution():
 
 
 @pytest.mark.anyio
+async def test_target_url_resolution_with_env(monkeypatch):
+    monkeypatch.setenv("MELODI_WEBSOCKET_HOST", "ws-service.internal")
+    monkeypatch.setenv("MELODI_WEBSOCKET_PORT", "9999")
+    monkeypatch.setenv("MELODI_WEBSOCKET_SECRET", "custom_secret_xyz")
+
+    app = MockApp()
+    manager = WebSocketManager(app=app)
+    url, secret = manager._get_target_url("/internal/broadcast")
+    assert url == "http://ws-service.internal:9999/internal/broadcast"
+    assert secret == "custom_secret_xyz"
+
+
+@pytest.mark.anyio
 async def test_broadcast_calls_emit():
     app = MockApp()
     manager = WebSocketManager(app=app)

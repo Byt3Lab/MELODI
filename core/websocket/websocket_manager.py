@@ -23,13 +23,28 @@ class WebSocketManager:
 
     def _get_target_url(self, path: str = "/internal/broadcast") -> tuple[str, str]:
         """Resolves target service URL and secret key."""
-        host = getattr(self.app.config, "WEBSOCKET_HOST", "127.0.0.1") or "127.0.0.1"
-        port = getattr(self.app, "websocket_port", None)
+        import os
+        host = (
+            os.environ.get("MELODI_WEBSOCKET_HOST")
+            or os.environ.get("WEBSOCKET_HOST")
+            or getattr(self.app.config, "WEBSOCKET_HOST", "127.0.0.1")
+            or "127.0.0.1"
+        )
+        port = (
+            os.environ.get("MELODI_WEBSOCKET_PORT")
+            or os.environ.get("WEBSOCKET_PORT")
+            or getattr(self.app, "websocket_port", None)
+        )
         if not port and getattr(self.app, "running_port", None):
             port = self.app.running_port + 2
-        port = port or 8002
+        port = int(port or 8002)
 
-        secret = getattr(self.app, "websocket_secret", None) or "melodi_ws_secret_456"
+        secret = (
+            os.environ.get("MELODI_WEBSOCKET_SECRET")
+            or os.environ.get("WEBSOCKET_SECRET")
+            or getattr(self.app, "websocket_secret", None)
+            or "melodi_ws_secret_456"
+        )
         return f"http://{host}:{port}{path}", secret
 
     async def emit(
@@ -91,13 +106,13 @@ class WebSocketManager:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 response = await client.post(url, json=payload, headers=headers)
                 if response.status_code == 200:
-                    logger.debug("[WebSocketManager] Emitted '%s' to melodi_websocket service", event)
+                    logger.debug("[WebSocketManager] Emitted '%s' to melodi_websocket service at %s", event, url)
                     return True
                 else:
-                    logger.warning("[WebSocketManager] melodi_websocket returned status %s", response.status_code)
+                    logger.warning("[WebSocketManager] melodi_websocket at %s returned status %s: %s", url, response.status_code, response.text)
                     return False
         except Exception as exc:
-            logger.warning("[WebSocketManager] Error emitting to melodi_websocket: %s", exc)
+            logger.warning("[WebSocketManager] Error emitting '%s' to melodi_websocket at %s: %s", event, url, exc)
             return False
 
     async def check_health(self) -> dict | None:
@@ -108,9 +123,10 @@ class WebSocketManager:
                 response = await client.get(url)
                 if response.status_code == 200:
                     return response.json()
+                logger.debug("[WebSocketManager] Health check for melodi_websocket at %s returned status %s", url, response.status_code)
                 return None
         except Exception as exc:
-            logger.warning("[WebSocketManager] Health check failed for melodi_websocket: %s", exc)
+            logger.debug("[WebSocketManager] Health check failed for melodi_websocket at %s: %s", url, exc)
             return None
 
     async def broadcast(

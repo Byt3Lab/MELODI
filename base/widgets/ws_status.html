@@ -30,8 +30,6 @@
             text.className = s.cls;
         }
 
-        window.wsManager.connect();
-
         window.wsManager.on('open', () => {
             console.log('[Admin] Connecté au service Temps Réel melodi_websocket.');
             updateStatus('open');
@@ -55,6 +53,12 @@
         window.wsManager.on('connected', (data) => console.log('[Admin] Client WebSocket identifié :', data));
         window.wsManager.on('pong', () => console.log('[Admin] Réponse Pong du service WebSocket'));
         window.wsManager.on('message', (msg) => console.log('[Admin] Événement Temps Réel reçu :', msg));
+
+        if (window.wsManager.socket && window.wsManager.socket.readyState === WebSocket.OPEN) {
+            updateStatus('open');
+        } else {
+            window.wsManager.connect();
+        }
 
         /**
         * Helper console développeur.

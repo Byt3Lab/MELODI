@@ -177,7 +177,7 @@
                             <div class="row g-3">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label text-muted small fw-semibold">{{ t('base.port_websocket', 'Port WebSocket') }}</label>
-                                    <input type="number" class="form-control" name="websocket_port" value="{{ settings.get('websocket_port', '8002') }}" placeholder="8002">
+                                    <input type="number" class="form-control" name="websocket_port" value="{{ settings.get('websocket_port') or (running_config.websocket_port if running_config is defined and running_config.websocket_port is defined else '8070') }}" placeholder="8070">
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label text-muted small fw-semibold">{{ t('base.cle_secrete_interne', 'Clé secrète interne') }}</label>
@@ -321,7 +321,8 @@
             } else if (serviceType === 'websocket') {
                 payload.websocket_mode = document.querySelector('input[name="websocket_mode"]:checked')?.value || 'native';
                 payload.websocket_host = document.querySelector('input[name="websocket_host"]')?.value || '127.0.0.1';
-                payload.websocket_port = document.querySelector('input[name="websocket_port"]')?.value || '8002';
+                payload.websocket_port = document.querySelector('input[name="websocket_port"]')?.value || '8070';
+                payload.websocket_secret = document.querySelector('input[name="websocket_secret"]')?.value || 'melodi_ws_secret_456';
                 payload.custom_websocket_module = document.querySelector('select[name="custom_websocket_module"]')?.value || '';
             }
 

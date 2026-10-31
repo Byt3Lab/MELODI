@@ -142,6 +142,8 @@ class Application:
                     self.config.WEBSOCKET_HOST = settings["websocket_host"]
                 if "websocket_port" in settings and settings["websocket_port"].isdigit():
                     self.websocket_port = int(settings["websocket_port"])
+                    if hasattr(self, "running_config") and isinstance(self.running_config, dict):
+                        self.running_config["websocket_port"] = int(settings["websocket_port"])
                 if "custom_websocket_module" in settings:
                     self.config.CUSTOM_WEBSOCKET_MODULE = settings["custom_websocket_module"]
                 if "custom_websocket_url" in settings:

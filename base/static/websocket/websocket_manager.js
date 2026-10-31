@@ -24,18 +24,24 @@ class WebSocketManager {
 
         // Handle relative URLs (connect to melodi_websocket service)
         if (!url.startsWith("ws://") && !url.startsWith("wss://")) {
-            const isHttps = window.location.protocol === "https:";
-            const protocol = isHttps ? "wss://" : "ws://";
-            const hostPort = window.location.port;
+            if (window.MELODI_WEBSOCKET_URL) {
+                url = window.MELODI_WEBSOCKET_URL;
+            } else {
+                const isHttps = window.location.protocol === "https:";
+                const protocol = isHttps ? "wss://" : "ws://";
+                const hostPort = window.location.port;
 
-            let portStr = "";
-            // In dev mode (e.g. localhost:3000), target websocket sidecar at running_port + 2
-            if (hostPort && hostPort !== "80" && hostPort !== "443") {
-                portStr = `:${parseInt(hostPort) + 2}`;
+                let portStr = "";
+                if (window.MELODI_WEBSOCKET_PORT) {
+                    portStr = `:${window.MELODI_WEBSOCKET_PORT}`;
+                } else if (hostPort && hostPort !== "80" && hostPort !== "443") {
+                    // In dev mode (e.g. localhost:3000), target websocket sidecar at running_port + 2
+                    portStr = `:${parseInt(hostPort) + 2}`;
+                }
+                // In production (empty port, 80, 443, or HTTPS reverse proxy), connect to reverse-proxied /ws path without custom port
+
+                url = `${protocol}${window.location.hostname}${portStr}${url}`;
             }
-            // In production (empty port, 80, 443, or HTTPS reverse proxy), connect to reverse-proxied /ws path without custom port
-
-            url = `${protocol}${window.location.hostname}${portStr}${url}`;
         }
 
         this.url = url;

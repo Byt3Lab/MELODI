@@ -532,9 +532,13 @@ Rules:
 - the module manager loads dependencies before the current module,
 - installation fails if a required dependency is missing.
 
-## 7. Database conventions and table prefixes
+## 7. Database conventions, table prefixes, and mandatory element naming
 
-Each module owns its SQL table prefix. Use a consistent pattern like:
+Database objects in PostgreSQL (tables, constraints, indexes, sequences, types) share namespace boundaries. In MELODI, because modules are modular, hot-pluggable, and allow customizable table prefixes (`core_prefix_table`), **ALL database elements must be dynamically prefixed**. Hardcoding static, un-prefixed names will lead to collision errors such as `DuplicateTableError: relation "uq_..." already exists`.
+
+### 7.1 Dynamic table prefixes and BaseModuleTables
+
+Each module owns its SQL table prefix derived dynamically via `get_prefix_table(MODULE_NAME)`. Table names must NEVER be hardcoded as raw string literals in models. Always declare a tables constants class inheriting from `BaseModuleTables`:
 
 ```python
 from core import get_prefix_table
@@ -546,11 +550,91 @@ PREFIX_TABLE = get_prefix_table(MODULE_NAME)
 class WalletTables(BaseModuleTables):
     WALLETS = f"{PREFIX_TABLE}wallets"
     TRANSACTIONS = f"{PREFIX_TABLE}transactions"
+    TRANSFERS = f"{PREFIX_TABLE}transfers"
 ```
 
-Models must use these prefixed constants rather than raw ad hoc table names.
+Models must use these prefixed constants rather than raw ad hoc table names:
 
-Database interaction rules:
+```python
+class WalletModel(Model):
+    __tablename__ = WalletTables.WALLETS
+```
+
+### 7.2 Mandatory dynamic prefixing for all database elements
+
+> **MANDATORY RULE**: NEVER define a constraint, index, enum, trigger, or sequence with a hardcoded static string (e.g. `name="uq_code"` or `name="ix_status"`). **Every database element name MUST embed the prefixed table name constant.**
+
+In PostgreSQL, constraint and index names share relation identifier namespaces within the schema. If a constraint is named statically without the prefixed table constant, table creation fails with:
+`ProgrammingError: relation "uq_..." already exists` whenever prefixes change, multiple modules exist, or schemas are re-initialized.
+
+#### Standard naming conventions
+
+Use the following strict naming formulas for all database objects:
+
+| Database Object | Prefix Formula | Example |
+| :--- | :--- | :--- |
+| **Table** | `f"{PREFIX_TABLE}{name}"` | `f"{PREFIX_TABLE}wallets"` (`ml_wallet_wallets`) |
+| **Unique Constraint** | `f"uq_{TABLE_NAME}_{column(s)}"` | `f"uq_{WalletTables.WALLETS}_account_number"` |
+| **Index** | `f"ix_{TABLE_NAME}_{column(s)}"` | `f"ix_{WalletTables.WALLETS}_user_id_status"` |
+| **Check Constraint** | `f"ck_{TABLE_NAME}_{condition}"` | `f"ck_{WalletTables.WALLETS}_balance_positive"` |
+| **Foreign Key Constraint** | `f"fk_{TABLE_NAME}_{column}"` | `f"fk_{WalletTables.TRANSACTIONS}_wallet_id"` |
+| **Primary Key** | `f"pk_{TABLE_NAME}"` | `f"pk_{WalletTables.WALLETS}"` |
+| **Custom Enum / Type** | `f"{PREFIX_TABLE}{name}"` | `f"{PREFIX_TABLE}wallet_status_enum"` |
+| **Trigger / Sequence** | `f"tr_{TABLE_NAME}_{action}"` | `f"tr_{WalletTables.WALLETS}_audit"` |
+
+#### Code Example: Correct Model declaration with prefixed constraints and indexes
+
+```python
+from sqlalchemy import Column, String, Integer, Numeric, Boolean, UniqueConstraint, Index, CheckConstraint
+from core.orm import Model
+from .tables import WalletTables
+
+class WalletModel(Model):
+    __tablename__ = WalletTables.WALLETS
+
+    id = Column(String(36), primary_key=True)
+    user_id = Column(String(36), nullable=False)
+    account_number = Column(String(50), nullable=False)
+    balance = Column(Numeric(15, 2), default=0.0)
+    is_active = Column(Boolean, default=True)
+
+    # MANDATORY: All constraints and indexes MUST dynamically use WalletTables.WALLETS
+    __table_args__ = (
+        UniqueConstraint(
+            "account_number",
+            name=f"uq_{WalletTables.WALLETS}_account_number"
+        ),
+        CheckConstraint(
+            "balance >= 0",
+            name=f"ck_{WalletTables.WALLETS}_balance_positive"
+        ),
+        Index(
+            f"ix_{WalletTables.WALLETS}_user_id_active",
+            "user_id",
+            "is_active"
+        ),
+    )
+```
+
+```python
+# Geo Model Example (Multi-column unique constraint with dynamic table prefix):
+class GeoRegionModel(Model):
+    __tablename__ = BaseTables.GEO_REGIONS
+
+    id = Column(String(100), primary_key=True)
+    country_id = Column(String(3), nullable=False)
+    name = Column(String(100), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "country_id",
+            "name",
+            name=f"uq_{BaseTables.GEO_REGIONS}_country_name"
+        ),
+    )
+```
+
+### 7.3 Database interaction rules
 
 - no heavy ORM layer is used for queries; use the custom async DB wrapper,
 - use `await app.db.execute(...)` and similar async calls,

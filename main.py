@@ -19,9 +19,19 @@ try:
 except (ValueError, TypeError):
     workers = 1
 
+ws_port_env = os.environ.get("MELODI_WEBSOCKET_PORT") or os.environ.get("WEBSOCKET_PORT")
+try:
+    ws_port = int(ws_port_env) if ws_port_env else (int(port) + 2)
+except (ValueError, TypeError):
+    ws_port = int(port) + 2
+
+app.running_port = int(port)
+app.websocket_port = ws_port
+
 app.running_config = {
     "host": host,
     "port": port,
+    "websocket_port": ws_port,
     "env": env,
     "plateform": plateform,
     "debug": debug,

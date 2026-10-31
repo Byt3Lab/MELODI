@@ -753,6 +753,8 @@ class SettingsWebController:
             request.app.config.WEBSOCKET_HOST = websocket_host
             if websocket_port.isdigit():
                 request.app.websocket_port = int(websocket_port)
+                if hasattr(request.app, "running_config") and isinstance(request.app.running_config, dict):
+                    request.app.running_config["websocket_port"] = int(websocket_port)
             request.app.websocket_secret = websocket_secret
 
             message = "Paramètres du serveur WebSocket natif enregistrés avec succès."
@@ -760,6 +762,7 @@ class SettingsWebController:
         settings = await repo.get_all_settings()
         content = Component(module_name="base", name="admin_settings_websocket_native", context={
             "settings": settings,
+            "running_config": getattr(request.app, "running_config", {}),
             "message": message,
             "error": error
         })
@@ -1775,14 +1778,43 @@ class SettingsWebController:
                 mod = data.get("custom_websocket_module") or ""
                 return jsonify({"success": bool(mod), "message": f"WebSocket délégué au module '{mod}'." if mod else "Aucun module WebSocket spécifié.", "ping_ms": 0})
             
-            if hasattr(request.app, "websocket_manager"):
-                health = await request.app.websocket_manager.check_health()
+            raw_host = (data.get("websocket_host") or "").strip()
+            raw_port = str(data.get("websocket_port") or "").strip()
+            raw_secret = (data.get("websocket_secret") or "").strip()
+
+            target_host = raw_host or getattr(request.app.config, "WEBSOCKET_HOST", "127.0.0.1") or "127.0.0.1"
+            if raw_port and raw_port.isdigit():
+                target_port = int(raw_port)
+            else:
+                target_port = getattr(request.app, "websocket_port", None) or 8070
+            target_secret = raw_secret or getattr(request.app, "websocket_secret", None) or "melodi_ws_secret_456"
+
+            url = f"http://{target_host}:{target_port}/internal/health"
+            headers = {"X-Internal-Secret": target_secret}
+            try:
+                async with httpx.AsyncClient(timeout=3.0) as client:
+                    res = await client.get(url, headers=headers)
+                    elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+                    if res.status_code == 200:
+                        health = res.json()
+                        return jsonify({
+                            "success": True,
+                            "message": f"Service WebSocket opérationnel sur {target_host}:{target_port} (Statut: {health.get('status', 'ok')}).",
+                            "ping_ms": elapsed_ms
+                        })
+                    else:
+                        return jsonify({
+                            "success": False,
+                            "message": f"Code HTTP {res.status_code} reçu du service WebSocket sur {target_host}:{target_port}.",
+                            "ping_ms": elapsed_ms
+                        })
+            except Exception as exc:
                 elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
-                if health:
-                    return jsonify({"success": True, "message": f"Service WebSocket opérationnel (Statut: {health.get('status', 'ok')}).", "ping_ms": elapsed_ms})
-                else:
-                    return jsonify({"success": False, "message": "Le service melodi_websocket est injoignable.", "ping_ms": elapsed_ms})
-            return jsonify({"success": False, "message": "WebSocketManager non initialisé.", "ping_ms": 0})
+                return jsonify({
+                    "success": False,
+                    "message": f"Impossible de contacter le service WebSocket sur {target_host}:{target_port} : {exc}",
+                    "ping_ms": elapsed_ms
+                })
 
         elif target_type == "email":
             import time

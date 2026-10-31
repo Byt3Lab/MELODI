@@ -1,3 +1,5 @@
+from __future__ import annotations
+from typing import Any
 from core.module import ApplicationModule, Permission, ContactCategory, BranchCategory
 from core.routing import Router, AdminRouter, Request, Response
 from core.utils import join_paths, path_exist
@@ -209,6 +211,11 @@ class Base(ApplicationModule):
         
         self.register_webSite(infos={"name": "base site web", "title": "site par defaut", "description": "site par defaut"})
 
+        # Enregistrement des outils auprès de melodi_mcp (Zone de contribution + Intégration dynamique)
+        for tool_dict in self._get_mcp_tools_definitions():
+            self.register_contribution("mcp_tools", tool_dict)
+        await self.integration_with_module("melodi_mcp", self._register_mcp_tools)
+
     def _register_default_storage_services(self):
         """Enregistre les trois services de stockage natifs du système MELODI."""
         from base.services.storage_service_registry import StorageServiceRegistry
@@ -383,6 +390,12 @@ class Base(ApplicationModule):
         self.add_action("unregister_task_service", self.action_unregister_task_service)
         self.add_action("get_task_services", self.action_get_task_services)
         self.add_action("get_active_task_service", self.action_get_active_task_service)
+        self.add_action("list_contacts", self.action_list_contacts)
+        self.add_action("get_contact", self.action_get_contact)
+        self.add_action("create_contact", self.action_create_contact)
+        self.add_action("update_contact", self.action_update_contact)
+        self.add_action("list_users", self.action_list_users)
+        self.add_action("list_branches", self.get_branches)
 
     def _register_public_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes web publiques."""
@@ -685,6 +698,401 @@ class Base(ApplicationModule):
         async with self.app.db.get_session() as session:
             branches = list((await session.execute(select(BranchModel))).scalars().all())
             return [{"branch_id": b.branch_id, "name": b.name, "code": getattr(b, 'code', None)} for b in branches]
+
+    async def action_list_contacts(self, payload: dict) -> dict:
+        """Action hook pour rechercher et lister les contacts."""
+        from base.repositories.contact_repository import ContactRepository
+        repo = ContactRepository(self)
+        contacts = await repo.get_all_contacts()
+
+        query = (payload.get("search") or payload.get("query") or "").lower().strip()
+        c_type = payload.get("type")
+        limit = int(payload.get("limit", 20))
+        offset = int(payload.get("offset", 0))
+
+        results = []
+        for c in contacts:
+            name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
+            email = c.email or ""
+            phone = c.phone or ""
+
+            if c_type == "person" and not c.is_person:
+                continue
+            if c_type == "company" and c.is_person:
+                continue
+
+            if query:
+                match = (query in name.lower() or query in email.lower() or query in phone.lower())
+                if not match:
+                    continue
+
+            results.append({
+                "contact_id": c.contact_id,
+                "name": name,
+                "is_person": bool(c.is_person),
+                "email": email,
+                "phone": phone,
+                "company_name": c.company_name or "",
+                "job_position": c.job_position or "",
+            })
+
+        paginated = results[offset : offset + limit]
+        return {
+            "status": "success",
+            "total": len(results),
+            "contacts": paginated,
+        }
+
+    async def action_get_contact(self, payload: dict) -> dict:
+        """Action hook pour consulter une fiche contact détaillée."""
+        contact_id = payload.get("contact_id")
+        if not contact_id:
+            return {"status": "error", "message": "contact_id obligatoire."}
+
+        from base.repositories.contact_repository import ContactRepository
+        repo = ContactRepository(self)
+        c = await repo.get_contact_by_id(contact_id)
+        if not c:
+            return {"status": "error", "message": f"Contact '{contact_id}' introuvable."}
+
+        name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
+        addresses = [{"label": a.label, "street": a.street, "city": a.city, "country": a.country} for a in (c.addresses or [])]
+        channels = [{"type": ch.type, "value": ch.value} for ch in (c.channels or [])]
+
+        return {
+            "status": "success",
+            "contact": {
+                "contact_id": c.contact_id,
+                "name": name,
+                "first_name": c.first_name or "",
+                "last_name": c.last_name or "",
+                "company_name": c.company_name or "",
+                "is_person": bool(c.is_person),
+                "email": c.email or "",
+                "phone": c.phone or "",
+                "job_position": c.job_position or "",
+                "addresses": addresses,
+                "channels": channels,
+            }
+        }
+
+    async def action_create_contact(self, payload: dict) -> dict:
+        """Action hook pour créer un contact."""
+        from base.repositories.contact_repository import ContactRepository
+        repo = ContactRepository(self)
+        contact_data = {
+            "type": payload.get("type", "person"),
+            "name": payload.get("name"),
+            "email": payload.get("email"),
+            "phone": payload.get("phone"),
+            "company_name": payload.get("company_name"),
+            "job_position": payload.get("job_position"),
+        }
+        contact_data = {k: v for k, v in contact_data.items() if v is not None}
+        c = await repo.create_contact(contact_data)
+        name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
+        return {
+            "status": "success",
+            "contact_id": c.contact_id,
+            "name": name,
+            "message": f"Contact '{name}' créé avec succès."
+        }
+
+    async def action_update_contact(self, payload: dict) -> dict:
+        """Action hook pour modifier un contact existant."""
+        contact_id = payload.get("contact_id")
+        if not contact_id:
+            return {"status": "error", "message": "contact_id obligatoire."}
+
+        from base.repositories.contact_repository import ContactRepository
+        repo = ContactRepository(self)
+        update_data = {k: v for k, v in payload.items() if k not in ("contact_id", "_context")}
+        c = await repo.update_contact(contact_id, update_data)
+        if not c:
+            return {"status": "error", "message": f"Contact '{contact_id}' introuvable."}
+
+        name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
+        return {
+            "status": "success",
+            "contact_id": c.contact_id,
+            "name": name,
+            "message": f"Contact '{name}' mis à jour avec succès."
+        }
+
+    async def action_list_users(self, payload: dict) -> dict:
+        """Action hook pour lister et rechercher des utilisateurs."""
+        from base.repositories.user_repository import UserRepository
+        repo = UserRepository(self)
+        query = (payload.get("search") or payload.get("query") or "").strip()
+        limit = int(payload.get("limit", 20))
+        offset = int(payload.get("offset", 0))
+
+        if query:
+            users = await repo.search_users(query, limit=limit, offset=offset)
+        else:
+            users = await repo.get_all_users(limit=limit, offset=offset)
+
+        results = []
+        for u in users:
+            contact_name = ""
+            email = ""
+            if u.contact:
+                contact_name = f"{u.contact.first_name or ''} {u.contact.last_name or ''}".strip()
+                email = u.contact.email or ""
+            results.append({
+                "user_id": u.user_id,
+                "username": u.username,
+                "name": contact_name or u.username,
+                "email": email,
+                "is_active": bool(u.is_active),
+                "is_sudo": bool(u.is_sudo),
+                "branch_id": getattr(u, "default_branch_id", None),
+            })
+        return {
+            "status": "success",
+            "total": len(results),
+            "users": results,
+        }
+
+    def _get_mcp_tools_definitions(self) -> list[dict[str, Any]]:
+        """Définit les outils MCP exposés par le module base (CRM, annuaire, agences)."""
+        return [
+            {
+                "name": "base_list_contacts",
+                "description": (
+                    "Recherche et liste les contacts de l'ERP (clients, fournisseurs, partenaires) "
+                    "avec filtres optionnels par mot-clé et type (personne physique ou entreprise)."
+                ),
+                "module": "base",
+                "version": "1.0.0",
+                "category": "crm",
+                "read_only": True,
+                "destructive": False,
+                "required_permissions": ["contacts:read"],
+                "handler": "base:list_contacts",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "query": {
+                            "type": "string",
+                            "description": "Terme recherché dans le nom, prénom, raison sociale, email ou téléphone."
+                        },
+                        "type": {
+                            "type": "string",
+                            "enum": ["person", "company"],
+                            "description": "Filtre par type de contact ('person' pour individu, 'company' pour société)."
+                        },
+                        "limit": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 20,
+                            "description": "Nombre maximum de résultats retournés."
+                        },
+                        "offset": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "Indice de départ pour pagination."
+                        }
+                    },
+                    "additionalProperties": False
+                }
+            },
+            {
+                "name": "base_get_contact",
+                "description": (
+                    "Consulte la fiche détaillée d'un contact ERP via son ID (nom, emails, téléphones, adresses, entreprise)."
+                ),
+                "module": "base",
+                "version": "1.0.0",
+                "category": "crm",
+                "read_only": True,
+                "destructive": False,
+                "required_permissions": ["contacts:read"],
+                "handler": "base:get_contact",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "contact_id": {
+                            "type": "string",
+                            "description": "Identifiant unique du contact (ex: 'cont-01')."
+                        }
+                    },
+                    "required": ["contact_id"],
+                    "additionalProperties": False
+                }
+            },
+            {
+                "name": "base_create_contact",
+                "description": (
+                    "Crée une nouvelle fiche contact (personne ou entreprise) dans le carnet d'adresses / CRM de MELODI ERP."
+                ),
+                "module": "base",
+                "version": "1.0.0",
+                "category": "crm",
+                "read_only": False,
+                "destructive": False,
+                "required_permissions": ["contacts:write"],
+                "handler": "base:create_contact",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "name": {
+                            "type": "string",
+                            "minLength": 2,
+                            "description": "Nom complet du contact ou raison sociale de l'entreprise."
+                        },
+                        "type": {
+                            "type": "string",
+                            "enum": ["person", "company"],
+                            "default": "person",
+                            "description": "Nature du contact ('person' ou 'company')."
+                        },
+                        "email": {
+                            "type": "string",
+                            "description": "Adresse email de contact."
+                        },
+                        "phone": {
+                            "type": "string",
+                            "description": "Numéro de téléphone principal."
+                        },
+                        "company_name": {
+                            "type": "string",
+                            "description": "Nom de l'entreprise (si personne employée)."
+                        },
+                        "job_position": {
+                            "type": "string",
+                            "description": "Fonction ou poste occupé."
+                        }
+                    },
+                    "required": ["name"],
+                    "additionalProperties": False
+                }
+            },
+            {
+                "name": "base_update_contact",
+                "description": (
+                    "Met à jour les informations d'un contact existant (nom, coordonnées, poste)."
+                ),
+                "module": "base",
+                "version": "1.0.0",
+                "category": "crm",
+                "read_only": False,
+                "destructive": False,
+                "required_permissions": ["contacts:write"],
+                "handler": "base:update_contact",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "contact_id": {
+                            "type": "string",
+                            "description": "Identifiant unique du contact à modifier."
+                        },
+                        "name": {
+                            "type": "string",
+                            "description": "Nouveau nom complet ou raison sociale."
+                        },
+                        "email": {
+                            "type": "string",
+                            "description": "Nouvelle adresse email."
+                        },
+                        "phone": {
+                            "type": "string",
+                            "description": "Nouveau numéro de téléphone."
+                        },
+                        "company_name": {
+                            "type": "string",
+                            "description": "Nouvelle entreprise de rattachement."
+                        },
+                        "job_position": {
+                            "type": "string",
+                            "description": "Nouveau poste / fonction."
+                        }
+                    },
+                    "required": ["contact_id"],
+                    "additionalProperties": False
+                }
+            },
+            {
+                "name": "base_list_users",
+                "description": (
+                    "Liste et recherche les utilisateurs actifs du système MELODI ERP (identifiants, nom, email, état actif)."
+                ),
+                "module": "base",
+                "version": "1.0.0",
+                "category": "general",
+                "read_only": True,
+                "destructive": False,
+                "required_permissions": ["users:read"],
+                "handler": "base:list_users",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "query": {
+                            "type": "string",
+                            "description": "Terme de recherche (nom d'utilisateur, nom complet ou email)."
+                        },
+                        "limit": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 20,
+                            "description": "Nombre d'utilisateurs maximum retournés."
+                        },
+                        "offset": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "Pagination offset."
+                        }
+                    },
+                    "additionalProperties": False
+                }
+            },
+            {
+                "name": "base_list_branches",
+                "description": (
+                    "Liste toutes les succursales / agences de l'organisation configurées dans MELODI ERP."
+                ),
+                "module": "base",
+                "version": "1.0.0",
+                "category": "general",
+                "read_only": True,
+                "destructive": False,
+                "required_permissions": ["branches:read"],
+                "handler": "base:get_branches",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": False
+                }
+            },
+            {
+                "name": "base_get_currencies_and_rates",
+                "description": (
+                    "Consulte les devises actives configurées dans l'ERP, la devise locale et la grille des taux de change."
+                ),
+                "module": "base",
+                "version": "1.0.0",
+                "category": "general",
+                "read_only": True,
+                "destructive": False,
+                "required_permissions": ["settings:read"],
+                "handler": "base:get_currencies_and_rates",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": False
+                }
+            }
+        ]
+
+    async def _register_mcp_tools(self):
+        """Enregistre les outils du module base auprès de melodi_mcp."""
+        await self.execute_action("melodi_mcp", "register_tools", {
+            "tools": self._get_mcp_tools_definitions()
+        })
 
     async def action_get_media_info(self, payload: dict):
         """Action pour exposer les infos d'un média aux autres modules."""

@@ -24,6 +24,9 @@ class Response:
             self.global_template_context.update(getattr(self.module.app, "default_global_template_context", {}))
             if getattr(self.module.app, "running_config", None):
                 self.global_template_context.setdefault("running_config", self.module.app.running_config)
+            ws_port = getattr(self.module.app, "websocket_port", None) or (self.module.app.running_config.get("websocket_port") if getattr(self.module.app, "running_config", None) else None)
+            if ws_port:
+                self.global_template_context["websocket_port"] = ws_port
         if self.module:
             self.global_template_context.update(getattr(self.module, "module_template_context", {}))
 

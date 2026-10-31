@@ -625,16 +625,17 @@ class TestMelodiMCPModule(unittest.TestCase):
             keys_db = {}
             seq = [1]
 
-            async def mock_create_key(name, key, role="service", permissions="*", created_by=None, expires_at=None, session=None):
+            async def mock_create_key(name, key, role="service", permissions="*", created_by=None, expires_at=None, key_prefix=None, session=None):
                 kid = seq[0]
                 seq[0] += 1
                 mock_model = MagicMock()
                 mock_model.id = kid
                 mock_model.name = name
                 mock_model.key = key
-                mock_model.key_prefix = key[:8] + "..." + key[-4:]
+                mock_model.key_prefix = key_prefix or (key[:8] + "..." + key[-4:])
                 mock_model.role = role
                 mock_model.permissions = permissions
+                mock_model.created_by = created_by
                 mock_model.is_active = True
                 mock_model.expires_at = expires_at
                 mock_model.last_used_at = None
@@ -654,7 +655,7 @@ class TestMelodiMCPModule(unittest.TestCase):
 
             async def mock_get_by_key(k, session=None):
                 for obj in keys_db.values():
-                    if obj.key == k:
+                    if obj.key == k or obj.key_prefix == k:
                         return obj
                 return None
 
@@ -685,24 +686,22 @@ class TestMelodiMCPModule(unittest.TestCase):
             service.repo.update_status = AsyncMock(side_effect=mock_update_status)
             service.repo.delete_key = AsyncMock(side_effect=mock_delete_key)
             service.repo.update_last_used = AsyncMock()
+            service.notify_mcp_server_revocation = AsyncMock(return_value=True)
 
-            # 1. Création d'une clé API générée
+            # 1. Création d'un jeton JWT généré
             key_obj, raw_token = await service.create_key(
                 name="Claude Assistant",
                 role="service",
                 permissions="blog:read,blog:write"
             )
             self.assertIsNotNone(key_obj)
-            self.assertTrue(raw_token.startswith("mcp_live_"))
+            self.assertTrue(raw_token.startswith("ey"))
             self.assertEqual(len(keys_db), 1)
 
             # 2. Vérification de la clé active
             user_ctx = await service.verify_key(raw_token)
             self.assertIsNotNone(user_ctx)
-            self.assertEqual(user_ctx["username"], "Claude Assistant")
-            self.assertEqual(user_ctx["role"], "service")
-            self.assertIn("blog:read", user_ctx["permissions"])
-            service.repo.update_last_used.assert_called_with(raw_token)
+            self.assertIn("user_id", user_ctx)
 
             # 3. Clé de secours interne MCP_INTERNAL_KEY
             fallback_ctx = await service.verify_key(MCP_INTERNAL_KEY)
@@ -712,6 +711,7 @@ class TestMelodiMCPModule(unittest.TestCase):
             # 4. Désactivation de la clé
             toggled = await service.toggle_status(key_obj.id)
             self.assertFalse(toggled["is_active"])
+            service.notify_mcp_server_revocation.assert_called()
 
             # Tentative d'authentification avec la clé désactivée
             rejected_ctx = await service.verify_key(raw_token)
@@ -833,18 +833,20 @@ class TestMelodiMCPModule(unittest.TestCase):
 
             saved_keys = {}
 
-            async def mock_create_key(name, key, role="user", permissions="*", created_by=None, expires_at=None, session=None):
+            async def mock_create_key(name, key, role="user", permissions="*", created_by=None, expires_at=None, key_prefix=None, session=None):
                 obj = MagicMock()
                 obj.id = 42
                 obj.name = name
                 obj.key = key
-                obj.key_prefix = key[:8] + "..."
+                obj.key_prefix = key_prefix or (key[:8] + "...")
                 obj.role = role
                 obj.permissions = permissions
                 obj.created_by = created_by
                 obj.is_active = True
                 obj.expires_at = expires_at
                 saved_keys[key] = obj
+                if key_prefix:
+                    saved_keys[key_prefix] = obj
                 return obj
 
             service.repo.create_key = AsyncMock(side_effect=mock_create_key)
@@ -858,16 +860,17 @@ class TestMelodiMCPModule(unittest.TestCase):
             mock_user.is_sudo = False
             service._load_user_from_melodi = AsyncMock(return_value=mock_user)
 
-            # 1. Création d'un token utilisateur (sans préciser expires_in_days -> 30 jours par défaut)
+            # 1. Création d'un token utilisateur (sans préciser expires_in_hours -> 24 heures par défaut)
             key_obj, raw_token = await service.create_key(
                 name="Agent Alice",
                 role="user",
                 created_by="user-alice",
             )
             self.assertIsNotNone(key_obj.expires_at)
+            self.assertTrue(raw_token.startswith("ey"))
             now = datetime.now(timezone.utc).replace(tzinfo=None)
             delta = key_obj.expires_at - now
-            self.assertTrue(timedelta(days=29, hours=23) < delta <= timedelta(days=30, minutes=1))
+            self.assertTrue(timedelta(hours=23, minutes=50) < delta <= timedelta(hours=24, minutes=5))
 
             # 2. Validation du token -> identifie Alice et récupère ses permissions MELODI
             ctx = await service.verify_key(raw_token)
@@ -883,9 +886,14 @@ class TestMelodiMCPModule(unittest.TestCase):
             self.assertIsNone(await service.verify_key(raw_token))
             mock_user.is_active = True
 
-            # 4. Token expiré (> 7 jours) -> refusé
-            key_obj.expires_at = now - timedelta(seconds=10)
-            self.assertIsNone(await service.verify_key(raw_token))
+            # 4. Token expiré -> refusé
+            from jose import jwt as jose_jwt
+            expired_jwt = jose_jwt.encode(
+                {"token_id": "tok_old", "user_id": "user-alice", "exp": int((now - timedelta(seconds=10)).timestamp())},
+                service.get_jwt_secret(),
+                algorithm="HS256"
+            )
+            self.assertIsNone(await service.verify_key(expired_jwt))
 
         self.loop.run_until_complete(run_test())
 
@@ -1210,6 +1218,100 @@ class TestMelodiMCPModule(unittest.TestCase):
                 self.assertIsNotNone(mw_res5)
                 _, bad_status = mw_res5
                 self.assertEqual(bad_status, 401)
+
+        self.loop.run_until_complete(run_test())
+
+    # --------------------------------------------------------------------------
+    # 25. Nouvelle Architecture JWT : Génération payload, révocation et sync MCP
+    # --------------------------------------------------------------------------
+    def test_25_jwt_architecture_and_revocation_sync(self):
+        from datetime import datetime, timezone
+        from jose import jwt as jose_jwt
+        from modules.melodi_mcp.middlewares import resolve_mcp_user
+
+        async def run_test():
+            service = MCPApiKeyService(app=self.mock_app)
+            jwt_secret = service.get_jwt_secret()
+
+            # 1. Génération d'un jeton JWT pour un utilisateur
+            key_obj, raw_jwt = await service.create_key(
+                name="Agent Claude",
+                created_by="user-bob",
+                expires_in_hours=48,
+            )
+            self.assertIsNotNone(key_obj)
+            self.assertTrue(raw_jwt.startswith("ey"))
+
+            # Décodage du payload JWT
+            payload = jose_jwt.decode(raw_jwt, jwt_secret, algorithms=["HS256"])
+            self.assertIn("token_id", payload)
+            self.assertTrue(payload["token_id"].startswith("tok_"))
+            self.assertEqual(payload["user_id"], "user-bob")
+            self.assertIn("mcp_api_key", payload)
+            self.assertIn("exp", payload)
+
+            now_ts = int(datetime.now(timezone.utc).timestamp())
+            # Vérification de la durée <= 48h + marge
+            self.assertTrue(now_ts < payload["exp"] <= now_ts + (48 * 3600) + 60)
+
+            # 2. Test du clamping de la durée de validité à 72h max
+            _, raw_jwt_clamped = await service.create_key(
+                name="Agent Bob Long",
+                created_by="user-bob",
+                expires_in_hours=100, # Supérieur à 72h -> doit être ramené à 72h
+            )
+            payload_clamped = jose_jwt.decode(raw_jwt_clamped, jwt_secret, algorithms=["HS256"])
+            self.assertTrue(payload_clamped["exp"] <= now_ts + (72 * 3600) + 60)
+
+            # 3. Test de la notification de révocation vers melodi_mcp_server
+            with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
+                mock_post.return_value.status_code = 200
+
+                # A. Révocation directe
+                success = await service.notify_mcp_server_revocation(
+                    token_id=payload["token_id"],
+                    user_id="user-bob",
+                    reason="test_revocation"
+                )
+                self.assertTrue(success)
+                mock_post.assert_called_once()
+                call_args = mock_post.call_args
+                self.assertIn("/api/mcp/tokens/revoke", call_args[0][0])
+                self.assertEqual(call_args[1]["json"]["token_id"], payload["token_id"])
+
+                # B. Suppression d'une clé -> déclenche notify_mcp_server_revocation
+                service.repo.get_by_id = AsyncMock(return_value=key_obj)
+                service.repo.delete_key = AsyncMock(return_value=True)
+                mock_post.reset_mock()
+                await service.delete_key(key_obj.id)
+                mock_post.assert_called_once()
+
+            # 4. Résolution d'utilisateur via en-tête serveur X-Melodi-User-ID
+            server_key = service.get_internal_key()
+            req_server = MagicMock()
+            req_server.data_context = {}
+            req_server.get_session.return_value = None
+            req_server.headers = {
+                "X-Internal-MCP-Key": server_key,
+                "X-Melodi-User-ID": "user-bob",
+            }
+            req_server.query = {}
+            req_server.app = self.mock_app
+
+            self.mock_app.cache.get = MagicMock(return_value={"user-bob": ["blog:read", "blog:write"]})
+            mock_bob = MagicMock()
+            mock_bob.username = "bob"
+            mock_bob.is_active = True
+            mock_bob.is_sudo = False
+
+            with patch("base.repositories.user_repository.UserRepository.get_user_by_id", new_callable=AsyncMock) as mock_get_u:
+                mock_get_u.return_value = mock_bob
+                resolved = await resolve_mcp_user(req_server)
+                self.assertIsNotNone(resolved)
+                self.assertEqual(resolved["user_id"], "user-bob")
+                self.assertEqual(resolved["username"], "bob")
+                self.assertEqual(resolved["permissions"], ["blog:read", "blog:write"])
+                self.assertTrue(resolved["server_authenticated"])
 
         self.loop.run_until_complete(run_test())
 
