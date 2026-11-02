@@ -12,6 +12,8 @@ Usage depuis layout_admin.html :
 
 #}
 
+{% set user = user if user is defined and user else (current_user if current_user is defined else None) %}
+
 {# ─────────────────────────────────────────────────────────────────
 Macro : icône d'un item de navigation
 Paramètres : item (dict), size (px string, ex. "20px")
@@ -39,7 +41,7 @@ Macro : rendu récursif des tooltips flyouts (niveaux 1 à N)
 {% macro render_flyout_menu(menu_items) %}
 <ul class="flyout-menu-list">
     {% for child in menu_items %}
-    {% if not child.get('required_role') or user.get('role') == child.get('required_role') %}
+    {% if (not user and not child.get('required_role') and not child.get('required_permission')) or (user and (user.get('is_sudo') or not child.get('required_role') or (user.get('roles') and child.get('required_role') in user.get('roles')) or user.get('role') == child.get('required_role')) and (not child.get('required_permission') or (has_permission is defined and has_permission(child.get('required_permission'))))) %}
     {% set child_has_kids = child.get('children') and child.children|length > 0 %}
     <li class="flyout-item {% if child_has_kids %}has-flyout{% endif %}">
         <a href="{{ child.url or '#' }}" class="flyout-link {% if request and request.path == child.url %}active{% endif %}">
@@ -75,7 +77,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
 {% macro nav_menu(items, prefix) %}
 <ul class="nav flex-column">
     {% for item in items %}
-    {% if not item.get('required_role') or user.get('role') == item.get('required_role') %}
+    {% if (not user and not item.get('required_role') and not item.get('required_permission')) or (user and (user.get('is_sudo') or not item.get('required_role') or (user.get('roles') and item.get('required_role') in user.get('roles')) or user.get('role') == item.get('required_role')) and (not item.get('required_permission') or (has_permission is defined and has_permission(item.get('required_permission'))))) %}
     {% set has_children = item.get('children') and item.children|length > 0 %}
     <li class="nav-item {% if has_children and prefix == 'dsk_' %}has-flyout{% endif %}">
         {% set l1_id = prefix ~ (item.id or loop.index) %}
@@ -93,7 +95,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
         <div class="collapse" id="{{ l1_id }}">
             <ul class="nav flex-column sidebar-subnav">
                 {% for child in item.children %}
-                {% if not child.get('required_role') or user.get('role') == child.get('required_role') %}
+                {% if (not user and not child.get('required_role') and not child.get('required_permission')) or (user and (user.get('is_sudo') or not child.get('required_role') or (user.get('roles') and child.get('required_role') in user.get('roles')) or user.get('role') == child.get('required_role')) and (not child.get('required_permission') or (has_permission is defined and has_permission(child.get('required_permission'))))) %}
                 {% set l2_id = l1_id ~ '_' ~ loop.index %}
                 {% set child_has_kids = child.get('children') and child.children|length > 0 %}
                 <li class="nav-item {% if child_has_kids and prefix == 'dsk_' %}has-flyout{% endif %}">
@@ -111,8 +113,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                     <div class="collapse" id="{{ l2_id }}">
                         <ul class="nav flex-column sidebar-subnav">
                             {% for grandchild in child.children %}
-                            {% if not grandchild.get('required_role') or user.get('role') ==
-                            grandchild.get('required_role') %}
+                            {% if (not user and not grandchild.get('required_role') and not grandchild.get('required_permission')) or (user and (user.get('is_sudo') or not grandchild.get('required_role') or (user.get('roles') and grandchild.get('required_role') in user.get('roles')) or user.get('role') == grandchild.get('required_role')) and (not grandchild.get('required_permission') or (has_permission is defined and has_permission(grandchild.get('required_permission'))))) %}
                             <li class="nav-item">
                                 {# ── Niveau 3 : toujours un lien ── #}
                                 <a href="{{ grandchild.url or '#' }}"
@@ -213,7 +214,7 @@ SIDEBAR MOBILE (Offcanvas / Drawer)
 
     <div class="offcanvas-body ds-offcanvas-body p-0 d-flex flex-column">
         <div class="sidebar-menu ds-sidebar-menu">
-            {{ nav_menu(registry.get_zone('navigation'), 'mob_') }}
+            {{ nav_menu(registry.get_zone('navigation', user=user), 'mob_') }}
         </div>
         {{ sidebar_footer_profile() }}
     </div>
@@ -235,7 +236,7 @@ SIDEBAR DESKTOP (nav fixe Design System)
     </div>
 
     <div class="sidebar-menu ds-sidebar-menu">
-        {{ nav_menu(registry.get_zone('navigation'), 'dsk_') }}
+        {{ nav_menu(registry.get_zone('navigation', user=user), 'dsk_') }}
     </div>
 
     {{ sidebar_footer_profile() }}

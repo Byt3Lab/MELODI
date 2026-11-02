@@ -14,6 +14,7 @@ Conçu autour d'une architecture découplée et réactive, MELODI permet aux org
 4. **Async Native (Quart / Python 3.10+)** : Tout le cycle d'I/O (requêtes HTTP, requêtes SQL via asyncpg, WebSockets temps réel) tire parti de la boucle d'événements asynchrone `async`/`await`.
 5. **Architecture Zero-Bootstrap & Design System Centralisé** : Élimination totale de Bootstrap. Un Design System propriétaire, extensible et accessible assure une ergonomie uniforme et élégante à travers tous les modules.
 6. **Internationalisation (i18n) Native** : Support multilingue de premier ordre avec découverte automatique des packs de langue (au minimum Français et Anglais) et sélecteur de langue interactif.
+7. **Framework Frontend Réactif Natif (MelodiJS)** : Adoption officielle de MelodiJS (`base/static/melodiJS/`) pour toutes les interfaces interactives. Alliant la simplicité de l'Options API (type Vue.js) à une réactivité fine sans étape de build (`tsc`/ES Modules natifs), MelodiJS pilote l'état client, les formulaires dynamiques, le micro-routage SPA (`MelodiRouter` en mode hash), les PWA mobiles et les terminaux Point de Vente (POS/KDS).
 
 ---
 
@@ -32,23 +33,31 @@ Conçu autour d'une architecture découplée et réactive, MELODI permet aux org
 - **Thématisation Dynamique** : Support multi-thèmes natif (`default`, `light`, `dark`) et cascade de personnalisation.
 - **Gestionnaire d'Assets Intelligent (`AssetManager`)** : Déclaration modulaire des feuilles de style et scripts avec déduplication stricte des balises `<link>` et `<script>`.
 
-### 3. Internationalisation (i18n) & Packs de Langues Modulaires
+### 3. Framework Frontend Réactif Natif (MelodiJS) & Micro-Routage SPA
+- **Réactivité Fine & Options API (type Vue.js)** : Composants déclaratifs (`createApp`, `Component`), gestion de l'état (`data`), propriétés calculées (`computed`), écouteurs (`watch`), méthodes et hooks de cycle de vie (`mounted`, `updated`, etc.).
+- **Directives Complètes** : `v-if`, `v-else-if`, `v-else`, `v-for`, `v-model` (two-way binding sur inputs/selects/checkboxes), `v-show`, `:attribut`, et gestionnaires d'événements `@click` avec modificateurs natifs (`.stop`, `.prevent`).
+- **Isolation des Délimiteurs (`[['[[', ']]']]`)** : Élimination totale des conflits avec la syntaxe de templating Jinja2 `{{ ... }}`.
+- **Zéro Étape de Build Côté ERP** : Chargement direct via les modules ES natifs du navigateur, garantissant une architecture 100% hot-pluggable et légère.
+- **Micro-Routage SPA & Mode PWA (`MelodiRouter`)** : Navigation fluide sans rechargement de page en mode hash (`mode: 'hash'`) avec support des transitions animées et des guards de navigation (`beforeEach`).
+- **Gestionnaire d'État Global (`MelodiStore`)** : Partage d'état réactif transverse accessible nativement dans tous les composants via `$store`.
+
+### 4. Internationalisation (i18n) & Packs de Langues Modulaires
 - **Architecture de packs par module** (`<module>/langs/<code>/infos.json` et `messages.json`).
 - **Helpers de traduction universels** `t('clé')` et `_('clé')` disponibles dans tous les templates Jinja2 et contrôleurs Python avec cascade de repli (Langue active $\rightarrow$ Fichier dédié $\rightarrow$ `messages.json` $\rightarrow$ Module de base $\rightarrow$ Valeur par défaut).
 - **Sélecteur de langue global** (`/set-language`) et persistance transparente en session.
 - **Support bilingue complet de référence** : Français (`fr`) et Anglais (`en`).
 
-### 4. Architecture d'Événements & Communication Inter-Modules
+### 5. Architecture d'Événements & Communication Inter-Modules
 - **Actions** (Request/Response synchrone inter-modules via `HookManager`).
 - **Filtres** (Transformation pipeline d'objets ou de valeurs).
 - **Événements Persistants** (`core_events`) : Publication asynchrone avec historique, garantissant qu'aucun événement métier n'est perdu lors d'opérations critiques.
 
-### 5. Couche ORM & Accès Données Asynchrone
+### 6. Couche ORM & Accès Données Asynchrone
 - Moteur PostgreSQL asynchrone ultra-performant.
 - Préfixage strict et automatique des tables par module (`BaseModuleTables`).
 - Migrations automatiques et versionnées à chaud (`run_dev_migrations()`).
 
-### 6. Services Multi-Backends
+### 7. Services Multi-Backends
 - **Stockage de fichiers modulaire** : Backend Local, Amazon S3, Google Cloud Storage.
 - **Messagerie Email multi-fournisseurs** : Serveurs SMTP configurables par agence ou globaux.
 - **Passerelle de Paiement unifiée** : Gestion multi-devises et multiples processeurs de règlement.

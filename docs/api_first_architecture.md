@@ -142,8 +142,11 @@ class OrderApiController:
 
 ---
 
-### Étape 3 : Le Contrôleur Web (Consommable par le Navigateur)
-Le contrôleur web réutilise exactement le **même service**, mais délègue la présentation au Design System :
+### Étape 3 : Le Contrôleur Web & l'Hydratation Réactive MelodiJS
+
+Dans l'architecture moderne de MELODI ERP :
+1. Le **Contrôleur Web** sert instantanément la coquille HTML/Jinja2 (sans requête SQL lourde bloquante).
+2. Le composant client **MelodiJS** prend le relais immédiatement pour interroger l'API REST via `melodi.api` et rendre l'interface de façon réactive.
 
 ```python
 # modules/orders/controllers/web.py
@@ -152,21 +155,50 @@ from base.components import admin_layout, ds_button
 
 class OrderWebController:
 
-    def __init__(self, service: OrderService):
-        self.service = service
-
-    async def list_orders_view(self, request, response):
-        orders = await self.service.list_orders()
-
+    @staticmethod
+    async def list_orders_view(request, response):
+        # 1. Coquille instantanée zéro requête DB
         content = Component(
             module_name="orders",
             name="orders_list",
-            context={"orders": orders}
+            context={}
         )
         content.add(ds_button("Nouvelle Commande", href="/admin/orders/new"), "header_actions")
 
+        # Déclaration automatique des dépendances MelodiJS
+        content.require_js("/static/base/utils/api.js", priority=10)
+        content.require_js("/static/base/melodiJS/melodijs.js", priority=15, type="module")
+        content.require_js("/static/orders/js/orders_app.js", priority=25, type="module")
+
         page = Page("Commandes | MELODI ERP", admin_layout(content))
         return await response.render_page(page)
+```
+
+Et le script frontend réactif (`static/orders/js/orders_app.js`) :
+```javascript
+import { createApp } from '/static/base/melodiJS/melodijs.js';
+
+createApp({
+  delimiters: ['[[', ']]'],
+  data() {
+    return {
+      orders: [],
+      loading: true
+    };
+  },
+  hooks: {
+    async mounted() {
+      try {
+        const res = await melodi.api.get('/api/orders', {
+          cache: { strategy: 'stale-while-revalidate', ttl: 30000 }
+        });
+        this.orders = res.data || [];
+      } finally {
+        this.loading = false;
+      }
+    }
+  }
+}).mount('#orders-app');
 ```
 
 ---

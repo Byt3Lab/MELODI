@@ -153,7 +153,8 @@ MELODI/
 │   │   ├── models/        # Schémas de base de données
 │   │   ├── services/      # Logique métier pure
 │   │   ├── langs/         # Traductions obligatoires (fr, en)
-│   │   └── templates/     # Vues HTML Jinja2
+│   │   ├── static/        # Scripts réactifs MelodiJS (ES modules) & styles
+│   │   └── templates/     # Squelettes HTML Jinja2 (avec i18n & skeleton loaders)
 ├── config/                # Fichiers de configuration système
 ├── docs/                  # Documentation que vous lisez actuellement
 └── storage/               # Fichiers téléversés, caches et exports temporaires

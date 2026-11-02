@@ -9,6 +9,8 @@ def require_permission(permission: str):
     Supporte les permissions exactes et les wildcards (ex: 'base.users:*').
     """
     def decorator(func):
+        func.__required_permission__ = permission
+
         @wraps(func)
         async def wrapper(request:Request, response:Response, *args, **kwargs):
             # 1. Vérifier si l'utilisateur est connecté et récupérer son payload
@@ -51,5 +53,7 @@ def require_permission(permission: str):
                     return response.send_json({"error": "Accès refusé : vous n'avez pas la permission requise."}), 403
 
             return await func(request, response, *args, **kwargs)
+
+        wrapper.__required_permission__ = permission
         return wrapper
     return decorator

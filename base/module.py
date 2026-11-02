@@ -1761,6 +1761,14 @@ class Base(ApplicationModule):
                 user = None
         else:
             user = None
+
+        if user and isinstance(user, dict):
+            if not user.get("role"):
+                user_roles = user.get("roles") or []
+                if user_roles and len(user_roles) > 0:
+                    user["role"] = user_roles[0]
+                elif user.get("is_sudo"):
+                    user["role"] = "admin"
  
         user_perms = []
         if user and self.app and self.app.cache:
@@ -1841,37 +1849,37 @@ class Base(ApplicationModule):
             icon="name=admin_panel_settings&fill=white",
             priority=90,
             children=[
-                {"label": "Tableau de bord", "icon": "name=dashboard&fill=white", "url": "/admin/base"},
-                {"label": "Utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "children": [
-                    {"label": "Tous les utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users"},
-                    {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users/add"},
-                    {"label": "Rôles et permissions", "icon": "name=security&fill=white", "url": "/admin/base/users/roles"},
-                    {"label": "Sessions actives", "icon": "name=devices&fill=white", "url": "/admin/base/users/sessions"},
-                    {"label": "Logs d'activité", "icon": "name=history&fill=white", "url": "/admin/base/users/activity-logs"},
+                {"label": "Tableau de bord", "icon": "name=dashboard&fill=white", "url": "/admin/base", "required_role": "admin"},
+                {"label": "Utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read", "children": [
+                    {"label": "Tous les utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read"},
+                    {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users/add", "required_permission": "base.users:create"},
+                    {"label": "Rôles et permissions", "icon": "name=security&fill=white", "url": "/admin/base/users/roles", "required_permission": "base.roles:read"},
+                    {"label": "Sessions actives", "icon": "name=devices&fill=white", "url": "/admin/base/users/sessions", "required_permission": "base.users:read"},
+                    {"label": "Logs d'activité", "icon": "name=history&fill=white", "url": "/admin/base/users/activity-logs", "required_permission": "base.users:read"},
                 ]},
-                {"label": "Contacts", "icon": "name=contact_page&fill=white", "url": "/admin/base/contacts"},
-                {"label": "Agences", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches"},
-                {"label": "Médiathèque", "icon": "name=perm_media&fill=white", "url": "/admin/base/media"},
-                {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "children": [
-                    {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules"},
-                    {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/add_module"},
+                {"label": "Contacts", "icon": "name=contact_page&fill=white", "url": "/admin/base/contacts", "required_permission": "base.contacts:read"},
+                {"label": "Agences", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches", "required_permission": "base.branches:read"},
+                {"label": "Médiathèque", "icon": "name=perm_media&fill=white", "url": "/admin/base/media", "required_permission": "base.media:read"},
+                {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin", "children": [
+                    {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin"},
+                    {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/add_module", "required_role": "admin"},
                 ]},
-                {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "children": [
-                    {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings"},
-                    {"label": "Licence ERP", "icon": "name=key&fill=white", "url": "/admin/base/settings/license"},
-                    {"label": "Organisation", "icon": "name=business&fill=white", "url": "/admin/base/settings/org"},
-                    {"label": "Serveurs SMTP", "icon": "name=mail&fill=white", "url": "/admin/base/settings/smtp"},
-                    {"label": "Devises", "icon": "name=payments&fill=white", "url": "/admin/base/settings/currencies"},
-                    {"label": "Taux de change", "icon": "name=currency_exchange&fill=white", "url": "/admin/base/settings/currencies/rates"},
-                    {"label": "Taxes & Fiscalité", "icon": "name=receipt_long&fill=white", "url": "/admin/base/settings/taxes"},
-                    {"label": "Géographie", "icon": "name=public&fill=white", "url": "/admin/base/settings/geo"},
-                    {"label": "Widgets", "icon": "name=widgets&fill=white", "url": "/admin/base/settings/widgets"},
-                    {"label": "Sites web", "icon": "name=language&fill=white", "url": "/admin/base/settings/web_sites"},
-                    {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/languages"},
-                    {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/themes"},
-                    {"label": "Serveur Hub MELODI", "icon": "name=cloud_sync&fill=white", "url": "/admin/base/settings/hub"},
+                {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write", "children": [
+                    {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
+                    {"label": "Licence ERP", "icon": "name=key&fill=white", "url": "/admin/base/settings/license", "required_permission": "base.settings:write"},
+                    {"label": "Organisation", "icon": "name=business&fill=white", "url": "/admin/base/settings/org", "required_permission": "base.settings:write"},
+                    {"label": "Serveurs SMTP", "icon": "name=mail&fill=white", "url": "/admin/base/settings/smtp", "required_permission": "base.settings:write"},
+                    {"label": "Devises", "icon": "name=payments&fill=white", "url": "/admin/base/settings/currencies", "required_permission": "base.settings:write"},
+                    {"label": "Taux de change", "icon": "name=currency_exchange&fill=white", "url": "/admin/base/settings/currencies/rates", "required_permission": "base.settings:write"},
+                    {"label": "Taxes & Fiscalité", "icon": "name=receipt_long&fill=white", "url": "/admin/base/settings/taxes", "required_permission": "base.settings:write"},
+                    {"label": "Géographie", "icon": "name=public&fill=white", "url": "/admin/base/settings/geo", "required_permission": "base.settings:write"},
+                    {"label": "Widgets", "icon": "name=widgets&fill=white", "url": "/admin/base/settings/widgets", "required_permission": "base.settings:write"},
+                    {"label": "Sites web", "icon": "name=language&fill=white", "url": "/admin/base/settings/web_sites", "required_permission": "base.settings:write"},
+                    {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/languages", "required_permission": "base.settings:write"},
+                    {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/themes", "required_permission": "base.settings:write"},
+                    {"label": "Serveur Hub MELODI", "icon": "name=cloud_sync&fill=white", "url": "/admin/base/settings/hub", "required_permission": "base.settings:write"},
                 ]},
-                {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update"}
+                {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update", "required_role": "admin"}
             ]
         )
         
@@ -1882,9 +1890,9 @@ class Base(ApplicationModule):
             priority=40,
             required_role="admin",
             children=[
-                {"label": "Paramètres", "icon": "name=settings&fill=white", "url": "/admin/base/settings"},
-                {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/logs"},
-                {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system"}
+                {"label": "Paramètres", "icon": "name=settings&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
+                {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/logs", "required_role": "admin"},
+                {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system", "required_role": "admin"}
             ]
         )
 

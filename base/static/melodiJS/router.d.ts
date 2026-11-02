@@ -5,8 +5,13 @@ export interface RouteDef {
     children?: RouteDef[];
     transition?: string;
 }
+export interface RouterOptions {
+    routes: RouteDef[];
+    mode?: 'hash' | 'history';
+}
 export declare class MelodiRouter implements Plugin {
     routes: RouteDef[];
+    mode: 'hash' | 'history';
     currentRoute: any;
     setRoute: any;
     params: any;
@@ -16,14 +21,13 @@ export declare class MelodiRouter implements Plugin {
     matched: any;
     setMatched: any;
     beforeEachHook: ((to: string, from: string, next: (path?: string) => void) => void) | null;
-    constructor(options: {
-        routes: RouteDef[];
-    });
+    constructor(options: RouterOptions);
     beforeEach(hook: (to: string, from: string, next: (path?: string) => void) => void): void;
     install(app: MelodiJS): void;
     _getCurrentPath(): string;
     _getCurrentQuery(): Record<string, string>;
     push(path: string): void;
+    replace(path: string): void;
     _handleRouteChange(): void;
     _matchRoute(path: string): {
         matched: RouteDef[];

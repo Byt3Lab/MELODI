@@ -3,6 +3,7 @@
  * Fully powered by Semantic Design Tokens & Modular Common Architecture
  */
 @import url('/static/base/design_system/common.css');
+@import url('/static/base/design_system/components/skeleton/skeleton.css');
 
 
 /* ── 1. Boutons (Buttons) ─────────────────────────────────────────────────── */
@@ -2032,17 +2033,7 @@ textarea.ds-input {
   padding: 0 2px;
 }
 
-.ds-skeleton {
-  background: linear-gradient(90deg, var(--ds-color-surface-subtle) 25%, var(--ds-color-surface-hover) 50%, var(--ds-color-surface-subtle) 75%);
-  background-size: 200% 100%;
-  animation: ds-skeleton-pulse 1.5s infinite;
-  border-radius: var(--ds-radius-sm);
-}
-.ds-skeleton-circle { border-radius: 50%; }
-@keyframes ds-skeleton-pulse {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
+/* Skeletons are defined in /static/base/design_system/components/skeleton/skeleton.css */
 
 
 

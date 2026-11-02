@@ -694,11 +694,33 @@ def ds_tooltip(text: str, css_class: str = "") -> Component:
         context={"text": text, "css_class": css_class}
     ))
 
-def ds_skeleton(shape: str = "rect", width: str = "100%", height: str = "1rem", css_class: str = "") -> Component:
+def ds_skeleton(
+    shape: str = "rect",
+    preset: str | None = None,
+    width: str = "100%",
+    height: str = "1rem",
+    rows: int = 5,
+    cols: int = 4,
+    items: int = 4,
+    fields: int = 3,
+    with_image: bool = False,
+    css_class: str = ""
+) -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.skeleton",
-        context={"shape": shape, "width": width, "height": height, "css_class": css_class}
+        context={
+            "shape": shape,
+            "preset": preset,
+            "width": width,
+            "height": height,
+            "rows": rows,
+            "cols": cols,
+            "items": items,
+            "fields": fields,
+            "with_image": with_image,
+            "css_class": css_class
+        }
     ))
 
 def ds_error_state(title: str = "Une erreur est survenue", message: str | None = None, retry_url: str | None = None, back_url: str | None = None, css_class: str = "") -> Component:

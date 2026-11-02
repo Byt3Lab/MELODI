@@ -16,6 +16,7 @@ This document is the single authoritative reference for AI coding agents and dev
    - 8.2 API-First architecture standard and multi-client readiness
    - 8.3 Design System standard and UI guidelines
    - 8.4 Internationalization (i18n) and language system standard
+   - 8.5 Reusable MelodiJS components with PageBuilder and dual-routing standard
 9. Security and context awareness
 10. Module entry point pattern
 11. Inter-module communication
@@ -39,6 +40,7 @@ The project is designed around strong modularity and explicit boundaries:
 
 - `core/`: framework engine and platform internals. Avoid editing unless absolutely necessary and explicitly requested.
 - `base/`: default system module for authentication, admin layout, and configuration.
+  - ⚠️ **`base/static/melodiJS/` (STRICTEMENT EN LECTURE SEULE)** : ce dossier héberge le projet MelodiJS géré comme une bibliothèque/projet distinct et indépendant. **Il est formellement interdit de modifier, renommer ou altérer les fichiers dans `base/static/melodiJS/`**. Toute modification locale crée des incohérences, des régressions et des conflits majeurs avec le projet amont.
 - `modules/`: target directory for business modules.
 - `config/`: runtime configuration and environment files.
 - `storage/`: generated uploads, logs, cache, backups, and temporary data.
@@ -48,17 +50,20 @@ The project is designed around strong modularity and explicit boundaries:
 - Backend language: Python 3.10+
 - Async framework: Quart (compatible with the Flask API)
 - Database: PostgreSQL via `asyncpg` and a custom DB wrapper
-- Frontend: server-side rendering with Jinja2 and standard HTML/CSS/JS
+- Frontend: lightweight shell rendering with Jinja2 (HTML skeleton + i18n) and reactive client-side hydration via Vue 3 Standalone / MelodiJS + Architecture hybride Bootstrap Grid (Mise en page & responsive) & Design System MELODI natif (Composants visuels, Tokens & Thèmes) + melodi.api
 
 ## 3. Core principles
 
-MELODI follows five core rules:
+MELODI follows six core rules:
 
 - Strong decoupling: a module should never directly access another business module's models, services, or controllers.
 - Hook-based communication: all inter-module interactions must use actions, filters, or events.
 - Event-driven architecture: important business operations are published as persistent events.
 - Async by default: all I/O operations must use `async` and `await`.
-- **API-First Architecture**: business logic must always be built as clean, reusable services exposed via structured APIs (`APIRouter`, `/api/...`) before or alongside web rendering (`WebRouter`). This ensures that MELODI features can be seamlessly consumed by diverse clients: web dashboards, mobile applications (iOS/Android), external microservices, IoT devices, or third-party integrations.
+- **API-First Architecture & Dynamic Reactive Hydration (MelodiJS)**: business logic must always be built as clean, reusable services exposed via structured APIs (`APIRouter`, `/api/...`) before or alongside web rendering (`WebRouter`). Jinja2 serves strictly as an ultra-fast HTML skeleton/shell without loading database records directly in web controllers; **MelodiJS** (`base/static/melodiJS/`) takes over on the client side to fetch data via `melodi.api` and render it reactively. This ensures instant page loads, elimination of fragile DOM manipulation spaghetti, and seamless multi-client consumption (web dashboards, iOS/Android mobile apps, external microservices, IoT devices, or third-party integrations).
+- **Hybrid UI Architecture (Bootstrap Layout & MELODI Design System Styling)**: To combine rapid, intuitive responsive page construction with flawless visual harmony:
+  - **Layout & Structure (Bootstrap)**: developers and AI agents are strongly encouraged to use standard Bootstrap grid and flexbox utility classes (`container`, `container-fluid`, `row`, `col-*`, `col-sm-*`, `col-md-*`, `col-lg-*`, `col-xl-*`, `g-*`, `gx-*`, `gy-*`, `d-flex`, `justify-content-*`, `align-items-*`, `flex-wrap`, `gap-*`, `mb-*`, `mt-*`, `p-*`, `w-*`) to easily position, align, and structure pages and dashboards responsively.
+  - **Harmonized Styles, Components & Tokens (MELODI Design System)**: all visual components, buttons, inputs, cards, tables, badges, dialogs, and themes MUST systematically use the MELODI Design System (`.ds-card`, `.ds-btn`, `.ds-btn-*`, `.ds-badge`, `.ds-input`, `.ds-table`, `var(--ds-*)`). Using Bootstrap visual component classes (`.btn`, `.card`, `.badge`, `.form-control`) or overriding colors with raw CSS is strictly forbidden. The MELODI Design System guarantees visual harmony, elegance, and seamless dark mode support across all modules.
 
 These rules ensure that modules can be installed, updated, or removed without breaking other parts of the ERP.
 
@@ -449,7 +454,7 @@ Use this sequence when creating a module:
 3. Create `config.py` if the module needs runtime configuration.
 4. Create the model layer.
 5. Create repositories and services.
-6. Create controllers for web and API routes, and templates using `t()`/`_()` for every single user-facing string from day one (never hardcode literal strings).
+6. Create API controllers (`controllers/api.py`) exposing services via REST JSON, web controllers (`controllers/web.py`) serving the lightweight HTML shell, Jinja2 templates with skeleton loaders and `t()`/`_()` for every string, and reactive MelodiJS components (`static/js/`) for client-side state and data fetching.
 7. Implement `module.py` with lifecycle registration.
 8. Register permissions, actions, listeners, routes, and navigation.
 9. Add internationalization files in `langs/` (at minimum French `fr` and English `en`).
@@ -457,6 +462,12 @@ Use this sequence when creating a module:
 11. Run validation checks and ensure the module respects the project rules.
 
 > Rule: if a feature can be implemented through a hook, prefer the hook over direct coupling.
+> Rule: **MelodiJS is the official reactive frontend component framework**. All dynamic user interfaces (interactive data tables, live filters, shopping carts, POS/KDS terminals, mobile PWAs, modals, dynamic forms) MUST be implemented using **MelodiJS** (`base/static/melodiJS/index.js` ou `melodijs.js`). Writing brittle, imperative Vanilla JS DOM manipulation (manual `querySelector`/`innerHTML`/`appendChild` spaghetti) is strictly prohibited.
+> Rule: **Delimiter Isolation**: To eliminate collisions with Jinja2's `{{ ... }}`, MelodiJS apps and components MUST systematically use delimiters `['[[', ']]']`. Importing `createApp` from `/static/base/melodiJS/index.js` sets these delimiters automatically by default. Dynamic frontend interpolations are written as `[[ item.name ]]`.
+> Rule: Jinja2 serves strictly to build and return the frontend HTML shell instantly (no database queries in web controllers). MelodiJS takes over immediately to fetch data asynchronously via `/api/...` and render it reactively.
+> Rule: All client-side HTTP/REST requests MUST be executed using the global client `melodi.api` (or `window.melodi.api`). Writing raw `fetch()` or `XMLHttpRequest` in frontend scripts is strictly prohibited.
+> Rule: Dynamic loading states MUST systematically use the Skeleton Loaders system (`.ds-skeleton-*` or `melodi.skeleton.wrap()`). Leaving empty containers or raw blank screens while waiting for API responses is strictly prohibited.
+> Rule: **Hybrid UI Architecture**: Use Bootstrap grid and flexbox utility classes (`container`, `row`, `col-*`, `d-flex`, `justify-content-*`, `align-items-*`, `gap-*`, `g-*`, `mb-*`, `mt-*`, `p-*`) to easily structure and facilitate responsive page layouts. Concurrently, use the MELODI Design System (`.ds-card`, `.ds-btn`, `.ds-btn-*`, `.ds-badge`, `.ds-input`, `.ds-table`, `var(--ds-*)`) for 100% of visual styling, components, controls, and colors to harmonize appearance, branding, and dark mode support.
 > Rule: never write literal text in HTML templates with the intent of "translating later". Wrap every label immediately with `{{ t('key', 'Fallback') }}`.
 
 ## 5. Directory structure and module requirements
@@ -666,7 +677,7 @@ Call the route with the identifier in the query string, for example `/api/melodi
 MELODI requires an **API-First development philosophy**. Every business feature must be conçue and implemented with the mindset that the web user interface is only **one of multiple possible clients** (mobile iOS/Android applications, third-party integrations, background automated workers, CLI tools, external B2B partners).
 
 #### 1. Core Rule: Decouple Logic from HTTP Presentation
-- **Never embed business calculations or persistence logic inside Web Controllers**: Web route handlers (`controllers/web.py`) must only assemble components, invoke services, and return HTML pages.
+- **Never embed business calculations, persistence logic, or database queries inside Web Controllers**: Web route handlers (`controllers/web.py`) must only return the fast HTML shell. They must NEVER query the database or invoke heavy repository methods to pass data dictionaries or lists directly to `render_template`.
 - **Implement business capabilities in Services**: All business operations (creation, validation, filtering, calculations, status transitions) must reside in dedicated service classes (`services/`).
 - **Expose every capability via `APIRouter`**: Each service capability must be exposed as clean, RESTful JSON endpoints (`controllers/api.py`).
 
@@ -685,9 +696,11 @@ MELODI requires an **API-First development philosophy**. Every business feature 
 └──────┬───────┘              └──────┬───────┘
        │                             │
  ┌─────┴──────────┐                  ▼
- ▼                ▼             Web Browser
-Mobile App    External API      (HTML + DS)
-(iOS/Android) (B2B/Partners)
+ ▼                ▼             Fast HTML Shell
+Mobile App    External API      (Jinja2 layout + i18n)
+(iOS/Android) (B2B/Partners)         │
+                                     ▼ (client-side fetch)
+                                Hydrated UI via API
 ```
 
 #### 3. Standard JSON API Contracts
@@ -711,6 +724,215 @@ Mobile App    External API      (HTML + DS)
   }
   ```
 - **JWT & Session Auth Compatible**: Endpoints mounted on `APIRouter` must support stateless token authentication (Bearer JWT) alongside cookie/session auth, allowing mobile clients and headless integrations to authenticate effortlessly.
+
+#### 4. Frontend-Backend Decoupling: Ultra-Fast Shell (Jinja2) + Dynamic Client API Hydration
+
+> **MANDATORY ARCHITECTURE RULE**: Web controllers and Jinja2 templates **MUST NEVER directly load data from the database or execute business queries** to populate tables, lists, cards, or widgets.
+> 
+> **Jinja2 serves ONLY to build and return the frontend HTML shell as quickly as possible.**
+> The client-side frontend (JavaScript) then immediately takes over, calls the REST API asynchronously (`/api/...`), and renders the data dynamically into the page.
+
+##### Why this separation is strictly mandatory:
+1. **Instant First Paint & Ultra-Fast TTFB**: The server returns the HTML skeleton in sub-milliseconds without waiting for database queries, table joins, aggregations, or external network I/O.
+2. **Single Source of Truth**: Business logic, data filtering, pagination, and data formatting exist in one place only: the Service and API layer. There is zero duplicated logic between Web Controllers and API Controllers.
+3. **Multi-Client Consistency**: The exact same REST API endpoints that power the web interface can be directly consumed by mobile apps (iOS/Android), background workers, external microservices, and AI agents.
+4. **Fluid Reactive UX**: The user immediately sees the interface layout and skeleton loaders (`.ds-skeleton`), followed by progressive client-side rendering, smooth client-side filtering, sorting, pagination, and real-time updates without jarring full-page reloads.
+
+##### Division of Responsibilities:
+
+| Layer | File / Tool | Role & Strict Boundaries |
+| :--- | :--- | :--- |
+| **Web Controller** | `controllers/web.py` | **Zero data queries.** Only validates user session/permissions and immediately calls `render_template(...)` with static view context (page title, module config, breadcrumbs). |
+| **HTML Template** | `templates/<module>/index.html` | **Jinja2 HTML shell only.** Renders layout, containers, placeholders, skeleton loaders (`.ds-skeleton`), translated labels with `t()`, and container markup with data attributes (e.g. `data-api-url="/api/orders"`). |
+| **Business Service** | `services/<module>_service.py` | Contains 100% of the domain logic, database operations, filtering, calculations, and validations. |
+| **API Controller** | `controllers/api.py` | Exposes REST endpoints (`/api/<module>/...`) returning standardized JSON data (`{ "success": true, "data": [...] }`). |
+| **Client-Side JS** | `static/js/<module>.js` | Listens to `DOMContentLoaded`, makes asynchronous `fetch()` requests to the REST API, parses JSON, and dynamically creates or updates DOM elements using the Design System (`.ds-*`). |
+
+##### Code Example: The Shell + API Hydration Pattern
+
+**1. Web Controller (`controllers/web.py`) — Fast shell, NO DB query:**
+```python
+from core.router import WebRouter
+from core.auth import login_required
+from quart import render_template
+
+router = WebRouter()
+
+@router.get("/orders")
+@login_required
+async def orders_page():
+    # FORBIDDEN: Do NOT call order_service.get_orders() or database queries here!
+    # Jinja2 serves strictly as a fast layout shell.
+    return await render_template(
+        "orders/index.html",
+        page_title="orders.title"
+    )
+```
+
+**2. Jinja2 Template (`templates/orders/index.html`) — Fast skeleton + i18n:**
+```html
+{% extends "base/admin_layout.html" %}
+
+{% block content %}
+<div class="ds-page-header">
+    <h1 class="ds-title">{{ t('orders.management_title', 'Gestion des Commandes') }}</h1>
+    <button class="ds-button ds-button--primary" id="btn-create-order">
+        {{ t('orders.btn_create', 'Nouvelle commande') }}
+    </button>
+</div>
+
+<!-- Dynamic data container with loading skeleton -->
+<div class="ds-card" id="orders-container" data-api-url="/api/orders">
+    <div class="ds-loading-skeleton" id="orders-skeleton">
+        <div class="ds-skeleton ds-skeleton--text"></div>
+        <div class="ds-skeleton ds-skeleton--table"></div>
+    </div>
+    <div id="orders-content" class="ds-hidden">
+        <table class="ds-table" id="orders-table">
+            <thead>
+                <tr>
+                    <th>{{ t('orders.table.reference', 'Référence') }}</th>
+                    <th>{{ t('orders.table.customer', 'Client') }}</th>
+                    <th>{{ t('orders.table.total', 'Total') }}</th>
+                    <th>{{ t('orders.table.status', 'Statut') }}</th>
+                    <th>{{ t('orders.table.actions', 'Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody id="orders-tbody">
+                <!-- Dynamically injected via client-side JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('orders.static', filename='js/orders.js') }}"></script>
+{% endblock %}
+```
+
+**3. API Controller (`controllers/api.py`) — Delivers JSON data via Service:**
+```python
+from core.router import APIRouter
+from core.auth import login_required
+from ..services.order_service import OrderService
+
+api_router = APIRouter(prefix="/api/orders")
+
+@api_router.get("/")
+@login_required
+async def list_orders():
+    service = OrderService()
+    orders = await service.get_orders_list()
+    return {
+        "success": True,
+        "data": [order.to_dict() for order in orders]
+    }
+```
+
+**4. Client-side JS (`static/js/orders.js`) — Hydrates the UI with `melodi.api` & `melodi.skeleton`:**
+```javascript
+document.addEventListener("DOMContentLoaded", async () => {
+    const container = document.getElementById("orders-container");
+    const tbody = document.getElementById("orders-tbody");
+    const apiUrl = container.dataset.apiUrl;
+
+    // Use melodi.skeleton.wrap for seamless loading state & smooth fade-in
+    await melodi.skeleton.wrap(container, async () => {
+        try {
+            // Fetch via melodi.api with customizable SWR cache & deduplication
+            const res = await melodi.api.get(apiUrl, {
+                cache: {
+                    strategy: 'stale-while-revalidate',
+                    ttl: 60000, // 1 min cache
+                    tags: ['orders'],
+                    onUpdate: (freshData) => renderOrders(freshData.data)
+                }
+            });
+
+            renderOrders(res.data);
+        } catch (err) {
+            // melodi.api automatically displays an error toast if desired
+            console.error("Failed to load orders:", err);
+            container.innerHTML = `<div class="ds-alert ds-alert--danger">Erreur lors du chargement des commandes.</div>`;
+        }
+    });
+
+    function renderOrders(orders) {
+        if (!orders || orders.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="ds-text-center">Aucune commande trouvée.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = orders.map(order => `
+            <tr>
+                <td><strong>${escapeHtml(order.reference)}</strong></td>
+                <td>${escapeHtml(order.customer_name)}</td>
+                <td>${order.total_amount} €</td>
+                <td><span class="ds-status-badge ds-status-badge--${order.status_class}">${escapeHtml(order.status_label)}</span></td>
+                <td>
+                    <button class="ds-button ds-button--sm ds-button--ghost" onclick="viewOrder('${order.id}')">
+                        Détails
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+    }
+});
+```
+
+#### 5. Universal Frontend API Client & Customizable Cache Reference (`melodi.api`)
+
+MELODI includes a globally available client-side toolkit on `window.melodi.api`, `window.melodi.cache`, and `window.melodi.skeleton` (also aliased under `window.mljs.*`).
+
+> [!IMPORTANT]
+> **MANDATORY FRONTEND STANDARD FOR AI AGENTS & DEVELOPERS**:
+> 1. **Client-side HTTP Calls**: You **MUST ALWAYS** use `melodi.api` (`melodi.api.get`, `post`, `put`, `patch`, `delete`, `upload`) for all API requests. Writing raw `fetch(...)` or `XMLHttpRequest` calls in module frontend scripts is **strictly forbidden**. `melodi.api` automatically handles CSRF tokens, Bearer auth, query string formatting, in-flight request deduplication, standard error payloads, and Toast notifications.
+> 2. **Loading States**: You **MUST ALWAYS** use the Skeleton Loaders system (`.ds-skeleton-*` or `melodi.skeleton.wrap()`) while awaiting API responses. Leaving blank pages, empty containers, or raw spinner blocks is **strictly forbidden**.
+
+##### Core HTTP Methods:
+- `melodi.api.get(url, { params, cache, ...options })`
+- `melodi.api.post(url, body, options)`
+- `melodi.api.put(url, body, options)`
+- `melodi.api.patch(url, body, options)`
+- `melodi.api.delete(url, options)`
+- `melodi.api.upload(url, formData, options)`
+
+##### Automated Features:
+- **Automatic Headers**: Automatically sets `Accept: application/json`, `X-Requested-With: XMLHttpRequest`, and auto-detects CSRF tokens (`meta[name="csrf-token"]`) & Bearer tokens (`localStorage.getItem('melodi_token')`).
+- **In-Flight Request Deduplication**: Simultaneous requests to the exact same GET endpoint share the single network promise, preventing double-fetching.
+- **Error Handling & Toasts**: Automatically throws structured `MelodiAPIError` on HTTP errors or when `{ success: false }`. Displays a Design System error toast automatically unless `notifyOnError: false` is passed.
+- **Success Toasts**: Pass `notifyOnSuccess: "Enregistré !"` on mutations to display an automatic confirmation toast.
+- **Timeout & Cancellation**: Built-in 30s timeout via `AbortController`, configurable per request via `timeout: 10000`.
+
+##### Customizable Cache Engine (`melodi.api.cache`):
+- **Strategies**:
+  - `'stale-while-revalidate'` (default): Returns cached data instantly (0ms), refetches in background, and calls `onUpdate(freshData)` if changed.
+  - `'cache-first'`: Returns valid cache if present, otherwise network.
+  - `'network-first'`: Network first, falls back to cache on failure.
+  - `'network-only'`: Bypasses cache.
+- **Storage Drivers**:
+  - `'memory'` (default): RAM map, cleared on full page reload.
+  - `'session'`: `sessionStorage`, survives page navigation in the tab.
+  - `'local'`: `localStorage`, persists across browser sessions.
+- **TTL & Tag Invalidation**:
+  - Configure duration: `ttl: 5 * 60 * 1000` (5 minutes).
+  - Invalidate by tag: `melodi.api.cache.invalidateTag('orders')`.
+  - Invalidate by pattern: `melodi.api.cache.invalidatePattern('/api/orders*')`.
+  - Auto-invalidation: Executing `POST`, `PUT`, `PATCH`, or `DELETE` on a resource automatically invalidates cached GET requests for that resource.
+
+##### Skeleton Loaders Toolkit (`.ds-skeleton-*` & `melodi.skeleton`):
+- **Atomic CSS Shapes**: `.ds-skeleton-text`, `.ds-skeleton-title`, `.ds-skeleton-avatar`, `.ds-skeleton-button`, `.ds-skeleton-badge`, `.ds-skeleton-thumbnail`.
+- **Pre-composed Presets**: `.ds-skeleton-table`, `.ds-skeleton-card`, `.ds-skeleton-list`, `.ds-skeleton-stat`, `.ds-skeleton-form`.
+- **Helper Generator**:
+  - `melodi.skeleton.table({ rows: 5, cols: 4 })`
+  - `melodi.skeleton.card()`
+  - `melodi.skeleton.list({ items: 4 })`
+  - `melodi.skeleton.stat()`
+  - `melodi.skeleton.form({ fields: 3 })`
+- **Loading Transition Wrapper**:
+  - Wrap any container with `.ds-loading-wrapper` and `.is-loading` (or `data-loading="true"`).
+  - Use `melodi.skeleton.wrap('#my-container', async () => { ... })` for automated loading toggle and smooth fade-in.
 
 ### 8.3 Design System standard and UI guidelines
 
@@ -737,9 +959,107 @@ MELODI provides a centralized, reusable, customizable, and extensible Design Sys
 - Do not manually duplicate `<link rel="stylesheet">` tags for global styles inside page templates.
 - When creating custom components, declare required CSS/JS via `component.require_css(...)` and `component.require_js(...)`. The `AssetManager` automatically deduplicates assets and renders them in order of priority at the layout level.
 
-#### 4. Zero-Bootstrap Architecture
-- **Bootstrap is strictly forbidden**: Bootstrap CSS and Bootstrap JS have been completely eliminated from MELODI. Do not include, link, or reintroduce `bootstrap.min.css` or `bootstrap.bundle.min.js`.
-- **Native UI Engine**: Interactive behaviors (Modals, Tabs, Collapse, Alerts, Dropdowns) are driven 100% natively by the MELODI Design System and `base.js`. A drop-in vanilla compatibility layer (`window.bootstrap`) is provided for seamless interoperability with legacy script calls.
+#### 4. Architecture Hybride : Mise en page facilitée avec Bootstrap & Harmonisation stylistique avec le Design System MELODI
+
+Pour concilier **simplicité et rapidité de mise en page responsive** d'un côté, et **élégance visuelle harmonisée, thématisable et accessible** de l'autre, MELODI impose une séparation nette et rigoureuse des responsabilités (« Squelette vs Peau ») :
+
+##### 1. Règle d'or : « Bootstrap pour la Mise en page, Design System pour les Styles »
+
+| Rôle | Domaine d'Application | Outils & Classes à utiliser | Ce qui est STRICTEMENT INTERDIT |
+| :--- | :--- | :--- | :--- |
+| **Mise en page & Structure (Squelette)** | Organisation spatiale, grille responsive 12 colonnes, alignements flexbox, espacements verticaux/horizontaux | **Classes utilitaires Bootstrap** :<br>• Conteneurs : `container`, `container-fluid`<br>• Grille : `row`, `col-*`, `col-sm-*`, `col-md-*`, `col-lg-*`, `col-xl-*`<br>• Gouttières : `g-*`, `gx-*`, `gy-*`<br>• Flexbox & Alignements : `d-flex`, `d-grid`, `justify-content-*`, `align-items-*`, `flex-wrap`, `gap-*`<br>• Espacements structurels : `mb-*`, `mt-*`, `my-*`, `p-*`, `w-*` | Créer des grilles CSS artisanales ad-hoc ou bricoler du positionnement absolu/fixe fragile. |
+| **Identité Visuelle, Thèmes & Composants (Peau)** | Composants UI, boutons, inputs, cartes, badges, tables, couleurs de marque, contrastes, dark mode, ombres et arrondis | **MELODI Design System** :<br>• Cartes : `.ds-card`, `.ds-card-header`, `.ds-card-title`, `.ds-card-body`<br>• Boutons : `.ds-btn`, `.ds-btn-primary`, `.ds-btn-secondary`, `.ds-btn-danger`<br>• Formulaires : `.ds-input`, `.ds-select`, `.ds-textarea`, `.ds-checkbox`, `.ds-label`<br>• Badges & Statuts : `.ds-badge`, `.ds-badge-success`, `.ds-badge-warning`<br>• Tables & Données : `.ds-table`, `.ds-table-responsive`<br>• Alertes & Feedback : `.ds-alert`, `.ds-skeleton-*`<br>• Design Tokens : `var(--ds-*)` | Utiliser les classes de composants visuels Bootstrap (`.btn`, `.btn-primary`, `.card`, `.badge`, `.form-control`, `.alert-*`), ou injecter des couleurs hexadécimales brutes en dur. |
+
+##### 2. Exemple Concret d'Intégration Hybride
+
+Dans vos templates Jinja2 et composants MelodiJS, combinez harmonieusement la mise en page Bootstrap et les styles MELODI :
+
+```html
+<!-- ✅ MISE EN PAGE : Bootstrap Grid & Flexbox (container-fluid, row, col-*, d-flex, gap-*) -->
+<!-- ✅ HARMONISATION VISUELLE : MELODI Design System (.ds-card, .ds-btn, .ds-badge, .ds-input, var(--ds-*)) -->
+<div class="container-fluid p-4">
+    <!-- Barre supérieure : Flexbox Bootstrap + Typographie & Boutons MELODI -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="ds-heading-2 mb-1">{{ t('catalog.title', 'Catalogue des Produits') }}</h2>
+            <p class="ds-text-muted mb-0">{{ t('catalog.subtitle', 'Gestion centralisée du stock et des tarifs') }}</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="ds-btn ds-btn-secondary" @click="refresh">
+                <i class="ds-icon ds-icon-refresh"></i> {{ t('common.refresh', 'Actualiser') }}
+            </button>
+            <a href="#/create" class="ds-btn ds-btn-primary">
+                <i class="ds-icon ds-icon-plus"></i> {{ t('catalog.new', 'Nouveau Produit') }}
+            </a>
+        </div>
+    </div>
+
+    <!-- Grille responsive Bootstrap 12 colonnes -->
+    <div class="row g-4">
+        <!-- Volet latéral de filtres (12 col sur mobile, 4 col sur grand écran) -->
+        <div class="col-12 col-lg-4">
+            <div class="ds-card p-3">
+                <div class="ds-card-header mb-3">
+                    <h5 class="ds-card-title">{{ t('common.filters', 'Filtres de recherche') }}</h5>
+                </div>
+                <div class="mb-3">
+                    <label class="ds-label mb-1">{{ t('common.search', 'Mot-clé') }}</label>
+                    <input type="text" class="ds-input" v-model="search" placeholder="{{ t('common.search_placeholder', 'Rechercher...') }}">
+                </div>
+                <div>
+                    <label class="ds-label mb-1">{{ t('catalog.category', 'Catégorie') }}</label>
+                    <select class="ds-select" v-model="category">
+                        <option value="">{{ t('common.all', 'Toutes les catégories') }}</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone principale de données (12 col sur mobile, 8 col sur grand écran) -->
+        <div class="col-12 col-lg-8">
+            <div class="ds-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="ds-text-sm ds-text-muted">[[ filteredItems.length ]] {{ t('common.results', 'articles trouvés') }}</span>
+                    <span class="ds-badge ds-badge-success">{{ t('common.active', 'Opérationnel') }}</span>
+                </div>
+                
+                <!-- Table de données stylisée avec le Design System MELODI -->
+                <div class="table-responsive">
+                    <table class="ds-table w-100">
+                        <thead>
+                            <tr>
+                                <th>{{ t('catalog.name', 'Désignation') }}</th>
+                                <th>{{ t('catalog.price', 'Prix unitaire') }}</th>
+                                <th class="text-end">{{ t('common.actions', 'Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Lignes réactives MelodiJS -->
+                            <tr v-for="item in filteredItems" :key="item.id">
+                                <td>[[ item.name ]]</td>
+                                <td>[[ formatCurrency(item.price) ]]</td>
+                                <td class="text-end">
+                                    <button class="ds-btn ds-btn-sm ds-btn-outline" @click="edit(item.id)">
+                                        {{ t('common.edit', 'Modifier') }}
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+```
+
+##### 3. Interdiction formelle du CSS monolithique (`bootstrap.min.css`)
+- **Pourquoi le bundle Bootstrap monolithique est-il interdit ?**
+  Le fichier complet `bootstrap.min.css` (230 Ko) injecte un sous-système agressif (`reboot.css`) et écrase les boutons, formulaires et typographies avec des variables fixes dures (`--bs-*`). Cela détruit la cohérence de marque, le switch multi-thèmes et le support du Dark Mode de MELODI.
+- **Ce qui est fourni par le socle central MELODI** :
+  Le fichier central `base/static/design_system/common.css` (et `bootstrap-grid.min.css`) embarque nativement toute la grille responsive 12 colonnes et la suite d'utilitaires flexbox, sans aucune interférence sur les styles graphiques.
+- **Moteur UI interactif natif** :
+  Les comportements dynamiques de fenêtres modales, onglets, accordéons et toasts sont orchestrés par `common.js` et `base.js`. Une passerelle de compatibilité transparente (`window.bootstrap.Modal`, `window.bootstrap.Collapse`, `window.bootstrap.Tab`) est fournie nativement, évitant d'importer le script tiers `bootstrap.bundle.min.js`.
 
 ### 8.4 Internationalization (i18n) and language system standard
 
@@ -829,6 +1149,170 @@ When developing or modifying **any template** (`.html` in `base/templates` or `m
   - Fallback arguments inside Design System components (e.g. `label|default(t('common.save', 'Enregistrer'))`, `placeholder|default(t('common.search', 'Rechercher...'))`).
 - **Always Provide a Descriptive Fallback**: Always pass a human-readable default value in `t('key', 'Default text')` to ensure clear UI rendering even before a language pack dictionary is loaded.
 - **Catalog Keys Synchronously**: For every key introduced in a template, add it immediately to both `langs/fr/messages.json` (or domain JSON) and `langs/en/messages.json`.
+
+### 8.5 Reusable MelodiJS components with PageBuilder and dual-routing standard
+
+> [!CAUTION]
+> **Règle absolue d'immutabilité de `base/static/melodiJS/` (Projet séparé)** :
+> Le dossier `base/static/melodiJS/` héberge un projet indépendant géré séparément. **Il est strictement interdit de modifier les fichiers de ce dossier (`melodijs.js`, `router.js`, `store.js`, etc.)**. Toute altération locale crée des régressions, des incohérences et des conflits de synchronisation avec le projet d'origine. Les modules doivent consommer cette bibliothèque telle quelle ou s'appuyer sur Vue 3 Standalone (`base/static/vue/index.js`).
+
+MELODI combines the power of server-side component composition ([`core/page_builder`](file:///home/gomsugaetant/Documents/byt3lab/projets/MELODI/core/page_builder)) with fine-grained client-side reactivity via **MelodiJS** (`base/static/melodiJS/`).
+
+#### 1. The Core Architectural Philosophy
+- **Jinja2 owns the structural HTML skeleton and 100% of internationalization (`{{ t(...) }}`)**: User-facing labels, buttons, headers, and Design System classes are resolved instantly on the server. There is zero need to duplicate translation dictionaries into client JavaScript.
+- **MelodiJS owns local client-side reactivity**: Form state, quantity counters, dynamic table rows, live search filtering, and shopping carts are driven locally in the browser with reactive directives (`v-if`, `v-for`, `@click`, `v-model`, `:class`, `:disabled`).
+- **Delimiter separation (`delimiters: ['[[', ']]']`)**: To prevent syntax collisions with Jinja2's `{{ ... }}`, all MelodiJS apps and components must configure `delimiters: ['[[', ']]']`. Dynamic client-side expressions are written as `[[ item.name ]]` and `[[ formatPrice(total) ]]`.
+
+#### 2. Pattern for Creating Reusable MelodiJS Components via `core/page_builder`
+
+Reusable components must be encapsulated as standard `Component` factories in Python, paired with a Jinja2 template and an ES module script.
+
+##### A. Python Component Factory (`core/page_builder` / `ComponentRegistry`)
+```python
+from core.page_builder import Component
+
+def MelodiDataTable(
+    api_url: str,
+    columns: list[dict],
+    title: str = "Données",
+    module_name: str = "base"
+) -> Component:
+    """
+    Reusable DataTable component combining PageBuilder with reactive MelodiJS.
+    """
+    comp = Component(
+        module_name=module_name,
+        name="components/melodi_data_table",
+        context={
+            "api_url": api_url,
+            "columns": columns,
+            "table_title": title
+        }
+    )
+    # Automatically declare script dependencies; AssetManager deduplicates them at layout level
+    comp.require_js("/static/base/melodiJS/melodijs.js", priority=15, type="module")
+    comp.require_js("/static/base/js/components/melodi_data_table.js", priority=25, type="module")
+    return comp
+```
+Register the component in the application registry during module setup:
+```python
+self.app.component_registry.register("base", "data_table", MelodiDataTable)
+```
+
+##### B. Template Jinja2 with i18n & Skeleton Loaders (`templates/components/melodi_data_table.html`)
+```html
+<div class="melodi-datatable-app ds-card p-3" 
+     data-api-url="{{ api_url }}"
+     data-columns='{{ columns|tojson }}'>
+
+  <!-- Server-rendered & translated header -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="ds-card-title mb-0">{{ _(table_title) }}</h5>
+    <input type="search" 
+           class="ds-input ds-input-sm" 
+           style="max-width: 250px;" 
+           placeholder="{{ t('common.search', 'Rechercher...') }}" 
+           v-model="searchQuery">
+  </div>
+
+  <!-- Skeleton loading state -->
+  <div v-if="loading" class="ds-skeleton-card mb-2" style="height: 180px;"></div>
+
+  <!-- Reactive MelodiJS Table -->
+  <div v-else class="table-responsive">
+    <table class="ds-table">
+      <thead>
+        <tr>
+          {% for col in columns %}
+          <th>{{ _(col.label) }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="row in filteredRows">
+          {% for col in columns %}
+          <td>[[ row[col.field] ]]</td>
+          {% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+```
+
+##### C. Client-Side Reactive Logic (`static/base/js/components/melodi_data_table.js`)
+```javascript
+import { createApp } from '/static/base/melodiJS/melodijs.js';
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.melodi-datatable-app').forEach(el => {
+    const apiUrl = el.dataset.apiUrl;
+    const columns = JSON.parse(el.dataset.columns || '[]');
+
+    createApp({
+      delimiters: ['[[', ']]'],
+      data() {
+        return {
+          rows: [],
+          searchQuery: '',
+          columns: columns,
+          loading: true
+        };
+      },
+      computed: {
+        filteredRows() {
+          if (!this.searchQuery) return this.rows;
+          const q = this.searchQuery.toLowerCase();
+          return this.rows.filter(r => JSON.stringify(r).toLowerCase().includes(q));
+        }
+      },
+      hooks: {
+        async mounted() {
+          try {
+            const res = await window.melodi.api.get(apiUrl);
+            this.rows = res.data || res;
+          } finally {
+            this.loading = false;
+          }
+        }
+      }
+    }).mount(el);
+  });
+});
+```
+
+##### D. Consuming in any Web Controller
+```python
+from core.page_builder import Page
+from base.components import admin_layout
+
+class ContactsWebController:
+    @staticmethod
+    async def admin_contacts(request: Request, response: Response):
+        table_comp = request.app.component_registry.get(
+            "base", "data_table",
+            api_url="/api/base/contacts",
+            columns=[
+                {"field": "name", "label": "Nom"},
+                {"field": "email", "label": "Email"}
+            ],
+            title="Liste des Contacts"
+        )
+        page = Page("Gestion des Contacts", admin_layout(table_comp))
+        return await response.render_page(page)
+```
+
+#### 3. Dual-Routing Standard (Server-Side PageBuilder + Client-Side MelodiRouter)
+
+MELODI establishes a clear separation of concerns between server-side page routing and client-side multi-view state transitions:
+
+1. **Macro-Routing (Server-Side with `AdminRouter` & `PageBuilder`)**:
+   - `AdminRouter` and route decorators (`@require_permission`) enforce security, user session authentication, and URL matching at the ERP level.
+   - `core/page_builder` renders the administrative shell (`admin_layout`), the permission-filtered navigation sidebar, breadcrumbs, and automated asset deduplication.
+2. **Micro-Routing (Client-Side with `MelodiRouter`)**:
+   - When a specific module interface requires multiple sub-views without leaving the page (e.g. POS Express, Waiter PWA, multi-step configuration wizards, or order detail transitions), use **`MelodiRouter`** (`base/static/melodiJS/router.js`) in **`hash` mode** (`mode: 'hash'`).
+   - Hash routes (e.g. `#/tables`, `#/order/:id`, `#/cart`) execute instantaneous 60 FPS transitions inside the module container (`<router-view>` or dynamic component switching) without interfering with Quart's server-side HTTP routes.
+   - The user enjoys a 100% native SPA/PWA feel while remaining firmly protected within the ERP's administrative framework.
 
 ## 9. Security and context awareness
 
@@ -1204,10 +1688,18 @@ The following are prohibited:
 - hardcoding raw colors/styles or ignoring central Design System components (`.ds-*`)
 - creating bespoke UI components without strictly adhering to base Design Tokens (`var(--ds-*)`)
 - manual stylesheet duplication in page templates instead of using `AssetManager`
-- importing, linking, or reintroducing Bootstrap (CSS or JS) in templates or modules
+- using Bootstrap visual component styles (`.btn`, `.btn-primary`, `.card`, `.badge`, `.form-control`, `.alert-*`) instead of the central MELODI Design System (`.ds-btn`, `.ds-card`, `.ds-badge`, `.ds-input`, `.ds-alert`), which breaks visual harmony, brand identity, and dark mode support
+- importing or linking the full monolithic Bootstrap bundle (`bootstrap.min.css` or `bootstrap.bundle.min.js`); only use the integrated Bootstrap grid and flex utilities (`container`, `row`, `col-*`, `d-flex`, `gap-*`) for responsive layout while styling exclusively with the MELODI Design System
 - hardcoding raw user-facing text strings in templates or controllers without using `t()` / `_()` (deferred translation / "translating later" is strictly prohibited)
 - omitting language packs (`langs/fr` and `langs/en`) when creating a module
 - embedding core business calculations and database mutations directly into HTML/web route handlers instead of reusable services exposed via API endpoints
+- querying the database or loading business data inside web route controllers (`controllers/web.py`) to pass into Jinja2 templates for server-side table/list rendering (Jinja2 must strictly render the ultra-fast HTML skeleton/shell; data must be fetched asynchronously via the REST API by the client-side frontend)
+- writing complex, fragile, imperative Vanilla JS DOM manipulation (spaghetti of `document.querySelector`, manual `createElement`, manual innerHTML string concatenation, and manual event bindings) instead of using **MelodiJS** reactive components (`createApp`, `data`, `computed`, `methods`, `v-model`, `v-for`, `v-if`, `@click`)
+- importing or bundling heavy third-party frontend frameworks like React, Vue.js runtime, or Angular inside modules; **MelodiJS** is the built-in, zero-build, hot-pluggable standard for all reactive UI and micro-routing
+- modifying, editing, or patching files in `base/static/melodiJS/`: this directory contains an independent external project; modifying it locally creates version divergence, upstream merge conflicts, and inconsistencies across the ERP. Treat `base/static/melodiJS/` as strictly read-only.
+- clashing delimiters between Jinja2 and MelodiJS: forgetting to specify `delimiters: ['[[', ']]']` when instantiating MelodiJS apps or components
+- writing raw `fetch()` or `XMLHttpRequest` in module frontend scripts instead of using the standardized `melodi.api` client
+- leaving dynamic views blank, empty, or using generic full-page spinners during API data fetching instead of using the Skeleton Loaders system (`.ds-skeleton-*` / `melodi.skeleton.wrap()`)
 - deleting records without executing a transactional `before_delete` Filter hook passing the active DB session, preventing third-party modules from validating foreign references, cleaning related records, or vetoing the deletion
 - using an asynchronous Event (`app.event_bus.publish`) instead of a synchronous Filter (`execute_filter`) to authorize or block a deletion
 
@@ -1225,6 +1717,9 @@ Common mistakes to avoid:
 - assuming listeners are always available when an event is emitted
 - forgetting to create English translations alongside French in `langs/`
 - developing features only for the web interface without providing corresponding REST API endpoints for mobile or external clients
+- executing database queries in web route controllers and rendering data directly with Jinja2 instead of serving a fast HTML shell and letting client-side JS fetch from the REST API
+- writing ad-hoc raw `fetch()` calls with duplicated headers, token lookups, and manual error handling instead of calling the standardized `melodi.api` client
+- omitting skeleton loaders on dynamic frontend containers, leading to jarring layout shifts (CLS) and poor user experience
 - writing HTML templates with raw literal text hoping to retrofit translations later
 
 ## 21. Validation checklist
@@ -1238,7 +1733,10 @@ Before considering a module complete, verify that:
 - [ ] routes are registered,
 - [ ] navigation is registered,
 - [ ] business logic is centralized in services and exposed via `APIRouter` for multi-client consumption (Web, Mobile, Third-Party),
-- [ ] Design System components (`.ds-*`) or base tokens (`var(--ds-*)`) are prioritized for UI consistency,
+- [ ] web controllers serve only the lightweight HTML shell instantly without database queries; client-side JS asynchronously fetches data via the API (`/api/...`) and dynamically populates the UI,
+- [ ] all client-side HTTP/API calls strictly use the global `melodi.api` client (leveraging cache strategies like SWR when appropriate),
+- [ ] all dynamic loading states systematically use the Skeleton Loaders system (`.ds-skeleton-*` or `melodi.skeleton.wrap()`) without empty container flashes,
+- [ ] Bootstrap grid and flexbox utility classes (`container`, `row`, `col-*`, `d-flex`, `gap-*`, `g-*`, `mb-*`, `p-*`) are used to easily structure and facilitate responsive layouts, while MELODI Design System components (`.ds-*`) and base tokens (`var(--ds-*)`) are strictly used for all visual components, styles, controls, and themes,
 - [ ] internationalization packs exist in `langs/` for at least `fr` and `en`,
 - [ ] all UI and template text uses `t()` / `_()` with descriptive fallback values without ANY hardcoded literal strings,
 - [ ] all translation keys are declared in both `langs/fr/messages.json` and `langs/en/messages.json`,
@@ -1260,12 +1758,13 @@ Before considering a module complete, verify that:
 4. Create models.
 5. Create repositories.
 6. Create services.
-7. Create web and API controllers.
-8. Assemble the module in `module.py`.
-9. Register permissions, hooks, routes, and navigation.
-10. Document payload contracts.
-11. Test event flow and transaction safety.
-12. Validate the checklist.
+7. Create API controllers (`controllers/api.py`) exposing service endpoints via standardized REST JSON.
+8. Create web controllers (`controllers/web.py`), Jinja2 templates (fast HTML shell with skeletons & i18n), and client-side JavaScript (`static/js/`) using `melodi.api` and `melodi.skeleton` for dynamic API data fetching and DOM hydration.
+9. Assemble the module in `module.py`.
+10. Register permissions, hooks, routes, and navigation.
+11. Document payload contracts.
+12. Test event flow and transaction safety.
+13. Validate the checklist.
 
 All modules generated by an AI agent must comply with this specification to remain compatible with MELODI's modular architecture.
 
@@ -1276,7 +1775,8 @@ When working on the repo:
 - favor the existing modular architecture,
 - do not patch `core/` unless explicitly requested,
 - implement features in `modules/` whenever possible,
-- build and style all module UI using the central Design System components and base Design Tokens,
+- build features API-first: web controllers serve only the fast HTML skeleton with Jinja2; client-side JS fetches and renders data dynamically via `melodi.api` and displays loading states via `melodi.skeleton` / `.ds-skeleton-*`,
+- facilitate and improve page layouts using Bootstrap grid and flex utilities (`container`, `row`, `col-*`, `d-flex`, `gap-*`, `g-*`), while harmonizing all visual styles, components, controls, and themes strictly with the central MELODI Design System (`.ds-*`, `var(--ds-*)`),
 - prefer async patterns,
 - communicate across modules through event, action, and filter hooks,
 - validate behavior with the repository's existing tests and application flows before claiming completion,

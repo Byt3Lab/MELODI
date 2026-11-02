@@ -258,7 +258,7 @@ class Module:
         if hasattr(self.app, 'registry'):
             self.app.registry.register(zone, self.dirname, item)
             
-    def register_navigation(self, label: str, icon: str | None = None, icon_url: str | None = None, url: str | None = None, priority: int = 0, required_role: str | None = None, children: list[dict] | None = None, id: str | None = None, parent_id: str | None = None):
+    def register_navigation(self, label: str, icon: str | None = None, icon_url: str | None = None, url: str | None = None, priority: int = 0, required_role: str | None = None, required_permission: str | list[str] | None = None, children: list[dict] | None = None, id: str | None = None, parent_id: str | None = None):
         """
         Registers a navigation item (Sidebar)
         - label: The display name (e.g. 'Tableau de bord')
@@ -267,6 +267,7 @@ class Module:
         - url: The route to navigate to (can be None if it's a parent menu with children)
         - priority: Display order (higher appears first)
         - required_role: Permission required to view this item (e.g., 'admin')
+        - required_permission: Specific permission or list of permissions required (e.g., 'base.contacts:read')
         - children: A list of dicts for sub-menus. Format: [{"label": "Child", "url": "/child", "icon": "..."}]
         - id: A unique identifier for this item, used as a hook anchor by other modules (e.g., 'stock_root').
         - parent_id: If set, this item will be injected into the 'children' of the item with matching 'id' (cross-module hook).
@@ -280,6 +281,7 @@ class Module:
             "url": url,
             "priority": priority,
             "required_role": required_role,
+            "required_permission": required_permission,
             "children": children or []
         })
 

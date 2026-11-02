@@ -1,6 +1,7 @@
 /**
  * WebSocketManager handles the communication between the client and the MELODI backend.
- * It supports a request-response pattern (RPC) and event-based notifications.
+ * It supports a request-response pattern (RPC), event-based notifications,
+ * and a 3-minute grace period to prevent flickering during page reloads/navigations.
  */
 class WebSocketManager {
     constructor() {
@@ -9,8 +10,61 @@ class WebSocketManager {
         this._pendingCalls = new Map(); // id -> {resolve, reject, timeout}
         this._listeners = new Map();    // eventType -> Set of callbacks
         this._reconnectAttempts = 0;
-        this._maxReconnectDelay = 30000;
+        this._maxReconnectDelay = 10000;
         this._rpcTimeout = 30000;       // 30 seconds
+        this.gracePeriodMs = 180000;    // 3 minutes grace period (180s)
+        this._graceTimer = null;
+        this.status = "connecting";     // 'connected' | 'reconnecting' | 'disconnected'
+        this.subscribedChannels = new Set();
+
+        // Persistent Session ID per browser tab/session
+        this.sessionId = this._getOrCreateSessionId();
+
+        // Detect page reloads and link navigations to suppress disconnect flashes
+        if (typeof window !== "undefined") {
+            const handleUnload = () => {
+                try {
+                    sessionStorage.setItem("melodi_ws_unloading", "true");
+                    sessionStorage.setItem("melodi_ws_last_active", Date.now().toString());
+                } catch (e) {}
+            };
+            window.addEventListener("beforeunload", handleUnload);
+            window.addEventListener("pagehide", handleUnload);
+
+            // Check if we are resuming an active session within the 3-minute grace window
+            const lastActive = this._getLastActiveTimestamp();
+            if (lastActive && (Date.now() - lastActive < this.gracePeriodMs)) {
+                this.status = "reconnecting";
+            }
+        }
+    }
+
+    _getOrCreateSessionId() {
+        try {
+            let sid = sessionStorage.getItem("melodi_ws_session_id");
+            if (!sid) {
+                sid = "sess_" + this._generateId();
+                sessionStorage.setItem("melodi_ws_session_id", sid);
+            }
+            return sid;
+        } catch (e) {
+            return "sess_" + this._generateId();
+        }
+    }
+
+    _getLastActiveTimestamp() {
+        try {
+            const t = sessionStorage.getItem("melodi_ws_last_active");
+            return t ? parseInt(t, 10) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    isInGracePeriod() {
+        const lastActive = this._getLastActiveTimestamp();
+        if (!lastActive) return false;
+        return (Date.now() - lastActive) < this.gracePeriodMs;
     }
 
     /**
@@ -44,24 +98,89 @@ class WebSocketManager {
             }
         }
 
+        // Attach session_id query param for session continuity
+        const separator = url.includes("?") ? "&" : "?";
+        if (!url.includes("session_id=")) {
+            url = `${url}${separator}session_id=${encodeURIComponent(this.sessionId)}`;
+        }
+
         this.url = url;
-        console.log(`[WS] Connecting to ${url}...`);
+        console.log(`[WS] Connecting to ${url}... (session: ${this.sessionId})`);
         this.socket = new WebSocket(url);
 
         this.socket.onopen = () => {
             console.log("[WS] Connection established.");
             this._reconnectAttempts = 0;
+            this.status = "connected";
+
+            try {
+                sessionStorage.removeItem("melodi_ws_unloading");
+                sessionStorage.setItem("melodi_ws_last_active", Date.now().toString());
+            } catch (e) {}
+
+            if (this._graceTimer) {
+                clearTimeout(this._graceTimer);
+                this._graceTimer = null;
+            }
+
             this._emit("open", null);
+            this._emit("status_change", { status: "connected", sessionId: this.sessionId });
+
+            // Automatically resubscribe to all active channels
+            for (const ch of this.subscribedChannels) {
+                try {
+                    this.socket.send(JSON.stringify({ action: "subscribe", channel: ch }));
+                    console.log(`[WS] Resubscribed to channel '${ch}'`);
+                } catch (e) {}
+            }
         };
 
         this.socket.onmessage = (event) => {
+            try {
+                sessionStorage.setItem("melodi_ws_last_active", Date.now().toString());
+            } catch (e) {}
             this._handleMessage(event.data);
         };
 
         this.socket.onclose = (event) => {
             console.log(`[WS] Connection closed (code: ${event.code}).`);
             this.socket = null;
-            this._emit("close", event);
+
+            let isUnloading = false;
+            try {
+                isUnloading = sessionStorage.getItem("melodi_ws_unloading") === "true";
+            } catch (e) {}
+
+            const lastActive = this._getLastActiveTimestamp() || Date.now();
+            const elapsed = Date.now() - lastActive;
+            const remaining = Math.max(0, this.gracePeriodMs - elapsed);
+
+            if (isUnloading || remaining > 0) {
+                // Inside 3-minute grace period
+                this.status = "reconnecting";
+                this._emit("status_change", {
+                    status: "reconnecting",
+                    inGracePeriod: true,
+                    remainingMs: remaining,
+                    code: event.code
+                });
+
+                if (!this._graceTimer) {
+                    this._graceTimer = setTimeout(() => {
+                        this.status = "disconnected";
+                        this._graceTimer = null;
+                        console.warn("[WS] 3-minute grace period expired. User is permanently disconnected.");
+                        this._emit("status_change", { status: "disconnected", inGracePeriod: false });
+                        this._emit("close", event);
+                    }, remaining);
+                }
+            } else {
+                // Permanently disconnected
+                this.status = "disconnected";
+                this._emit("status_change", { status: "disconnected", inGracePeriod: false });
+                this._emit("close", event);
+            }
+
             this._scheduleReconnect();
         };
 
@@ -117,6 +236,51 @@ class WebSocketManager {
     off(type, callback) {
         if (this._listeners.has(type)) {
             this._listeners.get(type).delete(callback);
+        }
+    }
+
+    /**
+     * Subscribe to a pub/sub channel on melodi_websocket.
+     * @param {string} channel
+     */
+    subscribe(channel) {
+        if (!channel) return;
+        this.subscribedChannels.add(channel);
+        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+            try {
+                this.socket.send(JSON.stringify({ action: "subscribe", channel }));
+                console.log(`[WS] Subscribed to '${channel}'`);
+            } catch (e) {
+                console.warn(`[WS] Failed to send subscribe for '${channel}':`, e);
+            }
+        }
+    }
+
+    /**
+     * Unsubscribe from a pub/sub channel.
+     * @param {string} channel
+     */
+    unsubscribe(channel) {
+        if (!channel) return;
+        this.subscribedChannels.delete(channel);
+        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+            try {
+                this.socket.send(JSON.stringify({ action: "unsubscribe", channel }));
+                console.log(`[WS] Unsubscribed from '${channel}'`);
+            } catch (e) {}
+        }
+    }
+
+    /**
+     * Send a raw action payload over WebSocket.
+     */
+    send(action, params = {}) {
+        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+            try {
+                this.socket.send(JSON.stringify({ action, ...params }));
+            } catch (e) {
+                console.warn(`[WS] Failed to send action '${action}':`, e);
+            }
         }
     }
 

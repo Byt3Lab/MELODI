@@ -20,6 +20,7 @@ class Registry:
             "statusbar": {},
             "views": {}
         }
+        self._url_permission_cache: dict[str, str | None] = {}
 
     def add_zone(self, zone: str):
         """
@@ -106,8 +107,117 @@ class Registry:
         # --- Navigation Hook: parent_id merging ---
         if zone == "navigation":
             all_items = self._resolve_parent_ids(all_items)
+            user = context.get("user")
+            if user is None:
+                try:
+                    from quart import session
+                    import json
+                    raw = session.get("user_payload")
+                    if raw:
+                        user = json.loads(raw) if isinstance(raw, str) else raw
+                except Exception:
+                    pass
+            if user is not None:
+                all_items = self._filter_navigation_items(all_items, user)
 
         return all_items
+
+    def _resolve_url_permission(self, url: str | None) -> str | None:
+        """
+        Inspects the admin router to discover the __required_permission__ of a route controller.
+        Caches the result for performance.
+        """
+        if not url or not isinstance(url, str):
+            return None
+        if url in self._url_permission_cache:
+            return self._url_permission_cache[url]
+
+        perm = None
+        if url.startswith("/admin/") or url == "/admin" or url.startswith("admin/"):
+            admin_path = url[7:] if url.startswith("/admin/") else (url[6:] if url.startswith("admin/") else "")
+            admin_path = admin_path.split("?")[0]
+            if hasattr(self.app, "admin_router") and self.app.admin_router:
+                try:
+                    controller, _, _, _ = self.app.admin_router.match(admin_path, "GET")
+                    if controller:
+                        perm = getattr(controller, "__required_permission__", None)
+                except Exception:
+                    perm = None
+
+        self._url_permission_cache[url] = perm
+        return perm
+
+    def _is_nav_item_authorized(self, item: dict, user: dict | None) -> bool:
+        """
+        Checks whether the given user is authorized to view / interact with a navigation item.
+        """
+        if not user:
+            return False
+        if user.get("is_sudo"):
+            return True
+
+        # 1. Role verification
+        req_role = item.get("required_role")
+        if req_role:
+            user_roles = list(user.get("roles") or [])
+            if isinstance(user_roles, str):
+                user_roles = [user_roles]
+            single_role = user.get("role")
+            if single_role and single_role not in user_roles:
+                user_roles.append(single_role)
+            if req_role not in user_roles:
+                return False
+
+        # 2. Permission verification (explicit or auto-detected from route)
+        req_perm = item.get("required_permission") or item.get("permission")
+        if not req_perm:
+            req_perm = self._resolve_url_permission(item.get("url"))
+
+        if req_perm:
+            from core.utils.permissions import check_user_permission
+            if isinstance(req_perm, list):
+                # Mode ANY: user must have at least one of the permissions
+                if not any(check_user_permission(user, p, self.app) for p in req_perm):
+                    return False
+            elif isinstance(req_perm, str):
+                if not check_user_permission(user, req_perm, self.app):
+                    return False
+
+        return True
+
+    def _filter_navigation_items(self, items: list[dict], user: dict | None) -> list[dict]:
+        """
+        Recursively filters navigation items based on user roles and permissions.
+        Prunes empty parent categories whose children are all unauthorized.
+        """
+        if not user:
+            return []
+        if user.get("is_sudo"):
+            return items
+
+        filtered = []
+        for item in items:
+            item_copy = dict(item)
+            raw_children = item_copy.get("children") or []
+            filtered_children = self._filter_navigation_items(raw_children, user) if raw_children else []
+            item_copy["children"] = filtered_children
+
+            is_container = not item_copy.get("url") or item_copy.get("url") in ["#", ""]
+            is_auth = self._is_nav_item_authorized(item_copy, user)
+
+            if is_container:
+                if filtered_children:
+                    filtered.append(item_copy)
+            else:
+                if is_auth:
+                    filtered.append(item_copy)
+                elif filtered_children:
+                    # Parent URL not directly authorized, but some sub-items are authorized.
+                    # Retain as container item with neutral URL.
+                    item_copy["url"] = None
+                    filtered.append(item_copy)
+
+        return filtered
 
     def _resolve_parent_ids(self, items: list[dict]) -> list[dict]:
         """

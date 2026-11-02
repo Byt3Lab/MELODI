@@ -14,6 +14,15 @@ var __read = (this && this.__read) || function (o, n) {
     }
     return ar;
 };
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
 var __values = (this && this.__values) || function(o) {
     var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
     if (m) return m.call(o);
@@ -25,23 +34,30 @@ var __values = (this && this.__values) || function(o) {
     };
     throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
 };
-var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
-    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
-        if (ar || !(i in from)) {
-            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
-            ar[i] = from[i];
-        }
-    }
-    return to.concat(ar || Array.prototype.slice.call(from));
-};
 var MelodiStore = /** @class */ (function () {
     function MelodiStore(options) {
         var _this = this;
+        this._computedGetters = {};
         this._app = null;
+        this._mutations = {};
         this._actions = {};
         this._getters = {};
-        // Initialize state (will be made reactive during install)
-        this._state = options.state ? options.state() : {};
+        // Initialize state (supports function or plain object)
+        if (typeof options.state === 'function') {
+            this._state = options.state();
+        }
+        else if (options.state && typeof options.state === 'object') {
+            this._state = options.state;
+        }
+        else {
+            this._state = {};
+        }
+        // Setup mutations
+        if (options.mutations) {
+            Object.keys(options.mutations).forEach(function (key) {
+                _this._mutations[key] = options.mutations[key];
+            });
+        }
         // Setup actions
         if (options.actions) {
             Object.keys(options.actions).forEach(function (key) {
@@ -52,7 +68,6 @@ var MelodiStore = /** @class */ (function () {
         if (options.getters) {
             Object.keys(options.getters).forEach(function (key) {
                 var getterFn = options.getters[key];
-                // We'll bind this later when we have reactivity
                 _this._getters[key] = getterFn;
             });
         }
@@ -64,6 +79,38 @@ var MelodiStore = /** @class */ (function () {
         enumerable: false,
         configurable: true
     });
+    Object.defineProperty(MelodiStore.prototype, "getters", {
+        get: function () {
+            return this._computedGetters;
+        },
+        enumerable: false,
+        configurable: true
+    });
+    MelodiStore.prototype.commit = function (mutationName, payload) {
+        var mutation = this._mutations[mutationName];
+        if (!mutation) {
+            console.error("Mutation '".concat(mutationName, "' not found in store"));
+            return;
+        }
+        return mutation(this._state, payload);
+    };
+    MelodiStore.prototype.dispatch = function (actionName) {
+        var args = [];
+        for (var _i = 1; _i < arguments.length; _i++) {
+            args[_i - 1] = arguments[_i];
+        }
+        var action = this._actions[actionName];
+        if (!action) {
+            console.error("Action '".concat(actionName, "' not found in store"));
+            return;
+        }
+        var context = {
+            state: this._state,
+            dispatch: this.dispatch.bind(this),
+            commit: this.commit.bind(this)
+        };
+        return action.call.apply(action, __spreadArray([context, context], __read(args), false));
+    };
     MelodiStore.prototype.install = function (app) {
         var e_1, _a;
         var _this = this;
@@ -106,36 +153,22 @@ var MelodiStore = /** @class */ (function () {
         }
         this._state = reactiveState;
         // Make getters reactive
-        var computedGetters = {};
+        this._computedGetters = {};
         Object.keys(this._getters).forEach(function (key) {
             var getterFn = _this._getters[key];
             var memo = app.reactivity.createMemo(function () { return getterFn(_this._state); });
-            Object.defineProperty(computedGetters, key, {
+            Object.defineProperty(_this._computedGetters, key, {
                 get: memo,
                 enumerable: true,
                 configurable: true
             });
         });
-        // Create store object with state, getters, and dispatch
+        // Create store object with state, getters, commit and dispatch
         var store = {
             state: this._state,
-            getters: computedGetters,
-            dispatch: function (actionName) {
-                var args = [];
-                for (var _i = 1; _i < arguments.length; _i++) {
-                    args[_i - 1] = arguments[_i];
-                }
-                var action = _this._actions[actionName];
-                if (!action) {
-                    console.error("Action '".concat(actionName, "' not found in store"));
-                    return;
-                }
-                var context = {
-                    state: _this._state,
-                    dispatch: store.dispatch
-                };
-                return action.call.apply(action, __spreadArray([context], __read(args), false));
-            }
+            getters: this._computedGetters,
+            commit: this.commit.bind(this),
+            dispatch: this.dispatch.bind(this)
         };
         // Replace the simple store with our MelodiStore
         app.store = store;
@@ -153,9 +186,6 @@ var MelodiStore = /** @class */ (function () {
                         for (var _i = 0; _i < arguments.length; _i++) {
                             args[_i] = arguments[_i];
                         }
-                        // If pushing objects, we might want to wrap them? 
-                        // But for now, just let them be added. 
-                        // Accessing them later via get() will wrap them.
                         var result = Array.prototype[prop].apply(target, args);
                         setter(proxy); // Trigger reactivity
                         return result;

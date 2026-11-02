@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
 import os
+import sys
+
+# Ensure local venv site-packages are always in sys.path even during auto-reload
+_venv_site = os.path.join(os.path.dirname(os.path.abspath(__file__)), "venv", "lib", f"python{sys.version_info.major}.{sys.version_info.minor}", "site-packages")
+if os.path.isdir(_venv_site) and _venv_site not in sys.path:
+    sys.path.insert(0, _venv_site)
 
 from sqlalchemy import false
 from core import Application as Melodi

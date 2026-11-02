@@ -131,23 +131,26 @@ class WebSocketManager:
 
     async def broadcast(
         self,
-        message: str | dict,
+        message: str | dict | None = None,
         data: dict | None = None,
         user_ids: list[str | int] | None = None,
-        channels: list[str] | None = None
+        channels: list[str] | None = None,
+        event: str | None = None,
+        **kwargs
     ) -> bool:
         """
         Broadcasts an event to all clients or specified targets via `melodi_websocket`.
+        Accepts (message, data), (event, data), dict payloads, or keyword arguments.
         """
+        event_name = event or (message if isinstance(message, str) else None)
         if isinstance(message, dict):
-            event_name = message.get("event") or message.get("type") or "broadcast"
-            event_data = message.get("data") if "data" in message else message
+            event_name = message.get("event") or message.get("type") or event or "broadcast"
+            event_data = message.get("data") if "data" in message else (data or message)
             return await self.emit(event=event_name, data=event_data, user_ids=user_ids, channels=channels)
+        elif event_name:
+            return await self.emit(event=event_name, data=data or {}, user_ids=user_ids, channels=channels)
         else:
-            if data is not None:
-                return await self.emit(event=message, data=data, user_ids=user_ids, channels=channels)
-            else:
-                return await self.emit(event="broadcast", data={"message": message}, user_ids=user_ids, channels=channels)
+            return await self.emit(event="broadcast", data={"message": message} if message else (data or {}), user_ids=user_ids, channels=channels)
 
     async def send_to_user(self, user_id: str | int, event: str, data: dict | None = None) -> bool:
         """Sends an event directly to a specific user via `melodi_websocket`."""

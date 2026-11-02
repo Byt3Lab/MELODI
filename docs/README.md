@@ -43,6 +43,7 @@ flowchart TD
 ## 📖 Guides Spécifiques & Standards du Projet
 
 En complément de ces manuels d'ingénierie, référez-vous aux standards opérationnels suivants :
+- ⚡ [Standard Framework Frontend Réactif MelodiJS](melodijs_framework.md) : Moteur réactif client, Options API type Vue.js, micro-routage SPA `MelodiRouter`, `MelodiStore` et isolation des délimiteurs `[['[[', ']]']]`.
 - 🎨 [Standard Design System & UI](design_system.md) : Conception d'interfaces ergonomiques, composants natifs et respect des tokens CSS sans Bootstrap.
 - 🌐 [Standard Architecture API-First](api_first_architecture.md) : Découplage des services, contrats de données JSON unifiés et compatibilité multi-clients (Web, Mobile, B2B).
 - 🌍 [Standard Internationalisation (i18n)](internationalization.md) : Moteur de traduction multilingue, interpolation contextuelle `[variable]` et manipulation de packs de langues.
@@ -54,7 +55,8 @@ En complément de ces manuels d'ingénierie, référez-vous aux standards opéra
 1. **Découplage Absolu des Métiers** : Un module métier ne doit jamais importer directement les modèles, services ou contrôleurs d'un autre module tiers.
 2. **Relations Logiques plutôt que Contraintes SQL Dures** : Deux modules collaborent via des identifiants logiques et des hooks d'événements, éliminant les blocages de clés étrangères (`FOREIGN KEY`) lors des migrations ou désinstallations.
 3. **Asynchrone par Défaut** : Toutes les entrées/sorties (base de données, fichiers, réseau, courriels) utilisent `async/await` pour garantir une haute concurrence sans bloquer la boucle d'événements.
-4. **Zéro Bootstrap** : L'ensemble de la couche de présentation repose sur le Design System natif de MELODI (`var(--ds-*)`), garantissant accessibilité, performance et isolation des thèmes.
+4. **Zéro Bootstrap & Design System Natif** : L'ensemble de la couche de présentation repose sur le Design System natif de MELODI (`var(--ds-*)`), garantissant accessibilité, performance et isolation des thèmes.
+5. **Réactivité Client avec MelodiJS** : Le rendu serveur Jinja2 fournit instantanément le squelette HTML5 et les traductions (`{{ t(...) }}`), tandis que **MelodiJS** (`[['[[', ']]']]`) prend le relais côté navigateur pour la réactivité fluide, éliminant le code Vanilla JS impératif.
 
 ---
 
