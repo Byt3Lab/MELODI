@@ -389,3 +389,23 @@ class Module:
 
     def log(self,message:str, options:dict|None=None):
         log(message=message, module_name=self.dirname, options=options)
+
+    async def get_config_db(self, param_name: str, prefix: str | None = None, default: Any = None, session: Any = None, auto_json: bool = False) -> Any:
+        from core.utils import get_config_db
+        effective_prefix = prefix if prefix is not None else getattr(self, "dirname", None)
+        return await get_config_db(param_name, prefix=effective_prefix, default=default, app=getattr(self, "app", None), session=session, auto_json=auto_json)
+
+    async def save_config_db(self, param_name: str, param_value: Any, prefix: str | None = None, session: Any = None) -> None:
+        from core.utils import save_config_db
+        effective_prefix = prefix if prefix is not None else getattr(self, "dirname", None)
+        return await save_config_db(param_name, param_value, prefix=effective_prefix, app=getattr(self, "app", None), session=session)
+
+    async def delete_config_db(self, param_name: str, prefix: str | None = None, session: Any = None) -> bool:
+        from core.utils import delete_config_db
+        effective_prefix = prefix if prefix is not None else getattr(self, "dirname", None)
+        return await delete_config_db(param_name, prefix=effective_prefix, app=getattr(self, "app", None), session=session)
+
+    async def config_exists_db(self, param_name: str, prefix: str | None = None, session: Any = None) -> bool:
+        from core.utils import config_exists_db
+        effective_prefix = prefix if prefix is not None else getattr(self, "dirname", None)
+        return await config_exists_db(param_name, prefix=effective_prefix, app=getattr(self, "app", None), session=session)

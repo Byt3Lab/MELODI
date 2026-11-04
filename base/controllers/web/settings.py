@@ -152,10 +152,10 @@ class SettingsWebController:
             if branch_id:
                 branch = await branch_repo.get_branch_by_id(branch_id)
                 if branch:
-                    from core.utils import save_config
                     if branch.currency_code:
                         cur_code = branch.currency_code.strip().upper()
-                        save_config("currency", cur_code)
+                        await repo.set_setting("currency", cur_code)
+                        await repo.set_setting("org_default_currency", cur_code)
                         request.app.config.CURRENCY = cur_code
                         
                     legacy_data = {
@@ -163,13 +163,14 @@ class SettingsWebController:
                         "address": branch.street,
                         "email": branch.email
                     }
-                    request.app.config.save_infos_org(legacy_data)
+                    await repo.set_setting("infos_org", json.dumps(legacy_data))
+                    request.app.config.infos_org = legacy_data
             
             lang_code = form.get("default_language")
             if lang_code:
-                from core.utils import save_config
                 clean_lang = lang_code.strip().lower()
-                save_config("lang", clean_lang)
+                await repo.set_setting("lang", clean_lang)
+                await repo.set_setting("org_default_language", clean_lang)
                 request.app.config.LANG = clean_lang
                 
             await request.app.inject_org_settings()
@@ -329,9 +330,7 @@ class SettingsWebController:
         if code:
             setting_repo = SettingRepository(request.module)
             await setting_repo.set_setting("org_default_currency", code)
-            
-            from core.utils import save_config
-            save_config("currency", code)
+            await setting_repo.set_setting("currency", code)
             request.app.config.CURRENCY = code
         return response.redirect("/admin/base/settings/currencies")
 

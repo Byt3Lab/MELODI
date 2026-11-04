@@ -1,4 +1,4 @@
-import { createApp as baseCreateApp, Component, MelodiJS, MelodiOptions, ComponentDef } from './melodijs.js';
+import { createApp as baseCreateApp, Component, MelodiJS, MelodiOptions, ComponentDef, nextTick } from './melodijs.js';
 import { MelodiRouter, RouterOptions, RouteDef } from './router.js';
 import { MelodiStore, StoreOptions } from './store.js';
 export declare const DEFAULT_DELIMITERS: [string, string];
@@ -17,7 +17,7 @@ export declare function createApp(options?: MelodiOptions): MelodiJS;
  * @returns Définition avec délimiteurs configurés
  */
 export declare function defineComponent(def?: ComponentDef): ComponentDef;
-export { baseCreateApp, Component, MelodiJS, MelodiRouter, MelodiStore };
+export { baseCreateApp, Component, MelodiJS, MelodiRouter, MelodiStore, nextTick };
 export type { MelodiOptions, ComponentDef, RouterOptions, RouteDef, StoreOptions };
 declare const MelodiBundle: {
     createApp: typeof createApp;
@@ -27,6 +27,7 @@ declare const MelodiBundle: {
     MelodiJS: typeof MelodiJS;
     MelodiRouter: typeof MelodiRouter;
     MelodiStore: typeof MelodiStore;
+    nextTick: typeof nextTick;
     DEFAULT_DELIMITERS: [string, string];
 };
 export default MelodiBundle;

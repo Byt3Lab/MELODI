@@ -5,6 +5,9 @@ import jinja2
 from .component import Component
 from .assets import AssetManager
 from .theme import theme_manager
+from .commponent_registry import ComponentRegistry, UIComponentMeta
+from core import PATH_DIR_BASE_MODULE, PATH_DIR_MODULES
+from core.utils import join_paths, path_exist, read_file
 
 
 class Page:
@@ -15,6 +18,7 @@ class Page:
     - Root component rendering and slot resolution.
     - Recursive asset aggregation (CSS & JS) with automatic deduplication.
     - Central Design System foundation and theme asset registration.
+    - Page-scoped UI components resolution (scripts, stylesheets, and Jinja templates).
     - Theme resolution and context injection (Default -> Org -> User).
     - Jinja2 final compilation and safe injection into HTML shell.
     """
@@ -30,6 +34,7 @@ class Page:
         self.root_component = root_component
         self.context: dict[str, Any] = dict(context or {})
         self.theme = theme
+        self.required_ui_components: list[tuple[str, str]] = []
 
     def set_context(self, context: dict) -> Page:
         self.context = dict(context)
@@ -37,6 +42,17 @@ class Page:
 
     def update_context(self, context: dict) -> Page:
         self.context.update(context)
+        return self
+
+    def require_ui_component(self, module_name: str, name: str) -> Page:
+        """
+        Déclare qu'un composant UI d'un module est requis pour le rendu de CETTE page.
+        Ses assets JS et CSS seront automatiquement inclus dans la page,
+        et si un template Jinja2 est associé, il sera pré-compilé et injecté en balise <template id="tpl-{tag}">.
+        """
+        item = (module_name, name)
+        if item not in self.required_ui_components:
+            self.required_ui_components.append(item)
         return self
 
     async def render(self) -> str:
@@ -54,7 +70,49 @@ class Page:
         # 3. Collect and aggregate all assets from component tree
         assets: AssetManager = self.root_component.collect_all_assets()
 
-        # 4. Ensure core design system foundation and theme are registered in AssetManager
+        # 4. Resolve page-scoped UI components (both explicitly declared and collected from tree)
+        comp_registry: ComponentRegistry = self.context.get("component_registry") or ComponentRegistry.get_default()
+        resolved_ui_metas: dict[str, UIComponentMeta] = {}
+
+        # 4a. Collect UI metas implicitly attached to components in tree
+        for meta in self.root_component.collect_ui_metas():
+            if meta and isinstance(meta, UIComponentMeta):
+                resolved_ui_metas[meta.identifier] = meta
+
+        # 4b. Collect explicitly required UI components for this page
+        for mod_name, c_name in self.required_ui_components:
+            ident = f"{mod_name}.{c_name}"
+            if ident not in resolved_ui_metas:
+                meta = comp_registry.get_ui(mod_name, c_name)
+                if meta:
+                    resolved_ui_metas[ident] = meta
+
+        # 4c. Process assets and templates for all resolved UI components
+        component_templates: list[str] = []
+        for meta in resolved_ui_metas.values():
+            if meta.js:
+                assets.add_js(meta.js, priority=25)
+            if meta.css:
+                assets.add_css(meta.css, priority=20)
+            if meta.template:
+                # Find template file
+                if meta.template.startswith("/"):
+                    tpl_path = meta.template
+                elif meta.module_name == "base":
+                    tpl_path = join_paths(PATH_DIR_BASE_MODULE, "templates", meta.template)
+                else:
+                    tpl_path = join_paths(PATH_DIR_MODULES, meta.module_name, "templates", meta.template)
+
+                if not tpl_path.endswith(".html") and not path_exist(tpl_path):
+                    if path_exist(f"{tpl_path}.html"):
+                        tpl_path = f"{tpl_path}.html"
+
+                if path_exist(tpl_path):
+                    raw_template = read_file(tpl_path)
+                    compiled_tpl = self.compile(raw_template, **self.context)
+                    component_templates.append(f'<template id="tpl-{meta.tag}">\n{compiled_tpl}\n</template>')
+
+        # 5. Ensure core design system foundation and theme are registered in AssetManager
         version_param = self.context.get("app_version")
         version_suffix = f"?v={version_param}" if version_param else ""
         assets.add_css(f"/static/base/design_system/tokens.css{version_suffix}", priority=0)
@@ -63,12 +121,12 @@ class Page:
         assets.add_css(f"/static/base/design_system/components.css{version_suffix}", priority=10)
         assets.add_js(f"/static/base/design_system/common.js{version_suffix}", priority=5)
 
-        # 5. Render root component hierarchy passing current context
+        # 6. Render root component hierarchy passing current context
         template, comp_ctx = await self.root_component.render(parent_context=self.context)
         if isinstance(comp_ctx, dict):
             self.context.update(comp_ctx)
 
-        # 6. Render head_styles and body_scripts deduplicated against any pre-existing tags in template
+        # 7. Render head_styles and body_scripts deduplicated against any pre-existing tags in template
         head_styles = assets.render_head_styles(existing_html=template)
         body_scripts = assets.render_body_scripts(existing_html=template)
 
@@ -81,10 +139,21 @@ class Page:
             if head_styles and head_styles not in existing_head:
                 self.context["head"] = f"{existing_head}\n{head_styles}".strip()
 
-        # 7. Final Jinja compilation
+        # 8. Final Jinja compilation
         rendered_html = self.compile(template, **self.context)
 
-        # 8. Inject assets if placeholders are present
+        # 9. Inject component templates if any
+        joined_templates = ("\n" + "\n".join(component_templates) + "\n") if component_templates else ""
+        if "<!-- MELODI_COMPONENT_TEMPLATES -->" in rendered_html:
+            rendered_html = rendered_html.replace("<!-- MELODI_COMPONENT_TEMPLATES -->", joined_templates)
+        elif joined_templates and "<!-- MELODI_BODY_SCRIPTS -->" in rendered_html:
+            rendered_html = rendered_html.replace("<!-- MELODI_BODY_SCRIPTS -->", f"{joined_templates}<!-- MELODI_BODY_SCRIPTS -->")
+        elif joined_templates and "</body>" in rendered_html:
+            rendered_html = rendered_html.replace("</body>", f"{joined_templates}</body>")
+        elif joined_templates:
+            rendered_html += joined_templates
+
+        # 10. Inject assets if placeholders are present
         if "<!-- MELODI_HEAD_STYLES -->" in rendered_html:
             if head_styles and head_styles not in rendered_html:
                 rendered_html = rendered_html.replace("<!-- MELODI_HEAD_STYLES -->", head_styles)

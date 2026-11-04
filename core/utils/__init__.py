@@ -1,5 +1,7 @@
 import os
+import json
 from datetime import datetime
+from typing import Any
 
 def read_file(path_file: str, mode="r", encoding="utf-8") -> str|bytes:
     if not path_exist(path_file):
@@ -266,6 +268,139 @@ def config_exists(param_name, prefix="core") -> bool:
     path_file = join_paths(PATH_DIR_CONFIG, f"{prefix}_{param_name}.config")
     return path_exist(path_file)
 
+def _resolve_setting_repo(app=None):
+    """Résout et instancie SettingRepository en toute sécurité."""
+    try:
+        from base.repositories.setting_repository import SettingRepository
+    except ImportError:
+        return None
+
+    if app is not None:
+        try:
+            return SettingRepository(app)
+        except Exception:
+            pass
+
+    # Tenter depuis le contexte Quart current_app
+    try:
+        from quart import current_app
+        if current_app:
+            target_app = getattr(current_app, "application", None) or getattr(current_app, "app", None) or current_app
+            return SettingRepository(target_app)
+    except Exception:
+        pass
+
+    # Tenter depuis le singleton Application
+    try:
+        from core.application import Application
+        app_inst = Application.get_instance()
+        if app_inst:
+            return SettingRepository(app_inst)
+    except Exception:
+        pass
+
+    try:
+        return SettingRepository()
+    except Exception:
+        return None
+
+def _build_db_config_key(param_name: str, prefix: str | None = None) -> tuple[str, bool]:
+    """
+    Construit la clé SQL en fonction du préfixe éventuel.
+    Retourne (clé, has_prefix).
+    """
+    param_clean = str(param_name).strip()
+    if not prefix:
+        return param_clean, False
+
+    prefix_clean = str(prefix).strip().rstrip("_")
+    if not prefix_clean:
+        return param_clean, False
+
+    if param_clean.startswith(f"{prefix_clean}_"):
+        return param_clean, True
+    return f"{prefix_clean}_{param_clean}", True
+
+async def save_config_db(param_name: str, param_value: Any, prefix: str | None = None, app: Any = None, session: Any = None) -> None:
+    """
+    Sauvegarde une configuration dans la table des paramètres de base de la base de données.
+    - Si prefix est fourni (ex: 'core', 'melodi_crm'), la clé enregistrée sera '{prefix}_{param_name}'.
+    - Si param_value est un dict ou une liste, il est automatiquement sérialisé en JSON.
+    - Supporte une session transactionnelle SQLAlchemy existante via session=...
+    """
+    repo = _resolve_setting_repo(app)
+    if not repo:
+        raise RuntimeError("Impossible de résoudre la connexion à la base de données pour save_config_db.")
+
+    key, _ = _build_db_config_key(param_name, prefix)
+
+    if isinstance(param_value, (dict, list)):
+        val_str = json.dumps(param_value)
+    elif param_value is None:
+        val_str = None
+    else:
+        val_str = str(param_value)
+
+    await repo.set_setting(key, val_str, session=session)
+
+async def get_config_db(param_name: str, prefix: str | None = None, default: Any = None, app: Any = None, session: Any = None, auto_json: bool = False) -> Any:
+    """
+    Récupère une configuration depuis la table des paramètres de base de la base de données.
+    - Si prefix est fourni, recherche d'abord '{prefix}_{param_name}', puis retombe sur '{param_name}' si non trouvé.
+    - Si auto_json=True, tente de désérialiser la valeur au format JSON.
+    - Retourne default si la configuration n'existe pas ou si la base de données n'est pas accessible.
+    """
+    repo = _resolve_setting_repo(app)
+    if not repo:
+        return default
+
+    key, has_prefix = _build_db_config_key(param_name, prefix)
+    val = await repo.get_setting(key, default=None, session=session)
+
+    # Repli sans préfixe si clé non trouvée avec préfixe
+    if val is None and has_prefix:
+        val = await repo.get_setting(str(param_name).strip(), default=None, session=session)
+
+    if val is None:
+        return default
+
+    if auto_json and isinstance(val, str):
+        try:
+            return json.loads(val)
+        except Exception:
+            return val
+
+    return val
+
+async def delete_config_db(param_name: str, prefix: str | None = None, app: Any = None, session: Any = None) -> bool:
+    """
+    Supprime une configuration de la base de données. Retourne True si supprimée, False sinon.
+    """
+    repo = _resolve_setting_repo(app)
+    if not repo:
+        return False
+
+    key, has_prefix = _build_db_config_key(param_name, prefix)
+    deleted = await repo.delete_setting(key, session=session)
+    if not deleted and has_prefix:
+        deleted = await repo.delete_setting(str(param_name).strip(), session=session)
+    return deleted
+
+async def config_exists_db(param_name: str, prefix: str | None = None, app: Any = None, session: Any = None) -> bool:
+    """
+    Vérifie si une configuration existe dans la base de données.
+    """
+    repo = _resolve_setting_repo(app)
+    if not repo:
+        return False
+
+    key, has_prefix = _build_db_config_key(param_name, prefix)
+    exists = await repo.has_setting(key, session=session)
+    if not exists and has_prefix:
+        exists = await repo.has_setting(str(param_name).strip(), session=session)
+    return exists
+
+
 def get_port():
     val = get_config("port")
     if val:
@@ -302,6 +437,10 @@ __all__ = [
     "get_config",
     "delete_config",
     "config_exists",
+    "save_config_db",
+    "get_config_db",
+    "delete_config_db",
+    "config_exists_db",
     "join_paths",
     "path_exist",
     "file_exists",

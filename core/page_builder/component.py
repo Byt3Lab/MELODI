@@ -37,6 +37,7 @@ class Component:
         self.children: dict[str, list[Component]] = {}
         self.assets: AssetManager = AssetManager()
         self._template_override: str | None = template_str
+        self._ui_meta: Any | None = None
 
     def clone(self) -> Component:
         """
@@ -51,6 +52,7 @@ class Component:
             props=copy.deepcopy(self.props),
             template_str=self._template_override
         )
+        cloned._ui_meta = self._ui_meta
         # Deep clone children tree
         for slot, child_list in self.children.items():
             cloned.children[slot] = [child.clone() for child in child_list]
@@ -84,6 +86,16 @@ class Component:
             for child in child_list:
                 collector.merge(child.collect_all_assets())
         return collector
+
+    def collect_ui_metas(self) -> list[Any]:
+        """Recursively collect UI component metadata from this component and all children."""
+        metas = []
+        if getattr(self, "_ui_meta", None):
+            metas.append(self._ui_meta)
+        for _, child_list in self.children.items():
+            for child in child_list:
+                metas.extend(child.collect_ui_metas())
+        return metas
 
     async def render(self, parent_context: dict | None = None) -> tuple[str, dict]:
         """

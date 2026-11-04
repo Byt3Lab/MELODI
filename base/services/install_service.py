@@ -289,6 +289,13 @@ class InstallService(Service):
             await setting_repo.set_setting("org_branch_id", branch_id)
             await setting_repo.set_setting("org_name", self.hq_name.strip())
             await setting_repo.set_setting("org_default_language", self.lang)
+            await setting_repo.set_setting("lang", self.lang)
+            await setting_repo.set_setting("currency", self.currency)
+            await setting_repo.set_setting("org_default_currency", self.currency)
+            await setting_repo.set_setting("time_zone", self.time_zone)
+            await setting_repo.set_setting("country", self.country)
+            await setting_repo.set_setting("site_active", "base")
+            await setting_repo.set_setting("task_backend", self.app.config.TASK_BACKEND)
 
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de la création des tables: {str(e)}"}, status_code=500)

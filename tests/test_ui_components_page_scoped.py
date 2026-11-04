@@ -1,0 +1,157 @@
+import unittest
+from unittest.mock import MagicMock
+
+from core.page_builder import Component, Page, ComponentRegistry
+from core.module.application_module import ApplicationModule
+
+
+class TestUIComponentsPageScoped(unittest.IsolatedAsyncioTestCase):
+
+    def setUp(self):
+        self.registry = ComponentRegistry()
+        ComponentRegistry.set_default(self.registry)
+
+        # Mock application with component_registry
+        self.app = MagicMock()
+        self.app.component_registry = self.registry
+
+    def test_01_automatic_prefixing_and_registration(self):
+        """Vérifie le calcul automatique du tag préfixé {module}-{name}."""
+        mod = ApplicationModule(name="melodi_product", router_name="product")
+        mod.init(app=self.app, dirname="melodi_product")
+
+        mod.register_ui_component(
+            name="card",
+            js="/static/melodi_product/js/card.js",
+            css="/static/melodi_product/css/card.css",
+            props=["productId", "showPrice"]
+        )
+
+        # Vérifie l'indexation dans le registre
+        meta = self.registry.get_ui("melodi_product", "card")
+        self.assertIsNotNone(meta)
+        self.assertEqual(meta.tag, "melodi-product-card")
+        self.assertEqual(meta.js, "/static/melodi_product/js/card.js")
+        self.assertEqual(meta.css, "/static/melodi_product/css/card.css")
+
+        # Vérifie la recherche par tag
+        by_tag = self.registry.get_ui_by_tag("melodi-product-card")
+        self.assertEqual(by_tag, meta)
+
+    def test_02_anti_collision_between_modules(self):
+        """Vérifie que deux modules ayant un composant de même nom 'card' ne se parasitent pas."""
+        mod1 = ApplicationModule(name="melodi_product", router_name="product")
+        mod1.init(app=self.app, dirname="melodi_product")
+        mod1.register_ui_component(name="card", js="/static/melodi_product/js/card.js")
+
+        mod2 = ApplicationModule(name="melodi_pos", router_name="pos")
+        mod2.init(app=self.app, dirname="melodi_pos")
+        mod2.register_ui_component(name="card", js="/static/melodi_pos/js/card.js")
+
+        meta1 = self.registry.get_ui("melodi_product", "card")
+        meta2 = self.registry.get_ui("melodi_pos", "card")
+
+        self.assertIsNotNone(meta1)
+        self.assertIsNotNone(meta2)
+        self.assertEqual(meta1.tag, "melodi-product-card")
+        self.assertEqual(meta2.tag, "melodi-pos-card")
+        self.assertNotEqual(meta1.tag, meta2.tag)
+        self.assertNotEqual(meta1.js, meta2.js)
+
+    def test_03_python_factory_component_generation(self):
+        """Vérifie qu'appeler get_module_component génère le Component avec attributs et assets."""
+        mod = ApplicationModule(name="melodi_catalog", router_name="catalog")
+        mod.init(app=self.app, dirname="melodi_catalog")
+        mod.register_ui_component(
+            name="item",
+            js="/static/melodi_catalog/js/item.js",
+            css="/static/melodi_catalog/css/item.css"
+        )
+
+        comp = mod.get_module_ui_component("melodi_catalog", "item", item_id="42", active="true")
+        self.assertIsNotNone(comp)
+        self.assertIn("melodi-catalog-item", comp._template_override)
+        self.assertIn('item-id="42"', comp._template_override)
+        self.assertIn('active="true"', comp._template_override)
+
+        # Vérifie les assets portés par le composant
+        collector = comp.collect_all_assets()
+        js_paths = [a.path for a in collector.get_sorted_js()]
+        css_paths = [a.path for a in collector.get_sorted_css()]
+        self.assertIn("/static/melodi_catalog/js/item.js", js_paths)
+        self.assertIn("/static/melodi_catalog/css/item.css", css_paths)
+
+    async def test_04_page_scoped_isolation(self):
+        """Vérifie que seuls les composants demandés pour une page ont leurs assets injectés."""
+        mod = ApplicationModule(name="melodi_stock", router_name="stock")
+        mod.init(app=self.app, dirname="melodi_stock")
+        mod.register_ui_component(
+            name="gauge",
+            js="/static/melodi_stock/js/gauge.js",
+            css="/static/melodi_stock/css/gauge.css"
+        )
+
+        # Page A : Demande explicitement le composant gauge
+        root_a = Component("base", "test_root", template_str="<div>Page A <!-- MELODI_BODY_SCRIPTS --></div>")
+        page_a = Page("Page A", root_a, context={"component_registry": self.registry})
+        page_a.require_ui_component("melodi_stock", "gauge")
+
+        rendered_a = await page_a.render()
+        self.assertIn("/static/melodi_stock/js/gauge.js", rendered_a)
+        self.assertIn("Page A", rendered_a)
+
+        # Page B : Ne demande PAS le composant gauge
+        root_b = Component("base", "test_root_b", template_str="<div>Page B <!-- MELODI_BODY_SCRIPTS --></div>")
+        page_b = Page("Page B", root_b, context={"component_registry": self.registry})
+
+        rendered_b = await page_b.render()
+        self.assertNotIn("/static/melodi_stock/js/gauge.js", rendered_b)
+        self.assertIn("Page B", rendered_b)
+
+    async def test_05_ssr_template_injection(self):
+        """Vérifie qu'un composant déclarant un template HTML voit son template injecté dans <template id='tpl-...'>."""
+        import tempfile
+        import os
+
+        # Création d'un template temporaire simulant un template Jinja2
+        with tempfile.NamedTemporaryFile("w+", suffix=".html", delete=False) as f:
+            f.write('<div class="badge">Bonjour {{ user_name|default("Inconnu") }}</div>')
+            tmp_tpl_path = f.name
+
+        try:
+            mod = ApplicationModule(name="melodi_auth", router_name="auth")
+            mod.init(app=self.app, dirname="melodi_auth")
+            mod.register_ui_component(
+                name="user_badge",
+                template=tmp_tpl_path,
+                js="/static/melodi_auth/js/user_badge.js"
+            )
+
+            root = Component("base", "test_root", template_str="""
+            <html>
+            <body>
+              <melodi-auth-user-badge></melodi-auth-user-badge>
+              <!-- MELODI_COMPONENT_TEMPLATES -->
+              <!-- MELODI_BODY_SCRIPTS -->
+            </body>
+            </html>
+            """)
+
+            page = Page("Test SSR", root, context={
+                "component_registry": self.registry,
+                "user_name": "Antigravity"
+            })
+            page.require_ui_component("melodi_auth", "user_badge")
+
+            html = await page.render()
+            # Le template doit être injecté avec l'ID du tag et les variables Jinja compilées
+            self.assertIn('<template id="tpl-melodi-auth-user-badge">', html)
+            self.assertIn('Bonjour Antigravity', html)
+            self.assertIn('/static/melodi_auth/js/user_badge.js', html)
+        finally:
+            if os.path.exists(tmp_tpl_path):
+                os.remove(tmp_tpl_path)
+
+
+if __name__ == "__main__":
+    unittest.main()

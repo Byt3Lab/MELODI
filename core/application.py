@@ -1,4 +1,5 @@
 import os
+from typing import Any
 from core.routing import Router, Dispatcher, AdminDispatcher, AdminRouter   
 from core.utils import TimerManager, HookManager, MiddlewareManager, path_exist, read_file, WebSiteManager
 from core.component import Registry
@@ -16,12 +17,21 @@ from core.page_builder import ComponentRegistry
 from core.tasks import TaskManager
 
 class Application:
+    _instance = None
+
     def __init__(self):
+        Application._instance = self
         self.running_config = None
         self.process_manager_config = None
         self.websocket_config = None
         self.server = Server()
+        if hasattr(self.server, "app") and self.server.app is not None:
+            self.server.app.application = self
         self.init()
+
+    @classmethod
+    def get_instance(cls):
+        return cls._instance
 
 
     def init(self):
@@ -73,6 +83,8 @@ class Application:
         
         from core.utils import get_os_type, is_docker, get_restart_command
         self.default_global_template_context = {
+            "app": self,
+            "component_registry": self.component_registry,
             "registry": self.registry,
             "config": self.config,
             "boot_id": self.boot_id,
@@ -105,122 +117,241 @@ class Application:
         logo_path = "/static/base/melodi.png"
         favicon_url = "/static/base/icon.png"
         org_name = "MELODI"
+        org_theme = "melodi"
         try:
             base_module = self.module_manager.modules.get("base")
+            from base.repositories.setting_repository import SettingRepository
+            from base.repositories.branch_repository import BranchRepository
+            repo = SettingRepository(base_module or self)
+            branch_repo = BranchRepository(base_module or self)
+            
+            settings = await repo.get_all_settings()
+
+            # Migration automatique ascendante des configurations fichiers vers la DB si absentes
+            await self._migrate_file_configs_to_db(repo, settings)
+
+            # Sync advanced settings to app.config
+            pm_mode = settings.get("process_manager_mode") or settings.get("sidecar_mode")
+            if pm_mode:
+                self.config.PROCESS_MANAGER_MODE = pm_mode
+                self.config.SIDECAR_MODE = pm_mode
+
+            pm_enabled = settings.get("process_manager_enabled") or settings.get("sidecar_enabled")
+            if pm_enabled:
+                self.config.PROCESS_MANAGER_ENABLED = pm_enabled
+                self.config.SIDECAR_ENABLED = pm_enabled
+
+            custom_pm_module = settings.get("custom_process_manager_module") or settings.get("custom_sidecar_module")
+            if custom_pm_module:
+                self.config.CUSTOM_PROCESS_MANAGER_MODULE = custom_pm_module
+                self.config.CUSTOM_SIDECAR_MODULE = custom_pm_module
+
+            custom_pm_url = settings.get("custom_process_manager_url") or settings.get("custom_sidecar_url")
+            if custom_pm_url:
+                self.config.CUSTOM_PROCESS_MANAGER_URL = custom_pm_url
+                self.config.CUSTOM_SIDECAR_URL = custom_pm_url
+
+            if "websocket_mode" in settings:
+                self.config.WEBSOCKET_MODE = settings["websocket_mode"]
+            if "websocket_host" in settings:
+                self.config.WEBSOCKET_HOST = settings["websocket_host"]
+            if "websocket_port" in settings and settings["websocket_port"].isdigit():
+                self.websocket_port = int(settings["websocket_port"])
+                if hasattr(self, "running_config") and isinstance(self.running_config, dict):
+                    self.running_config["websocket_port"] = int(settings["websocket_port"])
+            if "custom_websocket_module" in settings:
+                self.config.CUSTOM_WEBSOCKET_MODULE = settings["custom_websocket_module"]
+            if "custom_websocket_url" in settings:
+                self.config.CUSTOM_WEBSOCKET_URL = settings["custom_websocket_url"]
+            if "mode_storage" in settings:
+                self.config.TYPE_STORAGE = settings["mode_storage"]
+            if "aws_access_key_id" in settings:
+                self.config.AWS_ACCESS_KEY_ID = settings["aws_access_key_id"]
+            if "aws_secret_access_key" in settings:
+                self.config.AWS_SECRET_ACCESS_KEY = settings["aws_secret_access_key"]
+            if "aws_bucket_name" in settings:
+                self.config.AWS_BUCKET_NAME = settings["aws_bucket_name"]
+            if "aws_region" in settings:
+                self.config.AWS_REGION = settings["aws_region"]
+            if "aws_endpoint_url" in settings:
+                self.config.AWS_ENDPOINT_URL = settings["aws_endpoint_url"]
+            if "gcs_bucket_name" in settings:
+                self.config.GCS_BUCKET_NAME = settings["gcs_bucket_name"]
+            if "gcs_credentials_path" in settings:
+                self.config.GOOGLE_APPLICATION_CREDENTIALS = settings["gcs_credentials_path"]
+            if "custom_storage_module" in settings:
+                self.config.CUSTOM_STORAGE_MODULE = settings["custom_storage_module"]
+            if "mode_cache" in settings:
+                self.config.MODE_CACHE = settings["mode_cache"]
+            if "redis_host" in settings:
+                self.config.REDIS_HOST = settings["redis_host"]
+            if "redis_port" in settings:
+                self.config.REDIS_PORT = settings["redis_port"]
+            if "redis_password" in settings:
+                self.config.REDIS_PASSWORD = settings["redis_password"]
+            if "redis_db" in settings:
+                self.config.REDIS_DB = settings["redis_db"]
+            if "custom_cache_module" in settings:
+                self.config.CUSTOM_CACHE_MODULE = settings["custom_cache_module"]
+            if "mode_email" in settings:
+                self.config.EMAIL_MODE = settings["mode_email"]
+            if "custom_email_module" in settings:
+                self.config.CUSTOM_EMAIL_MODULE = settings["custom_email_module"]
+            if "task_backend" in settings:
+                self.config.TASK_BACKEND = settings["task_backend"]
+            if "taskiq_broker_url" in settings or "celery_broker_url" in settings:
+                broker_val = settings.get("taskiq_broker_url") or settings.get("celery_broker_url", "")
+                self.config.TASKIQ_BROKER_URL = broker_val
+                self.config.CELERY_BROKER_URL = broker_val
+            if "taskiq_result_backend" in settings or "celery_result_backend" in settings:
+                res_val = settings.get("taskiq_result_backend") or settings.get("celery_result_backend", "")
+                self.config.TASKIQ_RESULT_BACKEND = res_val
+                self.config.CELERY_RESULT_BACKEND = res_val
+            if "custom_task_module" in settings:
+                self.config.CUSTOM_TASK_MODULE = settings["custom_task_module"]
+
+            self.task_manager.reload_backend(self.config.TASK_BACKEND)
+
+            if settings.get("org_logo_url") or settings.get("org_logo_path"):
+                logo_path = settings.get("org_logo_url") or settings.get("org_logo_path")
+            
+            if settings.get("org_favicon_url"):
+                favicon_url = settings.get("org_favicon_url")
+            elif settings.get("org_logo_url"):
+                favicon_url = settings.get("org_logo_url")
+            
+            org_branch_id = settings.get("org_branch_id")
+            if org_branch_id:
+                branch = await branch_repo.get_branch_by_id(org_branch_id)
+                if branch:
+                    org_name = branch.name
+
+            org_theme = settings.get("org_theme", "melodi")
             if base_module:
-                from base.repositories.setting_repository import SettingRepository
-                from base.repositories.branch_repository import BranchRepository
-                repo = SettingRepository(base_module)
-                branch_repo = BranchRepository(base_module)
-                
-                settings = await repo.get_all_settings()
-
-                # Sync advanced settings to app.config
-                pm_mode = settings.get("process_manager_mode") or settings.get("sidecar_mode")
-                if pm_mode:
-                    self.config.PROCESS_MANAGER_MODE = pm_mode
-                    self.config.SIDECAR_MODE = pm_mode
-
-                pm_enabled = settings.get("process_manager_enabled") or settings.get("sidecar_enabled")
-                if pm_enabled:
-                    self.config.PROCESS_MANAGER_ENABLED = pm_enabled
-                    self.config.SIDECAR_ENABLED = pm_enabled
-
-                custom_pm_module = settings.get("custom_process_manager_module") or settings.get("custom_sidecar_module")
-                if custom_pm_module:
-                    self.config.CUSTOM_PROCESS_MANAGER_MODULE = custom_pm_module
-                    self.config.CUSTOM_SIDECAR_MODULE = custom_pm_module
-
-                custom_pm_url = settings.get("custom_process_manager_url") or settings.get("custom_sidecar_url")
-                if custom_pm_url:
-                    self.config.CUSTOM_PROCESS_MANAGER_URL = custom_pm_url
-                    self.config.CUSTOM_SIDECAR_URL = custom_pm_url
-
-                if "websocket_mode" in settings:
-                    self.config.WEBSOCKET_MODE = settings["websocket_mode"]
-                if "websocket_host" in settings:
-                    self.config.WEBSOCKET_HOST = settings["websocket_host"]
-                if "websocket_port" in settings and settings["websocket_port"].isdigit():
-                    self.websocket_port = int(settings["websocket_port"])
-                    if hasattr(self, "running_config") and isinstance(self.running_config, dict):
-                        self.running_config["websocket_port"] = int(settings["websocket_port"])
-                if "custom_websocket_module" in settings:
-                    self.config.CUSTOM_WEBSOCKET_MODULE = settings["custom_websocket_module"]
-                if "custom_websocket_url" in settings:
-                    self.config.CUSTOM_WEBSOCKET_URL = settings["custom_websocket_url"]
-                if "mode_storage" in settings:
-                    self.config.TYPE_STORAGE = settings["mode_storage"]
-                if "aws_access_key_id" in settings:
-                    self.config.AWS_ACCESS_KEY_ID = settings["aws_access_key_id"]
-                if "aws_secret_access_key" in settings:
-                    self.config.AWS_SECRET_ACCESS_KEY = settings["aws_secret_access_key"]
-                if "aws_bucket_name" in settings:
-                    self.config.AWS_BUCKET_NAME = settings["aws_bucket_name"]
-                if "aws_region" in settings:
-                    self.config.AWS_REGION = settings["aws_region"]
-                if "aws_endpoint_url" in settings:
-                    self.config.AWS_ENDPOINT_URL = settings["aws_endpoint_url"]
-                if "gcs_bucket_name" in settings:
-                    self.config.GCS_BUCKET_NAME = settings["gcs_bucket_name"]
-                if "gcs_credentials_path" in settings:
-                    self.config.GOOGLE_APPLICATION_CREDENTIALS = settings["gcs_credentials_path"]
-                if "custom_storage_module" in settings:
-                    self.config.CUSTOM_STORAGE_MODULE = settings["custom_storage_module"]
-                if "mode_cache" in settings:
-                    self.config.MODE_CACHE = settings["mode_cache"]
-                if "redis_host" in settings:
-                    self.config.REDIS_HOST = settings["redis_host"]
-                if "redis_port" in settings:
-                    self.config.REDIS_PORT = settings["redis_port"]
-                if "redis_password" in settings:
-                    self.config.REDIS_PASSWORD = settings["redis_password"]
-                if "redis_db" in settings:
-                    self.config.REDIS_DB = settings["redis_db"]
-                if "custom_cache_module" in settings:
-                    self.config.CUSTOM_CACHE_MODULE = settings["custom_cache_module"]
-                if "mode_email" in settings:
-                    self.config.EMAIL_MODE = settings["mode_email"]
-                if "custom_email_module" in settings:
-                    self.config.CUSTOM_EMAIL_MODULE = settings["custom_email_module"]
-                if "task_backend" in settings:
-                    self.config.TASK_BACKEND = settings["task_backend"]
-                if "taskiq_broker_url" in settings or "celery_broker_url" in settings:
-                    broker_val = settings.get("taskiq_broker_url") or settings.get("celery_broker_url", "")
-                    self.config.TASKIQ_BROKER_URL = broker_val
-                    self.config.CELERY_BROKER_URL = broker_val
-                if "taskiq_result_backend" in settings or "celery_result_backend" in settings:
-                    res_val = settings.get("taskiq_result_backend") or settings.get("celery_result_backend", "")
-                    self.config.TASKIQ_RESULT_BACKEND = res_val
-                    self.config.CELERY_RESULT_BACKEND = res_val
-                if "custom_task_module" in settings:
-                    self.config.CUSTOM_TASK_MODULE = settings["custom_task_module"]
-
-                self.task_manager.reload_backend(self.config.TASK_BACKEND)
-
-                if settings.get("org_logo_url") or settings.get("org_logo_path"):
-                    logo_path = settings.get("org_logo_url") or settings.get("org_logo_path")
-                
-                if settings.get("org_favicon_url"):
-                    favicon_url = settings.get("org_favicon_url")
-                elif settings.get("org_logo_url"):
-                    favicon_url = settings.get("org_logo_url")
-                
-                org_branch_id = settings.get("org_branch_id")
-                if org_branch_id:
-                    branch = await branch_repo.get_branch_by_id(org_branch_id)
-                    if branch:
-                        org_name = branch.name
-
-                org_theme = settings.get("org_theme", "melodi")
                 from base.services.theme_service import ThemeService
                 theme_service = ThemeService(base_module)
                 await theme_service.sync_with_theme_manager()
+
+            # Synchroniser la devise, la langue, le fuseau horaire et le pays depuis la base de données
+            cur = settings.get("currency") or settings.get("org_default_currency")
+            if cur:
+                self.config.CURRENCY = str(cur).strip().upper()
+
+            lang = settings.get("lang") or settings.get("org_default_language")
+            if lang:
+                self.config.LANG = str(lang).strip().lower()
+
+            tz = settings.get("time_zone") or settings.get("org_timezone")
+            if tz:
+                self.config.TIME_ZONE = str(tz).strip()
+
+            country = settings.get("country") or settings.get("org_country")
+            if country:
+                self.config.COUNTRY = str(country).strip().upper()
+
+            if "infos_org" in settings:
+                import json
+                try:
+                    self.config.infos_org = json.loads(settings["infos_org"]) if isinstance(settings["infos_org"], str) else settings["infos_org"]
+                except Exception:
+                    pass
+
+            if "site_active" in settings and hasattr(self, "website_manager") and self.website_manager:
+                self.website_manager.site_active = str(settings["site_active"]).strip()
         except Exception:
             org_theme = "melodi"
             pass
         self.default_global_template_context.update(dict(org_name=org_name, org_logo_path=logo_path, org_favicon_url=favicon_url, org_theme=org_theme))
         if getattr(self, "running_config", None):
             self.default_global_template_context["running_config"] = self.running_config
+
+    async def _migrate_file_configs_to_db(self, repo, settings: dict):
+        """
+        Migre automatiquement les configurations fonctionnelles existantes
+        du dossier config/ vers la table de configuration DB si absentes.
+        """
+        from core.utils import get_config
+        migrated_any = False
+
+        # 1. Devise
+        if "currency" not in settings and "org_default_currency" not in settings:
+            val = get_config("currency")
+            if val and str(val).strip():
+                cur = str(val).strip().upper()
+                await repo.set_setting("currency", cur)
+                await repo.set_setting("org_default_currency", cur)
+                settings["currency"] = cur
+                settings["org_default_currency"] = cur
+                migrated_any = True
+
+        # 2. Langue
+        if "lang" not in settings and "org_default_language" not in settings:
+            val = get_config("lang")
+            if val and str(val).strip():
+                lang = str(val).strip().lower()
+                await repo.set_setting("lang", lang)
+                await repo.set_setting("org_default_language", lang)
+                settings["lang"] = lang
+                settings["org_default_language"] = lang
+                migrated_any = True
+
+        # 3. Fuseau horaire
+        if "time_zone" not in settings and "org_timezone" not in settings:
+            val = get_config("time_zone")
+            if val and str(val).strip():
+                tz = str(val).strip()
+                await repo.set_setting("time_zone", tz)
+                settings["time_zone"] = tz
+                migrated_any = True
+
+        # 4. Pays
+        if "country" not in settings and "org_country" not in settings:
+            val = get_config("country")
+            if val and str(val).strip():
+                country = str(val).strip().upper()
+                await repo.set_setting("country", country)
+                settings["country"] = country
+                migrated_any = True
+
+        # 5. Informations d'organisation
+        if "infos_org" not in settings:
+            val = get_config("infos_org")
+            if val and str(val).strip():
+                await repo.set_setting("infos_org", str(val).strip())
+                settings["infos_org"] = str(val).strip()
+                migrated_any = True
+
+        # 6. Site public actif
+        if "site_active" not in settings:
+            val = get_config("site_active")
+            if val and str(val).strip():
+                site = str(val).strip()
+                await repo.set_setting("site_active", site)
+                settings["site_active"] = site
+                migrated_any = True
+
+        # 7. Backend de tâches
+        if "task_backend" not in settings and "active_task_backend" not in settings:
+            val = get_config("task_backend")
+            if val and str(val).strip():
+                backend = str(val).strip()
+                await repo.set_setting("task_backend", backend)
+                await repo.set_setting("active_task_backend", backend)
+                settings["task_backend"] = backend
+                settings["active_task_backend"] = backend
+                migrated_any = True
+
+        # 8. Modules actifs (miroir DB)
+        if "modules_on" not in settings:
+            val = get_config("modules_on")
+            if val and str(val).strip():
+                await repo.set_setting("modules_on", str(val).strip())
+                settings["modules_on"] = str(val).strip()
+                migrated_any = True
+
+        if migrated_any:
+            print("[MELODI] Migration des configurations fichiers vers la base de données effectuée avec succès.")
+
 
     async def build(self): 
         self.app_is_installed = self.config.is_installed()
@@ -515,3 +646,19 @@ class Application:
                 print("Cache RBAC initialisé avec succès")
         except Exception as e:
             print(f"Erreur lors de l'initialisation du cache RBAC: {e}")
+
+    async def get_config_db(self, param_name: str, prefix: str | None = None, default: Any = None, session: Any = None, auto_json: bool = False):
+        from core.utils import get_config_db
+        return await get_config_db(param_name, prefix=prefix, default=default, app=self, session=session, auto_json=auto_json)
+
+    async def save_config_db(self, param_name: str, param_value: Any, prefix: str | None = None, session: Any = None):
+        from core.utils import save_config_db
+        return await save_config_db(param_name, param_value, prefix=prefix, app=self, session=session)
+
+    async def delete_config_db(self, param_name: str, prefix: str | None = None, session: Any = None):
+        from core.utils import delete_config_db
+        return await delete_config_db(param_name, prefix=prefix, app=self, session=session)
+
+    async def config_exists_db(self, param_name: str, prefix: str | None = None, session: Any = None):
+        from core.utils import config_exists_db
+        return await config_exists_db(param_name, prefix=prefix, app=self, session=session)

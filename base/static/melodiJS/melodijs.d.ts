@@ -72,6 +72,7 @@ declare class MelodiReactive {
 export interface Plugin {
     install: (app: MelodiJS, options?: any) => void;
 }
+export declare function nextTick(fn?: () => void): Promise<void>;
 declare class MelodiJS {
     options: MelodiOptions;
     root: Element | null;
@@ -105,6 +106,7 @@ export declare class Component {
     app: MelodiJS | null;
     state: any;
     methods: Record<string, Function>;
+    $refs: Record<string, any>;
     _listeners: {
         node: Element;
         ev: string;
@@ -124,7 +126,10 @@ export declare class Component {
     _coerceAttrValue(val: string): any;
     _gatherDeclaredProps(): Record<string, PropDef> | null;
     _coercePropValue(val: any, def: PropDef): any;
+    _getNestedValue(path: string): any;
+    _setNestedValue(path: string, val: any): void;
     _makeReactive(obj: any): any;
+    _makeDeepReactive(val: any, notify: () => void): any;
     _makeReactiveArray(arr: any[], setter: SignalWrite<any>): any[];
     _evalExpression(expr: string, scope: any): any;
     _render(isInitial: boolean): Promise<boolean>;

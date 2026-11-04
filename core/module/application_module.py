@@ -20,6 +20,78 @@ class ApplicationModule(Module):
 
     def get_module_component(self, module_name: str, name: str, *args, **kwargs):
         return self.app.component_registry.get(module_name, name, *args, **kwargs)
+
+    def register_ui_component(
+        self,
+        name: str,
+        tag: str | None = None,
+        js: str | None = None,
+        css: str | None = None,
+        template: str | None = None,
+        props: list[str] | None = None,
+        template_str: str | None = None,
+        factory: Any | None = None,
+        description: str = ""
+    ):
+        """
+        Enregistre un composant UI réutilisable avec gestion automatique du préfixage anti-conflit.
+        Tag par défaut : <{module_kebab}-{name_kebab}>
+        """
+        if not tag:
+            module_prefix = self.dirname.replace("_", "-")
+            name_suffix = name.replace("_", "-")
+            tag = f"{module_prefix}-{name_suffix}"
+
+        def _default_factory(**kwargs) -> Component:
+            attrs = [f'{k.replace("_", "-")}="{v}"' for k, v in kwargs.items()]
+            attr_str = (" " + " ".join(attrs)) if attrs else ""
+            html = template_str if template_str else f"<{tag}{attr_str}></{tag}>"
+
+            comp = Component(
+                module_name=self.dirname,
+                name=f"ui_{name}",
+                template_str=html,
+                props=kwargs
+            )
+            if js:
+                comp.require_js(js, priority=25)
+            if css:
+                comp.require_css(css, priority=20)
+
+            from core.page_builder import UIComponentMeta
+            comp._ui_meta = UIComponentMeta(
+                module_name=self.dirname,
+                name=name,
+                tag=tag,
+                js=js,
+                css=css,
+                template=template,
+                props=props or [],
+                description=description
+            )
+            return comp
+
+        actual_factory = factory or _default_factory
+
+        self.app.component_registry.register_ui(
+            module_name=self.dirname,
+            name=name,
+            tag=tag,
+            js=js,
+            css=css,
+            template=template,
+            props=props,
+            factory=actual_factory,
+            description=description
+        )
+
+    def get_ui_component(self, name: str, *args, **kwargs) -> Component | None:
+        """Récupère un composant UI du module courant."""
+        return self.app.component_registry.get(self.dirname, name, *args, **kwargs)
+
+    def get_module_ui_component(self, module_name: str, name: str, *args, **kwargs) -> Component | None:
+        """Récupère un composant UI d'un module tiers."""
+        return self.app.component_registry.get(module_name, name, *args, **kwargs)
     
     def render_widget_template(self, template_name:str, **context):
         from os.path import join, exists

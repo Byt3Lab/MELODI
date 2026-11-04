@@ -9,7 +9,7 @@ var __assign = (this && this.__assign) || function () {
     };
     return __assign.apply(this, arguments);
 };
-import { createApp as baseCreateApp, Component, MelodiJS } from './melodijs.js';
+import { createApp as baseCreateApp, Component, MelodiJS, nextTick } from './melodijs.js';
 import { MelodiRouter } from './router.js';
 import { MelodiStore } from './store.js';
 export var DEFAULT_DELIMITERS = ['[[', ']]'];
@@ -36,7 +36,7 @@ export function defineComponent(def) {
     return __assign({ delimiters: DEFAULT_DELIMITERS }, def);
 }
 // Re-exports des primitives et sous-systèmes
-export { baseCreateApp, Component, MelodiJS, MelodiRouter, MelodiStore };
+export { baseCreateApp, Component, MelodiJS, MelodiRouter, MelodiStore, nextTick };
 // Export par défaut
 var MelodiBundle = {
     createApp: createApp,
@@ -46,6 +46,7 @@ var MelodiBundle = {
     MelodiJS: MelodiJS,
     MelodiRouter: MelodiRouter,
     MelodiStore: MelodiStore,
+    nextTick: nextTick,
     DEFAULT_DELIMITERS: DEFAULT_DELIMITERS
 };
 // Exposition globale optionnelle pour l'environnement navigateur
@@ -56,5 +57,6 @@ if (typeof window !== 'undefined') {
     globalWindow.melodi.defineComponent = defineComponent;
     globalWindow.melodi.MelodiRouter = MelodiRouter;
     globalWindow.melodi.MelodiStore = MelodiStore;
+    globalWindow.melodi.nextTick = nextTick;
 }
 export default MelodiBundle;

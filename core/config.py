@@ -85,7 +85,6 @@ class Config:
             self.TASK_BACKEND = str(val).strip()
             return
         self.TASK_BACKEND = os.environ.get("TASK_BACKEND", "internal").strip()
-        save_config("task_backend", self.TASK_BACKEND)
 
     def __init__(self):
         self.ensure_storage_directories()
@@ -133,7 +132,6 @@ class Config:
             self.CURRENCY = str(val).strip()
             return
         self.CURRENCY = "XAF"
-        save_config("currency", self.CURRENCY)
 
     def load_lang(self):
         val = get_config("lang")
@@ -141,7 +139,6 @@ class Config:
             self.LANG = str(val).strip()
             return
         self.LANG = "fr"
-        save_config("lang", self.LANG)
 
     def load_time_zone(self):
         val = get_config("time_zone")
@@ -149,7 +146,6 @@ class Config:
             self.TIME_ZONE = str(val).strip()
             return
         self.TIME_ZONE = "UTC"
-        save_config("time_zone", self.TIME_ZONE)
 
     def load_secret_key(self):
         val = get_config("secret_key")

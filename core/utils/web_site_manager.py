@@ -23,7 +23,28 @@ class WebSiteManager:
     def set_site_active(self, module_name:str):
         if module_name not in self.list_sites:
             raise ValueError(f"Module name {module_name} not found")
-        from core.utils import save_config
+        from core.utils import save_config, save_config_db, run_background
+        save_config("site_active", module_name)
+        try:
+            run_background(save_config_db("site_active", module_name, app=self.app))
+        except Exception:
+            pass
+        
+        old_router = self.get_active_router()
+        self.site_active = module_name
+        new_router = self.get_active_router()
+        
+        if hasattr(self.app, 'public_router') and self.app.public_router:
+            for child in self.app.public_router.children:
+                if child["router"] == old_router:
+                    child["router"] = new_router
+                    break
+
+    async def set_site_active_async(self, module_name:str):
+        if module_name not in self.list_sites:
+            raise ValueError(f"Module name {module_name} not found")
+        from core.utils import save_config, save_config_db
+        await save_config_db("site_active", module_name, app=self.app)
         save_config("site_active", module_name)
         
         old_router = self.get_active_router()

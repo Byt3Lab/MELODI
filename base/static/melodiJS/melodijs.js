@@ -73,6 +73,15 @@ var __values = (this && this.__values) || function(o) {
     };
     throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
 };
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
 // Réactivité fine-grain par instance d’application
 var MelodiReactive = /** @class */ (function () {
     function MelodiReactive() {
@@ -152,6 +161,47 @@ var MelodiReactive = /** @class */ (function () {
     };
     return MelodiReactive;
 }());
+// Global nextTick helper
+export function nextTick(fn) {
+    var p = Promise.resolve();
+    return fn ? p.then(fn) : p;
+}
+// Helper functions for class and style normalization
+function normalizeClass(val) {
+    if (typeof val === 'string')
+        return val.trim();
+    if (Array.isArray(val)) {
+        return val.map(normalizeClass).filter(Boolean).join(' ');
+    }
+    if (val && typeof val === 'object') {
+        return Object.keys(val).filter(function (key) { return Boolean(val[key]); }).join(' ');
+    }
+    return '';
+}
+function normalizeStyle(val) {
+    var res = {};
+    if (typeof val === 'string') {
+        val.split(';').forEach(function (item) {
+            var idx = item.indexOf(':');
+            if (idx !== -1) {
+                var k = item.slice(0, idx).trim();
+                var v = item.slice(idx + 1).trim();
+                if (k && v)
+                    res[k] = v;
+            }
+        });
+    }
+    else if (Array.isArray(val)) {
+        val.forEach(function (item) { return Object.assign(res, normalizeStyle(item)); });
+    }
+    else if (val && typeof val === 'object') {
+        Object.keys(val).forEach(function (key) {
+            var cssKey = key.replace(/([A-Z])/g, '-$1').toLowerCase();
+            res[cssKey] = val[key] == null ? '' : String(val[key]);
+        });
+    }
+    return res;
+}
 // Minimal reactive component library (tiny Vue-like)
 var MelodiJS = /** @class */ (function () {
     function MelodiJS(options) {
@@ -326,6 +376,7 @@ var Component = /** @class */ (function () {
         this.app = null;
         this.state = null;
         this.methods = {};
+        this.$refs = {};
         this._listeners = [];
         this._effects = []; // Track effects for cleanup
         this._events = {};
@@ -394,6 +445,9 @@ var Component = /** @class */ (function () {
             this.state.__slotSourceEl = this.el;
             this.state.$app = app;
             this.state.$root = document;
+            this.state.$el = this.el;
+            this.state.$refs = this.$refs;
+            this.state.$nextTick = nextTick;
         }
         catch (e) { }
         // event API helpers available on state
@@ -602,9 +656,46 @@ var Component = /** @class */ (function () {
             return String(val);
         return val;
     };
-    // Fine-grain reactivity: wrap each property in a signal
-    Component.prototype._makeReactive = function (obj) {
+    Component.prototype._getNestedValue = function (path) {
         var e_3, _a;
+        if (!path)
+            return undefined;
+        var parts = path.split('.');
+        var cur = this.state;
+        try {
+            for (var parts_1 = __values(parts), parts_1_1 = parts_1.next(); !parts_1_1.done; parts_1_1 = parts_1.next()) {
+                var part = parts_1_1.value;
+                if (cur == null)
+                    return undefined;
+                cur = cur[part];
+            }
+        }
+        catch (e_3_1) { e_3 = { error: e_3_1 }; }
+        finally {
+            try {
+                if (parts_1_1 && !parts_1_1.done && (_a = parts_1.return)) _a.call(parts_1);
+            }
+            finally { if (e_3) throw e_3.error; }
+        }
+        return cur;
+    };
+    Component.prototype._setNestedValue = function (path, val) {
+        if (!path)
+            return;
+        var parts = path.split('.');
+        var cur = this.state;
+        for (var i = 0; i < parts.length - 1; i++) {
+            var part = parts[i];
+            if (cur[part] == null || typeof cur[part] !== 'object') {
+                cur[part] = {};
+            }
+            cur = cur[part];
+        }
+        cur[parts[parts.length - 1]] = val;
+    };
+    // Fine-grain reactivity: wrap each property in a signal with deep reactivity
+    Component.prototype._makeReactive = function (obj) {
+        var e_4, _a;
         var _this = this;
         var state = {};
         this._signals = {};
@@ -613,15 +704,22 @@ var Component = /** @class */ (function () {
         var _loop_2 = function (key) {
             var initialValue = obj[key];
             var _d = __read(this_1.reactivity.createSignal(initialValue), 2), getter = _d[0], setter = _d[1];
-            // Wrap arrays in a Proxy to intercept mutations
-            if (Array.isArray(initialValue)) {
-                var proxyArray = this_1._makeReactiveArray(initialValue, setter);
-                setter(proxyArray);
+            if (initialValue !== null && typeof initialValue === 'object') {
+                var currentProxy_1;
+                var notify = function () {
+                    setter(currentProxy_1);
+                };
+                currentProxy_1 = this_1._makeDeepReactive(initialValue, notify);
+                setter(currentProxy_1);
                 Object.defineProperty(state, key, {
                     get: getter,
                     set: function (newVal) {
-                        if (Array.isArray(newVal)) {
-                            setter(_this._makeReactiveArray(newVal, setter));
+                        if (newVal !== null && typeof newVal === 'object') {
+                            var newNotify = function () {
+                                setter(currentProxy_1);
+                            };
+                            currentProxy_1 = _this._makeDeepReactive(newVal, newNotify);
+                            setter(currentProxy_1);
                         }
                         else {
                             setter(newVal);
@@ -634,7 +732,19 @@ var Component = /** @class */ (function () {
             else {
                 Object.defineProperty(state, key, {
                     get: getter,
-                    set: setter,
+                    set: function (newVal) {
+                        if (newVal !== null && typeof newVal === 'object') {
+                            var currentProxy_2;
+                            var notify = function () {
+                                setter(currentProxy_2);
+                            };
+                            currentProxy_2 = _this._makeDeepReactive(newVal, notify);
+                            setter(currentProxy_2);
+                        }
+                        else {
+                            setter(newVal);
+                        }
+                    },
                     enumerable: true,
                     configurable: true
                 });
@@ -648,12 +758,12 @@ var Component = /** @class */ (function () {
                 _loop_2(key);
             }
         }
-        catch (e_3_1) { e_3 = { error: e_3_1 }; }
+        catch (e_4_1) { e_4 = { error: e_4_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_3) throw e_3.error; }
+            finally { if (e_4) throw e_4.error; }
         }
         // Initialize computed properties
         if (this.computedDef) {
@@ -683,34 +793,43 @@ var Component = /** @class */ (function () {
         }
         return state;
     };
-    Component.prototype._makeReactiveArray = function (arr, setter) {
+    Component.prototype._makeDeepReactive = function (val, notify) {
+        if (val === null || typeof val !== 'object')
+            return val;
         var mutatingMethods = ['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse'];
-        var proxy = new Proxy(arr, {
-            get: function (target, prop) {
-                var value = target[prop];
-                // Intercept mutating methods
-                if (typeof prop === 'string' && mutatingMethods.includes(prop)) {
+        var self = this;
+        var proxy = new Proxy(val, {
+            get: function (target, prop, receiver) {
+                if (Array.isArray(target) && typeof prop === 'string' && mutatingMethods.includes(prop)) {
                     return function () {
                         var args = [];
                         for (var _i = 0; _i < arguments.length; _i++) {
                             args[_i] = arguments[_i];
                         }
                         var result = Array.prototype[prop].apply(target, args);
-                        // Trigger reactivity - setter will always trigger for objects
-                        setter(proxy);
+                        notify();
                         return result;
                     };
                 }
-                return value;
+                var res = Reflect.get(target, prop, receiver);
+                if (res !== null && typeof res === 'object') {
+                    return self._makeDeepReactive(res, notify);
+                }
+                return res;
             },
-            set: function (target, prop, value) {
-                target[prop] = value;
-                // Trigger reactivity on index assignment
-                setter(proxy);
-                return true;
+            set: function (target, prop, value, receiver) {
+                var oldVal = Reflect.get(target, prop, receiver);
+                var result = Reflect.set(target, prop, value, receiver);
+                if (oldVal !== value || Array.isArray(target)) {
+                    notify();
+                }
+                return result;
             }
         });
         return proxy;
+    };
+    Component.prototype._makeReactiveArray = function (arr, setter) {
+        return this._makeDeepReactive(arr, function () { return setter(arr); });
     };
     Component.prototype._evalExpression = function (expr, scope) {
         // Evaluate JS expressions with access to state (getters on `this.state` will register effects)
@@ -777,7 +896,7 @@ var Component = /** @class */ (function () {
     };
     Component.prototype._compile = function () {
         return __awaiter(this, void 0, void 0, function () {
-            var tpl, tempDiv, node, resp, e_4, slotEls;
+            var tpl, tempDiv, node, resp, e_5, slotEls;
             var _this = this;
             return __generator(this, function (_a) {
                 switch (_a.label) {
@@ -813,7 +932,7 @@ var Component = /** @class */ (function () {
                         tpl = _a.sent();
                         return [3 /*break*/, 7];
                     case 6:
-                        e_4 = _a.sent();
+                        e_5 = _a.sent();
                         tpl = '';
                         return [3 /*break*/, 7];
                     case 7:
@@ -946,6 +1065,11 @@ var Component = /** @class */ (function () {
             }
             // Clone element
             var el_1 = elNode.cloneNode(false);
+            // Register ref if present
+            if (elNode.hasAttribute('ref')) {
+                var refKey = elNode.getAttribute('ref');
+                this.$refs[refKey] = el_1;
+            }
             // Handle v-show
             if (el_1.hasAttribute('v-show')) {
                 var expr_2 = el_1.getAttribute('v-show');
@@ -955,18 +1079,51 @@ var Component = /** @class */ (function () {
                     el_1.style.display = show ? '' : 'none';
                 });
             }
-            // Handle v-model
-            if (el_1.hasAttribute('v-model')) {
-                var prop_1 = el_1.getAttribute('v-model').trim();
-                el_1.removeAttribute('v-model');
+            // Handle v-html
+            if (el_1.hasAttribute('v-html')) {
+                var expr_3 = el_1.getAttribute('v-html');
+                el_1.removeAttribute('v-html');
+                this._createEffect(function () {
+                    var val = _this._evalExpression(expr_3, scope);
+                    el_1.innerHTML = (val == null) ? '' : String(val);
+                });
+            }
+            // Handle v-text
+            if (el_1.hasAttribute('v-text')) {
+                var expr_4 = el_1.getAttribute('v-text');
+                el_1.removeAttribute('v-text');
+                this._createEffect(function () {
+                    var val = _this._evalExpression(expr_4, scope);
+                    el_1.textContent = (val == null) ? '' : String(val);
+                });
+            }
+            // Handle v-model (with modifiers .trim, .number, .lazy and nested paths)
+            var vModelAttr = Array.from(el_1.attributes).find(function (a) { return a.name === 'v-model' || a.name.startsWith('v-model.'); });
+            if (vModelAttr) {
+                var rawName = vModelAttr.name;
+                var modifiers = rawName.split('.').slice(1);
+                var isLazy = modifiers.includes('lazy');
+                var isNumber_1 = modifiers.includes('number');
+                var isTrim_1 = modifiers.includes('trim');
+                var propPath_1 = vModelAttr.value.trim();
+                el_1.removeAttribute(rawName);
                 if (el_1.tagName === 'INPUT' || el_1.tagName === 'TEXTAREA' || el_1.tagName === 'SELECT') {
                     var inputEl_1 = el_1;
-                    // Two-way binding
+                    var isCheckbox_1 = inputEl_1.tagName === 'INPUT' && inputEl_1.type === 'checkbox';
+                    var isRadio_1 = inputEl_1.tagName === 'INPUT' && inputEl_1.type === 'radio';
                     // 1. Model -> View
                     this._createEffect(function () {
-                        var val = _this.state[prop_1];
-                        if (inputEl_1.type === 'checkbox') {
-                            inputEl_1.checked = !!val;
+                        var val = _this._getNestedValue(propPath_1);
+                        if (isCheckbox_1) {
+                            if (Array.isArray(val)) {
+                                inputEl_1.checked = val.includes(inputEl_1.value);
+                            }
+                            else {
+                                inputEl_1.checked = !!val;
+                            }
+                        }
+                        else if (isRadio_1) {
+                            inputEl_1.checked = (val == inputEl_1.value);
                         }
                         else {
                             inputEl_1.value = (val == null) ? '' : val;
@@ -974,15 +1131,49 @@ var Component = /** @class */ (function () {
                     });
                     // 2. View -> Model
                     var handler = function (e) {
-                        var val = (inputEl_1.type === 'checkbox') ? inputEl_1.checked : inputEl_1.value;
-                        _this.state[prop_1] = val;
+                        if (isCheckbox_1) {
+                            var current = _this._getNestedValue(propPath_1);
+                            if (Array.isArray(current)) {
+                                var arr = __spreadArray([], __read(current), false);
+                                var itemVal = inputEl_1.value;
+                                if (inputEl_1.checked) {
+                                    if (!arr.includes(itemVal))
+                                        arr.push(itemVal);
+                                }
+                                else {
+                                    var idx = arr.indexOf(itemVal);
+                                    if (idx !== -1)
+                                        arr.splice(idx, 1);
+                                }
+                                _this._setNestedValue(propPath_1, arr);
+                            }
+                            else {
+                                _this._setNestedValue(propPath_1, inputEl_1.checked);
+                            }
+                        }
+                        else if (isRadio_1) {
+                            if (inputEl_1.checked) {
+                                _this._setNestedValue(propPath_1, inputEl_1.value);
+                            }
+                        }
+                        else {
+                            var val = inputEl_1.value;
+                            if (isTrim_1 && typeof val === 'string')
+                                val = val.trim();
+                            if (isNumber_1) {
+                                var num = parseFloat(val);
+                                if (!isNaN(num))
+                                    val = num;
+                            }
+                            _this._setNestedValue(propPath_1, val);
+                        }
                     };
-                    el_1.addEventListener('input', handler);
-                    // Also listen to change for some inputs
-                    if (el_1.tagName === 'SELECT' || inputEl_1.type === 'checkbox' || inputEl_1.type === 'radio') {
+                    var eventType = isLazy ? 'change' : 'input';
+                    el_1.addEventListener(eventType, handler);
+                    if (el_1.tagName === 'SELECT' || isCheckbox_1 || isRadio_1) {
                         el_1.addEventListener('change', handler);
                     }
-                    this._listeners.push({ node: el_1, ev: 'input', fn: handler });
+                    this._listeners.push({ node: el_1, ev: eventType, fn: handler });
                 }
             }
             // Handle Attributes & Events
@@ -993,26 +1184,55 @@ var Component = /** @class */ (function () {
                 if (name.startsWith('@') || name.startsWith('v-on:')) {
                     var rawEventName = name.startsWith('@') ? name.slice(1) : name.slice(5);
                     var parts = rawEventName.split('.');
-                    var eventName = parts[0];
+                    var eventName_1 = parts[0];
                     var isStop_1 = parts.includes('stop');
                     var isPrevent_1 = parts.includes('prevent');
+                    var isOnce_1 = parts.includes('once');
+                    var isSelf_1 = parts.includes('self');
+                    var isCapture_1 = parts.includes('capture');
+                    var keyAliases_1 = {
+                        enter: 'Enter',
+                        tab: 'Tab',
+                        delete: 'Delete',
+                        esc: 'Escape',
+                        escape: 'Escape',
+                        space: ' ',
+                        up: 'ArrowUp',
+                        down: 'ArrowDown',
+                        left: 'ArrowLeft',
+                        right: 'ArrowRight'
+                    };
+                    var specialMods_1 = ['stop', 'prevent', 'once', 'self', 'capture'];
+                    var keyModifiers_1 = parts.slice(1).filter(function (p) { return !specialMods_1.includes(p); });
                     el_1.removeAttribute(name);
                     var handlerName_1 = value.trim();
-                    var handlerFn = function (e) {
+                    var handlerFn_1 = function (e) {
+                        if (isSelf_1 && e.target !== el_1)
+                            return;
                         if (isStop_1 && e && typeof e.stopPropagation === 'function')
                             e.stopPropagation();
                         if (isPrevent_1 && e && typeof e.preventDefault === 'function')
                             e.preventDefault();
+                        if (keyModifiers_1.length > 0 && e instanceof (window.KeyboardEvent || Event)) {
+                            var kb_1 = e;
+                            var matches = keyModifiers_1.some(function (mod) {
+                                var exp = keyAliases_1[mod.toLowerCase()] || mod;
+                                return kb_1.key && kb_1.key.toLowerCase() === exp.toLowerCase();
+                            });
+                            if (!matches)
+                                return;
+                        }
+                        if (isOnce_1) {
+                            el_1.removeEventListener(eventName_1, handlerFn_1, isCapture_1 ? { capture: true } : false);
+                        }
                         // Try to find method first (simple name like "increment")
                         if (_this.methods[handlerName_1]) {
                             _this.methods[handlerName_1](e);
                         }
                         else {
                             // Try eval with $event and methods
-                            // Add methods to scope so they're accessible in expressions
                             var evalScope = Object.assign({}, scope, _this.methods, { $event: e });
                             try {
-                                // Evaluate with both state and scope (which includes methods)
                                 var fn = new Function('state', 'scope', 'with(state){ with(scope){ return ' + handlerName_1 + ' } }');
                                 fn(_this.state, evalScope);
                             }
@@ -1022,34 +1242,54 @@ var Component = /** @class */ (function () {
                             }
                         }
                     };
-                    el_1.addEventListener(eventName, handlerFn);
-                    _this._listeners.push({ node: el_1, ev: eventName, fn: handlerFn });
+                    el_1.addEventListener(eventName_1, handlerFn_1, isCapture_1 ? { capture: true } : false);
+                    _this._listeners.push({ node: el_1, ev: eventName_1, fn: handlerFn_1 });
                     return;
                 }
                 // Bindings: :attr, v-bind:attr
                 if (name.startsWith(':') || name.startsWith('v-bind:')) {
                     var attrName_1 = name.startsWith(':') ? name.slice(1) : name.slice(7);
+                    var staticClass_1 = el_1.getAttribute('class') || '';
                     el_1.removeAttribute(name);
                     _this._createEffect(function () {
                         var val = _this._evalExpression(value, scope);
                         if (attrName_1 === 'class') {
-                            if (typeof val === 'object' && val !== null) {
-                                Object.keys(val).forEach(function (cls) {
-                                    if (val[cls])
-                                        el_1.classList.add(cls);
-                                    else
-                                        el_1.classList.remove(cls);
+                            var dyn = normalizeClass(val);
+                            var combined = [staticClass_1, dyn].filter(Boolean).join(' ');
+                            if (combined)
+                                el_1.setAttribute('class', combined);
+                            else
+                                el_1.removeAttribute('class');
+                        }
+                        else if (attrName_1 === 'style') {
+                            if (typeof val === 'string') {
+                                el_1.style.cssText = val;
+                            }
+                            else if (val && typeof val === 'object') {
+                                var styles_1 = normalizeStyle(val);
+                                Object.keys(styles_1).forEach(function (prop) {
+                                    el_1.style[prop] = styles_1[prop];
                                 });
                             }
                             else {
-                                el_1.setAttribute('class', val);
+                                el_1.removeAttribute('style');
                             }
                         }
-                        else if (val === false || val === null || val === undefined) {
-                            el_1.removeAttribute(attrName_1);
-                        }
                         else {
-                            el_1.setAttribute(attrName_1, val);
+                            var booleanProps = ['disabled', 'checked', 'selected', 'readonly'];
+                            if (booleanProps.includes(attrName_1) && attrName_1 in el_1) {
+                                el_1[attrName_1] = Boolean(val);
+                                if (val)
+                                    el_1.setAttribute(attrName_1, '');
+                                else
+                                    el_1.removeAttribute(attrName_1);
+                            }
+                            else if (val === false || val === null || val === undefined) {
+                                el_1.removeAttribute(attrName_1);
+                            }
+                            else {
+                                el_1.setAttribute(attrName_1, val);
+                            }
                         }
                     });
                 }
@@ -1108,7 +1348,7 @@ var Component = /** @class */ (function () {
         var currentEl = null;
         var effectFn = function () {
             _this._createEffect(function () {
-                var e_5, _a;
+                var e_6, _a;
                 var activeBranch = null;
                 try {
                     // Find first matching branch
@@ -1125,12 +1365,12 @@ var Component = /** @class */ (function () {
                         }
                     }
                 }
-                catch (e_5_1) { e_5 = { error: e_5_1 }; }
+                catch (e_6_1) { e_6 = { error: e_6_1 }; }
                 finally {
                     try {
                         if (branches_1_1 && !branches_1_1.done && (_a = branches_1.return)) _a.call(branches_1);
                     }
-                    finally { if (e_5) throw e_5.error; }
+                    finally { if (e_6) throw e_6.error; }
                 }
                 // Render logic
                 if (activeBranch) {
@@ -1519,8 +1759,8 @@ var Component = /** @class */ (function () {
     };
     Component.prototype._mountNestedComponents = function () {
         return __awaiter(this, void 0, void 0, function () {
-            var globalComponents, localComponents, allComponents, tags, tags_2, tags_2_1, tag, nodes, nodes_1, nodes_1_1, node, parent_1, skip, t, compDef, comp, e_6, e_7_1, e_8_1;
-            var e_8, _a, e_7, _b;
+            var globalComponents, localComponents, allComponents, tags, tags_2, tags_2_1, tag, nodes, nodes_1, nodes_1_1, node, parent_1, skip, t, compDef, comp, compRef, e_7, e_8_1, e_9_1;
+            var e_9, _a, e_8, _b;
             return __generator(this, function (_c) {
                 switch (_c.label) {
                     case 0:
@@ -1542,7 +1782,7 @@ var Component = /** @class */ (function () {
                         _c.label = 3;
                     case 3:
                         _c.trys.push([3, 10, 11, 12]);
-                        nodes_1 = (e_7 = void 0, __values(nodes)), nodes_1_1 = nodes_1.next();
+                        nodes_1 = (e_8 = void 0, __values(nodes)), nodes_1_1 = nodes_1.next();
                         _c.label = 4;
                     case 4:
                         if (!!nodes_1_1.done) return [3 /*break*/, 9];
@@ -1574,6 +1814,10 @@ var Component = /** @class */ (function () {
                             comp._parent = this;
                         }
                         catch (e) { }
+                        compRef = node.getAttribute('ref');
+                        if (compRef) {
+                            this.$refs[compRef] = comp;
+                        }
                         _c.label = 5;
                     case 5:
                         _c.trys.push([5, 7, , 8]);
@@ -1583,36 +1827,36 @@ var Component = /** @class */ (function () {
                         node.__melodijs_mounted = true;
                         return [3 /*break*/, 8];
                     case 7:
-                        e_6 = _c.sent();
-                        console.error('Error mounting nested component:', tag, e_6);
+                        e_7 = _c.sent();
+                        console.error('Error mounting nested component:', tag, e_7);
                         return [3 /*break*/, 8];
                     case 8:
                         nodes_1_1 = nodes_1.next();
                         return [3 /*break*/, 4];
                     case 9: return [3 /*break*/, 12];
                     case 10:
-                        e_7_1 = _c.sent();
-                        e_7 = { error: e_7_1 };
+                        e_8_1 = _c.sent();
+                        e_8 = { error: e_8_1 };
                         return [3 /*break*/, 12];
                     case 11:
                         try {
                             if (nodes_1_1 && !nodes_1_1.done && (_b = nodes_1.return)) _b.call(nodes_1);
                         }
-                        finally { if (e_7) throw e_7.error; }
+                        finally { if (e_8) throw e_8.error; }
                         return [7 /*endfinally*/];
                     case 12:
                         tags_2_1 = tags_2.next();
                         return [3 /*break*/, 2];
                     case 13: return [3 /*break*/, 16];
                     case 14:
-                        e_8_1 = _c.sent();
-                        e_8 = { error: e_8_1 };
+                        e_9_1 = _c.sent();
+                        e_9 = { error: e_9_1 };
                         return [3 /*break*/, 16];
                     case 15:
                         try {
                             if (tags_2_1 && !tags_2_1.done && (_a = tags_2.return)) _a.call(tags_2);
                         }
-                        finally { if (e_8) throw e_8.error; }
+                        finally { if (e_9) throw e_9.error; }
                         return [7 /*endfinally*/];
                     case 16: return [2 /*return*/];
                 }
@@ -1625,8 +1869,8 @@ var Component = /** @class */ (function () {
      */
     Component.prototype._mountComponentsIn = function (node) {
         return __awaiter(this, void 0, void 0, function () {
-            var globalComponents, localComponents, allComponents, tags, tags_3, tags_3_1, tag, compDef, comp, e_9, nodes, nodes_2, nodes_2_1, childNode, parent_2, skip, t, compDef, comp, e_10, e_11_1, e_12_1;
-            var e_12, _a, e_11, _b;
+            var globalComponents, localComponents, allComponents, tags, tags_3, tags_3_1, tag, compDef, comp, nodeRef, e_10, nodes, nodes_2, nodes_2_1, childNode, parent_2, skip, t, compDef, comp, childRef, e_11, e_12_1, e_13_1;
+            var e_13, _a, e_12, _b;
             return __generator(this, function (_c) {
                 switch (_c.label) {
                     case 0:
@@ -1652,6 +1896,10 @@ var Component = /** @class */ (function () {
                             comp._parent = this;
                         }
                         catch (e) { }
+                        nodeRef = node.getAttribute('ref');
+                        if (nodeRef) {
+                            this.$refs[nodeRef] = comp;
+                        }
                         _c.label = 3;
                     case 3:
                         _c.trys.push([3, 5, , 6]);
@@ -1661,15 +1909,15 @@ var Component = /** @class */ (function () {
                         node.__melodijs_mounted = true;
                         return [3 /*break*/, 6];
                     case 5:
-                        e_9 = _c.sent();
-                        console.error('Error mounting component:', tag, e_9);
+                        e_10 = _c.sent();
+                        console.error('Error mounting component:', tag, e_10);
                         return [3 /*break*/, 6];
                     case 6:
                         nodes = Array.from(node.querySelectorAll(tag));
                         _c.label = 7;
                     case 7:
                         _c.trys.push([7, 14, 15, 16]);
-                        nodes_2 = (e_11 = void 0, __values(nodes)), nodes_2_1 = nodes_2.next();
+                        nodes_2 = (e_12 = void 0, __values(nodes)), nodes_2_1 = nodes_2.next();
                         _c.label = 8;
                     case 8:
                         if (!!nodes_2_1.done) return [3 /*break*/, 13];
@@ -1697,6 +1945,10 @@ var Component = /** @class */ (function () {
                             comp._parent = this;
                         }
                         catch (e) { }
+                        childRef = childNode.getAttribute('ref');
+                        if (childRef) {
+                            this.$refs[childRef] = comp;
+                        }
                         _c.label = 9;
                     case 9:
                         _c.trys.push([9, 11, , 12]);
@@ -1706,36 +1958,36 @@ var Component = /** @class */ (function () {
                         childNode.__melodijs_mounted = true;
                         return [3 /*break*/, 12];
                     case 11:
-                        e_10 = _c.sent();
-                        console.error('Error mounting nested component:', tag, e_10);
+                        e_11 = _c.sent();
+                        console.error('Error mounting nested component:', tag, e_11);
                         return [3 /*break*/, 12];
                     case 12:
                         nodes_2_1 = nodes_2.next();
                         return [3 /*break*/, 8];
                     case 13: return [3 /*break*/, 16];
                     case 14:
-                        e_11_1 = _c.sent();
-                        e_11 = { error: e_11_1 };
+                        e_12_1 = _c.sent();
+                        e_12 = { error: e_12_1 };
                         return [3 /*break*/, 16];
                     case 15:
                         try {
                             if (nodes_2_1 && !nodes_2_1.done && (_b = nodes_2.return)) _b.call(nodes_2);
                         }
-                        finally { if (e_11) throw e_11.error; }
+                        finally { if (e_12) throw e_12.error; }
                         return [7 /*endfinally*/];
                     case 16:
                         tags_3_1 = tags_3.next();
                         return [3 /*break*/, 2];
                     case 17: return [3 /*break*/, 20];
                     case 18:
-                        e_12_1 = _c.sent();
-                        e_12 = { error: e_12_1 };
+                        e_13_1 = _c.sent();
+                        e_13 = { error: e_13_1 };
                         return [3 /*break*/, 20];
                     case 19:
                         try {
                             if (tags_3_1 && !tags_3_1.done && (_a = tags_3.return)) _a.call(tags_3);
                         }
-                        finally { if (e_12) throw e_12.error; }
+                        finally { if (e_13) throw e_13.error; }
                         return [7 /*endfinally*/];
                     case 20: return [2 /*return*/];
                 }
