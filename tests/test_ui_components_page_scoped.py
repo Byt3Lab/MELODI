@@ -152,6 +152,149 @@ class TestUIComponentsPageScoped(unittest.IsolatedAsyncioTestCase):
             if os.path.exists(tmp_tpl_path):
                 os.remove(tmp_tpl_path)
 
+    async def test_06_cross_module_translation_scoping(self):
+        """Vérifie que t('cle_locale') dans le template du module A trouve automatiquement la traduction du module A même si la page est rendue par le module B."""
+        import tempfile
+        import os
+
+        # Template du module A avec une clé locale SANS préfixe
+        with tempfile.NamedTemporaryFile("w+", suffix=".html", delete=False) as f:
+            f.write('<button>{{ t("action_validate") }}</button>')
+            tpl_path = f.name
+
+        try:
+            # Module A (fournisseur) qui a sa propre traduction pour 'action_validate'
+            mod_a = ApplicationModule(name="supplier_mod", router_name="supplier")
+            mod_a.init(app=self.app, dirname="supplier_mod")
+            mod_a.t = MagicMock(side_effect=lambda k, **kw: "Valider Fournisseur" if k == "action_validate" else k)
+
+            self.app.module_manager.modules = {
+                "supplier_mod": mod_a
+            }
+
+            mod_a.register_ui_component(
+                name="btn_comp",
+                template=tpl_path,
+                js="/static/supplier_mod/js/btn.js"
+            )
+
+            # Simulation de la fonction t_helper globale venant de response.py
+            def t_helper(key, default=None, module=None, **kw):
+                if module and module in self.app.module_manager.modules:
+                    return self.app.module_manager.modules[module].t(key)
+                return default or key
+
+            # Page du Module B qui utilise le composant du Module A
+            root_b = Component("consumer_mod", "root", template_str="<div><!-- MELODI_COMPONENT_TEMPLATES --></div>")
+            page_b = Page("Page Module B", root_b, context={
+                "component_registry": self.registry,
+                "t": t_helper,
+                "_": t_helper
+            })
+            page_b.require_ui_component("supplier_mod", "btn_comp")
+
+            html = await page_b.render()
+            # Le bouton doit avoir été traduit via mod_a.t("action_validate") !
+            self.assertIn('<template id="tpl-supplier-mod-btn-comp">', html)
+            self.assertIn("Valider Fournisseur", html)
+        finally:
+            if os.path.exists(tpl_path):
+                os.remove(tpl_path)
+
+    async def test_07_child_components_transitive_loading(self):
+        """Vérifie que les composants enfants (imbrication arbre ou dépendances déclarées) sont automatiquement chargés."""
+        mod = ApplicationModule(name="melodi_composite", router_name="composite")
+        mod.init(app=self.app, dirname="melodi_composite")
+
+        # 1. Enregistrement d'un sous-composant enfant (ex: badge)
+        mod.register_ui_component(
+            name="child_badge",
+            js="/static/melodi_composite/js/child_badge.js",
+            css="/static/melodi_composite/css/child_badge.css"
+        )
+
+        # 2. Enregistrement d'un composant parent qui déclare l'enfant comme dépendance
+        mod.register_ui_component(
+            name="parent_panel",
+            js="/static/melodi_composite/js/parent_panel.js",
+            css="/static/melodi_composite/css/parent_panel.css",
+            dependencies=[("melodi_composite", "child_badge")]
+        )
+
+        # 3. Test sur une page qui ne demande QUE le parent
+        root = Component("base", "test_root", template_str="<div><!-- MELODI_BODY_SCRIPTS --> <!-- MELODI_HEAD_STYLES --></div>")
+        page = Page("Test Composite", root, context={"component_registry": self.registry})
+        page.require_ui_component("melodi_composite", "parent_panel")
+
+        rendered = await page.render()
+
+        # Les assets du parent ET de l'enfant doivent être présents tous les deux !
+        self.assertIn("/static/melodi_composite/js/parent_panel.js", rendered)
+        self.assertIn("/static/melodi_composite/css/parent_panel.css", rendered)
+        self.assertIn("/static/melodi_composite/js/child_badge.js", rendered)
+        self.assertIn("/static/melodi_composite/css/child_badge.css", rendered)
+
+        # 4. Test avec arborescence d'enfants PageBuilder Python (parent.add(child))
+        parent_comp = mod.get_module_ui_component("melodi_composite", "parent_panel")
+        child_comp = mod.get_module_ui_component("melodi_composite", "child_badge")
+        parent_comp.add(child_comp, slot="badge_slot")
+
+        root2 = Component("base", "test_root2", template_str="<div><!-- MELODI_CHILDREN:content --> <!-- MELODI_BODY_SCRIPTS --></div>")
+        root2.add(parent_comp, slot="content")
+        page2 = Page("Test Tree", root2, context={"component_registry": self.registry})
+
+        rendered2 = await page2.render()
+        self.assertIn("/static/melodi_composite/js/parent_panel.js", rendered2)
+        self.assertIn("/static/melodi_composite/js/child_badge.js", rendered2)
+
+    async def test_08_shared_child_component_deduplication(self):
+        """Vérifie que deux composants différents utilisant le même sous-composant enfant ne provoquent aucun doublon ni conflit."""
+        mod = ApplicationModule(name="melodi_shared", router_name="shared")
+        mod.init(app=self.app, dirname="melodi_shared")
+
+        # Sous-composant partagé par deux composants parents
+        mod.register_ui_component(
+            name="shared_child",
+            tag="melodi-shared-child",
+            template_str="<div class='child-content'>Child</div>",
+            js="/static/melodi_shared/js/child.js",
+            css="/static/melodi_shared/css/child.css"
+        )
+
+        # Parent A dépendant de shared_child
+        mod.register_ui_component(
+            name="parent_a",
+            tag="melodi-shared-parent-a",
+            js="/static/melodi_shared/js/parent_a.js",
+            dependencies=[("melodi_shared", "shared_child")]
+        )
+
+        # Parent B dépendant également de shared_child
+        mod.register_ui_component(
+            name="parent_b",
+            tag="melodi-shared-parent-b",
+            js="/static/melodi_shared/js/parent_b.js",
+            dependencies=[("melodi_shared", "shared_child")]
+        )
+
+        # Page requérant Parent A ET Parent B
+        root = Component("base", "test_root", template_str="<div><!-- MELODI_BODY_SCRIPTS --> <!-- MELODI_HEAD_STYLES --></div>")
+        page = Page("Test Shared Deduplication", root, context={"component_registry": self.registry})
+        page.require_ui_component("melodi_shared", "parent_a")
+        page.require_ui_component("melodi_shared", "parent_b")
+
+        html = await page.render()
+
+        # 1. Vérification que le script du sous-composant enfant n'est injecté qu'UNE SEULE FOIS
+        self.assertEqual(html.count("/static/melodi_shared/js/child.js"), 1)
+
+        # 2. Vérification que le style CSS n'est injecté qu'UNE SEULE FOIS
+        self.assertEqual(html.count("/static/melodi_shared/css/child.css"), 1)
+
+        # 3. Les parents sont également présents une seule fois
+        self.assertEqual(html.count("/static/melodi_shared/js/parent_a.js"), 1)
+        self.assertEqual(html.count("/static/melodi_shared/js/parent_b.js"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -157,6 +157,8 @@ class Module:
         self.app.api_router.add_router(self.api_router, url_prefix=prefix_url)
         self.app.api_admin_router.add_router(self.api_admin_router, url_prefix=prefix_url)
         self.app.admin_router.add_router(self.admin_router, url_prefix=prefix_url)
+        if hasattr(self.app, 'public_router') and self.app.public_router is not None:
+            self.app.public_router.add_router(self.router, url_prefix=prefix_url)
 
         if self.dirname == "base":
             path_dir_static = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "static")

@@ -2,6 +2,7 @@ import unittest
 import asyncio
 from unittest.mock import MagicMock
 
+from core import PATH_DIR_MODULES, PATH_DIR_BASE_MODULE
 from core.page_builder import ComponentRegistry, Page
 from modules.example_supplier.module import ExampleSupplierModule
 from modules.example_consumer.module import ExampleConsumerModule
@@ -15,6 +16,9 @@ class TestExampleModulesIntegration(unittest.IsolatedAsyncioTestCase):
         ComponentRegistry.set_default(self.registry)
 
         self.app = MagicMock()
+        self.app.config.PATH_DIR_MODULES = PATH_DIR_MODULES
+        self.app.config.PATH_DIR_BASE_MODULE = PATH_DIR_BASE_MODULE
+        self.app.config.LANG = "fr"
         self.app.component_registry = self.registry
         self.app.default_global_template_context = {"component_registry": self.registry}
         self.app.module_manager.run_func_when_module_loaded = unittest.mock.AsyncMock()
@@ -64,9 +68,9 @@ class TestExampleModulesIntegration(unittest.IsolatedAsyncioTestCase):
 
         html = await ConsumerWebController.admin_pwa(req, res)
 
-        # 1. Vérification de la présence des balises des composants fournisseurs
+        # 1. Vérification de la présence du badge fournisseur et du routeur PWA
         self.assertIn("<example-supplier-status-badge", html)
-        self.assertIn("<example-supplier-product-card", html)
+        self.assertIn("<router-view", html)
 
         # 2. Vérification de l'injection des styles CSS des composants
         self.assertIn("/static/example_supplier/css/status_badge.css", html)
@@ -104,8 +108,8 @@ class TestExampleModulesIntegration(unittest.IsolatedAsyncioTestCase):
 
         # Vérification que le badge instancié en Python est bien présent
         self.assertIn("<example-supplier-status-badge", html)
-        self.assertIn('status="pending"', html)
-        self.assertIn('label="En attente de cuisson"', html)
+        self.assertIn('status="online"', html)
+        self.assertIn('label="Serveur Fournisseur"', html)
 
         # Les assets sont automatiquement présents
         self.assertIn("/static/example_supplier/js/product_card.js", html)

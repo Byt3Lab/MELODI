@@ -70,22 +70,36 @@ class Page:
         # 3. Collect and aggregate all assets from component tree
         assets: AssetManager = self.root_component.collect_all_assets()
 
-        # 4. Resolve page-scoped UI components (both explicitly declared and collected from tree)
+        # 4. Resolve page-scoped UI components (both explicitly declared, collected from tree, and transitive dependencies)
         comp_registry: ComponentRegistry = self.context.get("component_registry") or ComponentRegistry.get_default()
         resolved_ui_metas: dict[str, UIComponentMeta] = {}
 
+        def _resolve_meta_with_deps(meta: UIComponentMeta):
+            if not meta or not isinstance(meta, UIComponentMeta):
+                return
+            if meta.identifier in resolved_ui_metas:
+                return
+            resolved_ui_metas[meta.identifier] = meta
+            for dep in getattr(meta, "dependencies", []):
+                if isinstance(dep, (list, tuple)) and len(dep) == 2:
+                    dep_mod, dep_name = dep
+                elif isinstance(dep, str) and "." in dep:
+                    dep_mod, dep_name = dep.split(".", 1)
+                else:
+                    dep_mod, dep_name = meta.module_name, dep
+                dep_meta = comp_registry.get_ui(dep_mod, dep_name)
+                if dep_meta:
+                    _resolve_meta_with_deps(dep_meta)
+
         # 4a. Collect UI metas implicitly attached to components in tree
         for meta in self.root_component.collect_ui_metas():
-            if meta and isinstance(meta, UIComponentMeta):
-                resolved_ui_metas[meta.identifier] = meta
+            _resolve_meta_with_deps(meta)
 
         # 4b. Collect explicitly required UI components for this page
         for mod_name, c_name in self.required_ui_components:
-            ident = f"{mod_name}.{c_name}"
-            if ident not in resolved_ui_metas:
-                meta = comp_registry.get_ui(mod_name, c_name)
-                if meta:
-                    resolved_ui_metas[ident] = meta
+            meta = comp_registry.get_ui(mod_name, c_name)
+            if meta:
+                _resolve_meta_with_deps(meta)
 
         # 4c. Process assets and templates for all resolved UI components
         component_templates: list[str] = []
@@ -109,7 +123,20 @@ class Page:
 
                 if path_exist(tpl_path):
                     raw_template = read_file(tpl_path)
-                    compiled_tpl = self.compile(raw_template, **self.context)
+                    # Scoper automatiquement t() pour qu'il cible le module propriétaire du composant par défaut
+                    comp_context = dict(self.context)
+                    parent_t = self.context.get("t")
+                    if callable(parent_t):
+                        def _make_scoped_t(mod_name):
+                            def _scoped_t(key: str, default: str | None = None, **kw):
+                                kw.setdefault("module", mod_name)
+                                return parent_t(key, default=default, **kw)
+                            return _scoped_t
+                        scoped = _make_scoped_t(meta.module_name)
+                        comp_context["t"] = scoped
+                        comp_context["_"] = scoped
+
+                    compiled_tpl = self.compile(raw_template, **comp_context)
                     component_templates.append(f'<template id="tpl-{meta.tag}">\n{compiled_tpl}\n</template>')
 
         # 5. Ensure core design system foundation and theme are registered in AssetManager

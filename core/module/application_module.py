@@ -29,6 +29,7 @@ class ApplicationModule(Module):
         css: str | None = None,
         template: str | None = None,
         props: list[str] | None = None,
+        dependencies: list[Any] | None = None,
         template_str: str | None = None,
         factory: Any | None = None,
         description: str = ""
@@ -67,6 +68,7 @@ class ApplicationModule(Module):
                 css=css,
                 template=template,
                 props=props or [],
+                dependencies=dependencies or [],
                 description=description
             )
             return comp
@@ -81,6 +83,7 @@ class ApplicationModule(Module):
             css=css,
             template=template,
             props=props,
+            dependencies=dependencies,
             factory=actual_factory,
             description=description
         )

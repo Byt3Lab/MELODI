@@ -14,6 +14,7 @@ class UIComponentMeta:
     css: str | None = None
     template: str | None = None
     props: list[str] = field(default_factory=list)
+    dependencies: list[Any] = field(default_factory=list)
     description: str = ""
 
     @property
@@ -61,6 +62,7 @@ class ComponentRegistry:
         css: str | None = None,
         template: str | None = None,
         props: list[str] | None = None,
+        dependencies: list[Any] | None = None,
         factory: Callable | None = None,
         description: str = ""
     ):
@@ -74,6 +76,7 @@ class ComponentRegistry:
             css=css,
             template=template,
             props=props or [],
+            dependencies=dependencies or [],
             description=description
         )
         self.ui_components[key] = meta

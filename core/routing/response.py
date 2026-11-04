@@ -87,6 +87,18 @@ class Response:
                 if mod_instance:
                     return _call_mod_t(mod_instance, key, default, filename, target_lang, context)
 
+            # 1b. Auto-detect module from dotted key (e.g. "example_supplier.order_btn")
+            if "." in key and self.module and self.module.app:
+                prefix, subkey = key.split(".", 1)
+                mod_instance = self.module.app.module_manager.modules.get(prefix)
+                if mod_instance:
+                    val = _call_mod_t(mod_instance, key, None, filename, target_lang, context)
+                    if val is not None and val != key:
+                        return val
+                    val_sub = _call_mod_t(mod_instance, subkey, None, filename, target_lang, context)
+                    if val_sub is not None and val_sub != subkey:
+                        return val_sub
+
             # 2. Try current module
             if self.module:
                 val = _call_mod_t(self.module, key, None, filename, target_lang, context)

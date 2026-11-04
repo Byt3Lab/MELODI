@@ -1161,6 +1161,9 @@ When developing or modifying **any template** (`.html` in `base/templates` or `m
   - Fallback arguments inside Design System components (e.g. `label|default(t('common.save', 'Enregistrer'))`, `placeholder|default(t('common.search', 'Rechercher...'))`).
 - **Always Provide a Descriptive Fallback**: Always pass a human-readable default value in `t('key', 'Default text')` to ensure clear UI rendering even before a language pack dictionary is loaded.
 - **Catalog Keys Synchronously**: For every key introduced in a template, add it immediately to both `langs/fr/messages.json` (or domain JSON) and `langs/en/messages.json`.
+- **Scoped Translation Keys for Reusable/Global Components (`t('module_name.item')`)**: When creating a component designed to be shared or used globally across different modules (via PageBuilder or MelodiJS), developers and AI agents **MUST systematically prefix translation keys with the owning module name**:
+  `{{ t('module_name.name_item', 'Texte par défaut') }}` (or `{{ _('module_name.name_item') }}`).
+  This guarantees that the translation resolver targets the owning module's catalog directly without collisions or ambiguities when the component is embedded inside another module's page.
 
 ### 8.5 Reusable MelodiJS components with PageBuilder and dual-routing standard
 
@@ -1341,7 +1344,21 @@ self.register_ui_component(
 - **Composant UI rapide** : Le template est écrit directement en chaîne dans le JS du composant (`template: '<div class="ds-card">...</div>'`).
 - **Composant avec traductions `{{ t(...) }}`** : Le fichier template dans `templates/` est automatiquement compilé par PageBuilder lors de la requête et injecté dans la page sous forme de `<template id="tpl-{tag}">...</template>`. Le composant JS y accède nativement via `template: { el: '#tpl-{tag}' }`.
 
-##### D. Ciblage par Page (Non-Global)
+##### D. Règle Obligatoire de Traduction Scintillée pour les Composants Globaux (`t('module_name.item')`)
+> [!IMPORTANT]
+> **Scoper systématiquement les clés de traduction avec le nom du module** :
+> Lorsqu'un composant est développé pour être utilisé de façon globale ou inter-modules (via `register_ui_component`, `PageBuilder`, ou partagé entre plusieurs modules), vous **DEVEZ TOUJOURS préfixer la clé de traduction avec le nom du module** :
+> ```jinja2
+> <button type="button" class="btn btn-primary">
+>   {{ t('melodi_product.order_btn', 'Commander') }}
+> </button>
+> ```
+> **Pourquoi cette convention est obligatoire :**
+> 1. **Recherche directe et sans ambiguïté** : Lorsque le composant du `module_A` est affiché dans une page du `module_B`, le helper `t()` analyse le préfixe pointé (`"module_name."`) et interroge immédiatement et prioritairement le dictionnaire de traduction du bon module propriétaire (`modules/module_name/langs/<lang>/messages.json`).
+> 2. **Élimination totale des collisions** : Cela évite qu'une clé générique (ex: `title`, `order_btn`, `submit`, `cancel`) n'aille piocher accidentellement la traduction du module hôte (`module_B`) ou du module `base`.
+> 3. **Portabilité et autonomie** : Le composant emporte ses propres traductions et s'exécute de façon parfaitement autonome, quel que soit le module hôte dans lequel il est instancié.
+
+##### E. Ciblage par Page (Non-Global)
 Pour des raisons de performance et de légèreté, les scripts et styles d'un composant ne sont **JAMAIS** chargés globalement sur toutes les pages de l'ERP. Seuls les composants requis par la page courante sont injectés :
 - **Dans un contrôleur Web (PWA / Coquille MelodiJS)** :
   ```python
@@ -1364,6 +1381,40 @@ Pour des raisons de performance et de légèreté, les scripts et styles d'un co
     components: window.melodi?.components || {}
   }).mount('#app');
   ```
+
+##### F. Gestion et Chargement Automatique des Composants Enfants
+Lorsqu'un composant UI réutilisable comporte des composants enfants (composant composite), MELODI garantit leur chargement selon trois mécanismes complémentaires :
+
+1. **Parcours récursif de l'arbre PageBuilder en Python (`parent.add(child)`)** :
+   Si vous assemblez une hiérarchie côté serveur en Python en ajoutant des enfants dans des slots :
+   ```python
+   card = request.app.component_registry.get("melodi_product", "card")
+   badge = request.app.component_registry.get("example_supplier", "status_badge")
+   card.add(badge, slot="header_slot")
+   container.add(card)
+   ```
+   `page.render()` appelle récursivement `collect_ui_metas()` sur toute l'arborescence. Les assets (CSS, JS) et templates Jinja2 de **tous les enfants et sous-enfants** sont collectés et injectés automatiquement sans doublon.
+
+2. **Résolution transitive des dépendances déclarées (`dependencies=[...]`)** :
+   Si le template d'un composant parent utilise directement les balises d'un composant enfant (par exemple `product_card` qui intègre `<example-supplier-status-badge>` dans son template), le composant parent déclare ses dépendances lors de son enregistrement :
+   ```python
+   self.register_ui_component(
+       name="product_card",
+       template="components/product_card.html",
+       js="/static/example_supplier/js/product_card.js",
+       dependencies=[("example_supplier", "status_badge")] # ou ["example_supplier.status_badge"]
+   )
+   ```
+   Dès lors qu'une page requiert le parent (`page.require_ui_component("example_supplier", "product_card")`), PageBuilder résout automatiquement et transitivement la chaîne de dépendances. Le badge enfant est ainsi chargé dans `window.melodi.components` sans que le consommateur n'ait à le demander manuellement.
+
+3. **Imbrication réactive côté client MelodiJS (`<slot></slot>` & Balises Enfants)** :
+   - Si le parent propose un `<slot></slot>`, le template client peut injecter n'importe quel enfant :
+     ```html
+     <example-supplier-card>
+       <example-supplier-status-badge status="online"></example-supplier-status-badge>
+     </example-supplier-card>
+     ```
+   - MelodiJS compile récursivement l'ensemble des balises déclarées dans `components: window.melodi.components`, assurant une réactivité imbriquée sans aucun effort supplémentaire.
 
 #### 4. Dual-Routing Standard (Server-Side PageBuilder + Client-Side MelodiRouter)
 
