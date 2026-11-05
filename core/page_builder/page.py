@@ -2,12 +2,10 @@ from __future__ import annotations
 from typing import Any
 import jinja2
 
-from .component import Component
+from .component import Component, ComponentTemplate
 from .assets import AssetManager
 from .theme import theme_manager
-from .commponent_registry import ComponentRegistry, UIComponentMeta
-from core import PATH_DIR_BASE_MODULE, PATH_DIR_MODULES
-from core.utils import join_paths, path_exist, read_file
+from .commponent_registry import ComponentRegistry
 
 
 class Page:
@@ -18,7 +16,7 @@ class Page:
     - Root component rendering and slot resolution.
     - Recursive asset aggregation (CSS & JS) with automatic deduplication.
     - Central Design System foundation and theme asset registration.
-    - Page-scoped UI components resolution (scripts, stylesheets, and Jinja templates).
+    - Page-scoped UI components resolution (scripts, stylesheets, and ejected Jinja templates).
     - Theme resolution and context injection (Default -> Org -> User).
     - Jinja2 final compilation and safe injection into HTML shell.
     """
@@ -34,7 +32,7 @@ class Page:
         self.root_component = root_component
         self.context: dict[str, Any] = dict(context or {})
         self.theme = theme
-        self.required_ui_components: list[tuple[str, str]] = []
+        self.required_components: list[tuple[str, str]] = []
 
     def set_context(self, context: dict) -> Page:
         self.context = dict(context)
@@ -44,15 +42,24 @@ class Page:
         self.context.update(context)
         return self
 
-    def require_ui_component(self, module_name: str, name: str) -> Page:
+    def require_component(self, module_name: str, name: str, slot: str | None = None, **context) -> Page:
         """
-        Déclare qu'un composant UI d'un module est requis pour le rendu de CETTE page.
-        Ses assets JS et CSS seront automatiquement inclus dans la page,
-        et si un template Jinja2 est associé, il sera pré-compilé et injecté en balise <template id="tpl-{tag}">.
+        All-in-one shortcut to require a component for this page.
+        - If `slot` is specified: instantiates the component from registry with `**context`
+          and attaches it directly to the root component tree: `root_component.add(comp, slot=slot)`.
+        - If `slot` is None: registers the component as required on this page so its assets (CSS, JS)
+          and ejected templates (as_template=True) are loaded into the page without adding DOM markup.
         """
-        item = (module_name, name)
-        if item not in self.required_ui_components:
-            self.required_ui_components.append(item)
+        if slot is not None:
+            comp_registry: ComponentRegistry = self.context.get("component_registry") or ComponentRegistry.get_default()
+            child = comp_registry.get(module_name, name, **context)
+            if child:
+                self.root_component.add(child, slot=slot)
+                self.root_component.add_dependency(module_name, name)
+        else:
+            item = (module_name, name)
+            if item not in self.required_components:
+                self.required_components.append(item)
         return self
 
     async def render(self) -> str:
@@ -67,77 +74,57 @@ class Page:
         self.context["theme"] = resolved_theme
         self.context["active_theme"] = resolved_theme
 
-        # 3. Collect and aggregate all assets from component tree
-        assets: AssetManager = self.root_component.collect_all_assets()
-
-        # 4. Resolve page-scoped UI components (both explicitly declared, collected from tree, and transitive dependencies)
         comp_registry: ComponentRegistry = self.context.get("component_registry") or ComponentRegistry.get_default()
-        resolved_ui_metas: dict[str, UIComponentMeta] = {}
 
-        def _resolve_meta_with_deps(meta: UIComponentMeta):
-            if not meta or not isinstance(meta, UIComponentMeta):
-                return
-            if meta.identifier in resolved_ui_metas:
-                return
-            resolved_ui_metas[meta.identifier] = meta
-            for dep in getattr(meta, "dependencies", []):
-                if isinstance(dep, (list, tuple)) and len(dep) == 2:
-                    dep_mod, dep_name = dep
-                elif isinstance(dep, str) and "." in dep:
-                    dep_mod, dep_name = dep.split(".", 1)
-                else:
-                    dep_mod, dep_name = meta.module_name, dep
-                dep_meta = comp_registry.get_ui(dep_mod, dep_name)
-                if dep_meta:
-                    _resolve_meta_with_deps(dep_meta)
+        # 3. Collect and aggregate all assets from component tree and explicitly required components
+        assets: AssetManager = self.root_component.collect_all_assets(registry=comp_registry)
 
-        # 4a. Collect UI metas implicitly attached to components in tree
-        for meta in self.root_component.collect_ui_metas():
-            _resolve_meta_with_deps(meta)
+        for mod_name, c_name in self.required_components:
+            req_comp = comp_registry.get(mod_name, c_name)
+            if req_comp:
+                assets.merge(req_comp.collect_all_assets(registry=comp_registry))
 
-        # 4b. Collect explicitly required UI components for this page
-        for mod_name, c_name in self.required_ui_components:
-            meta = comp_registry.get_ui(mod_name, c_name)
-            if meta:
-                _resolve_meta_with_deps(meta)
+        # 4. Collect all ejected templates (as_template=True)
+        raw_ejected = self.root_component.collect_ejected_templates(registry=comp_registry)
+        for mod_name, c_name in self.required_components:
+            req_comp = comp_registry.get(mod_name, c_name)
+            if req_comp:
+                raw_ejected.extend(req_comp.collect_ejected_templates(registry=comp_registry))
 
-        # 4c. Process assets and templates for all resolved UI components
+        # Deduplicate ejected templates by template_id
+        seen_template_ids = set()
         component_templates: list[str] = []
-        for meta in resolved_ui_metas.values():
-            if meta.js:
-                assets.add_js(meta.js, priority=25)
-            if meta.css:
-                assets.add_css(meta.css, priority=20)
-            if meta.template:
-                # Find template file
-                if meta.template.startswith("/"):
-                    tpl_path = meta.template
-                elif meta.module_name == "base":
-                    tpl_path = join_paths(PATH_DIR_BASE_MODULE, "templates", meta.template)
-                else:
-                    tpl_path = join_paths(PATH_DIR_MODULES, meta.module_name, "templates", meta.template)
 
-                if not tpl_path.endswith(".html") and not path_exist(tpl_path):
-                    if path_exist(f"{tpl_path}.html"):
-                        tpl_path = f"{tpl_path}.html"
+        for comp, tpl in raw_ejected:
+            tid = tpl.template_id or f"tpl-{comp.tag}"
+            if tid in seen_template_ids:
+                continue
+            seen_template_ids.add(tid)
 
-                if path_exist(tpl_path):
-                    raw_template = read_file(tpl_path)
-                    # Scoper automatiquement t() pour qu'il cible le module propriétaire du composant par défaut
-                    comp_context = dict(self.context)
-                    parent_t = self.context.get("t")
-                    if callable(parent_t):
-                        def _make_scoped_t(mod_name):
-                            def _scoped_t(key: str, default: str | None = None, **kw):
-                                kw.setdefault("module", mod_name)
-                                return parent_t(key, default=default, **kw)
-                            return _scoped_t
-                        scoped = _make_scoped_t(meta.module_name)
-                        comp_context["t"] = scoped
-                        comp_context["_"] = scoped
+            raw_tpl = comp.resolve_template_content(tpl)
+            if raw_tpl:
+                # Compile template with translation resolver scoped to the owning component's module
+                comp_context = dict(self.context)
+                comp_context.update(comp.context)
+                if comp.props:
+                    comp_context.setdefault("props", comp.props)
 
-                    compiled_tpl = self.compile(raw_template, **comp_context)
-                    component_templates.append(f'<template id="tpl-{meta.tag}">\n{compiled_tpl}\n</template>')
+                parent_t = self.context.get("t")
+
+                def _make_scoped_t(owning_module: str):
+                    def _scoped_t(key: str, default: str | None = None, **kw):
+                        kw.setdefault("module", owning_module)
+                        if callable(parent_t):
+                            return parent_t(key, default=default, **kw)
+                        return default if default is not None else key
+                    return _scoped_t
+
+                scoped = _make_scoped_t(comp.module_name)
+                comp_context["t"] = scoped
+                comp_context["_"] = scoped
+
+                compiled_tpl = self.compile(raw_tpl, **comp_context)
+                component_templates.append(f'<template id="{tid}">\n{compiled_tpl}\n</template>')
 
         # 5. Ensure core design system foundation and theme are registered in AssetManager
         version_param = self.context.get("app_version")

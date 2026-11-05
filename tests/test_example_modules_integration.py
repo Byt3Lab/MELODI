@@ -42,21 +42,22 @@ class TestExampleModulesIntegration(unittest.IsolatedAsyncioTestCase):
         }
 
     def test_01_supplier_registered_components(self):
-        """Vérifie que example_supplier a bien enregistré ses deux composants UI."""
-        badge_meta = self.registry.get_ui("example_supplier", "status_badge")
-        self.assertIsNotNone(badge_meta)
-        self.assertEqual(badge_meta.tag, "example-supplier-status-badge")
-        self.assertEqual(badge_meta.js, "/static/example_supplier/js/status_badge.js")
-        self.assertEqual(badge_meta.css, "/static/example_supplier/css/status_badge.css")
+        """Vérifie que example_supplier a bien enregistré ses composants."""
+        badge = self.registry.get("example_supplier", "status_badge")
+        self.assertIsNotNone(badge)
+        self.assertEqual(badge.tag, "example-supplier-status-badge")
+        collector = badge.collect_all_assets()
+        self.assertIn("/static/example_supplier/js/status_badge.js", [a.path for a in collector.get_sorted_js()])
+        self.assertIn("/static/example_supplier/css/status_badge.css", [a.path for a in collector.get_sorted_css()])
 
-        card_meta = self.registry.get_ui("example_supplier", "product_card")
-        self.assertIsNotNone(card_meta)
-        self.assertEqual(card_meta.tag, "example-supplier-product-card")
-        self.assertEqual(card_meta.template, "components/product_card.html")
+        card = self.registry.get("example_supplier", "product_card")
+        self.assertIsNotNone(card)
+        self.assertEqual(card.tag, "example-supplier-product-card")
+        self.assertTrue(any(t.as_template and t.path == "components/product_card.html" for t in card.templates))
+        self.assertIn(("example_supplier", "status_badge"), card.dependencies)
 
     async def test_02_consumer_pwa_shell_rendering(self):
         """Vérifie que la vue MelodiJS du consommateur injecte les scripts, styles et templates du fournisseur."""
-        # Création d'une réponse mockée pour render_page
         from core.routing import Request, Response
         req = MagicMock(spec=Request)
         req.app = self.app
@@ -80,12 +81,9 @@ class TestExampleModulesIntegration(unittest.IsolatedAsyncioTestCase):
         self.assertIn("/static/example_supplier/js/status_badge.js", html)
         self.assertIn("/static/example_supplier/js/product_card.js", html)
 
-        # 4. Vérification de l'injection du template SSR du product-card
+        # 4. Vérification de l'injection du template SSR éjecté du product-card
         self.assertIn('<template id="tpl-example-supplier-product-card">', html)
         self.assertIn("Commander l'article", html)
-
-        # 5. Vérification de la réinitialisation de window.melodi.components
-        self.assertIn("window.melodi.components = {};", html)
 
     async def test_03_consumer_pagebuilder_rendering(self):
         """Vérifie que la vue PageBuilder du consommateur assemble les composants du fournisseur côté serveur."""

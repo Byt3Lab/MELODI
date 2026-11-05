@@ -1,7 +1,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable, Any
-from .component import Component
+from .component import Component, ComponentTemplate
 
 
 @dataclass
@@ -26,14 +26,13 @@ class ComponentRegistry:
     """
     Central registry for reusable UI components.
     Prevents thread/request crosstalk by returning cloned copies of registered Component instances,
-    or dynamically evaluating factory callables.
-    Supports namespaced UI components with automatic script/stylesheet mapping.
+    or dynamically evaluating factory callables with contextual arguments.
     """
 
     def __init__(self):
         self.components: dict[str, Any] = {}
+        self.tag_index: dict[str, Any] = {}
         self.ui_components: dict[str, UIComponentMeta] = {}
-        self.tag_index: dict[str, UIComponentMeta] = {}
         # Set this instance as default registry
         ComponentRegistry.set_default(self)
 
@@ -50,68 +49,58 @@ class ComponentRegistry:
         cls._default_registry = registry
 
     def register(self, module_name: str, name: str, component: Component | Callable):
-        """Register a component instance, class, or factory callable."""
-        self.components[f"{module_name}.{name}"] = component
-
-    def register_ui(
-        self,
-        module_name: str,
-        name: str,
-        tag: str,
-        js: str | None = None,
-        css: str | None = None,
-        template: str | None = None,
-        props: list[str] | None = None,
-        dependencies: list[Any] | None = None,
-        factory: Callable | None = None,
-        description: str = ""
-    ):
-        """Register a UI component with its frontend tag, assets, and optional template."""
+        """
+        Register a component instance or factory callable.
+        Strict signature: (module_name, name, component).
+        """
         key = f"{module_name}.{name}"
-        meta = UIComponentMeta(
-            module_name=module_name,
-            name=name,
-            tag=tag,
-            js=js,
-            css=css,
-            template=template,
-            props=props or [],
-            dependencies=dependencies or [],
-            description=description
-        )
-        self.ui_components[key] = meta
-        self.tag_index[tag] = meta
+        self.components[key] = component
 
-        if factory:
-            self.register(module_name, name, factory)
+        # Index tag if available
+        if isinstance(component, Component) and component.tag:
+            self.tag_index[component.tag] = component
 
-    def get_ui(self, module_name: str, name: str) -> UIComponentMeta | None:
-        """Retrieve UI metadata for a given module and component name."""
-        return self.ui_components.get(f"{module_name}.{name}")
-
-    def get_ui_by_tag(self, tag: str) -> UIComponentMeta | None:
-        """Retrieve UI metadata by its custom HTML tag."""
-        return self.tag_index.get(tag)
-
-    def has_ui(self, module_name: str, name: str) -> bool:
-        """Check if a UI component is registered."""
-        return f"{module_name}.{name}" in self.ui_components
-
-    def list_ui_components(self) -> list[UIComponentMeta]:
-        """List all registered UI components."""
-        return list(self.ui_components.values())
-
-    def get(self, module_name: str, name: str, *args, **kwargs) -> Component | None:
+    def get(self, module_name: str, name: str, *args, **context) -> Component | None:
         """
         Retrieve a component.
-        - If registered item is a callable (factory or class), instantiate/call it.
-        - If registered item is an existing Component instance, return a deep clone.
+        - If callable: invoke with **context.
+        - If Component instance: return deep clone with updated context.
         """
-        comp = self.components.get(f"{module_name}.{name}")
+        key = f"{module_name}.{name}"
+        comp = self.components.get(key)
+        if comp is None:
+            return None
+
         if callable(comp):
-            return comp(*args, **kwargs)
+            try:
+                res = comp(*args, **context)
+            except TypeError:
+                res = comp()
+                if isinstance(res, Component) and context:
+                    res.update_context(context)
+            return res
+
         if isinstance(comp, Component):
-            return comp.clone()
+            cloned = comp.clone()
+            if context:
+                cloned.update_context(context)
+            return cloned
+
+        return comp
+
+    def get_by_tag(self, tag: str, **context) -> Component | None:
+        """Retrieve a component by its custom HTML tag."""
+        comp = self.tag_index.get(tag)
+        if comp is None:
+            return None
+        if callable(comp):
+            res = comp(**context)
+            return res
+        if isinstance(comp, Component):
+            cloned = comp.clone()
+            if context:
+                cloned.update_context(context)
+            return cloned
         return comp
 
     def has(self, module_name: str, name: str) -> bool:
@@ -123,7 +112,7 @@ class ComponentRegistry:
         return list(self.components.keys())
 
     def clear(self):
-        """Clear all registered components (useful for testing and reload)."""
+        """Clear all registered components."""
         self.components.clear()
-        self.ui_components.clear()
         self.tag_index.clear()
+        self.ui_components.clear()

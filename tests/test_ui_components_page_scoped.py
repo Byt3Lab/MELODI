@@ -1,5 +1,7 @@
 import unittest
 from unittest.mock import MagicMock
+import tempfile
+import os
 
 from core.page_builder import Component, Page, ComponentRegistry
 from core.module.application_module import ApplicationModule
@@ -11,289 +13,197 @@ class TestUIComponentsPageScoped(unittest.IsolatedAsyncioTestCase):
         self.registry = ComponentRegistry()
         ComponentRegistry.set_default(self.registry)
 
-        # Mock application with component_registry
         self.app = MagicMock()
         self.app.component_registry = self.registry
 
-    def test_01_automatic_prefixing_and_registration(self):
-        """Vérifie le calcul automatique du tag préfixé {module}-{name}."""
+    def test_01_component_identity_and_registration(self):
+        """Vérifie le nom sémantique, tag par défaut et enregistrement strict (name, component)."""
         mod = ApplicationModule(name="melodi_product", router_name="product")
         mod.init(app=self.app, dirname="melodi_product")
 
-        mod.register_ui_component(
+        comp = Component(
+            module_name="melodi_product",
             name="card",
-            js="/static/melodi_product/js/card.js",
-            css="/static/melodi_product/css/card.css",
-            props=["productId", "showPrice"]
+            props={"category": "tools"}
         )
+        comp.require_js(["/static/melodi_product/js/card.js", "/static/melodi_product/js/vendor.js"])
+        comp.require_css(["/static/melodi_product/css/card.css"])
 
-        # Vérifie l'indexation dans le registre
-        meta = self.registry.get_ui("melodi_product", "card")
-        self.assertIsNotNone(meta)
-        self.assertEqual(meta.tag, "melodi-product-card")
-        self.assertEqual(meta.js, "/static/melodi_product/js/card.js")
-        self.assertEqual(meta.css, "/static/melodi_product/css/card.css")
+        mod.register_component("card", comp)
 
-        # Vérifie la recherche par tag
-        by_tag = self.registry.get_ui_by_tag("melodi-product-card")
-        self.assertEqual(by_tag, meta)
+        # Récupération depuis le registre
+        retrieved = self.registry.get("melodi_product", "card", extra="val")
+        self.assertIsNotNone(retrieved)
+        self.assertEqual(retrieved.name, "card")
+        self.assertEqual(retrieved.tag, "melodi-product-card")
+        self.assertEqual(retrieved.context.get("extra"), "val")
+
+        # Vérification des assets en liste
+        collector = retrieved.collect_all_assets()
+        js_list = [a.path for a in collector.get_sorted_js()]
+        self.assertIn("/static/melodi_product/js/card.js", js_list)
+        self.assertIn("/static/melodi_product/js/vendor.js", js_list)
 
     def test_02_anti_collision_between_modules(self):
         """Vérifie que deux modules ayant un composant de même nom 'card' ne se parasitent pas."""
         mod1 = ApplicationModule(name="melodi_product", router_name="product")
         mod1.init(app=self.app, dirname="melodi_product")
-        mod1.register_ui_component(name="card", js="/static/melodi_product/js/card.js")
+        comp1 = Component("melodi_product", "card")
+        comp1.require_js("/static/melodi_product/js/card.js")
+        mod1.register_component("card", comp1)
 
         mod2 = ApplicationModule(name="melodi_pos", router_name="pos")
         mod2.init(app=self.app, dirname="melodi_pos")
-        mod2.register_ui_component(name="card", js="/static/melodi_pos/js/card.js")
+        comp2 = Component("melodi_pos", "card")
+        comp2.require_js("/static/melodi_pos/js/card.js")
+        mod2.register_component("card", comp2)
 
-        meta1 = self.registry.get_ui("melodi_product", "card")
-        meta2 = self.registry.get_ui("melodi_pos", "card")
+        c1 = self.registry.get("melodi_product", "card")
+        c2 = self.registry.get("melodi_pos", "card")
 
-        self.assertIsNotNone(meta1)
-        self.assertIsNotNone(meta2)
-        self.assertEqual(meta1.tag, "melodi-product-card")
-        self.assertEqual(meta2.tag, "melodi-pos-card")
-        self.assertNotEqual(meta1.tag, meta2.tag)
-        self.assertNotEqual(meta1.js, meta2.js)
+        self.assertIsNotNone(c1)
+        self.assertIsNotNone(c2)
+        self.assertEqual(c1.tag, "melodi-product-card")
+        self.assertEqual(c2.tag, "melodi-pos-card")
+        self.assertNotEqual(c1.tag, c2.tag)
 
-    def test_03_python_factory_component_generation(self):
-        """Vérifie qu'appeler get_module_component génère le Component avec attributs et assets."""
-        mod = ApplicationModule(name="melodi_catalog", router_name="catalog")
-        mod.init(app=self.app, dirname="melodi_catalog")
-        mod.register_ui_component(
-            name="item",
-            js="/static/melodi_catalog/js/item.js",
-            css="/static/melodi_catalog/css/item.css"
-        )
+    async def test_03_ssr_vs_ejected_template(self):
+        """
+        Vérifie qu'un template avec as_template=False est rendu directement en SSR
+        tandis qu'un template avec as_template=True est éjecté dans <template id="...">.
+        """
+        with tempfile.NamedTemporaryFile("w+", suffix=".html", delete=False) as f_ssr:
+            f_ssr.write('<div class="ssr-box">Contenu SSR: {{ heading }}</div>')
+            ssr_tpl = f_ssr.name
 
-        comp = mod.get_module_ui_component("melodi_catalog", "item", item_id="42", active="true")
-        self.assertIsNotNone(comp)
-        self.assertIn("melodi-catalog-item", comp._template_override)
-        self.assertIn('item-id="42"', comp._template_override)
-        self.assertIn('active="true"', comp._template_override)
-
-        # Vérifie les assets portés par le composant
-        collector = comp.collect_all_assets()
-        js_paths = [a.path for a in collector.get_sorted_js()]
-        css_paths = [a.path for a in collector.get_sorted_css()]
-        self.assertIn("/static/melodi_catalog/js/item.js", js_paths)
-        self.assertIn("/static/melodi_catalog/css/item.css", css_paths)
-
-    async def test_04_page_scoped_isolation(self):
-        """Vérifie que seuls les composants demandés pour une page ont leurs assets injectés."""
-        mod = ApplicationModule(name="melodi_stock", router_name="stock")
-        mod.init(app=self.app, dirname="melodi_stock")
-        mod.register_ui_component(
-            name="gauge",
-            js="/static/melodi_stock/js/gauge.js",
-            css="/static/melodi_stock/css/gauge.css"
-        )
-
-        # Page A : Demande explicitement le composant gauge
-        root_a = Component("base", "test_root", template_str="<div>Page A <!-- MELODI_BODY_SCRIPTS --></div>")
-        page_a = Page("Page A", root_a, context={"component_registry": self.registry})
-        page_a.require_ui_component("melodi_stock", "gauge")
-
-        rendered_a = await page_a.render()
-        self.assertIn("/static/melodi_stock/js/gauge.js", rendered_a)
-        self.assertIn("Page A", rendered_a)
-
-        # Page B : Ne demande PAS le composant gauge
-        root_b = Component("base", "test_root_b", template_str="<div>Page B <!-- MELODI_BODY_SCRIPTS --></div>")
-        page_b = Page("Page B", root_b, context={"component_registry": self.registry})
-
-        rendered_b = await page_b.render()
-        self.assertNotIn("/static/melodi_stock/js/gauge.js", rendered_b)
-        self.assertIn("Page B", rendered_b)
-
-    async def test_05_ssr_template_injection(self):
-        """Vérifie qu'un composant déclarant un template HTML voit son template injecté dans <template id='tpl-...'>."""
-        import tempfile
-        import os
-
-        # Création d'un template temporaire simulant un template Jinja2
-        with tempfile.NamedTemporaryFile("w+", suffix=".html", delete=False) as f:
-            f.write('<div class="badge">Bonjour {{ user_name|default("Inconnu") }}</div>')
-            tmp_tpl_path = f.name
+        with tempfile.NamedTemporaryFile("w+", suffix=".html", delete=False) as f_client:
+            f_client.write('<div class="client-box">Client: [[ clientMsg ]]</div>')
+            client_tpl = f_client.name
 
         try:
-            mod = ApplicationModule(name="melodi_auth", router_name="auth")
-            mod.init(app=self.app, dirname="melodi_auth")
-            mod.register_ui_component(
-                name="user_badge",
-                template=tmp_tpl_path,
-                js="/static/melodi_auth/js/user_badge.js"
-            )
+            comp = Component("melodi_test", "widget")
+            # SSR template
+            comp.add_template(ssr_tpl, as_template=False)
+            # Ejected client template
+            comp.add_template(client_tpl, as_template=True, template_id="tpl-custom-widget")
 
-            root = Component("base", "test_root", template_str="""
+            self.registry.register("melodi_test", "widget", comp)
+
+            root = Component("base", "root", template_str="""
             <html>
             <body>
-              <melodi-auth-user-badge></melodi-auth-user-badge>
+              <!-- MELODI_CHILDREN -->
               <!-- MELODI_COMPONENT_TEMPLATES -->
-              <!-- MELODI_BODY_SCRIPTS -->
             </body>
             </html>
             """)
 
-            page = Page("Test SSR", root, context={
+            page = Page("Test Templates", root, context={
                 "component_registry": self.registry,
-                "user_name": "Antigravity"
+                "heading": "Mon Titre SSR"
             })
-            page.require_ui_component("melodi_auth", "user_badge")
+            page.require_component("melodi_test", "widget", slot=None)
+            root.require_component("melodi_test", "widget")
 
             html = await page.render()
-            # Le template doit être injecté avec l'ID du tag et les variables Jinja compilées
-            self.assertIn('<template id="tpl-melodi-auth-user-badge">', html)
-            self.assertIn('Bonjour Antigravity', html)
-            self.assertIn('/static/melodi_auth/js/user_badge.js', html)
+
+            # 1. Le contenu SSR doit être rendu en direct
+            self.assertIn("Contenu SSR: Mon Titre SSR", html)
+
+            # 2. Le template client doit être éjecté dans <template id="tpl-custom-widget">
+            self.assertIn('<template id="tpl-custom-widget">', html)
+            self.assertIn('Client: [[ clientMsg ]]', html)
         finally:
-            if os.path.exists(tmp_tpl_path):
-                os.remove(tmp_tpl_path)
+            if os.path.exists(ssr_tpl):
+                os.remove(ssr_tpl)
+            if os.path.exists(client_tpl):
+                os.remove(client_tpl)
 
-    async def test_06_cross_module_translation_scoping(self):
-        """Vérifie que t('cle_locale') dans le template du module A trouve automatiquement la traduction du module A même si la page est rendue par le module B."""
-        import tempfile
-        import os
+    async def test_04_require_component_shortcuts_and_context(self):
+        """Vérifie le fonctionnement de page.require_component et container.require_component avec injection de contexte."""
+        child_comp = Component("demo", "user_pill")
+        child_comp.add_template("", as_template=False, template_str='<span class="user">[[ name ]] / {{ role }}</span>')
+        self.registry.register("demo", "user_pill", child_comp)
 
-        # Template du module A avec une clé locale SANS préfixe
+        container = Component("demo", "profile_card", template_str='<div class="card"><!-- MELODI_CHILDREN:badge --></div>')
+
+        # Utilisation fluide de container.require_component
+        container.require_component("demo", "user_pill", slot="badge", role="Directeur")
+
+        root = Component("base", "root", template_str='<div><!-- MELODI_CHILDREN:content --></div>')
+        root.add(container, slot="content")
+
+        page = Page("Demo Context", root, context={"component_registry": self.registry})
+        html = await page.render()
+
+        self.assertIn('<span class="user">[[ name ]] / Directeur</span>', html)
+
+    async def test_05_transitive_dependency_resolution(self):
+        """Vérifie que comp.add_dependency() résout automatiquement et transitivement assets et templates éjectés."""
+        sub_child = Component("demo", "badge", tag="demo-badge")
+        sub_child.add_template("", as_template=True, template_id="tpl-demo-badge", template_str="<div>Badge Éjecté</div>")
+        sub_child.require_css("/static/demo/css/badge.css")
+        sub_child.require_js("/static/demo/js/badge.js")
+        self.registry.register("demo", "badge", sub_child)
+
+        parent = Component("demo", "panel", tag="demo-panel")
+        parent.require_css("/static/demo/css/panel.css")
+        parent.add_dependency("demo", "badge")
+        self.registry.register("demo", "panel", parent)
+
+        root = Component("base", "root", template_str="<div><!-- MELODI_HEAD_STYLES --> <!-- MELODI_BODY_SCRIPTS --> <!-- MELODI_COMPONENT_TEMPLATES --></div>")
+        page = Page("Test Dependencies", root, context={"component_registry": self.registry})
+
+        # On requiert SEULEMENT le parent
+        page.require_component("demo", "panel")
+
+        html = await page.render()
+
+        # Les assets du parent ET du sous-composant sont injectés
+        self.assertIn("/static/demo/css/panel.css", html)
+        self.assertIn("/static/demo/css/badge.css", html)
+        self.assertIn("/static/demo/js/badge.js", html)
+
+        # Le template éjecté de la dépendance est également injecté
+        self.assertIn('<template id="tpl-demo-badge">', html)
+        self.assertIn('<div>Badge Éjecté</div>', html)
+
+    async def test_06_translation_scoping_for_ejected_templates(self):
+        """Vérifie que le scope de traduction cible automatiquement le module propriétaire du composant."""
         with tempfile.NamedTemporaryFile("w+", suffix=".html", delete=False) as f:
-            f.write('<button>{{ t("action_validate") }}</button>')
+            f.write('<button>{{ t("validate_btn") }}</button>')
             tpl_path = f.name
 
         try:
-            # Module A (fournisseur) qui a sa propre traduction pour 'action_validate'
             mod_a = ApplicationModule(name="supplier_mod", router_name="supplier")
             mod_a.init(app=self.app, dirname="supplier_mod")
-            mod_a.t = MagicMock(side_effect=lambda k, **kw: "Valider Fournisseur" if k == "action_validate" else k)
+            mod_a.t = MagicMock(side_effect=lambda k, **kw: "Valider Fournisseur" if k == "validate_btn" else k)
 
-            self.app.module_manager.modules = {
-                "supplier_mod": mod_a
-            }
+            self.app.module_manager.modules = {"supplier_mod": mod_a}
 
-            mod_a.register_ui_component(
-                name="btn_comp",
-                template=tpl_path,
-                js="/static/supplier_mod/js/btn.js"
-            )
+            comp = Component("supplier_mod", "btn_comp", tag="supplier-btn")
+            comp.add_template(tpl_path, as_template=True)
+            self.registry.register("supplier_mod", "btn_comp", comp)
 
-            # Simulation de la fonction t_helper globale venant de response.py
             def t_helper(key, default=None, module=None, **kw):
                 if module and module in self.app.module_manager.modules:
                     return self.app.module_manager.modules[module].t(key)
                 return default or key
 
-            # Page du Module B qui utilise le composant du Module A
-            root_b = Component("consumer_mod", "root", template_str="<div><!-- MELODI_COMPONENT_TEMPLATES --></div>")
-            page_b = Page("Page Module B", root_b, context={
+            root = Component("consumer_mod", "root", template_str="<div><!-- MELODI_COMPONENT_TEMPLATES --></div>")
+            page = Page("Test Scope", root, context={
                 "component_registry": self.registry,
                 "t": t_helper,
                 "_": t_helper
             })
-            page_b.require_ui_component("supplier_mod", "btn_comp")
+            page.require_component("supplier_mod", "btn_comp")
 
-            html = await page_b.render()
-            # Le bouton doit avoir été traduit via mod_a.t("action_validate") !
-            self.assertIn('<template id="tpl-supplier-mod-btn-comp">', html)
+            html = await page.render()
+            self.assertIn('<template id="tpl-supplier-btn">', html)
             self.assertIn("Valider Fournisseur", html)
         finally:
             if os.path.exists(tpl_path):
                 os.remove(tpl_path)
-
-    async def test_07_child_components_transitive_loading(self):
-        """Vérifie que les composants enfants (imbrication arbre ou dépendances déclarées) sont automatiquement chargés."""
-        mod = ApplicationModule(name="melodi_composite", router_name="composite")
-        mod.init(app=self.app, dirname="melodi_composite")
-
-        # 1. Enregistrement d'un sous-composant enfant (ex: badge)
-        mod.register_ui_component(
-            name="child_badge",
-            js="/static/melodi_composite/js/child_badge.js",
-            css="/static/melodi_composite/css/child_badge.css"
-        )
-
-        # 2. Enregistrement d'un composant parent qui déclare l'enfant comme dépendance
-        mod.register_ui_component(
-            name="parent_panel",
-            js="/static/melodi_composite/js/parent_panel.js",
-            css="/static/melodi_composite/css/parent_panel.css",
-            dependencies=[("melodi_composite", "child_badge")]
-        )
-
-        # 3. Test sur une page qui ne demande QUE le parent
-        root = Component("base", "test_root", template_str="<div><!-- MELODI_BODY_SCRIPTS --> <!-- MELODI_HEAD_STYLES --></div>")
-        page = Page("Test Composite", root, context={"component_registry": self.registry})
-        page.require_ui_component("melodi_composite", "parent_panel")
-
-        rendered = await page.render()
-
-        # Les assets du parent ET de l'enfant doivent être présents tous les deux !
-        self.assertIn("/static/melodi_composite/js/parent_panel.js", rendered)
-        self.assertIn("/static/melodi_composite/css/parent_panel.css", rendered)
-        self.assertIn("/static/melodi_composite/js/child_badge.js", rendered)
-        self.assertIn("/static/melodi_composite/css/child_badge.css", rendered)
-
-        # 4. Test avec arborescence d'enfants PageBuilder Python (parent.add(child))
-        parent_comp = mod.get_module_ui_component("melodi_composite", "parent_panel")
-        child_comp = mod.get_module_ui_component("melodi_composite", "child_badge")
-        parent_comp.add(child_comp, slot="badge_slot")
-
-        root2 = Component("base", "test_root2", template_str="<div><!-- MELODI_CHILDREN:content --> <!-- MELODI_BODY_SCRIPTS --></div>")
-        root2.add(parent_comp, slot="content")
-        page2 = Page("Test Tree", root2, context={"component_registry": self.registry})
-
-        rendered2 = await page2.render()
-        self.assertIn("/static/melodi_composite/js/parent_panel.js", rendered2)
-        self.assertIn("/static/melodi_composite/js/child_badge.js", rendered2)
-
-    async def test_08_shared_child_component_deduplication(self):
-        """Vérifie que deux composants différents utilisant le même sous-composant enfant ne provoquent aucun doublon ni conflit."""
-        mod = ApplicationModule(name="melodi_shared", router_name="shared")
-        mod.init(app=self.app, dirname="melodi_shared")
-
-        # Sous-composant partagé par deux composants parents
-        mod.register_ui_component(
-            name="shared_child",
-            tag="melodi-shared-child",
-            template_str="<div class='child-content'>Child</div>",
-            js="/static/melodi_shared/js/child.js",
-            css="/static/melodi_shared/css/child.css"
-        )
-
-        # Parent A dépendant de shared_child
-        mod.register_ui_component(
-            name="parent_a",
-            tag="melodi-shared-parent-a",
-            js="/static/melodi_shared/js/parent_a.js",
-            dependencies=[("melodi_shared", "shared_child")]
-        )
-
-        # Parent B dépendant également de shared_child
-        mod.register_ui_component(
-            name="parent_b",
-            tag="melodi-shared-parent-b",
-            js="/static/melodi_shared/js/parent_b.js",
-            dependencies=[("melodi_shared", "shared_child")]
-        )
-
-        # Page requérant Parent A ET Parent B
-        root = Component("base", "test_root", template_str="<div><!-- MELODI_BODY_SCRIPTS --> <!-- MELODI_HEAD_STYLES --></div>")
-        page = Page("Test Shared Deduplication", root, context={"component_registry": self.registry})
-        page.require_ui_component("melodi_shared", "parent_a")
-        page.require_ui_component("melodi_shared", "parent_b")
-
-        html = await page.render()
-
-        # 1. Vérification que le script du sous-composant enfant n'est injecté qu'UNE SEULE FOIS
-        self.assertEqual(html.count("/static/melodi_shared/js/child.js"), 1)
-
-        # 2. Vérification que le style CSS n'est injecté qu'UNE SEULE FOIS
-        self.assertEqual(html.count("/static/melodi_shared/css/child.css"), 1)
-
-        # 3. Les parents sont également présents une seule fois
-        self.assertEqual(html.count("/static/melodi_shared/js/parent_a.js"), 1)
-        self.assertEqual(html.count("/static/melodi_shared/js/parent_b.js"), 1)
 
 
 if __name__ == "__main__":

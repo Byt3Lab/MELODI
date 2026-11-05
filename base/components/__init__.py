@@ -1,53 +1,162 @@
 from core.page_builder import Component
 from ..config import MODULE_NAME
 
-header_comp = lambda: Component(module_name=MODULE_NAME, name="components.header")
-footer_comp = lambda: Component(module_name=MODULE_NAME, name="components.footer")
-def layout_comp() -> Component:
-    comp = Component(module_name=MODULE_NAME, name="components.layout")
-    comp.require_css("/static/base/design_system/tokens.css", priority=0)
-    comp.require_css("/static/base/design_system/components.css", priority=10)
+def header_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="header", context=context)
+    comp.add_template("components/header.html")
+    return comp
+
+def footer_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="footer", context=context)
+    comp.add_template("components/footer.html")
+    return comp
+
+def layout_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="layout", context=context)
+    comp.add_template("components/layout.html")
+    comp.require_css([
+        "/static/base/design_system/tokens.css",
+        "/static/base/design_system/components.css"
+    ], priority=0)
     return comp
 
 # Admin-specific layouts
-def layout_admin_comp() -> Component:
-    comp = Component(module_name=MODULE_NAME, name="components.layout_admin")
+def layout_admin_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="layout_admin", context=context)
+    comp.add_template("components/layout_admin.html")
     comp.require_css("/static/base/admin.css", priority=15)
     comp.require_js("/static/base/websocket/websocket_manager.js", priority=15)
     return comp
 
-layout_admin_sidebar_comp = lambda: Component(module_name=MODULE_NAME, name="components.layout_admin_sidebar")
-layout_admin_header_comp = lambda: Component(module_name=MODULE_NAME, name="components.layout_admin_header")
-layout_admin_scripts_comp = lambda: Component(module_name=MODULE_NAME, name="components.layout_admin_scripts")
+def layout_admin_sidebar_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="layout_admin_sidebar", context=context)
+    comp.add_template("components/layout_admin_sidebar.html")
+    return comp
+
+def layout_admin_header_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="layout_admin_header", context=context)
+    comp.add_template("components/layout_admin_header.html")
+    return comp
+
+def layout_admin_scripts_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="layout_admin_scripts", context=context)
+    comp.add_template("components/layout_admin_scripts.html")
+    return comp
 
 # Reusable Filters & Paginations
-branch_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.branch_filter", context=context)
-geo_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.geo_filter", context=context)
-media_picker_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.media_picker", context=context)
-user_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.user_filter", context=context)
-contact_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.contact_filter", context=context)
-role_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.role_filter", context=context)
-permission_filter_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.filters.permission_filter", context=context)
-pagination_comp = lambda context=None: Component(module_name=MODULE_NAME, name="components.paginations.pagination", context=context)
+def branch_filter_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="branch_filter", context=context)
+    comp.add_template("components/filters/branch_filter.html")
+    return comp
 
-home_page_comp = lambda: Component(module_name=MODULE_NAME, name="home")
-home_welcome_page_comp = lambda: Component(module_name=MODULE_NAME, name="home_welcome")
-home_welcome_comp = home_welcome_page_comp  # alias for compatibility
-error_database_connexion_page_comp = lambda: Component(module_name=MODULE_NAME, name="error_con_database")
-finish_install_page_comp = lambda context=None: Component(module_name=MODULE_NAME, name="install.finish", context=context)
-restart_required_page_comp = lambda context=None: Component(module_name=MODULE_NAME, name="install.restart_required", context=context)
+def geo_filter_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="geo_filter", context=context)
+    comp.add_template("components/filters/geo_filter.html")
+    return comp
 
-login_page_comp = lambda: Component(module_name=MODULE_NAME, name="login")
-register_page_comp = lambda: Component(module_name=MODULE_NAME, name="register")
-forget_password_page_comp = lambda: Component(module_name=MODULE_NAME, name="forget_password")
-reset_password_page_comp = lambda: Component(module_name=MODULE_NAME, name="reset_password")
+def media_picker_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="media_picker", context=context)
+    comp.add_template("components/filters/media_picker.html")
+    return comp
 
-install_page_comp = lambda: Component(module_name=MODULE_NAME, name="install.install")
-install_step_1_page_comp = lambda: Component(module_name=MODULE_NAME, name="install.step1")
-install_step_2_page_comp = lambda: Component(module_name=MODULE_NAME, name="install.step2")
-install_step_3_page_comp = lambda: Component(module_name=MODULE_NAME, name="install.step3")
-install_step_4_page_comp = lambda: Component(module_name=MODULE_NAME, name="install.step4")
-install_finish_page_comp = lambda: Component(module_name=MODULE_NAME, name="install.finish")
+def user_filter_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="user_filter", context=context)
+    comp.add_template("components/filters/user_filter.html")
+    return comp
+
+def contact_filter_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="contact_filter", context=context)
+    comp.add_template("components/filters/contact_filter.html")
+    return comp
+
+def role_filter_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="role_filter", context=context)
+    comp.add_template("components/filters/role_filter.html")
+    return comp
+
+def permission_filter_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="permission_filter", context=context)
+    comp.add_template("components/filters/permission_filter.html")
+    return comp
+
+def pagination_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="pagination", context=context)
+    comp.add_template("components/paginations/pagination.html")
+    return comp
+
+def home_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="home", context=context)
+    comp.add_template("home.html")
+    return comp
+
+def home_welcome_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="home_welcome", context=context)
+    comp.add_template("home_welcome.html")
+    return comp
+
+home_welcome_comp = home_welcome_page_comp
+
+def error_database_connexion_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="error_con_database", context=context)
+    comp.add_template("error_con_database.html")
+    return comp
+
+def finish_install_page_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="finish_install", context=context)
+    comp.add_template("install/finish.html")
+    return comp
+
+def restart_required_page_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="restart_required", context=context)
+    comp.add_template("install/restart_required.html")
+    return comp
+
+def login_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="login", context=context)
+    comp.add_template("login.html")
+    return comp
+
+def register_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="register", context=context)
+    comp.add_template("register.html")
+    return comp
+
+def forget_password_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="forget_password", context=context)
+    comp.add_template("forget_password.html")
+    return comp
+
+def reset_password_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="reset_password", context=context)
+    comp.add_template("reset_password.html")
+    return comp
+
+def install_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="install", context=context)
+    comp.add_template("install/install.html")
+    return comp
+
+def install_step_1_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="install_step1", context=context)
+    comp.add_template("install/step1.html")
+    return comp
+
+def install_step_2_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="install_step2", context=context)
+    comp.add_template("install/step2.html")
+    return comp
+
+def install_step_3_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="install_step3", context=context)
+    comp.add_template("install/step3.html")
+    return comp
+
+def install_step_4_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="install_step4", context=context)
+    comp.add_template("install/step4.html")
+    return comp
+
+install_finish_page_comp = finish_install_page_comp
 
 
 def admin_layout(content_comp: Component) -> Component:

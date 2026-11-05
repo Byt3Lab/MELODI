@@ -1715,17 +1715,35 @@ class Base(ApplicationModule):
         self.add_middlewares()
 
         from .components import (
-            admin_layout, layout_comp, pagination_comp, branch_filter_comp, geo_filter_comp, media_picker_comp,
+            admin_layout, layout_comp, layout_admin_comp, header_comp, footer_comp,
+            layout_admin_sidebar_comp, layout_admin_header_comp, layout_admin_scripts_comp,
+            pagination_comp, branch_filter_comp, geo_filter_comp, media_picker_comp,
+            user_filter_comp, contact_filter_comp, role_filter_comp, permission_filter_comp,
             ds_button, ds_badge, ds_card, ds_stat_card, ds_empty_state, ds_data_table, ds_alert, ds_modal,
             ds_form_field, ds_avatar, ds_spinner, ds_divider, ds_breadcrumb
         )
         self.register_many_components({
             "admin_layout": admin_layout,
+            "layout": layout_comp,
             "base_layout": layout_comp,
+            "layout_admin": layout_admin_comp,
+            "header": header_comp,
+            "footer": footer_comp,
+            "admin_sidebar": layout_admin_sidebar_comp,
+            "admin_header": layout_admin_header_comp,
+            "admin_scripts": layout_admin_scripts_comp,
+            "pagination": pagination_comp,
             "pagination_comp": pagination_comp,
+            "branch_filter": branch_filter_comp,
             "branch_filter_comp": branch_filter_comp,
+            "geo_filter": geo_filter_comp,
             "geo_filter_comp": geo_filter_comp,
+            "media_picker": media_picker_comp,
             "media_picker_comp": media_picker_comp,
+            "user_filter": user_filter_comp,
+            "contact_filter": contact_filter_comp,
+            "role_filter": role_filter_comp,
+            "permission_filter": permission_filter_comp,
             "ds_button": ds_button,
             "ds_badge": ds_badge,
             "ds_card": ds_card,

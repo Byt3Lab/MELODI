@@ -1181,9 +1181,9 @@ MELODI combines the power of server-side component composition ([`core/page_buil
 
 #### 2. Pattern for Creating Reusable MelodiJS Components via `core/page_builder`
 
-Reusable components must be encapsulated as standard `Component` factories in Python, paired with a Jinja2 template and an ES module script.
+Reusable components are defined as `Component` instances or factory functions, with their templates, scripts, stylesheets, and dependencies explicitly configured.
 
-##### A. Python Component Factory (`core/page_builder` / `ComponentRegistry`)
+##### A. Python Component Creation (`core/page_builder`)
 ```python
 from core.page_builder import Component
 
@@ -1198,21 +1198,25 @@ def MelodiDataTable(
     """
     comp = Component(
         module_name=module_name,
-        name="components/melodi_data_table",
+        name="data_table",
         context={
             "api_url": api_url,
             "columns": columns,
             "table_title": title
         }
     )
-    # Automatically declare script dependencies; AssetManager deduplicates them at layout level
-    comp.require_js("/static/base/melodiJS/melodijs.js", priority=15, type="module")
-    comp.require_js("/static/base/js/components/melodi_data_table.js", priority=25, type="module")
+    # Add SSR or client template
+    comp.add_template("components/melodi_data_table.html", as_template=False)
+    # Declarative script and style dependencies (accepts str or list[str])
+    comp.require_js([
+        "/static/base/melodiJS/melodijs.js",
+        "/static/base/js/components/melodi_data_table.js"
+    ], priority=25)
     return comp
 ```
-Register the component in the application registry during module setup:
+Register the component in the application registry during module setup with strict `(name, component)` signature:
 ```python
-self.app.component_registry.register("base", "data_table", MelodiDataTable)
+self.register_component("data_table", MelodiDataTable)
 ```
 
 ##### B. Template Jinja2 with i18n & Skeleton Loaders (`templates/components/melodi_data_table.html`)
@@ -1318,7 +1322,7 @@ class ContactsWebController:
         return await response.render_page(page)
 ```
 
-#### 3. Standard de Composants UI Partagés et Scopés par Page (`register_ui_component` & `require_ui_component`)
+#### 3. Standard de Composants UI Partagés et Scopés par Page (`register_component` & `require_component`)
 
 Pour permettre à un module A d'exposer des composants réutilisables qu'un module B peut consommer directement dans MelodiJS ou PageBuilder sans aucun couplage physique ni risque de collision :
 
@@ -1329,25 +1333,32 @@ Pour permettre à un module A d'exposer des composants réutilisables qu'un modu
 Cette convention garantit que deux modules déclarant un composant de nom générique (ex: `card`, `badge`, `filter`) ne s'écrasent jamais.
 
 ##### B. Déclaration par le Module Fournisseur
+Le composant est instancié avec son identité sémantique (`name`), ses templates et assets, puis enregistré directement :
 ```python
 # Dans modules/melodi_product/module.py
-self.register_ui_component(
-    name="card",                                           # Clé interne
-    template="components/card.html",                       # Optionnel : template Jinja2 côté serveur (i18n)
-    js="/static/melodi_product/js/card.js",                # Script client MelodiJS
-    css="/static/melodi_product/css/card.css",             # Styles dédiés
-    props=["productId", "title", "price"]                  # Props déclarées
+card = Component(
+    module_name=self.dirname,
+    name="card",                                           # Slug sémantique unique
+    tag="melodi-product-card"                              # Balise HTML MelodiJS
 )
+# Template éjecté pour MelodiJS (ou as_template=False pour rendu direct SSR)
+card.add_template("components/card.html", as_template=True, template_id="tpl-melodi-product-card")
+card.require_js("/static/melodi_product/js/card.js")
+card.require_css("/static/melodi_product/css/card.css")
+
+# Enregistrement direct (name, component)
+self.register_component("card", card)
 ```
 
-##### C. Gestion des Templates : Inline JS vs Jinja2 SSR
-- **Composant UI rapide** : Le template est écrit directement en chaîne dans le JS du composant (`template: '<div class="ds-card">...</div>'`).
-- **Composant avec traductions `{{ t(...) }}`** : Le fichier template dans `templates/` est automatiquement compilé par PageBuilder lors de la requête et injecté dans la page sous forme de `<template id="tpl-{tag}">...</template>`. Le composant JS y accède nativement via `template: { el: '#tpl-{tag}' }`.
+##### C. Gestion des Templates : SSR vs Éjection MelodiJS (`as_template`)
+- **`as_template=False` (Défaut)** : Le template est compilé et rendu directement côté serveur dans le slot du composant. Même si du CSS/JS est attaché (ex: charts, vanilla JS), aucune balise `<template>` n'est générée.
+- **`as_template=True`** : Le template Jinja2 dans `templates/` est automatiquement pré-compilé (avec scoped translations `t()`) et éjecté dans la page sous forme de `<template id="{template_id}">...</template>`. Le composant JS MelodiJS y accède nativement via `template: { el: '#tpl-{tag}' }`.
+- **`template_id`** : Personnalisable à volonté (défaut : `tpl-{tag}`).
 
 ##### D. Règle Obligatoire de Traduction Scintillée pour les Composants Globaux (`t('module_name.item')`)
 > [!IMPORTANT]
 > **Scoper systématiquement les clés de traduction avec le nom du module** :
-> Lorsqu'un composant est développé pour être utilisé de façon globale ou inter-modules (via `register_ui_component`, `PageBuilder`, ou partagé entre plusieurs modules), vous **DEVEZ TOUJOURS préfixer la clé de traduction avec le nom du module** :
+> Lorsqu'un composant est développé pour être utilisé de façon globale ou inter-modules (via `PageBuilder` ou partagé entre plusieurs modules), vous **DEVEZ TOUJOURS préfixer la clé de traduction avec le nom du module** :
 > ```jinja2
 > <button type="button" class="btn btn-primary">
 >   {{ t('melodi_product.order_btn', 'Commander') }}
@@ -1358,20 +1369,21 @@ self.register_ui_component(
 > 2. **Élimination totale des collisions** : Cela évite qu'une clé générique (ex: `title`, `order_btn`, `submit`, `cancel`) n'aille piocher accidentellement la traduction du module hôte (`module_B`) ou du module `base`.
 > 3. **Portabilité et autonomie** : Le composant emporte ses propres traductions et s'exécute de façon parfaitement autonome, quel que soit le module hôte dans lequel il est instancié.
 
-##### E. Ciblage par Page (Non-Global)
+##### E. Ciblage par Page et Raccourci Tout-en-Un `require_component`
 Pour des raisons de performance et de légèreté, les scripts et styles d'un composant ne sont **JAMAIS** chargés globalement sur toutes les pages de l'ERP. Seuls les composants requis par la page courante sont injectés :
 - **Dans un contrôleur Web (PWA / Coquille MelodiJS)** :
   ```python
   page = Page("Point de Vente", layout_comp().add(shell))
-  page.require_ui_component("melodi_product", "card")
-  page.require_ui_component("example_supplier", "status_badge")
+  # Charge scripts, styles et templates éjectés sans polluer le DOM SSR
+  page.require_component("melodi_product", "card")
+  page.require_component("example_supplier", "status_badge")
   return await response.render_page(page)
   ```
 - **Dans un contrôleur Web (PageBuilder Python pur)** :
   ```python
-  card = request.app.component_registry.get("melodi_product", "card", product_id=10)
-  container.add(card)
-  # PageBuilder détecte automatiquement le composant et injecte ses assets !
+  container = Component("mon_module", "view")
+  # Raccourci conteneur fluide : instancie avec contexte et ajoute au slot
+  container.require_component("melodi_product", "card", slot="product_slot", product_id=10)
   ```
 - **Consommation côté client (MelodiJS)** :
   ```javascript
@@ -1385,27 +1397,23 @@ Pour des raisons de performance et de légèreté, les scripts et styles d'un co
 ##### F. Gestion et Chargement Automatique des Composants Enfants
 Lorsqu'un composant UI réutilisable comporte des composants enfants (composant composite), MELODI garantit leur chargement selon trois mécanismes complémentaires :
 
-1. **Parcours récursif de l'arbre PageBuilder en Python (`parent.add(child)`)** :
-   Si vous assemblez une hiérarchie côté serveur en Python en ajoutant des enfants dans des slots :
+1. **Parcours récursif de l'arbre PageBuilder en Python (`container.require_component` ou `parent.add(child)`)** :
+   Si vous assemblez une hiérarchie côté serveur en Python :
    ```python
-   card = request.app.component_registry.get("melodi_product", "card")
-   badge = request.app.component_registry.get("example_supplier", "status_badge")
-   card.add(badge, slot="header_slot")
-   container.add(card)
+   container.require_component("melodi_product", "card", slot="main")
    ```
-   `page.render()` appelle récursivement `collect_ui_metas()` sur toute l'arborescence. Les assets (CSS, JS) et templates Jinja2 de **tous les enfants et sous-enfants** sont collectés et injectés automatiquement sans doublon.
+   `page.render()` appelle récursivement la collecte sur toute l'arborescence. Les assets (CSS, JS) et templates Jinja2 de **tous les enfants et sous-enfants** sont collectés et injectés automatiquement sans doublon.
 
-2. **Résolution transitive des dépendances déclarées (`dependencies=[...]`)** :
-   Si le template d'un composant parent utilise directement les balises d'un composant enfant (par exemple `product_card` qui intègre `<example-supplier-status-badge>` dans son template), le composant parent déclare ses dépendances lors de son enregistrement :
+2. **Résolution transitive des dépendances déclarées (`comp.add_dependency(...)`)** :
+   Si le template d'un composant parent utilise directement les balises d'un composant enfant (par exemple `product_card` qui intègre `<example-supplier-status-badge>` dans son template), le composant parent déclare ses dépendances lors de sa création :
    ```python
-   self.register_ui_component(
-       name="product_card",
-       template="components/product_card.html",
-       js="/static/example_supplier/js/product_card.js",
-       dependencies=[("example_supplier", "status_badge")] # ou ["example_supplier.status_badge"]
-   )
+   card = Component(self.dirname, "product_card", tag="example-supplier-product-card")
+   card.add_template("components/product_card.html", as_template=True)
+   card.require_js("/static/example_supplier/js/product_card.js")
+   card.add_dependency("example_supplier", "status_badge")
+   self.register_component("product_card", card)
    ```
-   Dès lors qu'une page requiert le parent (`page.require_ui_component("example_supplier", "product_card")`), PageBuilder résout automatiquement et transitivement la chaîne de dépendances. Le badge enfant est ainsi chargé dans `window.melodi.components` sans que le consommateur n'ait à le demander manuellement.
+   Dès lors qu'une page requiert le parent (`page.require_component("example_supplier", "product_card")`), PageBuilder résout automatiquement et transitivement la chaîne de dépendances. Le badge enfant est ainsi chargé dans `window.melodi.components` sans que le consommateur n'ait à le demander manuellement.
 
 3. **Imbrication réactive côté client MelodiJS (`<slot></slot>` & Balises Enfants)** :
    - Si le parent propose un `<slot></slot>`, le template client peut injecter n'importe quel enfant :

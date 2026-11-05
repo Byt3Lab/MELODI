@@ -17,10 +17,12 @@ def _with_design_system_assets(comp: Component, comp_name: str | None = None) ->
     are automatically attached to the component.
     """
     # 1. Assets communs de base (dédupliqués automatiquement avec ordre de priorité garanti)
-    comp.require_css("/static/base/design_system/tokens.css", priority=0)
-    comp.require_css("/static/base/design_system/common.css", priority=5)
+    comp.require_css([
+        "/static/base/design_system/tokens.css",
+        "/static/base/design_system/common.css",
+        "/static/base/design_system/components.css"
+    ], priority=5)
     comp.require_js("/static/base/design_system/common.js", priority=5)
-    comp.require_css("/static/base/design_system/components.css", priority=10)
 
     # 2. Détermination du nom du composant (ex: 'button', 'modal', etc.)
     target_name = comp_name
@@ -31,8 +33,17 @@ def _with_design_system_assets(comp: Component, comp_name: str | None = None) ->
             "accordion": "collapse",
         }
         target_name = aliases.get(raw_name, raw_name)
+    elif not target_name:
+        target_name = comp.name
 
-    # 3. Chargement automatique des fichiers dédiés CSS et JS s'ils existent
+    if comp.name.startswith("design_system.components."):
+        comp.name = f"ds_{target_name}"
+
+    # 3. Attacher le template correspondant si non encore attaché
+    if not comp.templates and target_name:
+        comp.add_template(f"design_system/components/{target_name}.html")
+
+    # 4. Chargement automatique des fichiers dédiés CSS et JS s'ils existent
     if target_name:
         css_file = join_paths(STATIC_COMPONENTS_DIR, target_name, f"{target_name}.css")
         if path_exist(css_file):
