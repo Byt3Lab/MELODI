@@ -1,0 +1,2 @@
+function a(r,n={}){var i,o,s;const t=typeof r=="string"?parseFloat(r):r!=null?r:0,e=(i=n.currency)!=null?i:"EUR",u=(o=n.locale)!=null?o:"fr-FR",c=(s=n.decimals)!=null?s:2;if(isNaN(t))return"-";try{return new Intl.NumberFormat(u,{style:"currency",currency:e,minimumFractionDigits:c,maximumFractionDigits:c}).format(t)}catch(m){return"".concat(t.toFixed(c)," ").concat(e)}}function l(r,n=50){return r?r.length>n?"".concat(r.slice(0,n),"..."):r:""}export{a as formatCurrency,l as truncateText};
+//# sourceMappingURL=formatters.js.map

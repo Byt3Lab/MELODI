@@ -112,26 +112,26 @@ class ModulesAPIController:
 
     @staticmethod
     async def on_module_api(request: Request, response: Response):
-        mod = request.params.get("mod")
+        mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
         await request.app.module_manager.on_module(mod)
         request.app.reload()
-        return response.render_json({"module": mod})
+        return response.render_json({"success": True, "module": mod})
 
     @staticmethod
     async def off_module_api(request: Request, response: Response):
-        mod = request.params.get("mod")
+        mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
         await request.app.module_manager.off_module(mod)
         request.app.reload()
-        return response.render_json({"module": mod})
+        return response.render_json({"success": True, "module": mod})
 
     @staticmethod
     async def remove_module_api(request: Request, response: Response):
-        mod = request.params.get("mod")
+        mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
         module_service = ModuleService(module=request.module)
         success, message = await module_service.remove_module(mod)
         if success:
             request.app.reload()
-            return response.render_json({"message": message})
-        return response.render_json({"error": message}), 400
+            return response.render_json({"success": True, "message": message})
+        return response.render_json({"success": False, "error": message}), 400
 
 __all__ = ["ModulesAPIController"]

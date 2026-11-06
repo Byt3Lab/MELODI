@@ -1,0 +1,541 @@
+<div class="container-fluid py-3">
+  <!-- Ancrage racine de la SPA Paramètres Système MelodiJS -->
+  <div id="settings-app">
+    <!-- Skeleton loader initial pour éviter les sauts de page / FOUC -->
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="ds-skeleton-line" style="width: 260px; height: 32px;"></div>
+        <div class="ds-skeleton-line" style="width: 140px; height: 36px;"></div>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-3">
+          <div class="ds-skeleton-line mb-2" style="height: 42px;"></div>
+          <div class="ds-skeleton-line mb-2" style="height: 42px;"></div>
+          <div class="ds-skeleton-line mb-2" style="height: 42px;"></div>
+          <div class="ds-skeleton-line mb-2" style="height: 42px;"></div>
+          <div class="ds-skeleton-line mb-2" style="height: 42px;"></div>
+        </div>
+        <div class="col-md-9">
+          <div class="ds-skeleton-line mb-3" style="height: 40px;"></div>
+          <div class="ds-skeleton-line mb-3" style="height: 120px;"></div>
+          <div class="ds-skeleton-line mb-3" style="height: 120px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- Templates serveur pré-traduits via Jinja2 pour MelodiJS                 -->
+<!-- ======================================================================= -->
+
+<template id="tpl-settings-general">
+  <div class="settings-view">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('settings.title', 'Paramètres Généraux du Système') }}</h2>
+        <p class="text-muted small mb-0">{{ t('settings.subtitle', 'Configurez l\'identité de l\'organisation, l\'infrastructure, la fiscalité et les services.') }}</p>
+      </div>
+    </div>
+
+    <!-- Alertes -->
+    <div v-if="$store.state.successMessage" class="ds-alert ds-alert-success mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ $store.state.successMessage ]]</span>
+      <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_SUCCESS_MESSAGE', null)"></button>
+    </div>
+    <div v-if="$store.state.error" class="ds-alert ds-alert-danger mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ $store.state.error ]]</span>
+      <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_ERROR', null)"></button>
+    </div>
+
+    <div class="row g-4">
+      <!-- Navigation latérale des 9 onglets de configuration -->
+      <div class="col-md-3">
+        <div class="list-group shadow-sm">
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'general' }" @click="setSection('general')">
+            🏢 {{ t('settings.tab_org', 'Organisation & Identité') }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'services' }" @click="setSection('services')">
+            ⚙️ {{ t('settings.tab_services', 'Services & Background') }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'storage' }" @click="setSection('storage')">
+            💾 {{ t('settings.tab_storage', 'Stockage Fichiers') }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'cache' }" @click="setSection('cache')">
+            ⚡ {{ t('settings.tab_cache', 'Performances & Cache') }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'tasks' }" @click="setSection('tasks')">
+            🕒 Tâches Asynchrones
+          </button>
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'email' }" @click="setSection('email')">
+            ✉️ {{ t('settings.tab_email', 'Serveur Email') }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'currencies' }" @click="setSection('currencies')">
+            💱 {{ t('settings.tab_currencies', 'Devises & Taux') }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'taxes' }" @click="setSection('taxes')">
+            📑 Taxes & Fiscalité
+          </button>
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'hub' }" @click="setSection('hub')">
+            🌐 {{ t('settings.tab_hub', 'Melodi Hub & Licence') }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenu de la section active -->
+      <div class="col-md-9">
+        <!-- 1. Section Organisation -->
+        <form v-if="currentSection === 'general'" @submit.prevent="saveSettings" class="ds-card p-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">{{ t('settings.org_heading', 'Informations de l\'Organisation') }}</h5>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('settings.field_org_name', 'Nom de l\'entreprise / structure *') }}</label>
+              <input type="text" class="ds-input w-100" v-model="form.org_name" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('settings.field_org_email', 'Email officiel') }}</label>
+              <input type="email" class="ds-input w-100" v-model="form.org_email" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('settings.field_org_phone', 'Téléphone standard') }}</label>
+              <input type="text" class="ds-input w-100" v-model="form.org_phone" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('settings.field_org_currency', 'Devise comptable principale') }}</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="form.org_currency" maxlength="3" style="text-transform: uppercase;" />
+            </div>
+            <div class="col-12">
+              <melodi-branch-select
+                label="Agence principale du Siège"
+                allow-all="false"
+                v-model="form.org_branch_id"
+              ></melodi-branch-select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-bold">{{ t('settings.field_org_address', 'Adresse du siège') }}</label>
+              <input type="text" class="ds-input w-100" v-model="form.org_address" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('settings.field_timezone', 'Fuseau horaire système') }}</label>
+              <input type="text" class="ds-input w-100" v-model="form.timezone" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('settings.field_date_format', 'Format d\'affichage des dates') }}</label>
+              <input type="text" class="ds-input w-100" v-model="form.date_format" />
+            </div>
+            <div class="col-md-6">
+              <melodi-media-picker
+                label="Logo de l'organisation"
+                :is-multi="false"
+                v-model="form.org_logo_id"
+              ></melodi-media-picker>
+            </div>
+            <div class="col-md-6">
+              <melodi-media-picker
+                label="Favicon"
+                :is-multi="false"
+                v-model="form.org_favicon_id"
+              ></melodi-media-picker>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
+              <span v-if="saving">{{ t('settings.saving', 'Enregistrement...') }}</span>
+              <span v-else>{{ t('settings.save', 'Enregistrer les modifications') }}</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- 2. Section Services & Background -->
+        <div v-else-if="currentSection === 'services'" class="ds-card p-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">{{ t('settings.services_heading', 'État des Services Système') }}</h5>
+          <div class="table-responsive">
+            <table class="ds-table table mb-0">
+              <thead>
+                <tr>
+                  <th>{{ t('settings.service_name', 'Service') }}</th>
+                  <th>{{ t('settings.service_driver', 'Pilote / Backend') }}</th>
+                  <th>{{ t('settings.service_status', 'Statut') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="srv in services" :key="srv.id">
+                  <td>
+                    <div class="fw-semibold">[[ srv.name ]]</div>
+                    <div class="small text-muted">[[ srv.description ]]</div>
+                  </td>
+                  <td><span class="badge bg-light text-dark border font-monospace">[[ srv.driver ]]</span></td>
+                  <td><span class="badge bg-success">[[ srv.status ]]</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. Section Stockage -->
+        <form v-else-if="currentSection === 'storage'" @submit.prevent="saveSettings" class="ds-card p-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">{{ t('settings.storage_heading', 'Stockage des Fichiers & Pièces Jointes') }}</h5>
+          <div class="mb-3">
+            <label class="form-label fw-bold">{{ t('settings.storage_backend', 'Backend de stockage actif') }}</label>
+            <select class="ds-input w-100" v-model="form.storage_backend">
+              <option value="local">{{ t('settings.storage_local', 'Système de fichiers local (disque serveur)') }}</option>
+              <option value="s3">{{ t('settings.storage_s3', 'Amazon S3 / Compatible S3 (MinIO, Wasabi)') }}</option>
+              <option value="gcs">{{ t('settings.storage_gcs', 'Google Cloud Storage (GCS)') }}</option>
+            </select>
+          </div>
+          <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">{{ t('settings.save', 'Enregistrer') }}</button>
+          </div>
+        </form>
+
+        <!-- 4. Section Cache -->
+        <form v-else-if="currentSection === 'cache'" @submit.prevent="saveSettings" class="ds-card p-4">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+            <h5 class="fw-bold m-0">{{ t('settings.cache_heading', 'Performances & Cache') }}</h5>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" :disabled="clearingCache" @click="clearCache">
+              <span v-if="clearingCache">Purge en cours...</span>
+              <span v-else>🧹 Purger le cache système</span>
+            </button>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold">{{ t('settings.cache_backend', 'Moteur de cache actif') }}</label>
+            <select class="ds-input w-100" v-model="form.cache_backend">
+              <option value="memory">{{ t('settings.cache_memory', 'Mémoire vive (RAM locale / in-process)') }}</option>
+              <option value="redis">{{ t('settings.cache_redis', 'Serveur Redis dédié') }}</option>
+              <option value="file">{{ t('settings.cache_file', 'Cache fichiers disque') }}</option>
+            </select>
+          </div>
+          <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">{{ t('settings.save', 'Enregistrer') }}</button>
+          </div>
+        </form>
+
+        <!-- 5. Section Tâches -->
+        <form v-else-if="currentSection === 'tasks'" @submit.prevent="saveSettings" class="ds-card p-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">Gestionnaire de Tâches Asynchrones</h5>
+          <div class="mb-3">
+            <label class="form-label fw-bold">Backend d'exécution asynchrone</label>
+            <select class="ds-input w-100" v-model="form.tasks_backend">
+              <option value="internal">Asyncio Interne (Quart Native)</option>
+              <option value="taskiq">Taskiq Worker</option>
+              <option value="celery">Celery Distributed Worker</option>
+            </select>
+          </div>
+          <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">Enregistrer</button>
+          </div>
+        </form>
+
+        <!-- 6. Section Email -->
+        <form v-else-if="currentSection === 'email'" @submit.prevent="saveSettings" class="ds-card p-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">{{ t('settings.email_heading', 'Configuration Serveur Email') }}</h5>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('settings.email_backend', 'Méthode d\'envoi') }}</label>
+              <select class="ds-input w-100" v-model="form.email_backend">
+                <option value="smtp">SMTP Standard</option>
+                <option value="ses">Amazon SES</option>
+                <option value="postfix">Postfix / Sendmail Local</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('settings.email_host', 'Serveur hôte SMTP') }}</label>
+              <input type="text" class="ds-input w-100" v-model="form.smtp_host" placeholder="smtp.example.com" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('settings.email_port', 'Port SMTP') }}</label>
+              <input type="number" class="ds-input w-100" v-model="form.smtp_port" placeholder="587" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('settings.email_user', 'Utilisateur SMTP') }}</label>
+              <input type="text" class="ds-input w-100" v-model="form.smtp_user" />
+            </div>
+          </div>
+
+          <!-- Test email -->
+          <div class="p-3 bg-light rounded border mt-4">
+            <h6 class="fw-bold mb-2">Tester l'envoi d'email</h6>
+            <div class="input-group">
+              <input type="email" class="ds-input form-control" v-model="testEmailTarget" placeholder="Destinataire (ex: test@domain.com)" />
+              <button type="button" class="ds-btn ds-btn-outline-primary" :disabled="testingEmail" @click="testEmail">
+                <span v-if="testingEmail">Envoi...</span>
+                <span v-else>Envoyer email de test</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">{{ t('settings.save', 'Enregistrer') }}</button>
+          </div>
+        </form>
+
+        <!-- 7. Section Devises -->
+        <div v-else-if="currentSection === 'currencies'" class="ds-card p-4">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+            <h5 class="fw-bold m-0">{{ t('settings.currencies_heading', 'Référentiel des Devises') }}</h5>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" @click="showCurrencyModal = true">+ Ajouter une Devise</button>
+          </div>
+          <div class="table-responsive">
+            <table class="ds-table table mb-0">
+              <thead>
+                <tr>
+                  <th>{{ t('settings.curr_code', 'Code ISO') }}</th>
+                  <th>{{ t('settings.curr_name', 'Nom') }}</th>
+                  <th>{{ t('settings.curr_symbol', 'Symbole') }}</th>
+                  <th>{{ t('settings.curr_rate', 'Taux de référence') }}</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="c in currenciesList" :key="c.code">
+                  <td class="font-monospace fw-bold">[[ c.code ]]</td>
+                  <td>[[ c.name ]]</td>
+                  <td><span class="badge bg-light text-dark border">[[ c.symbol ]]</span></td>
+                  <td>[[ c.rate || 1.0 ]]</td>
+                  <td class="text-end">
+                    <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteCurrency(c.code)">Supprimer</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 8. Section Taxes & Fiscalité (Fidèle à l'original TaxesWebController) -->
+        <div v-else-if="currentSection === 'taxes'" class="ds-card p-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">Paramètres des Taxes & Règles Fiscales</h5>
+          <ul class="nav nav-pills mb-3">
+            <li class="nav-item">
+              <button class="nav-link" :class="{ active: taxTab === 'zones' }" type="button" @click="taxTab = 'zones'">Zones Fiscales</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link" :class="{ active: taxTab === 'taxes' }" type="button" @click="taxTab = 'taxes'">Taxes Applicables</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link" :class="{ active: taxTab === 'rules' }" type="button" @click="taxTab = 'rules'">Règles d'Imposition</button>
+            </li>
+          </ul>
+
+          <!-- Sous-onglet Zones Fiscales -->
+          <div v-show="taxTab === 'zones'">
+            <div class="d-flex justify-content-end mb-3">
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" @click="zoneForm.tax_zone_id = null; showZoneModal = true">+ Ajouter une Zone Fiscale</button>
+            </div>
+            <div class="table-responsive">
+              <table class="ds-table table mb-0">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Nom</th>
+                    <th>Pays</th>
+                    <th>Statut</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="z in taxesData.zones" :key="z.tax_zone_id">
+                    <td class="font-monospace fw-bold">[[ z.code ]]</td>
+                    <td>[[ z.name ]]</td>
+                    <td>[[ z.country_code ]]</td>
+                    <td><span class="badge" :class="z.is_active ? 'bg-success' : 'bg-danger'">[[ z.is_active ? 'Active' : 'Inactive' ]]</span></td>
+                    <td class="text-end">
+                      <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteTaxZone(z.tax_zone_id)">Supprimer</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sous-onglet Taxes -->
+          <div v-show="taxTab === 'taxes'">
+            <div class="d-flex justify-content-end mb-3">
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" @click="taxForm.tax_id = null; showTaxModal = true">+ Ajouter une Taxe</button>
+            </div>
+            <div class="table-responsive">
+              <table class="ds-table table mb-0">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Nom</th>
+                    <th>Taux (%)</th>
+                    <th>Type</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="t in taxesData.taxes" :key="t.tax_id">
+                    <td class="font-monospace fw-bold">[[ t.code ]]</td>
+                    <td>[[ t.name ]]</td>
+                    <td class="fw-bold">[[ t.rate ]]%</td>
+                    <td><span class="badge bg-light text-dark border">[[ t.tax_type ]]</span></td>
+                    <td class="text-end">
+                      <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteTax(t.tax_id)">Supprimer</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sous-onglet Règles -->
+          <div v-show="taxTab === 'rules'">
+            <div class="d-flex justify-content-end mb-3">
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" @click="ruleForm.tax_rule_id = null; showRuleModal = true">+ Ajouter une Règle Fiscale</button>
+            </div>
+            <div class="table-responsive">
+              <table class="ds-table table mb-0">
+                <thead>
+                  <tr>
+                    <th>Zone Fiscale</th>
+                    <th>Taxe</th>
+                    <th>Priorité</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in taxesData.rules" :key="r.tax_rule_id">
+                    <td>[[ r.zone_name ]]</td>
+                    <td>[[ r.tax_name ]]</td>
+                    <td>[[ r.priority ]]</td>
+                    <td class="text-end">
+                      <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteTaxRule(r.tax_rule_id)">Supprimer</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 9. Section Hub & Licence -->
+        <div v-else-if="currentSection === 'hub'" class="ds-card p-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">{{ t('settings.hub_heading', 'Connexion Melodi Hub & Licence') }}</h5>
+          <p class="text-muted small">{{ t('settings.hub_desc', 'Connectez votre instance à Melodi Hub pour bénéficier des mises à jour automatiques et du catalogue de modules.') }}</p>
+          <div class="p-3 bg-light rounded border mb-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <strong>Melodi ERP Community</strong>
+                <div class="small text-muted">Version 2.0.0 — Licence Active</div>
+              </div>
+              <span class="badge bg-success">Connecté</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modals Taxes & Devises -->
+    <!-- Modal Devise -->
+    <div v-if="showCurrencyModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showCurrencyModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveCurrency" class="modal-content ds-card p-4 border shadow">
+          <h5 class="fw-bold mb-3">Nouvelle Devise</h5>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Code ISO (3 lettres) *</label>
+            <input type="text" class="ds-input w-100 font-monospace" v-model="currencyForm.code" maxlength="3" required style="text-transform: uppercase;" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Nom complet de la devise *</label>
+            <input type="text" class="ds-input w-100" v-model="currencyForm.name" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Symbole *</label>
+            <input type="text" class="ds-input w-100" v-model="currencyForm.symbol" required />
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showCurrencyModal = false">Annuler</button>
+            <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Zone Fiscale -->
+    <div v-if="showZoneModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showZoneModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveTaxZone" class="modal-content ds-card p-4 border shadow">
+          <h5 class="fw-bold mb-3">Nouvelle Zone Fiscale</h5>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Nom de la Zone *</label>
+            <input type="text" class="ds-input w-100" v-model="zoneForm.name" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Code Fiscale *</label>
+            <input type="text" class="ds-input w-100 font-monospace" v-model="zoneForm.code" required style="text-transform: uppercase;" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Pays (Code ISO) *</label>
+            <input type="text" class="ds-input w-100 font-monospace" v-model="zoneForm.country_code" maxlength="3" required style="text-transform: uppercase;" />
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showZoneModal = false">Annuler</button>
+            <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Taxe -->
+    <div v-if="showTaxModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showTaxModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveTax" class="modal-content ds-card p-4 border shadow">
+          <h5 class="fw-bold mb-3">Nouvelle Taxe</h5>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Nom de la taxe *</label>
+            <input type="text" class="ds-input w-100" v-model="taxForm.name" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Code *</label>
+            <input type="text" class="ds-input w-100 font-monospace" v-model="taxForm.code" required style="text-transform: uppercase;" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Taux (%) *</label>
+            <input type="number" step="0.01" class="ds-input w-100" v-model="taxForm.rate" required />
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showTaxModal = false">Annuler</button>
+            <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Règle Fiscale -->
+    <div v-if="showRuleModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showRuleModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveTaxRule" class="modal-content ds-card p-4 border shadow">
+          <h5 class="fw-bold mb-3">Nouvelle Règle Fiscale</h5>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Zone Fiscale *</label>
+            <select class="ds-input w-100" v-model="ruleForm.tax_zone_id" required>
+              <option value="">-- Choisir une zone --</option>
+              <option v-for="z in taxesData.zones" :key="z.tax_zone_id" :value="z.tax_zone_id">[[ z.name ]] ([[ z.code ]])</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Taxe Applicable *</label>
+            <select class="ds-input w-100" v-model="ruleForm.tax_id" required>
+              <option value="">-- Choisir une taxe --</option>
+              <option v-for="t in taxesData.taxes" :key="t.tax_id" :value="t.tax_id">[[ t.name ]] ([[ t.rate ]]%)</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Priorité d'application</label>
+            <input type="number" class="ds-input w-100" v-model="ruleForm.priority" />
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showRuleModal = false">Annuler</button>
+            <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script type="module" src="/static/base/spa/settings/app.js"></script>

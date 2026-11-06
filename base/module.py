@@ -9,13 +9,13 @@ import json
 from base.controllers.web import (
     HomeWebController, AuthWebController, AdminWebController,
     SettingsWebController, ModulesWebController, StaticWebController,
-    ContactsWebController, BranchesWebController, TaxesWebController,
-    GeoWebController, MediaWebController, DesignSystemWebController,
+    ContactsWebController, BranchesWebController,
+    MediaWebController, DesignSystemWebController,
     LanguagesWebController, ThemesWebController
 )
 
 from base.controllers.api import (
-    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController, MediaAPIController, BaseEntitiesAPIController, LanguagesAPIController
+    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController, MediaAPIController, BaseEntitiesAPIController, LanguagesAPIController, ContactsAPIController, UsersAPIController, SettingsAPIController, ThemesAPIController
 )
 from base.controllers.api.hub import BaseHubAPIController
 
@@ -403,145 +403,27 @@ class Base(ApplicationModule):
         self.router.add_route("/", HomeWebController.home, methods=["GET"])
 
     def _register_admin_routes(self):
-        """Fonction interne d'initialisation : enregistrement des routes d'administration."""
-        # 2. Register Administration Web Routes (mounted under /admin/base)
+        """Fonction interne d'initialisation : enregistrement des routes d'administration SPA (§8.6)."""
+        # Tableaux de bord
         self.admin_router.add_route("/", AdminWebController.admin_dashboard, methods=["GET"])
         self.admin_router.add_route("/base", AdminWebController.base_dashboard, methods=["GET"])
-        self.admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
-        self.admin_router.add_route("/users/add", AdminWebController.admin_add_user, methods=["GET", "POST"])
-        self.admin_router.add_route("/users/sessions", AdminWebController.admin_sessions, methods=["GET"])
-        self.admin_router.add_route("/users/sessions/regenerate-secret", AdminWebController.admin_regenerate_secret, methods=["POST"])
-        self.admin_router.add_route("/users/activity-logs", AdminWebController.admin_activity_logs, methods=["GET"])
-        self.admin_router.add_route("/users/edit_roles", AdminWebController.admin_edit_user_roles, methods=["POST"])
-        self.admin_router.add_route("/users/roles", AdminWebController.admin_roles, methods=["GET", "POST"])
-        self.admin_router.add_route("/users/roles/edit", AdminWebController.admin_edit_role, methods=["GET", "POST"])
-        self.admin_router.add_route("/users/roles/delete", AdminWebController.admin_delete_role, methods=["GET", "POST"])
-        self.admin_router.add_route("/users/view", AdminWebController.admin_view_user, methods=["GET"])
-        self.admin_router.add_route("/users/delete", AdminWebController.admin_delete_user, methods=["POST"])
-        self.admin_router.add_route("/users/toggle-active", AdminWebController.admin_toggle_user_status, methods=["POST"])
         self.admin_router.add_route("/profile", AdminWebController.profile, methods=["GET", "POST"])
 
-        # Contacts routes
-        self.admin_router.add_route("/contacts", ContactsWebController.admin_contacts, methods=["GET", "POST"])
-        self.admin_router.add_route("/contacts/add", ContactsWebController.admin_add_contact, methods=["GET", "POST"])
-        self.admin_router.add_route("/contacts/edit", ContactsWebController.admin_edit_contact, methods=["GET", "POST"])
-        self.admin_router.add_route("/contacts/delete", ContactsWebController.admin_delete_contact, methods=["GET", "POST"])
-        self.admin_router.add_route("/contacts/view", ContactsWebController.admin_view_contact, methods=["GET"])
-
-        # Branches routes
-        self.admin_router.add_route("/branches", BranchesWebController.admin_branches, methods=["GET", "POST"])
-        self.admin_router.add_route("/branches/add", BranchesWebController.admin_add_branch, methods=["GET", "POST"])
-        self.admin_router.add_route("/branches/edit", BranchesWebController.admin_edit_branch, methods=["GET", "POST"])
-        self.admin_router.add_route("/branches/delete", BranchesWebController.admin_delete_branch, methods=["GET", "POST"])
-        self.admin_router.add_route("/branches/toggle", BranchesWebController.admin_toggle_branch, methods=["POST"])
-        self.admin_router.add_route("/branches/view", BranchesWebController.admin_view_branch, methods=["GET"])
-        self.admin_router.add_route("/branches/remove-user", BranchesWebController.admin_remove_branch_user, methods=["POST"])
-        
-        # User active branch switch
-        self.admin_router.add_route("/users/switch-branch", BranchesWebController.admin_switch_branch, methods=["POST"])
-        
+        # Les 6 Single Page Applications (SPAs) MelodiJS du module base
+        self.admin_router.add_route("/contacts", ContactsWebController.admin_contacts, methods=["GET"])
+        self.admin_router.add_route("/branches", BranchesWebController.admin_branches, methods=["GET"])
+        self.admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
-        self.admin_router.add_route("/settings/services", SettingsWebController.admin_settings_services, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/process-manager", SettingsWebController.admin_settings_process_manager, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/process-manager/activate", SettingsWebController.admin_settings_process_manager_activate, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/process-manager/native", SettingsWebController.admin_settings_process_manager_native, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/websocket", SettingsWebController.admin_settings_websocket, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/websocket/activate", SettingsWebController.admin_settings_websocket_activate, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/websocket/native", SettingsWebController.admin_settings_websocket_native, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/storage", SettingsWebController.admin_settings_storage, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/storage/local", SettingsWebController.admin_settings_storage_local, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/storage/s3", SettingsWebController.admin_settings_storage_s3, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/storage/gcs", SettingsWebController.admin_settings_storage_gcs, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/storage/toggle", SettingsWebController.admin_settings_storage_toggle, methods=["POST"])
-        self.admin_router.add_route("/settings/storage/set-default", SettingsWebController.admin_settings_storage_set_default, methods=["POST"])
-        self.admin_router.add_route("/settings/cache", SettingsWebController.admin_settings_cache, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/cache/activate", SettingsWebController.admin_settings_cache_activate, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/cache/memory", SettingsWebController.admin_settings_cache_memory, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/cache/redis", SettingsWebController.admin_settings_cache_redis, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/cache/file", SettingsWebController.admin_settings_cache_file, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/cache/clear", SettingsWebController.admin_settings_cache_clear, methods=["POST"])
-        self.admin_router.add_route("/settings/tasks", SettingsWebController.admin_settings_tasks, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/tasks/activate", SettingsWebController.admin_settings_tasks_activate, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/tasks/internal", SettingsWebController.admin_settings_tasks_internal, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/tasks/taskiq", SettingsWebController.admin_settings_tasks_taskiq, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/tasks/celery", SettingsWebController.admin_settings_tasks_celery, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/server", SettingsWebController.admin_settings_server, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/workers", SettingsWebController.admin_settings_workers, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/email", SettingsWebController.admin_settings_email, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/email/ses", SettingsWebController.admin_settings_email_ses, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/email/postfix", SettingsWebController.admin_settings_email_postfix, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/email/toggle", SettingsWebController.admin_settings_email_toggle, methods=["POST"])
-        self.admin_router.add_route("/settings/email/set-default", SettingsWebController.admin_settings_email_set_default, methods=["POST"])
-        self.admin_router.add_route("/settings/test_connection", SettingsWebController.admin_settings_test_connection, methods=["POST"])
-
-        self.admin_router.add_route("/settings/license", SettingsWebController.admin_license, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/hub", SettingsWebController.admin_hub_settings, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/org", SettingsWebController.admin_settings_org, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/smtp", SettingsWebController.admin_smtp_settings, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/smtp/save", SettingsWebController.admin_smtp_save, methods=["POST"])
-        self.admin_router.add_route("/settings/smtp/delete", SettingsWebController.admin_smtp_delete, methods=["POST"])
-        self.admin_router.add_route("/settings/widgets", SettingsWebController.settings_widgets, methods=["GET"])
-        self.admin_router.add_route("/settings/web_sites", SettingsWebController.settings_web_sites, methods=["GET"])
-        self.admin_router.add_route("/settings/web_sites/on", SettingsWebController.settings_web_site_on, methods=["GET"])
-        self.admin_router.add_route("/settings/web_sites_clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
-        self.admin_router.add_route("/settings/currencies", SettingsWebController.admin_settings_currencies, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/currencies/delete", SettingsWebController.admin_delete_currency, methods=["POST"])
-        self.admin_router.add_route("/settings/currencies/set-default", SettingsWebController.admin_set_default_currency, methods=["POST"])
-        self.admin_router.add_route("/settings/currencies/rates", SettingsWebController.admin_settings_exchange_rates, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/currencies/rates/delete", SettingsWebController.admin_delete_exchange_rate, methods=["POST"])
-
-        # Taxes & Fiscal Zones routes
-        self.admin_router.add_route("/settings/taxes", TaxesWebController.admin_taxes, methods=["GET"])
-        self.admin_router.add_route("/settings/taxes/zone/save", TaxesWebController.admin_save_tax_zone, methods=["POST"])
-        self.admin_router.add_route("/settings/taxes/zone/delete", TaxesWebController.admin_delete_tax_zone, methods=["POST"])
-        self.admin_router.add_route("/settings/taxes/tax/save", TaxesWebController.admin_save_tax, methods=["POST"])
-        self.admin_router.add_route("/settings/taxes/tax/delete", TaxesWebController.admin_delete_tax, methods=["POST"])
-        self.admin_router.add_route("/settings/taxes/rule/save", TaxesWebController.admin_save_tax_rule, methods=["POST"])
-        self.admin_router.add_route("/settings/taxes/rule/delete", TaxesWebController.admin_delete_tax_rule, methods=["POST"])
-
-        # Geographic structure admin routes
-        self.admin_router.add_route("/settings/geo", GeoWebController.admin_geo, methods=["GET"])
-        self.admin_router.add_route("/settings/geo/country/save", GeoWebController.save_country, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/country/delete", GeoWebController.delete_country, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/region/save", GeoWebController.save_region, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/region/delete", GeoWebController.delete_region, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/city/save", GeoWebController.save_city, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/city/delete", GeoWebController.delete_city, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/zone/save", GeoWebController.save_zone, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/zone/delete", GeoWebController.delete_zone, methods=["POST"])
-        
         self.admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
-        self.admin_router.add_route("/modules/off", ModulesWebController.off_module, methods=["GET"])
-        self.admin_router.add_route("/modules/on", ModulesWebController.on_module, methods=["GET"])
-        self.admin_router.add_route("/modules/delete", ModulesWebController.delete_module, methods=["GET"])
-        self.admin_router.add_route("/modules/bulk-action", ModulesWebController.bulk_action, methods=["POST"])
-        
-        self.admin_router.add_route("/add_module", ModulesWebController.admin_add_module, methods=["GET"])
-        self.admin_router.add_route("/feedback", ModulesWebController.feedback, methods=["GET"])
-        self.admin_router.add_route("/notifications", AdminWebController.notifications, methods=["GET"])
-        self.admin_router.add_route("/logs", AdminWebController.logs, methods=["GET"])
-        self.admin_router.add_route("/update", ModulesWebController.update, methods=["GET"])
-        self.admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
+        self.admin_router.add_route("/appearance", ThemesWebController.admin_appearance, methods=["GET"])
 
-        # Media Administration Route
+        # Media & Utilitaires de session
         self.admin_router.add_route("/media", MediaWebController.admin_media, methods=["GET"])
-
-        # Languages Administration Routes
-        self.admin_router.add_route("/languages", LanguagesWebController.admin_languages, methods=["GET"])
-        self.admin_router.add_route("/languages/add", LanguagesWebController.admin_add_language, methods=["GET"])
-        self.admin_router.add_route("/languages/delete", LanguagesWebController.delete_language, methods=["GET", "POST"])
+        self.admin_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
+        self.router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
         self.admin_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
         self.router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
 
-        # Themes Administration Routes
-        self.admin_router.add_route("/themes", ThemesWebController.admin_themes, methods=["GET"])
-        self.admin_router.add_route("/themes/customize", ThemesWebController.admin_customize_theme, methods=["GET"])
-        self.admin_router.add_route("/themes/save", ThemesWebController.save_theme, methods=["POST"])
-        self.admin_router.add_route("/themes/set-org-default", ThemesWebController.set_org_default_theme, methods=["GET", "POST"])
-        self.admin_router.add_route("/themes/toggle", ThemesWebController.toggle_theme, methods=["GET", "POST"])
-        self.admin_router.add_route("/themes/delete", ThemesWebController.delete_theme, methods=["GET", "POST"])
-        self.admin_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
-        self.router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
   
     def _register_api_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes API."""
@@ -551,25 +433,133 @@ class Base(ApplicationModule):
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
 
         self.api_router.add_route("/branches", BranchesAPIController.get_branches, methods=["GET"])
+        self.api_router.add_route("/branches", BranchesAPIController.create_branch, methods=["POST"])
+        self.api_router.add_route("/branches", BranchesAPIController.update_branch, methods=["PUT"])
+        self.api_router.add_route("/branches", BranchesAPIController.delete_branch, methods=["DELETE"])
+        self.api_router.add_route("/branches/detail", BranchesAPIController.get_branch_detail, methods=["GET"])
+        self.api_router.add_route("/branches/types", BranchesAPIController.get_types, methods=["GET"])
+        self.api_router.add_route("/branches/toggle", BranchesAPIController.toggle_branch, methods=["POST"])
+        self.api_router.add_route("/branches/users", BranchesAPIController.assign_user, methods=["POST"])
+        self.api_router.add_route("/branches/users", BranchesAPIController.remove_user, methods=["DELETE"])
+        self.api_router.add_route("/branches/switch", BranchesAPIController.switch_branch, methods=["POST"])
 
-        # Geo API — filtres en cascade (public, sans auth)
+        # Geo API — filtres en cascade & CRUD
         self.api_router.add_route("/geo/countries", GeoAPIController.countries, methods=["GET"])
+        self.api_router.add_route("/geo/countries", GeoAPIController.save_country, methods=["POST"])
+        self.api_router.add_route("/geo/countries", GeoAPIController.delete_country, methods=["DELETE"])
         self.api_router.add_route("/geo/countries/<country_id>/regions", GeoAPIController.regions, methods=["GET"])
+        self.api_router.add_route("/geo/regions", GeoAPIController.save_region, methods=["POST"])
+        self.api_router.add_route("/geo/regions", GeoAPIController.delete_region, methods=["DELETE"])
         self.api_router.add_route("/geo/regions/<region_id>/cities", GeoAPIController.cities, methods=["GET"])
+        self.api_router.add_route("/geo/cities", GeoAPIController.save_city, methods=["POST"])
+        self.api_router.add_route("/geo/cities", GeoAPIController.delete_city, methods=["DELETE"])
         self.api_router.add_route("/geo/zones", GeoAPIController.zones, methods=["GET"])
+        self.api_router.add_route("/geo/zones", GeoAPIController.save_zone, methods=["POST"])
+        self.api_router.add_route("/geo/zones", GeoAPIController.delete_zone, methods=["DELETE"])
 
-        self.api_router.add_route("/users", BaseEntitiesAPIController.get_users_api, methods=["GET"])
-        self.api_router.add_route("/contacts", BaseEntitiesAPIController.get_contacts_api, methods=["GET"])
+        self.api_router.add_route("/users", UsersAPIController.get_users, methods=["GET"])
+        self.api_router.add_route("/users", UsersAPIController.create_user, methods=["POST"])
+        self.api_router.add_route("/users", UsersAPIController.update_user, methods=["PUT"])
+        self.api_router.add_route("/users", UsersAPIController.delete_user, methods=["DELETE"])
+        self.api_router.add_route("/users/detail", UsersAPIController.get_user_detail, methods=["GET"])
+        self.api_router.add_route("/users/toggle", UsersAPIController.toggle_user, methods=["POST"])
+        self.api_router.add_route("/roles", UsersAPIController.get_roles, methods=["GET"])
+        self.api_router.add_route("/roles", UsersAPIController.save_role, methods=["POST"])
+        self.api_router.add_route("/roles", UsersAPIController.delete_role, methods=["DELETE"])
+        self.api_router.add_route("/permissions", UsersAPIController.get_permissions, methods=["GET"])
+        self.api_router.add_route("/sessions", UsersAPIController.get_sessions, methods=["GET"])
+        self.api_router.add_route("/sessions/regenerate-secret", UsersAPIController.regenerate_secret, methods=["POST"])
+        self.api_router.add_route("/activity-logs", UsersAPIController.get_activity_logs, methods=["GET"])
+        self.api_router.add_route("/settings", SettingsAPIController.get_settings, methods=["GET"])
+        self.api_router.add_route("/settings", SettingsAPIController.save_settings, methods=["POST"])
+        self.api_router.add_route("/settings/services", SettingsAPIController.get_services_status, methods=["GET"])
+        self.api_router.add_route("/settings/currencies", SettingsAPIController.get_currencies, methods=["GET"])
+        self.api_router.add_route("/settings/currencies", SettingsAPIController.save_currency, methods=["POST"])
+        self.api_router.add_route("/settings/currencies", SettingsAPIController.delete_currency, methods=["DELETE"])
+        self.api_router.add_route("/settings/taxes", SettingsAPIController.get_taxes, methods=["GET"])
+        self.api_router.add_route("/settings/taxes", SettingsAPIController.save_tax, methods=["POST"])
+        self.api_router.add_route("/settings/taxes", SettingsAPIController.delete_tax, methods=["DELETE"])
+        self.api_router.add_route("/settings/tax-zones", SettingsAPIController.save_tax_zone, methods=["POST"])
+        self.api_router.add_route("/settings/tax-zones", SettingsAPIController.delete_tax_zone, methods=["DELETE"])
+        self.api_router.add_route("/settings/tax-rules", SettingsAPIController.save_tax_rule, methods=["POST"])
+        self.api_router.add_route("/settings/tax-rules", SettingsAPIController.delete_tax_rule, methods=["DELETE"])
+        self.api_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
+        self.api_router.add_route("/settings/email/test", SettingsAPIController.test_email, methods=["POST"])
+
+        self.api_router.add_route("/contacts", ContactsAPIController.get_contacts, methods=["GET"])
+        self.api_router.add_route("/contacts", ContactsAPIController.create_contact, methods=["POST"])
+        self.api_router.add_route("/contacts", ContactsAPIController.update_contact, methods=["PUT"])
+        self.api_router.add_route("/contacts", ContactsAPIController.delete_contact, methods=["DELETE"])
+        self.api_router.add_route("/contacts/detail", ContactsAPIController.get_contact_detail, methods=["GET"])
+        self.api_router.add_route("/contacts/categories", ContactsAPIController.get_categories, methods=["GET"])
+        self.api_router.add_route("/contacts/options", ContactsAPIController.get_form_options, methods=["GET"])
         self.api_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
         self.api_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
+
+        # Modules API Routes
+        self.api_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
+        self.api_router.add_route("/on-module", ModulesAPIController.on_module_api, methods=["GET", "POST"])
+        self.api_router.add_route("/off-module", ModulesAPIController.off_module_api, methods=["GET", "POST"])
+        self.api_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET", "POST", "DELETE"])
 
         # Client Languages API Routes (accessible via /api/base/languages)
         self.api_router.add_route("/languages", LanguagesAPIController.get_languages_api, methods=["GET"])
         self.api_router.add_route("/languages/translations", LanguagesAPIController.get_translations_api, methods=["GET"])
         self.api_router.add_route("/languages/switch", LanguagesAPIController.switch_language_api, methods=["POST"])
 
-        self.api_admin_router.add_route("/users", BaseEntitiesAPIController.get_users_api, methods=["GET"])
-        self.api_admin_router.add_route("/contacts", BaseEntitiesAPIController.get_contacts_api, methods=["GET"])
+        # Themes API Routes
+        self.api_router.add_route("/themes", ThemesAPIController.get_themes, methods=["GET"])
+        self.api_router.add_route("/themes", ThemesAPIController.save_theme, methods=["POST"])
+        self.api_router.add_route("/themes/set-org", ThemesAPIController.set_org_theme, methods=["POST"])
+        self.api_router.add_route("/themes/delete", ThemesAPIController.delete_theme, methods=["DELETE", "POST"])
+
+        self.api_admin_router.add_route("/branches", BranchesAPIController.get_branches, methods=["GET"])
+        self.api_admin_router.add_route("/branches", BranchesAPIController.create_branch, methods=["POST"])
+        self.api_admin_router.add_route("/branches", BranchesAPIController.update_branch, methods=["PUT"])
+        self.api_admin_router.add_route("/branches", BranchesAPIController.delete_branch, methods=["DELETE"])
+        self.api_admin_router.add_route("/branches/detail", BranchesAPIController.get_branch_detail, methods=["GET"])
+        self.api_admin_router.add_route("/branches/types", BranchesAPIController.get_types, methods=["GET"])
+        self.api_admin_router.add_route("/branches/toggle", BranchesAPIController.toggle_branch, methods=["POST"])
+        self.api_admin_router.add_route("/branches/users", BranchesAPIController.assign_user, methods=["POST"])
+        self.api_admin_router.add_route("/branches/users", BranchesAPIController.remove_user, methods=["DELETE"])
+        self.api_admin_router.add_route("/branches/switch", BranchesAPIController.switch_branch, methods=["POST"])
+
+        self.api_admin_router.add_route("/users", UsersAPIController.get_users, methods=["GET"])
+        self.api_admin_router.add_route("/users", UsersAPIController.create_user, methods=["POST"])
+        self.api_admin_router.add_route("/users", UsersAPIController.update_user, methods=["PUT"])
+        self.api_admin_router.add_route("/users", UsersAPIController.delete_user, methods=["DELETE"])
+        self.api_admin_router.add_route("/users/detail", UsersAPIController.get_user_detail, methods=["GET"])
+        self.api_admin_router.add_route("/users/toggle", UsersAPIController.toggle_user, methods=["POST"])
+        self.api_admin_router.add_route("/roles", UsersAPIController.get_roles, methods=["GET"])
+        self.api_admin_router.add_route("/roles", UsersAPIController.save_role, methods=["POST"])
+        self.api_admin_router.add_route("/roles", UsersAPIController.delete_role, methods=["DELETE"])
+        self.api_admin_router.add_route("/permissions", UsersAPIController.get_permissions, methods=["GET"])
+        self.api_admin_router.add_route("/sessions", UsersAPIController.get_sessions, methods=["GET"])
+        self.api_admin_router.add_route("/sessions/regenerate-secret", UsersAPIController.regenerate_secret, methods=["POST"])
+        self.api_admin_router.add_route("/activity-logs", UsersAPIController.get_activity_logs, methods=["GET"])
+        self.api_admin_router.add_route("/settings", SettingsAPIController.get_settings, methods=["GET"])
+        self.api_admin_router.add_route("/settings", SettingsAPIController.save_settings, methods=["POST"])
+        self.api_admin_router.add_route("/settings/services", SettingsAPIController.get_services_status, methods=["GET"])
+        self.api_admin_router.add_route("/settings/currencies", SettingsAPIController.get_currencies, methods=["GET"])
+        self.api_admin_router.add_route("/settings/currencies", SettingsAPIController.save_currency, methods=["POST"])
+        self.api_admin_router.add_route("/settings/currencies", SettingsAPIController.delete_currency, methods=["DELETE"])
+        self.api_admin_router.add_route("/settings/taxes", SettingsAPIController.get_taxes, methods=["GET"])
+        self.api_admin_router.add_route("/settings/taxes", SettingsAPIController.save_tax, methods=["POST"])
+        self.api_admin_router.add_route("/settings/taxes", SettingsAPIController.delete_tax, methods=["DELETE"])
+        self.api_admin_router.add_route("/settings/tax-zones", SettingsAPIController.save_tax_zone, methods=["POST"])
+        self.api_admin_router.add_route("/settings/tax-zones", SettingsAPIController.delete_tax_zone, methods=["DELETE"])
+        self.api_admin_router.add_route("/settings/tax-rules", SettingsAPIController.save_tax_rule, methods=["POST"])
+        self.api_admin_router.add_route("/settings/tax-rules", SettingsAPIController.delete_tax_rule, methods=["DELETE"])
+        self.api_admin_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
+        self.api_admin_router.add_route("/settings/email/test", SettingsAPIController.test_email, methods=["POST"])
+
+        self.api_admin_router.add_route("/contacts", ContactsAPIController.get_contacts, methods=["GET"])
+        self.api_admin_router.add_route("/contacts", ContactsAPIController.create_contact, methods=["POST"])
+        self.api_admin_router.add_route("/contacts", ContactsAPIController.update_contact, methods=["PUT"])
+        self.api_admin_router.add_route("/contacts", ContactsAPIController.delete_contact, methods=["DELETE"])
+        self.api_admin_router.add_route("/contacts/detail", ContactsAPIController.get_contact_detail, methods=["GET"])
+        self.api_admin_router.add_route("/contacts/categories", ContactsAPIController.get_categories, methods=["GET"])
+        self.api_admin_router.add_route("/contacts/options", ContactsAPIController.get_form_options, methods=["GET"])
         self.api_admin_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
         self.api_admin_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
 
@@ -603,6 +593,12 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/languages/upload", LanguagesAPIController.upload_language_zip_api, methods=["POST"])
         self.api_admin_router.add_route("/languages/install-from-hub", LanguagesAPIController.install_from_hub_api, methods=["POST"])
         self.api_admin_router.add_route("/languages/delete", LanguagesAPIController.delete_language_api, methods=["POST", "DELETE"])
+
+        # Themes Admin API Routes
+        self.api_admin_router.add_route("/themes", ThemesAPIController.get_themes, methods=["GET"])
+        self.api_admin_router.add_route("/themes", ThemesAPIController.save_theme, methods=["POST"])
+        self.api_admin_router.add_route("/themes/set-org", ThemesAPIController.set_org_theme, methods=["POST"])
+        self.api_admin_router.add_route("/themes/delete", ThemesAPIController.delete_theme, methods=["DELETE", "POST"])
 
         # Hub Client API Routes
         self.api_admin_router.add_route("/hub/config", BaseHubAPIController.get_hub_config_api, methods=["GET"])

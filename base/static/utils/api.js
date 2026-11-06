@@ -371,7 +371,9 @@
             }
             if (config.params) {
                 const queryStr = this.serializeParams(config.params);
-                url += (url.includes('?') ? '&' : '') + queryStr.replace(/^\?/, '');
+                if (queryStr) {
+                    url += (url.includes('?') ? '&' : '?') + queryStr.replace(/^\?/, '');
+                }
             }
 
             // Run Request Interceptors

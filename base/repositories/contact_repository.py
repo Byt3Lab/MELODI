@@ -1,3 +1,4 @@
+import uuid
 from core.db import Repository
 from base.models.contact_model import ContactModel, ContactAddressModel, ContactChannelModel, ContactCategoryModel, ContactCategoryRel
 from core.orm import select
@@ -72,14 +73,28 @@ class ContactRepository(Repository):
             session.add(c)
 
             # Associer les adresses
+            valid_addr_keys = ContactAddressModel.__mapper__.columns.keys()
             for addr_data in addresses_list:
-                addr_data["contact_id"] = c.contact_id
-                session.add(ContactAddressModel(**addr_data))
+                if not addr_data or (not addr_data.get("type") and not addr_data.get("street") and not addr_data.get("city")):
+                    continue
+                addr_dict = dict(addr_data)
+                addr_dict["contact_id"] = c.contact_id
+                if not addr_dict.get("address_id"):
+                    addr_dict["address_id"] = str(uuid.uuid4())
+                clean_addr = {k: v for k, v in addr_dict.items() if k in valid_addr_keys}
+                session.add(ContactAddressModel(**clean_addr))
 
             # Associer les canaux de communication
+            valid_chan_keys = ContactChannelModel.__mapper__.columns.keys()
             for chan_data in channels_list:
-                chan_data["contact_id"] = c.contact_id
-                session.add(ContactChannelModel(**chan_data))
+                if not chan_data or (not chan_data.get("type") and not chan_data.get("value")):
+                    continue
+                chan_dict = dict(chan_data)
+                chan_dict["contact_id"] = c.contact_id
+                if not chan_dict.get("channel_id"):
+                    chan_dict["channel_id"] = str(uuid.uuid4())
+                clean_chan = {k: v for k, v in chan_dict.items() if k in valid_chan_keys}
+                session.add(ContactChannelModel(**clean_chan))
                 
             await session.commit()
             return c
@@ -141,15 +156,29 @@ class ContactRepository(Repository):
                 # Mettre à jour les adresses
                 from sqlalchemy import delete as sqla_delete
                 await session.execute(sqla_delete(ContactAddressModel).where(ContactAddressModel.contact_id == contact_id))
+                valid_addr_keys = ContactAddressModel.__mapper__.columns.keys()
                 for addr_data in addresses_list:
-                    addr_data["contact_id"] = contact_id
-                    session.add(ContactAddressModel(**addr_data))
+                    if not addr_data or (not addr_data.get("type") and not addr_data.get("street") and not addr_data.get("city")):
+                        continue
+                    addr_dict = dict(addr_data)
+                    addr_dict["contact_id"] = contact_id
+                    if not addr_dict.get("address_id"):
+                        addr_dict["address_id"] = str(uuid.uuid4())
+                    clean_addr = {k: v for k, v in addr_dict.items() if k in valid_addr_keys}
+                    session.add(ContactAddressModel(**clean_addr))
 
                 # Mettre à jour les canaux de communication
                 await session.execute(sqla_delete(ContactChannelModel).where(ContactChannelModel.contact_id == contact_id))
+                valid_chan_keys = ContactChannelModel.__mapper__.columns.keys()
                 for chan_data in channels_list:
-                    chan_data["contact_id"] = contact_id
-                    session.add(ContactChannelModel(**chan_data))
+                    if not chan_data or (not chan_data.get("type") and not chan_data.get("value")):
+                        continue
+                    chan_dict = dict(chan_data)
+                    chan_dict["contact_id"] = contact_id
+                    if not chan_dict.get("channel_id"):
+                        chan_dict["channel_id"] = str(uuid.uuid4())
+                    clean_chan = {k: v for k, v in chan_dict.items() if k in valid_chan_keys}
+                    session.add(ContactChannelModel(**clean_chan))
                     
                 await session.commit()
                 return c

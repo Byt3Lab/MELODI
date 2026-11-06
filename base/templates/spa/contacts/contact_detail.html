@@ -1,0 +1,246 @@
+<template id="tpl-contact-detail">
+  <div class="contact-detail-view">
+    <!-- Barre supérieure de navigation -->
+    <div class="ds-page-header mb-4">
+      <div class="mb-2">
+        <button type="button" class="ds-btn ds-btn-ghost ds-btn-sm d-inline-flex align-items-center gap-1" @click="goBack">
+          <img src="/static_base_icons?name=arrow_back&fill=%2364748b" alt="" style="width: 14px; height: 14px;">
+          <span>{{ t('common.back_to_list', 'Retour à la liste des contacts') }}</span>
+        </button>
+      </div>
+      <div class="ds-page-header-main d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="ds-page-header-title-box">
+          <h1 class="ds-page-header-title h4 mb-0" v-if="contact">[[ contact.name ]]</h1>
+        </div>
+        <div v-if="contact" class="d-flex gap-2">
+          <button type="button" class="ds-btn ds-btn-primary ds-btn-sm d-inline-flex align-items-center gap-1" @click="goToEdit">
+            <img src="/static_base_icons?name=edit&fill=white" alt="" style="width: 14px; height: 14px;">
+            <span>{{ t('common.edit', 'Modifier') }}</span>
+          </button>
+          <button type="button" class="ds-btn ds-btn-danger ds-btn-sm d-inline-flex align-items-center gap-1" @click="confirmDelete">
+            <img src="/static_base_icons?name=delete&fill=white" alt="" style="width: 14px; height: 14px;">
+            <span>{{ t('common.delete', 'Supprimer') }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Erreur ou Chargement -->
+    <div v-if="error" class="ds-alert ds-alert-danger mb-4 d-flex align-items-center gap-2">
+      <img src="/static_base_icons?name=error&fill=%23dc2626" alt="" style="width: 18px; height: 18px;">
+      <span>[[ error ]]</span>
+    </div>
+
+    <div v-if="loading && !contact" class="py-5 text-center">
+      <div class="ds-skeleton-line mb-3" style="height: 50px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 120px;"></div>
+    </div>
+
+    <!-- Fiche Détail Contact -->
+    <div v-else-if="contact" class="row g-4">
+      <!-- Colonne Gauche : Identité & Profil -->
+      <div class="col-lg-4">
+        <div class="ds-card p-4 shadow-sm text-center mb-4">
+          <div 
+            class="d-inline-flex align-items-center justify-content-center rounded-circle text-white fw-bold mb-3 shadow-sm mx-auto"
+            :style="{
+              width: '80px',
+              height: '80px',
+              backgroundColor: contact.is_person ? 'var(--ds-color-primary, #002a4e)' : '#475569',
+              fontSize: '2rem'
+            }">
+            [[ (contact.name || 'C')[0].toUpperCase() ]]
+          </div>
+          <h4 class="fw-bold mb-1">[[ contact.name ]]</h4>
+          <p class="text-muted small mb-2" v-if="contact.job_title">[[ contact.job_title ]]</p>
+
+          <div class="d-flex justify-content-center gap-2 mb-3 flex-wrap">
+            <span :class="['ds-badge', contact.is_person ? 'ds-badge-info' : 'ds-badge-secondary']">
+              [[ contact.is_person ? '{{ t('contacts.type_person', 'Particulier') }}' : '{{ t('contacts.type_company', 'Société') }}' ]]
+            </span>
+
+            <span v-if="contact.user" class="ds-badge ds-badge-success">
+              <img src="/static_base_icons?name=verified_user&fill=%2310b981" style="width: 14px; height: 14px;" class="me-1" alt="">
+              {{ t('contacts.active_account', 'Compte Actif') }} ([[ contact.user.username ]])
+            </span>
+          </div>
+
+          <!-- Rôles & Catégories -->
+          <div v-if="contact.categories && contact.categories.length > 0" class="d-flex justify-content-center gap-1 flex-wrap mb-4">
+            <span v-for="cat in contact.categories" :key="cat.slug" class="ds-badge ds-badge-primary">
+              [[ cat.name || cat.slug ]]
+            </span>
+          </div>
+
+          <hr class="my-3" />
+
+          <!-- Informations Rapides -->
+          <div class="text-start small">
+            <div class="mb-3 d-flex align-items-center gap-2" v-if="contact.email">
+              <div class="bg-light p-2 rounded">
+                <img src="/static_base_icons?name=email&fill=%2364748b" alt="" style="width: 16px; height: 16px;">
+              </div>
+              <div class="overflow-hidden">
+                <span class="text-muted d-block" style="font-size: 0.75rem;">{{ t('contacts.email', 'Email') }}</span>
+                <a :href="'mailto:' + contact.email" class="text-dark fw-semibold text-break">[[ contact.email ]]</a>
+              </div>
+            </div>
+
+            <div class="mb-3 d-flex align-items-center gap-2" v-if="contact.phone">
+              <div class="bg-light p-2 rounded">
+                <img src="/static_base_icons?name=phone&fill=%2364748b" alt="" style="width: 16px; height: 16px;">
+              </div>
+              <div>
+                <span class="text-muted d-block" style="font-size: 0.75rem;">{{ t('contacts.phone', 'Téléphone fixe') }}</span>
+                <a :href="'tel:' + contact.phone" class="text-dark fw-semibold">[[ contact.phone ]]</a>
+              </div>
+            </div>
+
+            <div class="mb-3 d-flex align-items-center gap-2" v-if="contact.mobile">
+              <div class="bg-light p-2 rounded">
+                <img src="/static_base_icons?name=smartphone&fill=%2364748b" alt="" style="width: 16px; height: 16px;">
+              </div>
+              <div>
+                <span class="text-muted d-block" style="font-size: 0.75rem;">{{ t('contacts.mobile', 'Téléphone mobile') }}</span>
+                <a :href="'tel:' + contact.mobile" class="text-dark fw-semibold">[[ contact.mobile ]]</a>
+              </div>
+            </div>
+
+            <div class="mb-3 d-flex align-items-center gap-2" v-if="contact.website">
+              <div class="bg-light p-2 rounded">
+                <img src="/static_base_icons?name=public&fill=%2364748b" alt="" style="width: 16px; height: 16px;">
+              </div>
+              <div class="overflow-hidden">
+                <span class="text-muted d-block" style="font-size: 0.75rem;">{{ t('contacts.website', 'Site internet') }}</span>
+                <a :href="contact.website" target="_blank" class="text-dark fw-semibold text-break">[[ contact.website ]]</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne Droite : Coordonnées, Adresses et Notes -->
+      <div class="col-lg-8">
+        <!-- Adresses Physiques (fidèle à admin_view_contact.html) -->
+        <div class="ds-card p-4 shadow-sm mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0 d-flex align-items-center gap-2">
+              <img src="/static_base_icons?name=home&fill=%2364748b" alt="" style="width: 20px; height: 20px;">
+              <span>{{ t('contacts.addresses', 'Adresses') }}</span>
+              <span class="text-muted small" v-if="contact.addresses">([[ contact.addresses.length ]]/3)</span>
+            </h5>
+          </div>
+
+          <div v-if="contact.addresses && contact.addresses.length > 0" class="d-flex flex-column gap-3">
+            <div 
+              v-for="(addr, idx) in contact.addresses" 
+              :key="addr.address_id || idx" 
+              class="p-3 bg-light rounded border">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="ds-badge ds-badge-neutral text-capitalize fw-bold">
+                  [[ addr.type || 'Adresse' ]]
+                </span>
+                <span v-if="addr.is_default" class="ds-badge ds-badge-success small">
+                  <img src="/static_base_icons?name=check_circle&fill=%2310b981" alt="" style="width: 12px; height: 12px;" class="me-1">
+                  {{ t('base.par_defaut', 'Par défaut') }}
+                </span>
+              </div>
+              <p class="mb-1 fw-semibold text-dark" v-if="addr.street">[[ addr.street ]]</p>
+              <p class="mb-1 text-muted small" v-if="addr.street2">[[ addr.street2 ]]</p>
+              <p class="mb-0 text-muted small">
+                <span v-if="addr.zip_code">[[ addr.zip_code ]] </span>
+                <span v-if="addr.city">[[ addr.city ]], </span>
+                <span v-if="addr.state">[[ addr.state ]], </span>
+                <strong v-if="addr.country">[[ addr.country ]]</strong>
+              </p>
+            </div>
+          </div>
+          <div v-else class="text-muted small">
+            {{ t('contacts.no_address', 'Aucune adresse enregistrée pour ce contact.') }}
+          </div>
+        </div>
+
+        <!-- Canaux de communication additionnels -->
+        <div v-if="contact.channels && contact.channels.length > 0" class="ds-card p-4 shadow-sm mb-4">
+          <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <img src="/static_base_icons?name=chat&fill=%2364748b" alt="" style="width: 18px; height: 18px;">
+            <span>{{ t('contacts.communication_channels', 'Canaux de communication additionnels') }}</span>
+          </h5>
+          <ul class="list-unstyled mb-0">
+            <li v-for="ch in contact.channels" :key="ch.channel_id" class="d-flex justify-content-between align-items-center py-2 border-bottom">
+              <div class="d-flex align-items-center gap-2">
+                <span class="ds-badge ds-badge-neutral text-capitalize">[[ ch.type ]]</span>
+                <span v-if="ch.is_primary" class="ds-badge ds-badge-primary small">
+                  {{ t('base.principal', 'Principal') }}
+                </span>
+              </div>
+              <span class="fw-semibold text-dark">[[ ch.value ]]</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Entreprises ou Employés rattachés -->
+        <div v-if="contact.companies && contact.companies.length > 0" class="ds-card p-4 shadow-sm mb-4">
+          <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <img src="/static_base_icons?name=domain&fill=%2364748b" alt="" style="width: 18px; height: 18px;">
+            <span>{{ t('contacts.attached_companies', 'Entreprises rattachées') }}</span>
+          </h5>
+          <div class="d-flex flex-wrap gap-2">
+            <span v-for="comp in contact.companies" :key="comp.contact_id" class="ds-badge ds-badge-neutral p-2">
+              <a :href="'#/view/' + comp.contact_id" class="text-dark text-decoration-none fw-semibold">[[ comp.name ]]</a>
+            </span>
+          </div>
+        </div>
+
+        <div v-if="contact.employees && contact.employees.length > 0" class="ds-card p-4 shadow-sm mb-4">
+          <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <img src="/static_base_icons?name=group&fill=%2364748b" alt="" style="width: 18px; height: 18px;">
+            <span>{{ t('contacts.attached_employees', 'Employés rattachés') }}</span>
+          </h5>
+          <div class="d-flex flex-wrap gap-2">
+            <span v-for="emp in contact.employees" :key="emp.contact_id" class="ds-badge ds-badge-neutral p-2">
+              <a :href="'#/view/' + emp.contact_id" class="text-dark text-decoration-none fw-semibold">[[ emp.name ]]</a>
+            </span>
+          </div>
+        </div>
+
+        <!-- Notes internes -->
+        <div class="ds-card p-4 shadow-sm mb-4">
+          <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <img src="/static_base_icons?name=note&fill=%2364748b" alt="" style="width: 18px; height: 18px;">
+            <span>{{ t('contacts.internal_notes', 'Notes internes') }}</span>
+          </h5>
+          <div v-if="contact.notes" class="p-3 bg-light rounded border text-muted" style="white-space: pre-wrap;">
+            [[ contact.notes ]]
+          </div>
+          <div v-else class="text-muted small">
+            {{ t('contacts.no_notes', 'Aucune note interne enregistrée.') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de confirmation de suppression -->
+    <div v-if="showDeleteModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showDeleteModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content ds-card p-4 border shadow">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold text-danger">{{ t('contacts.modal_delete_title', 'Supprimer ce contact') }}</h5>
+            <button type="button" class="btn-close" @click="cancelDelete"></button>
+          </div>
+          <div class="modal-body py-3">
+            <p>{{ t('contacts.modal_delete_text', 'Êtes-vous certain de vouloir supprimer le contact') }} <strong>[[ contact ? contact.name : '' ]]</strong> ?</p>
+          </div>
+          <div class="modal-footer border-0 pt-0 d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-secondary" @click="cancelDelete">{{ t('contacts.cancel', 'Annuler') }}</button>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-danger" :disabled="deleting" @click="executeDelete">
+              <span v-if="deleting">{{ t('contacts.deleting', 'Suppression...') }}</span>
+              <span v-else>{{ t('contacts.modal_delete_confirm', 'Supprimer définitivement') }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

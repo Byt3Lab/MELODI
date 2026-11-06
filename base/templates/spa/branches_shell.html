@@ -1,0 +1,810 @@
+<div class="container-fluid py-3">
+  <!-- Ancrage racine de la SPA Branches MelodiJS -->
+  <div id="branches-app">
+    <!-- Skeleton loader initial pour éliminer tout saut de mise en page / FOUC -->
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="ds-skeleton-line" style="width: 250px; height: 32px;"></div>
+        <div class="ds-skeleton-line" style="width: 150px; height: 36px;"></div>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-md-5">
+          <div class="ds-skeleton-line" style="height: 38px;"></div>
+        </div>
+        <div class="col-md-7 d-flex justify-content-end gap-2">
+          <div class="ds-skeleton-line" style="width: 140px; height: 38px;"></div>
+          <div class="ds-skeleton-line" style="width: 140px; height: 38px;"></div>
+        </div>
+      </div>
+      <div class="ds-skeleton-line mb-3" style="height: 45px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 40px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 40px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 40px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- Templates serveur pré-traduits via Jinja2 pour MelodiJS                 -->
+<!-- ======================================================================= -->
+
+<!-- 1. VUE LISTE DES AGENCES -->
+<template id="tpl-branches-list">
+  <div class="branches-list-view">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('branches.title', 'Structure & Agences') }}</h2>
+        <p class="text-muted small mb-0">{{ t('branches.subtitle', 'Gérez les filiales, succursales, points de vente et leur couverture géographique.') }}</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="ds-btn ds-btn-outline-secondary d-flex align-items-center gap-2" @click="goToGeo">
+          <span>{{ t('branches.geo_coverage', 'Zones Géographiques') }}</span>
+        </button>
+        <button type="button" class="ds-btn ds-btn-primary d-flex align-items-center gap-2" @click="goToNew">
+          <span>+ {{ t('branches.new_branch', 'Nouvelle Agence') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Alertes -->
+    <div v-if="successMessage" class="ds-alert ds-alert-success mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ successMessage ]]</span>
+      <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_SUCCESS_MESSAGE', null)"></button>
+    </div>
+    <div v-if="error" class="ds-alert ds-alert-danger mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ error ]]</span>
+      <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_ERROR', null)"></button>
+    </div>
+
+    <!-- Barre de recherche et filtres -->
+    <div class="ds-card p-3 mb-4">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-5">
+          <input
+            type="search"
+            class="ds-input w-100"
+            :placeholder="'{{ t('branches.search_placeholder', 'Rechercher par nom, code, ville...') }}'"
+            v-model="searchQuery"
+            @input="onSearch"
+          />
+        </div>
+        <div class="col-md-3">
+          <select class="ds-input w-100" v-model="selectedType" @change="onFilterChange">
+            <option value="">{{ t('branches.all_types', 'Tous les types') }}</option>
+            <option v-for="t in types" :key="t.slug" :value="t.slug">[[ t.name ]]</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <select class="ds-input w-100" v-model="selectedStatus" @change="onFilterChange">
+            <option value="">{{ t('branches.all_statuses', 'Tous les statuts') }}</option>
+            <option value="active">{{ t('branches.active', 'Actives') }}</option>
+            <option value="inactive">{{ t('branches.inactive', 'Inactives') }}</option>
+          </select>
+        </div>
+        <div class="col-md-2 text-end">
+          <span class="badge bg-secondary">[[ branches.length ]] {{ t('branches.count_label', 'agence(s)') }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tableau réactif des agences -->
+    <div class="ds-card overflow-hidden">
+      <div v-if="loading" class="p-4 text-center text-muted">
+        <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+        {{ t('branches.loading', 'Chargement des agences...') }}
+      </div>
+
+      <div v-else-if="branches.length === 0" class="p-5 text-center text-muted">
+        <p class="mb-2 fs-5">{{ t('branches.empty', 'Aucune agence trouvée.') }}</p>
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" @click="goToNew">
+          {{ t('branches.create_first', 'Créer une première agence') }}
+        </button>
+      </div>
+
+      <div v-else class="table-responsive">
+        <table class="ds-table table mb-0">
+          <thead>
+            <tr>
+              <th>{{ t('branches.th_code', 'Code') }}</th>
+              <th>{{ t('branches.th_name', 'Nom & Catégorie') }}</th>
+              <th>{{ t('branches.th_location', 'Localisation') }}</th>
+              <th>{{ t('branches.th_currency', 'Devise') }}</th>
+              <th>{{ t('branches.th_status', 'Statut') }}</th>
+              <th class="text-end">{{ t('branches.th_actions', 'Actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="b in branches" :key="b.branch_id">
+              <td>
+                <span class="badge bg-light text-dark border font-monospace">[[ b.code ]]</span>
+                <span v-if="b.branch_id === orgBranchId" class="badge bg-primary ms-1">{{ t('branches.org_hq', 'Siège') }}</span>
+              </td>
+              <td>
+                <div class="fw-semibold" style="cursor: pointer;" @click="goToView(b.branch_id)">[[ b.name ]]</div>
+                <div class="d-flex gap-1 mt-1">
+                  <span v-for="cat in b.categories" :key="cat.slug" class="badge bg-info-subtle text-info-emphasis small">
+                    [[ cat.name ]]
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div class="small">[[ b.city || '-' ]] <span v-if="b.country">([[ b.country ]])</span></div>
+                <div v-if="b.phone" class="text-muted extra-small">[[ b.phone ]]</div>
+              </td>
+              <td>
+                <span class="badge bg-secondary-subtle text-secondary-emphasis">[[ b.currency_code ]]</span>
+              </td>
+              <td>
+                <span v-if="b.is_active" class="badge bg-success">{{ t('branches.status_active', 'Active') }}</span>
+                <span v-else class="badge bg-danger">{{ t('branches.status_inactive', 'Inactive') }}</span>
+              </td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="goToView(b.branch_id)">
+                    {{ t('branches.action_view', 'Voir') }}
+                  </button>
+                  <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="goToEdit(b.branch_id)">
+                    {{ t('branches.action_edit', 'Modifier') }}
+                  </button>
+                  <button
+                    v-if="b.branch_id !== orgBranchId"
+                    type="button"
+                    class="ds-btn ds-btn-sm"
+                    :class="b.is_active ? 'ds-btn-outline-warning' : 'ds-btn-outline-success'"
+                    @click="toggleActive(b)"
+                  >
+                    [[ b.is_active ? '{{ t('branches.action_disable', 'Désactiver') }}' : '{{ t('branches.action_enable', 'Activer') }}' ]]
+                  </button>
+                  <button
+                    v-if="b.branch_id !== orgBranchId"
+                    type="button"
+                    class="ds-btn ds-btn-sm ds-btn-outline-danger"
+                    @click="confirmDelete(b)"
+                  >
+                    {{ t('branches.action_delete', 'Supprimer') }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Modal Suppression -->
+    <div v-if="showDeleteModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showDeleteModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content ds-card p-4 border shadow">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold text-danger">{{ t('branches.modal_delete_title', 'Supprimer cette agence') }}</h5>
+            <button type="button" class="btn-close" @click="cancelDelete"></button>
+          </div>
+          <div class="modal-body py-3">
+            <p>{{ t('branches.modal_delete_confirm', 'Êtes-vous sûr de vouloir supprimer définitivement l\'agence') }} <strong>[[ branchToDelete ? branchToDelete.name : '' ]]</strong> ?</p>
+          </div>
+          <div class="modal-footer border-0 pt-0 d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="cancelDelete">{{ t('branches.cancel', 'Annuler') }}</button>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-danger" :disabled="deleting" @click="executeDelete">
+              <span v-if="deleting">{{ t('branches.deleting', 'Suppression...') }}</span>
+              <span v-else>{{ t('branches.confirm', 'Supprimer') }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 2. VUE FORMULAIRE CRÉATION / MODIFICATION (4 ONGLETS FIDÈLES AU MPA) -->
+<template id="tpl-branch-form">
+  <div class="branch-form-view">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+          [[ isEdit ? '{{ t('branches.edit_title', 'Modifier l\'Agence') }}' : '{{ t('branches.new_title', 'Nouvelle Agence') }}' ]]
+        </h2>
+        <p class="text-muted small mb-0">{{ t('branches.form_subtitle', 'Configurez les paramètres généraux, géographiques, fiscaux et médias de la succursale.') }}</p>
+      </div>
+      <div>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
+          {{ t('branches.back_to_list', 'Retour à la liste') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation des 4 onglets -->
+    <ul class="nav nav-tabs mb-4">
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'general' }" type="button" @click="setTab('general')">
+          {{ t('branches.tab_general', '1. Général & Responsable') }}
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'address' }" type="button" @click="setTab('address')">
+          {{ t('branches.tab_geo', '2. Adresse & Géolocalisation') }}
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'fiscal' }" type="button" @click="setTab('fiscal')">
+          {{ t('branches.tab_fiscal', '3. Fiscalité & Paramètres') }}
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'media' }" type="button" @click="setTab('media')">
+          {{ t('branches.tab_media', '4. Galerie & Médias') }}
+        </button>
+      </li>
+    </ul>
+
+    <form @submit.prevent="saveBranch" class="ds-card p-4">
+      <!-- Onglet 1: Général -->
+      <div v-show="activeTab === 'general'" class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('branches.field_name', 'Nom de l\'agence *') }}</label>
+          <input type="text" class="ds-input w-100" v-model="form.name" required />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('branches.field_code', 'Code unique *') }}</label>
+          <input type="text" class="ds-input w-100 font-monospace" v-model="form.code" required style="text-transform: uppercase;" />
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-bold">{{ t('branches.field_description', 'Description') }}</label>
+          <textarea class="ds-input w-100" rows="2" v-model="form.description"></textarea>
+        </div>
+        <div class="col-md-6">
+          <melodi-contact-select
+            label="{{ t('branches.field_manager', 'Responsable de l\'agence (Contact)') }}"
+            v-model="form.manager_contact_id"
+          ></melodi-contact-select>
+        </div>
+        <div class="col-md-6">
+          <melodi-branch-select
+            label="{{ t('branches.field_parent', 'Agence Parente / Siège de rattachement') }}"
+            allow-all="false"
+            v-model="form.parent_branch_id"
+          ></melodi-branch-select>
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-bold mb-2">{{ t('branches.field_categories', 'Types & Catégories d\'activités') }}</label>
+          <div class="d-flex flex-wrap gap-3">
+            <label v-for="t in types" :key="t.slug" class="form-check form-check-inline">
+              <input type="checkbox" class="form-check-input" :value="t.slug" v-model="form.selected_types" />
+              <span class="form-check-label">[[ t.name ]]</span>
+            </label>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" id="branchActiveSwitch" v-model="form.is_active">
+            <label class="form-check-label fw-semibold" for="branchActiveSwitch">{{ t('branches.field_active', 'Agence active') }}</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Onglet 2: Adresse & Cascade Géo -->
+      <div v-show="activeTab === 'address'" class="row g-3">
+        <div class="col-12">
+          <h6 class="fw-bold text-primary mb-3">{{ t('branches.geo_cascade_title', 'Hiérarchie Géographique') }}</h6>
+          <melodi-geo-cascade
+            :country-id="form.country"
+            :region-id="form.state"
+            :city-id="form.city_id"
+            :zone-id="form.zone_id"
+            @change="onGeoChange"
+          ></melodi-geo-cascade>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('branches.field_street', 'Adresse rue (Ligne 1)') }}</label>
+          <input type="text" class="ds-input w-100" v-model="form.street" placeholder="Ex: 124 Avenue Principale" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('branches.field_street2', 'Complément d\'adresse (Ligne 2)') }}</label>
+          <input type="text" class="ds-input w-100" v-model="form.street2" placeholder="Bâtiment, Étage..." />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-bold">{{ t('branches.field_zip', 'Code Postal / Boîte Postale') }}</label>
+          <input type="text" class="ds-input w-100" v-model="form.zip_code" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-bold">{{ t('branches.field_lat', 'Latitude GPS') }}</label>
+          <input type="text" class="ds-input w-100 font-monospace" v-model="form.latitude" placeholder="Ex: 4.0511" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-bold">{{ t('branches.field_lng', 'Longitude GPS') }}</label>
+          <input type="text" class="ds-input w-100 font-monospace" v-model="form.longitude" placeholder="Ex: 9.7679" />
+        </div>
+      </div>
+
+      <!-- Onglet 3: Fiscalité & Paramètres -->
+      <div v-show="activeTab === 'fiscal'" class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('branches.field_tax_zone', 'Zone Fiscale Applicable') }}</label>
+          <select class="ds-input w-100" v-model="form.tax_zone_id">
+            <option value="">-- Sélectionner une zone fiscale --</option>
+            <option v-for="z in taxZones" :key="z.tax_zone_id" :value="z.tax_zone_id">[[ z.name ]] ([[ z.code ]])</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('branches.field_currency', 'Devise de tenue de compte') }}</label>
+          <input type="text" class="ds-input w-100 font-monospace" v-model="form.currency_code" maxlength="3" style="text-transform: uppercase;" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('branches.field_timezone', 'Fuseau horaire') }}</label>
+          <input type="text" class="ds-input w-100" v-model="form.timezone" placeholder="Africa/Douala" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('branches.field_email', 'Email officiel') }}</label>
+          <input type="email" class="ds-input w-100" v-model="form.email" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('branches.field_phone', 'Téléphone standard') }}</label>
+          <input type="text" class="ds-input w-100" v-model="form.phone" />
+        </div>
+      </div>
+
+      <!-- Onglet 4: Médias & Galerie -->
+      <div v-show="activeTab === 'media'" class="row g-3">
+        <div class="col-12">
+          <melodi-media-picker
+            label="{{ t('branches.field_media_gallery', 'Photos de l\'agence (jusqu\'à 6 visuels)') }}"
+            :is-multi="true"
+            :max-items="6"
+            v-model="form.media_ids"
+          ></melodi-media-picker>
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-bold">{{ t('branches.field_video_url', 'URL Vidéo de présentation') }}</label>
+          <input type="url" class="ds-input w-100" v-model="form.video_url" placeholder="https://..." />
+        </div>
+      </div>
+
+      <!-- Barre d'actions -->
+      <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+        <div class="d-flex gap-2">
+          <button v-if="activeTab !== 'general'" type="button" class="ds-btn ds-btn-outline-secondary" @click="setTab(activeTab === 'media' ? 'fiscal' : (activeTab === 'fiscal' ? 'address' : 'general'))">
+            &laquo; Précédent
+          </button>
+          <button v-if="activeTab !== 'media'" type="button" class="ds-btn ds-btn-outline-primary" @click="setTab(activeTab === 'general' ? 'address' : (activeTab === 'address' ? 'fiscal' : 'media'))">
+            Suivant &raquo;
+          </button>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
+            {{ t('branches.cancel', 'Annuler') }}
+          </button>
+          <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
+            <span v-if="saving">{{ t('branches.saving', 'Enregistrement...') }}</span>
+            <span v-else>{{ t('branches.save', 'Enregistrer l\'agence') }}</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</template>
+
+<!-- 3. VUE DÉTAIL DE L'AGENCE & GESTION DES UTILISATEURS -->
+<template id="tpl-branch-detail">
+  <div class="branch-detail-view">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+          [[ branch ? branch.name : 'Détails' ]]
+        </h2>
+        <span class="badge bg-light text-dark border font-monospace">[[ branch ? branch.code : '' ]]</span>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
+          {{ t('branches.back', 'Retour') }}
+        </button>
+        <button v-if="branch" type="button" class="ds-btn ds-btn-outline-primary" :disabled="switching" @click="switchActiveBranch">
+          <span v-if="switching">Changement...</span>
+          <span v-else>🏢 Définir comme agence active</span>
+        </button>
+        <button v-if="branch" type="button" class="ds-btn ds-btn-primary" @click="goToEdit(branch.branch_id)">
+          {{ t('branches.action_edit', 'Modifier') }}
+        </button>
+      </div>
+    </div>
+
+    <div v-if="loading" class="p-5 text-center text-muted">
+      <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+      {{ t('branches.loading_details', 'Chargement de la fiche...') }}
+    </div>
+
+    <div v-else-if="branch" class="row g-4">
+      <div class="col-md-6">
+        <div class="ds-card p-4 h-100">
+          <h5 class="fw-bold mb-3">{{ t('branches.general_info', 'Informations Générales') }}</h5>
+          <dl class="row mb-0">
+            <dt class="col-sm-4 text-muted">{{ t('branches.field_code', 'Code') }}</dt>
+            <dd class="col-sm-8 font-monospace">[[ branch.code ]]</dd>
+            <dt class="col-sm-4 text-muted">{{ t('branches.field_currency', 'Devise') }}</dt>
+            <dd class="col-sm-8">[[ branch.currency_code ]]</dd>
+            <dt class="col-sm-4 text-muted">{{ t('branches.field_timezone', 'Fuseau') }}</dt>
+            <dd class="col-sm-8">[[ branch.timezone ]]</dd>
+            <dt class="col-sm-4 text-muted">{{ t('branches.field_manager', 'Responsable') }}</dt>
+            <dd class="col-sm-8">[[ branch.manager ? branch.manager.name : '-' ]]</dd>
+            <dt class="col-sm-4 text-muted">{{ t('branches.th_status', 'Statut') }}</dt>
+            <dd class="col-sm-8">
+              <span v-if="branch.is_active" class="badge bg-success">{{ t('branches.status_active', 'Active') }}</span>
+              <span v-else class="badge bg-danger">{{ t('branches.status_inactive', 'Inactive') }}</span>
+            </dd>
+            <dt class="col-sm-4 text-muted">{{ t('branches.field_description', 'Description') }}</dt>
+            <dd class="col-sm-8">[[ branch.description || '-' ]]</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="ds-card p-4 h-100">
+          <h5 class="fw-bold mb-3">{{ t('branches.contact_location', 'Coordonnées & Adresse') }}</h5>
+          <dl class="row mb-0">
+            <dt class="col-sm-4 text-muted">{{ t('branches.field_email', 'Email') }}</dt>
+            <dd class="col-sm-8">[[ branch.email || '-' ]]</dd>
+            <dt class="col-sm-4 text-muted">{{ t('branches.field_phone', 'Téléphone') }}</dt>
+            <dd class="col-sm-8">[[ branch.phone || '-' ]]</dd>
+            <dt class="col-sm-4 text-muted">{{ t('branches.field_country', 'Pays') }}</dt>
+            <dd class="col-sm-8">[[ branch.country || '-' ]]</dd>
+            <dt class="col-sm-4 text-muted">{{ t('branches.field_city', 'Ville') }}</dt>
+            <dd class="col-sm-8">[[ branch.city || '-' ]]</dd>
+            <dt class="col-sm-4 text-muted">{{ t('branches.field_street', 'Adresse') }}</dt>
+            <dd class="col-sm-8">[[ branch.street || '-' ]]</dd>
+          </dl>
+        </div>
+      </div>
+
+      <!-- Utilisateurs Rattachés -->
+      <div class="col-12">
+        <div class="ds-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">{{ t('branches.assigned_users', 'Utilisateurs Rattachés') }}</h5>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" @click="showAttachModal = true">
+              + Affecter un utilisateur
+            </button>
+          </div>
+          <div v-if="!branch.users || branch.users.length === 0" class="text-muted">
+            {{ t('branches.no_users', 'Aucun utilisateur rattaché.') }}
+          </div>
+          <div v-else class="table-responsive">
+            <table class="ds-table table mb-0">
+              <thead>
+                <tr>
+                  <th>{{ t('branches.user_name', 'Nom') }}</th>
+                  <th>{{ t('branches.user_username', 'Identifiant') }}</th>
+                  <th>{{ t('branches.user_email', 'Email') }}</th>
+                  <th>{{ t('branches.user_role', 'Rôle') }}</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="u in branch.users" :key="u.user_id">
+                  <td class="fw-semibold">[[ u.name ]]</td>
+                  <td class="font-monospace">[[ u.username ]]</td>
+                  <td>[[ u.email || '-' ]]</td>
+                  <td>
+                    <span v-if="u.is_sudo" class="badge bg-danger">SuperAdmin</span>
+                    <span v-else class="badge bg-secondary">Utilisateur</span>
+                  </td>
+                  <td class="text-end">
+                    <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="detachUser(u.user_id)">
+                      Détacher
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Affecter Utilisateur -->
+    <div v-if="showAttachModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showAttachModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content ds-card p-4 border shadow">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold">Affecter un utilisateur à l'agence</h5>
+            <button type="button" class="btn-close" @click="showAttachModal = false"></button>
+          </div>
+          <div class="modal-body py-3">
+            <label class="form-label fw-bold">Sélectionner l'utilisateur</label>
+            <select class="ds-input w-100" v-model="selectedUserId">
+              <option value="">-- Choisir un utilisateur --</option>
+              <option v-for="u in availableUsers" :key="u.user_id" :value="u.user_id">
+                [[ u.display_name || u.username ]] (@[[ u.username ]])
+              </option>
+            </select>
+          </div>
+          <div class="modal-footer border-0 pt-0 d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showAttachModal = false">Annuler</button>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" :disabled="attaching || !selectedUserId" @click="attachUser">
+              <span v-if="attaching">Affectation...</span>
+              <span v-else>Confirmer</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 4. VUE COUVERTURE GÉOGRAPHIQUE & CRUD COMPLET (PAYS, RÉGIONS, VILLES, ZONES) -->
+<template id="tpl-branch-geo">
+  <div class="branch-geo-view">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('branches.geo_title', 'Gestion Géographique & Zones') }}</h2>
+        <p class="text-muted small mb-0">{{ t('branches.geo_subtitle', 'Référentiel complet des pays, régions, villes et zones commerciales.') }}</p>
+      </div>
+      <div>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
+          {{ t('branches.back_to_list', 'Retour à la liste') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Onglets Géo -->
+    <ul class="nav nav-pills mb-4">
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'countries' }" type="button" @click="setTab('countries')">
+          🌍 Pays
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'regions' }" type="button" @click="setTab('regions')">
+          📍 Régions
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'cities' }" type="button" @click="setTab('cities')">
+          🏙️ Villes
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'zones' }" type="button" @click="setTab('zones')">
+          🌐 Zones Commerciales
+        </button>
+      </li>
+    </ul>
+
+    <!-- Contenu Pays -->
+    <div v-show="activeTab === 'countries'" class="ds-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <input type="text" class="ds-input" style="max-width: 300px;" v-model="countryFilter" placeholder="Filtrer un pays..." @input="loadCountries" />
+        <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" @click="showCountryModal = true">+ Ajouter un Pays</button>
+      </div>
+      <div v-if="loading" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span></div>
+      <div v-else class="table-responsive">
+        <table class="ds-table table mb-0">
+          <thead>
+            <tr>
+              <th>Code ISO</th>
+              <th>Nom</th>
+              <th>Indicatif</th>
+              <th>Devise</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="c in countries" :key="c.code_iso">
+              <td class="font-monospace fw-bold">[[ c.code_iso ]]</td>
+              <td>[[ c.name ]]</td>
+              <td>[[ c.phone_prefix || '-' ]]</td>
+              <td><span class="badge bg-secondary">[[ c.default_currency_code || 'XAF' ]]</span></td>
+              <td class="text-end">
+                <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteCountry(c.code_iso)">Supprimer</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Contenu Régions -->
+    <div v-show="activeTab === 'regions'" class="ds-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex gap-2 align-items-center">
+          <label class="small text-muted mb-0">Pays :</label>
+          <select class="ds-input" v-model="selectedCountryId" @change="loadRegions">
+            <option v-for="c in countries" :key="c.code_iso" :value="c.code_iso">[[ c.name ]] ([[ c.code_iso ]])</option>
+          </select>
+        </div>
+        <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" @click="regionForm.country_id = selectedCountryId; showRegionModal = true">+ Ajouter une Région</button>
+      </div>
+      <div v-if="loading" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span></div>
+      <div v-else class="table-responsive">
+        <table class="ds-table table mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nom</th>
+              <th>Code</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in regions" :key="r.id">
+              <td class="font-monospace">[[ r.id ]]</td>
+              <td>[[ r.name ]]</td>
+              <td>[[ r.code || '-' ]]</td>
+              <td class="text-end">
+                <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteRegion(r.id)">Supprimer</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Contenu Villes -->
+    <div v-show="activeTab === 'cities'" class="ds-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex gap-2 align-items-center">
+          <label class="small text-muted mb-0">Région :</label>
+          <select class="ds-input" v-model="selectedRegionId" @change="loadCities">
+            <option v-for="r in regions" :key="r.id" :value="r.id">[[ r.name ]]</option>
+          </select>
+        </div>
+        <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" @click="cityForm.region_id = selectedRegionId; showCityModal = true">+ Ajouter une Ville</button>
+      </div>
+      <div v-if="loading" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span></div>
+      <div v-else class="table-responsive">
+        <table class="ds-table table mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nom de la Ville</th>
+              <th>Code Postal</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="ci in cities" :key="ci.id">
+              <td class="font-monospace">[[ ci.id ]]</td>
+              <td>[[ ci.name ]]</td>
+              <td>[[ ci.postal_code || '-' ]]</td>
+              <td class="text-end">
+                <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteCity(ci.id)">Supprimer</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Contenu Zones Commerciales -->
+    <div v-show="activeTab === 'zones'" class="ds-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold m-0">Zones Commerciales & Territoires</h6>
+        <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" @click="showZoneModal = true">+ Ajouter une Zone</button>
+      </div>
+      <div v-if="loading" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span></div>
+      <div v-else class="table-responsive">
+        <table class="ds-table table mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nom de la Zone</th>
+              <th>Description</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="z in zones" :key="z.id">
+              <td class="font-monospace">[[ z.id ]]</td>
+              <td class="fw-semibold">[[ z.name ]]</td>
+              <td>[[ z.description || '-' ]]</td>
+              <td class="text-end">
+                <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteZone(z.id)">Supprimer</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Modal Pays -->
+    <div v-if="showCountryModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showCountryModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveCountry" class="modal-content ds-card p-4 border shadow">
+          <h5 class="fw-bold mb-3">Nouveau Pays</h5>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Code ISO (3 lettres) *</label>
+            <input type="text" class="ds-input w-100 font-monospace" v-model="countryForm.code_iso" maxlength="3" required style="text-transform: uppercase;" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Nom du Pays *</label>
+            <input type="text" class="ds-input w-100" v-model="countryForm.name" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Devise par défaut</label>
+            <input type="text" class="ds-input w-100" v-model="countryForm.default_currency_code" maxlength="3" style="text-transform: uppercase;" />
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showCountryModal = false">Annuler</button>
+            <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Région -->
+    <div v-if="showRegionModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showRegionModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveRegion" class="modal-content ds-card p-4 border shadow">
+          <h5 class="fw-bold mb-3">Nouvelle Région</h5>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Pays (Code ISO) *</label>
+            <input type="text" class="ds-input w-100 font-monospace" v-model="regionForm.country_id" required style="text-transform: uppercase;" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Nom de la Région *</label>
+            <input type="text" class="ds-input w-100" v-model="regionForm.name" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Code / Sigle</label>
+            <input type="text" class="ds-input w-100" v-model="regionForm.code" />
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showRegionModal = false">Annuler</button>
+            <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Ville -->
+    <div v-if="showCityModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showCityModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveCity" class="modal-content ds-card p-4 border shadow">
+          <h5 class="fw-bold mb-3">Nouvelle Ville</h5>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Région ID *</label>
+            <input type="text" class="ds-input w-100" v-model="cityForm.region_id" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Nom de la Ville *</label>
+            <input type="text" class="ds-input w-100" v-model="cityForm.name" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Code Postal</label>
+            <input type="text" class="ds-input w-100" v-model="cityForm.postal_code" />
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showCityModal = false">Annuler</button>
+            <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Zone -->
+    <div v-if="showZoneModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showZoneModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveZone" class="modal-content ds-card p-4 border shadow">
+          <h5 class="fw-bold mb-3">Nouvelle Zone Commerciale</h5>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Nom de la Zone *</label>
+            <input type="text" class="ds-input w-100" v-model="zoneForm.name" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Description</label>
+            <textarea class="ds-input w-100" rows="2" v-model="zoneForm.description"></textarea>
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showZoneModal = false">Annuler</button>
+            <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script type="module" src="/static/base/spa/branches/app.js"></script>

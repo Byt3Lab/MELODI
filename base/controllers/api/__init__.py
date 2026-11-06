@@ -6,6 +6,10 @@ from .branches import BranchesAPIController
 from .media import MediaAPIController
 from .entity_filters import BaseEntitiesAPIController
 from .languages import LanguagesAPIController
+from .contacts import ContactsAPIController
+from .users import UsersAPIController
+from .settings import SettingsAPIController
+from .themes import ThemesAPIController
 
 __all__ = [
     "AuthAPIController",
@@ -16,4 +20,8 @@ __all__ = [
     "MediaAPIController",
     "BaseEntitiesAPIController",
     "LanguagesAPIController",
+    "ContactsAPIController",
+    "UsersAPIController",
+    "SettingsAPIController",
+    "ThemesAPIController",
 ]

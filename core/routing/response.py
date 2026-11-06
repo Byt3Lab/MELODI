@@ -174,8 +174,14 @@ class Response:
     def send_data(self, data: str):
         return data
 
-    def send_json(self, data: dict):
-        return jsonify(data)
+    def send_json(self, data: dict, status: int = None):
+        if status is not None:
+            self.status = status
+        try:
+            return jsonify(data)
+        except RuntimeError:
+            import json
+            return json.dumps(data)
 
     def set_session(self, key: str, value):
         session[key] = value

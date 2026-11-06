@@ -160,3 +160,25 @@ class BranchRepository(Repository):
             )
             res = await session.execute(stmt)
             return list(res.unique().scalars().all())
+
+    async def add_user_to_branch(self, user_id: str, branch_id: str, is_default: bool = False):
+        from base.models.branch_model import UserBranchModel
+        async with self.get_session() as session:
+            stmt = select(UserBranchModel).filter_by(user_id=user_id, branch_id=branch_id)
+            existing = (await session.execute(stmt)).scalar_one_or_none()
+            if not existing:
+                ub = UserBranchModel(user_id=user_id, branch_id=branch_id, is_default=is_default)
+                session.add(ub)
+                await session.commit()
+
+    async def remove_user_from_branch(self, user_id: str, branch_id: str):
+        from base.models.branch_model import UserBranchModel
+        async with self.get_session() as session:
+            await session.execute(
+                sqla_delete(UserBranchModel).where(
+                    UserBranchModel.user_id == user_id,
+                    UserBranchModel.branch_id == branch_id
+                )
+            )
+            await session.commit()
+

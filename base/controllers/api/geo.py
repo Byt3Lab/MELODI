@@ -160,3 +160,177 @@ class GeoAPIController:
             "count": len(zones),
             "data": [z.to_dict() for z in zones],
         })
+
+    # ─── CRUD Géographie ───────────────────────────────────────────────────────
+
+    @staticmethod
+    async def save_country(request: Request, response: Response):
+        """POST /api/base/geo/countries"""
+        try:
+            from base.repositories.geo_repository import GeoRepository
+            repo = GeoRepository(request.module)
+            body = request.json or {}
+            code_iso = (body.get("code_iso") or body.get("country_id") or "").strip().upper()
+            if not code_iso:
+                return response.send_json({"success": False, "error": "code_iso requis"}, status=400)
+
+            data = {
+                "name": body.get("name"),
+                "phone_prefix": body.get("phone_prefix"),
+                "default_currency_code": body.get("default_currency_code") or "XAF",
+                "is_active": body.get("is_active", True),
+            }
+            existing = await repo.get_country_by_id(code_iso)
+            if existing:
+                await repo.update_country(code_iso, data)
+            else:
+                data["code_iso"] = code_iso
+                await repo.create_country(data)
+
+            return response.send_json({"success": True, "message": "Pays enregistré avec succès"})
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    async def delete_country(request: Request, response: Response):
+        """DELETE /api/base/geo/countries"""
+        try:
+            from base.repositories.geo_repository import GeoRepository
+            repo = GeoRepository(request.module)
+            code_iso = (request.params.get("country_id") or request.query.get("country_id") or (request.json or {}).get("country_id") or "").strip().upper()
+            if not code_iso:
+                return response.send_json({"success": False, "error": "country_id requis"}, status=400)
+
+            await repo.delete_country(code_iso)
+            return response.send_json({"success": True, "message": "Pays supprimé avec succès"})
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    async def save_region(request: Request, response: Response):
+        """POST /api/base/geo/regions"""
+        try:
+            from base.repositories.geo_repository import GeoRepository
+            repo = GeoRepository(request.module)
+            body = request.json or {}
+            region_id = body.get("region_id") or body.get("id")
+            data = {
+                "country_id": (body.get("country_id") or "").strip().upper(),
+                "name": body.get("name"),
+                "code": body.get("code"),
+                "is_active": body.get("is_active", True),
+            }
+            if not data["name"] or not data["country_id"]:
+                return response.send_json({"success": False, "error": "name et country_id requis"}, status=400)
+
+            if region_id:
+                await repo.update_region(str(region_id), data)
+            else:
+                await repo.create_region(data)
+
+            return response.send_json({"success": True, "message": "Région enregistrée avec succès"})
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    async def delete_region(request: Request, response: Response):
+        """DELETE /api/base/geo/regions"""
+        try:
+            from base.repositories.geo_repository import GeoRepository
+            repo = GeoRepository(request.module)
+            region_id = request.params.get("region_id") or request.query.get("region_id") or (request.json or {}).get("region_id")
+            if not region_id:
+                return response.send_json({"success": False, "error": "region_id requis"}, status=400)
+
+            await repo.delete_region(str(region_id))
+            return response.send_json({"success": True, "message": "Région supprimée avec succès"})
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    async def save_city(request: Request, response: Response):
+        """POST /api/base/geo/cities"""
+        try:
+            from base.repositories.geo_repository import GeoRepository
+            repo = GeoRepository(request.module)
+            body = request.json or {}
+            city_id = body.get("city_id") or body.get("id")
+            data = {
+                "region_id": body.get("region_id"),
+                "name": body.get("name"),
+                "postal_code": body.get("postal_code"),
+                "is_active": body.get("is_active", True),
+            }
+            if not data["name"] or not data["region_id"]:
+                return response.send_json({"success": False, "error": "name et region_id requis"}, status=400)
+
+            if city_id:
+                await repo.update_city(str(city_id), data)
+            else:
+                await repo.create_city(data)
+
+            return response.send_json({"success": True, "message": "Ville enregistrée avec succès"})
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    async def delete_city(request: Request, response: Response):
+        """DELETE /api/base/geo/cities"""
+        try:
+            from base.repositories.geo_repository import GeoRepository
+            repo = GeoRepository(request.module)
+            city_id = request.params.get("city_id") or request.query.get("city_id") or (request.json or {}).get("city_id")
+            if not city_id:
+                return response.send_json({"success": False, "error": "city_id requis"}, status=400)
+
+            await repo.delete_city(str(city_id))
+            return response.send_json({"success": True, "message": "Ville supprimée avec succès"})
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    async def save_zone(request: Request, response: Response):
+        """POST /api/base/geo/zones"""
+        try:
+            from base.repositories.geo_repository import GeoRepository
+            repo = GeoRepository(request.module)
+            body = request.json or {}
+            zone_id = body.get("zone_id") or body.get("id")
+            data = {
+                "name": body.get("name"),
+                "description": body.get("description"),
+                "is_active": body.get("is_active", True),
+            }
+            country_ids = body.get("country_ids") or []
+
+            if not data["name"]:
+                return response.send_json({"success": False, "error": "name requis"}, status=400)
+
+            if zone_id:
+                await repo.update_zone(int(zone_id), data)
+                if country_ids is not None:
+                    await repo.set_zone_countries(int(zone_id), country_ids)
+            else:
+                created = await repo.create_zone(data)
+                if country_ids:
+                    await repo.set_zone_countries(created.id, country_ids)
+
+            return response.send_json({"success": True, "message": "Zone enregistrée avec succès"})
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    async def delete_zone(request: Request, response: Response):
+        """DELETE /api/base/geo/zones"""
+        try:
+            from base.repositories.geo_repository import GeoRepository
+            repo = GeoRepository(request.module)
+            zone_id = request.params.get("zone_id") or request.query.get("zone_id") or (request.json or {}).get("zone_id")
+            if not zone_id:
+                return response.send_json({"success": False, "error": "zone_id requis"}, status=400)
+
+            await repo.delete_zone(int(zone_id))
+            return response.send_json({"success": True, "message": "Zone supprimée avec succès"})
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+

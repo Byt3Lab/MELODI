@@ -1,0 +1,541 @@
+<div class="container-fluid py-3">
+  <!-- Ancrage racine de la SPA Utilisateurs & Sécurité MelodiJS -->
+  <div id="users-app">
+    <!-- Skeleton loader initial pour éviter tout saut de mise en page / FOUC -->
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="ds-skeleton-line" style="width: 280px; height: 32px;"></div>
+        <div class="ds-skeleton-line" style="width: 160px; height: 36px;"></div>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-md-5">
+          <div class="ds-skeleton-line" style="height: 38px;"></div>
+        </div>
+        <div class="col-md-7 d-flex justify-content-end gap-2">
+          <div class="ds-skeleton-line" style="width: 130px; height: 38px;"></div>
+          <div class="ds-skeleton-line" style="width: 130px; height: 38px;"></div>
+        </div>
+      </div>
+      <div class="ds-skeleton-line mb-3" style="height: 45px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 40px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 40px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 40px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- Templates serveur pré-traduits via Jinja2 pour MelodiJS                 -->
+<!-- ======================================================================= -->
+
+<!-- 1. VUE LISTE DES UTILISATEURS -->
+<template id="tpl-users-list">
+  <div class="users-list-view">
+    <!-- En-tête avec Navigation Onglets & Actions -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('users.title', 'Utilisateurs & Sécurité') }}</h2>
+        <p class="text-muted small mb-0">{{ t('users.subtitle', 'Contrôlez les accès, comptes d\'utilisateurs, rôles RBAC et sessions actives.') }}</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToRoles">
+          {{ t('users.roles_btn', 'Rôles & Permissions') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToSessions">
+          {{ t('users.sessions_btn', 'Sessions Actives') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToLogs">
+          {{ t('users.logs_btn', 'Logs d\'Activité') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-primary" @click="goToNew">
+          + {{ t('users.new_user_btn', 'Nouvel Utilisateur') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Alertes -->
+    <div v-if="successMessage" class="ds-alert ds-alert-success mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ successMessage ]]</span>
+      <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_SUCCESS_MESSAGE', null)"></button>
+    </div>
+    <div v-if="error" class="ds-alert ds-alert-danger mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ error ]]</span>
+      <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_ERROR', null)"></button>
+    </div>
+
+    <!-- Filtres et Recherche -->
+    <div class="ds-card p-3 mb-4">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-5">
+          <input
+            type="search"
+            class="ds-input w-100"
+            :placeholder="'{{ t('users.search_placeholder', 'Rechercher par identifiant, nom, email...') }}'"
+            v-model="searchQuery"
+            @input="onSearch"
+          />
+        </div>
+        <div class="col-md-3">
+          <select class="ds-input w-100" v-model="selectedRole" @change="onFilterChange">
+            <option value="">{{ t('users.all_roles', 'Tous les rôles') }}</option>
+            <option v-for="r in roles" :key="r.role_id" :value="r.role_id">[[ r.name ]]</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <select class="ds-input w-100" v-model="selectedStatus" @change="onFilterChange">
+            <option value="">{{ t('users.all_statuses', 'Tous les statuts') }}</option>
+            <option value="active">{{ t('users.active', 'Actifs') }}</option>
+            <option value="inactive">{{ t('users.inactive', 'Bloqués') }}</option>
+          </select>
+        </div>
+        <div class="col-md-2 text-end">
+          <span class="badge bg-secondary">[[ users.length ]] {{ t('users.count_label', 'compte(s)') }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tableau des utilisateurs -->
+    <div class="ds-card overflow-hidden">
+      <div v-if="loading" class="p-4 text-center text-muted">
+        <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+        {{ t('users.loading', 'Chargement des utilisateurs...') }}
+      </div>
+
+      <div v-else-if="users.length === 0" class="p-5 text-center text-muted">
+        <p class="mb-2 fs-5">{{ t('users.empty', 'Aucun utilisateur correspondant.') }}</p>
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" @click="goToNew">
+          {{ t('users.create_first', 'Créer un utilisateur') }}
+        </button>
+      </div>
+
+      <div v-else class="table-responsive">
+        <table class="ds-table table mb-0">
+          <thead>
+            <tr>
+              <th>{{ t('users.th_user', 'Utilisateur') }}</th>
+              <th>{{ t('users.th_email', 'Email & Téléphone') }}</th>
+              <th>{{ t('users.th_roles', 'Rôles RBAC') }}</th>
+              <th>{{ t('users.th_branches', 'Agences') }}</th>
+              <th>{{ t('users.th_status', 'Statut') }}</th>
+              <th class="text-end">{{ t('users.th_actions', 'Actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="u in users" :key="u.user_id">
+              <td>
+                <div class="fw-semibold">[[ u.display_name ]]</div>
+                <div class="small font-monospace text-muted">@[[ u.username ]]</div>
+                <div class="d-flex gap-1 mt-1">
+                  <span v-if="u.is_sudo" class="badge bg-danger extra-small">SuperAdmin</span>
+                  <span v-if="!u.is_person" class="badge bg-dark extra-small">Système / Bot</span>
+                </div>
+              </td>
+              <td>
+                <div class="small">[[ u.email || '-' ]]</div>
+                <div v-if="u.phone" class="text-muted extra-small">[[ u.phone ]]</div>
+              </td>
+              <td>
+                <div class="d-flex flex-wrap gap-1">
+                  <span v-for="role in u.roles" :key="role" class="badge bg-primary-subtle text-primary-emphasis">
+                    [[ role ]]
+                  </span>
+                  <span v-if="!u.roles || u.roles.length === 0" class="text-muted small">-</span>
+                </div>
+              </td>
+              <td>
+                <div class="d-flex flex-wrap gap-1">
+                  <span v-for="br in u.branches" :key="br" class="badge bg-light text-dark border">
+                    [[ br ]]
+                  </span>
+                  <span v-if="!u.branches || u.branches.length === 0" class="text-muted small">{{ t('users.all_branches', 'Toutes') }}</span>
+                </div>
+              </td>
+              <td>
+                <span v-if="u.is_active" class="badge bg-success">{{ t('users.active_badge', 'Actif') }}</span>
+                <span v-else class="badge bg-danger">{{ t('users.inactive_badge', 'Bloqué') }}</span>
+              </td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="goToEdit(u.user_id)">
+                    {{ t('users.edit_btn', 'Modifier') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="ds-btn ds-btn-sm"
+                    :class="u.is_active ? 'ds-btn-outline-warning' : 'ds-btn-outline-success'"
+                    @click="toggleUser(u)"
+                  >
+                    [[ u.is_active ? '{{ t('users.block_btn', 'Bloquer') }}' : '{{ t('users.unblock_btn', 'Activer') }}' ]]
+                  </button>
+                  <button
+                    v-if="!u.is_sudo"
+                    type="button"
+                    class="ds-btn ds-btn-sm ds-btn-outline-danger"
+                    @click="confirmDelete(u)"
+                  >
+                    {{ t('users.delete_btn', 'Supprimer') }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Modal Suppression -->
+    <div v-if="showDeleteModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showDeleteModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content ds-card p-4 border shadow">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold text-danger">{{ t('users.modal_delete_title', 'Supprimer l\'utilisateur') }}</h5>
+            <button type="button" class="btn-close" @click="cancelDelete"></button>
+          </div>
+          <div class="modal-body py-3">
+            <p>{{ t('users.modal_delete_text', 'Êtes-vous sûr de vouloir supprimer le compte') }} <strong>@[[ userToDelete ? userToDelete.username : '' ]]</strong> ?</p>
+          </div>
+          <div class="modal-footer border-0 pt-0 d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="cancelDelete">{{ t('users.cancel', 'Annuler') }}</button>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-danger" :disabled="deleting" @click="executeDelete">
+              <span v-if="deleting">{{ t('users.deleting', 'Suppression...') }}</span>
+              <span v-else>{{ t('users.confirm_delete', 'Supprimer') }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 2. VUE FORMULAIRE UTILISATEUR COMPLET -->
+<template id="tpl-user-form">
+  <div class="user-form-view">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+          [[ isEdit ? '{{ t('users.edit_user_title', 'Modifier l\'Utilisateur') }}' : '{{ t('users.new_user_title', 'Créer un Utilisateur') }}' ]]
+        </h2>
+        <p class="text-muted small mb-0">{{ t('users.form_subtitle', 'Configurez les accès, liez une fiche contact et assignez les rôles et succursales.') }}</p>
+      </div>
+      <div>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
+          {{ t('users.back_to_list', 'Retour') }}
+        </button>
+      </div>
+    </div>
+
+    <form @submit.prevent="saveUser" class="ds-card p-4">
+      <div class="row g-3">
+        <!-- Contact lié -->
+        <div class="col-12">
+          <melodi-contact-select
+            label="Lier à une fiche contact existante (recommandé)"
+            v-model="form.contact_id"
+            @change="onContactChange"
+          ></melodi-contact-select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('users.field_username', 'Identifiant de connexion *') }}</label>
+          <input type="text" class="ds-input w-100 font-monospace" v-model="form.username" required :disabled="isEdit" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">[[ isEdit ? '{{ t('users.field_new_password', 'Nouveau mot de passe (optionnel)') }}' : '{{ t('users.field_password', 'Mot de passe initial *') }}' ]]</label>
+          <input type="password" class="ds-input w-100" v-model="form.password" :required="!isEdit" />
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('users.field_first_name', 'Prénom') }}</label>
+          <input type="text" class="ds-input w-100" v-model="form.first_name" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('users.field_last_name', 'Nom') }}</label>
+          <input type="text" class="ds-input w-100" v-model="form.last_name" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('users.field_email', 'Adresse Email') }}</label>
+          <input type="email" class="ds-input w-100" v-model="form.email" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">Téléphone</label>
+          <input type="text" class="ds-input w-100" v-model="form.phone" />
+        </div>
+
+        <!-- Rôles -->
+        <div class="col-12 mt-4">
+          <label class="form-label fw-bold mb-2">{{ t('users.field_assign_roles', 'Rôles RBAC assignés') }}</label>
+          <div class="d-flex flex-wrap gap-3">
+            <label v-for="r in roles" :key="r.role_id" class="form-check form-check-inline">
+              <input type="checkbox" class="form-check-input" :value="r.role_id" v-model="form.role_ids" />
+              <span class="form-check-label">[[ r.name ]]</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Succursales & Succursale par défaut -->
+        <div class="col-12 mt-4">
+          <label class="form-label fw-bold mb-2">{{ t('users.field_assign_branches', 'Agences d\'accès autorisées & Agence Principale') }}</label>
+          <div class="row g-2">
+            <div v-for="b in branches" :key="b.branch_id" class="col-md-6 col-lg-4">
+              <div class="border rounded p-2 ds-card bg-light d-flex align-items-center justify-content-between">
+                <label class="form-check mb-0">
+                  <input type="checkbox" class="form-check-input me-2" :value="b.branch_id" v-model="form.branch_ids" />
+                  <span class="small fw-semibold">[[ b.name ]]</span>
+                </label>
+                <label v-if="form.branch_ids.includes(b.branch_id)" class="small text-muted mb-0 d-flex align-items-center gap-1">
+                  <input type="radio" name="default_branch" :value="b.branch_id" v-model="form.default_branch_id" />
+                  <span>Défaut</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toggles -->
+        <div class="col-md-4 mt-4">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="userActiveSwitch" v-model="form.is_active">
+            <label class="form-check-label fw-semibold" for="userActiveSwitch">{{ t('users.field_active', 'Compte actif') }}</label>
+          </div>
+        </div>
+        <div class="col-md-4 mt-4">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="userPersonSwitch" v-model="form.is_person">
+            <label class="form-check-label fw-semibold" for="userPersonSwitch">Personne physique (vs Bot/Système)</label>
+          </div>
+        </div>
+        <div class="col-md-4 mt-4">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="userSudoSwitch" v-model="form.is_sudo">
+            <label class="form-check-label fw-semibold text-danger" for="userSudoSwitch">{{ t('users.field_sudo', 'SuperAdmin (Accès total)') }}</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
+          {{ t('users.cancel', 'Annuler') }}
+        </button>
+        <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
+          <span v-if="saving">{{ t('users.saving', 'Enregistrement...') }}</span>
+          <span v-else>{{ t('users.save', 'Enregistrer') }}</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</template>
+
+<!-- 3. VUE GESTION DES RÔLES RBAC & MATRICE PAR MODULE -->
+<template id="tpl-roles-list">
+  <div class="roles-list-view">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('users.roles_title', 'Rôles RBAC & Matrice des Permissions') }}</h2>
+        <p class="text-muted small mb-0">{{ t('users.roles_subtitle', 'Définissez les profils de droits d\'accès accordés aux utilisateurs.') }}</p>
+      </div>
+      <div>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
+          {{ t('users.back_to_users', 'Retour aux Utilisateurs') }}
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="ds-card p-3">
+          <h5 class="fw-bold mb-3">{{ t('users.roles_existing', 'Rôles Configurés') }}</h5>
+          <div class="table-responsive">
+            <table class="ds-table table mb-0">
+              <thead>
+                <tr>
+                  <th>{{ t('users.role_name', 'Rôle') }}</th>
+                  <th>{{ t('users.role_slug', 'Identifiant') }}</th>
+                  <th>{{ t('users.role_perms', 'Permissions') }}</th>
+                  <th class="text-end">{{ t('users.th_actions', 'Actions') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in roles" :key="r.role_id">
+                  <td class="fw-semibold">[[ r.name ]]</td>
+                  <td><span class="badge bg-light text-dark border font-monospace">[[ r.slug ]]</span></td>
+                  <td><span class="badge bg-info-subtle text-info-emphasis">[[ (r.permission_ids || []).length ]] perm(s)</span></td>
+                  <td class="text-end">
+                    <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary me-1" @click="editRole(r)">
+                      {{ t('users.edit_btn', 'Modifier') }}
+                    </button>
+                    <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteRole(r.role_id)">
+                      {{ t('users.delete_btn', 'Supprimer') }}
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <form @submit.prevent="saveRole" class="ds-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold m-0">[[ roleForm.role_id ? '{{ t('users.edit_role', 'Modifier le Rôle') }}' : '{{ t('users.create_role', 'Créer un Rôle') }}' ]]</h5>
+            <button v-if="roleForm.role_id" type="button" class="btn btn-sm btn-link text-secondary" @click="resetRoleForm">Nouveau rôle</button>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('users.role_field_name', 'Nom du rôle *') }}</label>
+              <input type="text" class="ds-input w-100" v-model="roleForm.name" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('users.role_field_slug', 'Identifiant (slug) *') }}</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="roleForm.slug" required />
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-bold">{{ t('users.role_field_desc', 'Description') }}</label>
+              <input type="text" class="ds-input w-100" v-model="roleForm.description" />
+            </div>
+          </div>
+
+          <!-- Matrice Permissions Groupée par Module -->
+          <div class="border-top pt-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <label class="form-label fw-bold m-0">{{ t('users.role_field_perms', 'Matrice des Permissions par Module') }}</label>
+              <input type="text" class="ds-input form-control-sm" style="max-width: 220px;" v-model="permissionSearch" placeholder="Filtrer permissions..." />
+            </div>
+            
+            <div style="max-height: 380px; overflow-y: auto;" class="border rounded p-2 bg-light">
+              <div v-for="(perms, modName) in permissionsByModule" :key="modName" class="mb-3 bg-white p-2 border rounded">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-1 mb-2">
+                  <span class="fw-bold small text-primary text-uppercase">📦 [[ modName ]]</span>
+                  <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none" style="font-size: 11px;" @click="toggleAllModule(modName, perms)">
+                    Tout cocher / décocher
+                  </button>
+                </div>
+                <div class="row g-2">
+                  <div v-for="p in perms" :key="p.permission_id" class="col-md-6">
+                    <label class="form-check small mb-0">
+                      <input type="checkbox" class="form-check-input me-1" :value="p.permission_id" v-model="roleForm.permission_ids" />
+                      <span class="font-monospace" style="font-size: 11px;">[[ p.code ]]</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+            <button v-if="roleForm.role_id" type="button" class="ds-btn ds-btn-outline-secondary" @click="resetRoleForm">{{ t('users.cancel', 'Annuler') }}</button>
+            <button type="submit" class="ds-btn ds-btn-primary">{{ t('users.save', 'Enregistrer') }}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 4. VUE SESSIONS ACTIVES & SÉCURITÉ -->
+<template id="tpl-sessions-list">
+  <div class="sessions-list-view">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('users.sessions_title', 'Sessions Actives & Clés de Sécurité') }}</h2>
+        <p class="text-muted small mb-0">{{ t('users.sessions_subtitle', 'Surveillez les connexions ouvertes et révoquez les accès si nécessaire.') }}</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
+          {{ t('users.back_to_users', 'Retour') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-danger" :disabled="regenerating" @click="regenerateSecretKey">
+          <span v-if="regenerating">Régénération en cours...</span>
+          <span v-else>⚠️ Régénérer la clé secrète (Invalider tout)</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="ds-card p-4">
+      <div class="table-responsive">
+        <table class="ds-table table mb-0">
+          <thead>
+            <tr>
+              <th>{{ t('users.sess_user', 'Utilisateur') }}</th>
+              <th>{{ t('users.sess_ip', 'Adresse IP') }}</th>
+              <th>{{ t('users.sess_agent', 'Client / Navigateur') }}</th>
+              <th>{{ t('users.sess_state', 'État') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="s in sessions" :key="s.id">
+              <td class="fw-semibold">[[ s.user ]]</td>
+              <td class="font-monospace">[[ s.ip ]]</td>
+              <td class="small text-muted">[[ s.user_agent ]]</td>
+              <td><span class="badge bg-success">Active</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 5. VUE LOGS D'ACTIVITÉ & AUDIT -->
+<template id="tpl-activity-logs">
+  <div class="activity-logs-view">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('users.logs_title', 'Journal d\'Activité & Audit Trail') }}</h2>
+        <p class="text-muted small mb-0">{{ t('users.logs_subtitle', 'Historique des événements système et connexions administratives.') }}</p>
+      </div>
+      <div>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
+          {{ t('users.back_to_users', 'Retour') }}
+        </button>
+      </div>
+    </div>
+
+    <div class="ds-card p-4">
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <input type="text" class="ds-input w-100" v-model="searchQuery" placeholder="Rechercher dans les journaux..." />
+        </div>
+        <div class="col-md-3">
+          <select class="ds-input w-100" v-model="levelFilter">
+            <option value="">Tous les niveaux</option>
+            <option value="info">Info</option>
+            <option value="success">Succès</option>
+            <option value="warning">Avertissement</option>
+            <option value="error">Erreur</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="ds-table table mb-0">
+          <thead>
+            <tr>
+              <th>{{ t('users.log_date', 'Date & Heure') }}</th>
+              <th>Niveau</th>
+              <th>{{ t('users.log_user', 'Auteur') }}</th>
+              <th>{{ t('users.log_action', 'Action') }}</th>
+              <th>{{ t('users.log_message', 'Message') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="l in logs" :key="l.date">
+              <td class="font-monospace small">[[ l.date ]]</td>
+              <td>
+                <span class="badge" :class="l.level === 'error' ? 'bg-danger' : (l.level === 'warning' ? 'bg-warning' : (l.level === 'success' ? 'bg-success' : 'bg-info'))">
+                  [[ l.level ]]
+                </span>
+              </td>
+              <td class="fw-semibold">[[ l.user ]]</td>
+              <td><span class="badge bg-secondary">[[ l.action ]]</span></td>
+              <td>[[ l.message ]]</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script type="module" src="/static/base/spa/users/app.js"></script>

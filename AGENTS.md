@@ -16,9 +16,11 @@ This document is the single authoritative reference for AI coding agents and dev
    - 8.1 Admin and API routing
    - 8.2 API-First architecture standard and multi-client readiness
    - 8.3 Design System standard and UI guidelines
+   - 8.3.1 System Icons Standard (base/static/icons & /static_base_icons)
    - 8.4 Internationalization (i18n) and language system standard
    - 8.5 Reusable MelodiJS components with PageBuilder and dual-routing standard
-   - 8.6 Module-as-PWA standard (MelodiJS + MelodiRouter + MelodiStore)
+   - 8.6 Module-as-SPA standard (MelodiJS + MelodiRouter + MelodiStore)
+   - 8.7 Standard TypeScript et compilation co-localisée compressée
 9. Security and context awareness
 10. Application entry and execution
 11. Module entry point pattern
@@ -61,7 +63,7 @@ The project is designed around strong modularity and explicit boundaries:
 
 ## 3. Core principles
 
-MELODI follows eight core rules:
+MELODI follows nine core rules:
 
 - Strong decoupling: a module should never directly access another business module's models, services, or controllers.
 - Hook-based communication: all inter-module interactions must use actions, filters, or events.
@@ -69,10 +71,11 @@ MELODI follows eight core rules:
 - Event-driven architecture: important business operations are published as persistent events.
 - Async by default: all I/O operations must use `async` and `await`.
 - **API-First Architecture & Dynamic Reactive Hydration (MelodiJS)**: business logic must always be built as clean, reusable services exposed via structured APIs (`APIRouter`, `/api/...`) before or alongside web rendering (`WebRouter`). Jinja2 serves strictly as an ultra-fast HTML skeleton/shell without loading database records directly in web controllers; **MelodiJS** (`base/static/melodiJS/`) takes over on the client side to fetch data via `melodi.api` and render it reactively. This ensures instant page loads, elimination of fragile DOM manipulation spaghetti, and seamless multi-client consumption (web dashboards, iOS/Android mobile apps, external microservices, IoT devices, or third-party integrations).
-- **Module-as-PWA by default (§8.6)**: each module's user interface is built first as **one Progressive Web App** powered by MelodiJS, MelodiRouter (hash mode) and MelodiStore. When a module is too large (several audiences, devices, or independent domains), it is split into **several focused PWAs** that share the same REST API.
+- **Module-as-SPA by default (§8.6)**: each module's user interface is built first as **one Single Page Application (SPA)** powered by MelodiJS, MelodiRouter (hash mode) and MelodiStore. When a module is too large (several audiences, devices, or independent domains), it is split into **several focused SPAs** that share the same REST API.
 - **Hybrid UI Architecture (Bootstrap Layout & MELODI Design System Styling)**: To combine rapid, intuitive responsive page construction with flawless visual harmony:
   - **Layout & Structure (Bootstrap)**: developers and AI agents are strongly encouraged to use standard Bootstrap grid and flexbox utility classes (`container`, `container-fluid`, `row`, `col-*`, `col-sm-*`, `col-md-*`, `col-lg-*`, `col-xl-*`, `g-*`, `gx-*`, `gy-*`, `d-flex`, `justify-content-*`, `align-items-*`, `flex-wrap`, `gap-*`, `mb-*`, `mt-*`, `p-*`, `w-*`) to easily position, align, and structure pages and dashboards responsively.
   - **Harmonized Styles, Components & Tokens (MELODI Design System)**: all visual components, buttons, inputs, cards, tables, badges, dialogs, and themes MUST systematically use the MELODI Design System (`.ds-card`, `.ds-btn`, `.ds-btn-*`, `.ds-badge`, `.ds-input`, `.ds-table`, `var(--ds-*)`). Using Bootstrap visual component classes (`.btn`, `.card`, `.badge`, `.form-control`) or overriding colors with raw CSS is strictly forbidden. The MELODI Design System guarantees visual harmony, elegance, and seamless dark mode support across all modules.
+- **Mandatory Frontend & API Verification (End-to-End Testing)**: When developing, modifying, or refactoring frontend code (MelodiJS components, stores, routers, SPA views, HTML templates), developers and AI agents **MUST systematically test and verify the underlying API calls to the backend and the real frontend behavior in the browser** (via automated integration tests, curl/API validation, browser DevTools, or interactive browser sessions). Code must NEVER be considered complete without verifying that API requests return expected payloads without errors (HTTP 200/201, valid JSON schema) and that the UI renders without console errors or hydration bugs.
 
 These rules ensure that modules can be installed, updated, or removed without breaking other parts of the ERP.
 
@@ -472,15 +475,16 @@ Use this sequence when creating a module:
 
 > Rule: if a feature can be implemented through a hook, prefer the hook over direct coupling.
 > Rule: **Safe inter-module integration**: When developing a module that interacts with, hooks into, or extends another module, you MUST ALWAYS use `await self.integration_with_module(module_name, func, contraints)` from the `ApplicationModule` class. Directly registering hooks, listeners, or actions for external modules without this wrapper is strictly prohibited.
-> Rule: **MelodiJS is the official reactive frontend component framework**. All dynamic user interfaces (interactive data tables, live filters, shopping carts, POS/KDS terminals, mobile PWAs, modals, dynamic forms) MUST be implemented using **MelodiJS** (`base/static/melodiJS/index.js` ou `melodijs.js`). Writing brittle, imperative Vanilla JS DOM manipulation (manual `querySelector`/`innerHTML`/`appendChild` spaghetti) is strictly prohibited.
+> Rule: **MelodiJS is the official reactive frontend component framework**. All dynamic user interfaces (interactive data tables, live filters, shopping carts, POS/KDS terminals, SPAs, modals, dynamic forms) MUST be implemented using **MelodiJS** (`base/static/melodiJS/index.js` ou `melodijs.js`). Writing brittle, imperative Vanilla JS DOM manipulation (manual `querySelector`/`innerHTML`/`appendChild` spaghetti) is strictly prohibited.
 > Rule: **Mandatory Source Code Inspection of MelodiJS before Implementation**: Developers and AI agents MUST systematically read and inspect the source code in `base/static/melodiJS/` (`index.js`, `melodijs.js`, `router.js`, `store.js`) BEFORE creating or implementing reactive components or scripts. MelodiJS uses its own reactive engine and an Options API model (`data()`, `methods`, `computed`, `watch`, `mounted()`, delimiters `['[[', ']]']`). Global `window.Vue` or Vue 3 Composition API (`ref()`, `setup()`) DOES NOT EXIST in MELODI and writing `window.Vue` is strictly prohibited. All frontend scripts consuming MelodiJS must use ES module imports (`import { createApp } from '/static/base/melodiJS/index.js';`) and `<script type="module">`.
-> Rule: **Module-as-PWA by default (§8.6)**: build every module's UI first as **one PWA** (single Jinja2 shell route + `createApp` + `MelodiRouter` in `hash` mode + `MelodiStore` + `manifest.json`). If the module is too large (distinct audiences, devices, separate installation, more than ~10–15 views, independent domains), **split it into several PWAs**, each with its own shell, manifest, router and store, sharing the same REST API. **Service Worker (`sw.js`) is strictly optional and must NOT be created unless explicitly requested**.
+> Rule: **Module-as-SPA by default (§8.6)**: build every module's UI first as **one Single Page Application (SPA)** (single Jinja2 shell route + `createApp` + `MelodiRouter` in `hash` mode + `MelodiStore`). If the module is too large (distinct audiences, devices, separate contexts, more than ~10–15 views, independent domains), **split it into several SPAs**, each with its own shell, router and store, sharing the same REST API. (PWA features like `manifest.json` or Service Worker are strictly optional and must NOT be created unless explicitly requested).
 > Rule: **Delimiter Isolation**: To eliminate collisions with Jinja2's `{{ ... }}`, MelodiJS apps and components MUST systematically use delimiters `['[[', ']]']`. Importing `createApp` from `/static/base/melodiJS/index.js` sets these delimiters automatically by default. Dynamic frontend interpolations are written as `[[ item.name ]]`.
 > Rule: Jinja2 serves strictly to build and return the frontend HTML shell instantly (no database queries in web controllers). MelodiJS takes over immediately to fetch data asynchronously via `/api/...` and render it reactively.
 > Rule: All client-side HTTP/REST requests MUST be executed using the global client `melodi.api` (or `window.melodi.api`). Writing raw `fetch()` or `XMLHttpRequest` in frontend scripts is strictly prohibited.
 > Rule: **Squelettes de Chargement Systématiques & Éradication du FOUC (Code MelodiJS visible)** : Les développeurs et agents IA DOIVENT TOUJOURS utiliser des squelettes de chargement (`.ds-skeleton`, `.ds-skeleton-*` ou `melodi.skeleton.wrap()`) dans les conteneurs HTML initiaux rendus par Jinja2 pour **empêcher formellement l'affichage de code MelodiJS brut encore visible** (interpolations `[[ ... ]]`, directives `v-if`/`v-for` non compilées, ou modales apparaissant furtivement à l'écran avant l'hydratation côté client). Le gabarit HTML Jinja2 doit afficher un squelette de chargement serveur élégant et encapsuler les vues dynamiques (soit via `template: \`...\`` dans le script MelodiJS qui remplace automatiquement le squelette au montage, soit en masquant tout contenu non hydraté). Afficher du HTML avec du code MelodiJS visible ou des conteneurs vides est strictement interdit.
 > Rule: **Hybrid UI Architecture**: Use Bootstrap grid and flexbox utility classes (`container`, `row`, `col-*`, `d-flex`, `justify-content-*`, `align-items-*`, `gap-*`, `g-*`, `mb-*`, `mt-*`, `p-*`) to easily structure and facilitate responsive page layouts. Concurrently, use the MELODI Design System (`.ds-card`, `.ds-btn`, `.ds-btn-*`, `.ds-badge`, `.ds-input`, `.ds-table`, `var(--ds-*)`) for 100% of visual styling, components, controls, and colors to harmonize appearance, branding, and dark mode support.
 > Rule: never write literal text in HTML templates with the intent of "translating later". Wrap every label immediately with `{{ t('key', 'Fallback') }}`.
+> Rule: **Obligation de test systématique du Frontend et des Appels API** : Lors du développement ou de la modification de code frontend (composants MelodiJS, vues SPA, stores, formulaires), il est **OBLIGATOIRE** de tester systématiquement les requêtes API vers le backend (vérification des routes, statuts HTTP 200/201, payloads JSON) ainsi que le fonctionnement du frontend dans le navigateur (ou via tests d'intégration / curl / sessions interactives) afin de détecter immédiatement les bugs, les clés manquantes ou les erreurs console JS, et s'assurer que tout fonctionne parfaitement sans régression.
 
 ## 5. Directory structure and module requirements
 
@@ -1073,6 +1077,121 @@ Dans vos templates Jinja2 et composants MelodiJS, combinez harmonieusement la mi
 - **Moteur UI interactif natif** :
   Les comportements dynamiques de fenêtres modales, onglets, accordéons et toasts sont orchestrés par `common.js` et `base.js`. Une passerelle de compatibilité transparente (`window.bootstrap.Modal`, `window.bootstrap.Collapse`, `window.bootstrap.Tab`) est fournie nativement, évitant d'importer le script tiers `bootstrap.bundle.min.js`.
 
+### 8.3.1 Standard des Icônes Système : Priorité absolue aux icônes centrales (`base/static/icons` & `/static_base_icons`)
+
+MELODI intègre un catalogue centralisé de plus de **2 100 icônes vectorielles SVG optimisées** issues de la suite Google Material Symbols/Icons, stockées dans `base/static/icons/` (`dashboard.svg`, `search.svg`, `add.svg`, `delete.svg`, `edit.svg`, `settings.svg`, `check_circle.svg`, `warning.svg`, `filter_alt.svg`, `folder_open.svg`, `inventory_2.svg`, `receipt_long.svg`, `person.svg`, `mail.svg`, `download.svg`, `upload.svg`, `refresh.svg`, `menu.svg`, `close.svg`, etc.).
+
+#### 1. Règle d'or : Utilisation systématique du catalogue central
+- **Priorité absolue au catalogue `base/static/icons/`** : Lors de la conception d'écrans, barres de navigation, boutons d'action, en-têtes de cartes, badges ou tableaux, les développeurs et agents IA **doivent utiliser autant que possible les icônes existantes dans `base/static/icons/`**.
+- **Interdiction formelle des polices d'icônes ou paquets tiers** : Il est formellement interdit d'importer des dépendances externes lourdes (ex. FontAwesome complet, Lucide, Bootstrap Icons CSS) ou de dupliquer des icônes SVG dans les dossiers des modules métier alors qu'une icône équivalente existe déjà dans le socle `base`.
+
+#### 2. Fonctionnement du contrôleur dynamique `/static_base_icons`
+Le module `base` expose une route HTTP optimisée (`StaticWebController.static_base_icons`) accessible via `/static_base_icons` qui prend en charge la recoloration à la volée et le redimensionnement :
+
+- **Paramètres supportés** :
+  - `name` (obligatoire) : Le nom de l'icône dans `base/static/icons/` **sans l'extension `.svg`** (ex. `name=dashboard`, `name=search`, `name=add`).
+  - `fill` (optionnel) : La couleur de remplissage SVG injectée dynamiquement. Accepte :
+    - Des noms de couleurs CSS : `fill=white`, `fill=red`, `fill=green`, `fill=currentColor`.
+    - Des codes hexadécimaux : **attention**, le symbole `#` doit impérativement être encodé en URL sous la forme `%23` (ex. `fill=%234f46e5` ou `encodeURIComponent('#4f46e5')`).
+  - `size` (optionnel) : Dimension SVG injectée dans les attributs `width` et `height` (ex. `size=18`). Il est également très simple de contrôler la taille via les styles CSS (`style="width: 18px; height: 18px;"`).
+- **Cache et performance** :
+  Le contrôleur injecte automatiquement l'en-tête `Cache-Control: public, max-age=31536000, immutable`, garantissant une mise en cache navigateur pérenne et ultra-rapide.
+- **Accès direct statique** :
+  Le fichier brut peut aussi être servi directement sans recoloration via `/static/base/icons/<name>.svg`.
+
+#### 3. Exemples concrets d'utilisation
+
+##### Exemple 1 : Dans les gabarits Jinja2 (HTML shell & composants)
+```html
+<!-- 1. Icône simple de recherche avec redimensionnement CSS -->
+<div class="d-flex align-items-center">
+    <img src="/static_base_icons?name=search" style="width: 16px; height: 16px;" alt="Recherche" class="me-2">
+    <input type="text" class="ds-input" placeholder="{{ t('common.search', 'Rechercher...') }}">
+</div>
+
+<!-- 2. Boutons d'action avec coloration dynamique fill (blanc pour contraster avec le fond) -->
+<button class="ds-btn ds-btn-primary">
+    <img src="/static_base_icons?name=add&fill=white" style="width: 16px; height: 16px;" class="me-1" alt="Ajouter">
+    {{ t('common.create', 'Créer') }}
+</button>
+
+<button class="ds-btn ds-btn-danger">
+    <img src="/static_base_icons?name=delete&fill=white" style="width: 16px; height: 16px;" class="me-1" alt="Supprimer">
+    {{ t('common.delete', 'Supprimer') }}
+</button>
+
+<!-- 3. Badges de statut avec couleur thématique hexadécimale (%23) -->
+<span class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+    <img src="/static_base_icons?name=check_circle&fill=%2310b981" style="width: 14px; height: 14px;" alt="Actif">
+    {{ t('common.active', 'Opérationnel') }}
+</span>
+```
+
+##### Exemple 2 : Dans les composants réactifs MelodiJS (SPAs & vues réactives)
+Dans les gabarits réactifs MelodiJS, utilisez la liaison d'attribut `:src` :
+```html
+<!-- Liste réactive d'actions ou de statuts -->
+<div class="ds-card p-3">
+    <h5 class="ds-card-title mb-3">{{ t('orders.status_flow', 'Flux de commande') }}</h5>
+    <ul class="list-unstyled mb-0">
+        <li v-for="step in orderSteps" :key="step.id" class="d-flex align-items-center gap-2 py-2 border-bottom">
+            <!-- Icône dynamique selon l'état de l'étape -->
+            <img :src="'/static_base_icons?name=' + step.icon + '&fill=' + encodeURIComponent(step.color || 'currentColor')"
+                 style="width: 18px; height: 18px; object-fit: contain;"
+                 :alt="step.label">
+            <span :class="{'fw-bold': step.is_current}">[[ step.label ]]</span>
+            <span class="ms-auto ds-badge" :class="'ds-badge-' + step.badge_type">[[ step.status_text ]]</span>
+        </li>
+    </ul>
+</div>
+```
+
+##### Exemple 3 : Dans l'enregistrement de la Navigation Python (`register_navigation`)
+MELODI prend en charge deux conventions pour déclarer les icônes de la barre latérale (Sidebar) :
+
+```python
+# Option A (Recommandée - syntaxe query string avec 'icon') :
+# Le template sidebar détecte 'name=' et génère automatiquement /static_base_icons?name=...
+self.register_navigation(
+    id="dashboard_root",
+    label="Tableau de bord",
+    icon="name=dashboard&fill=white",
+    url="/admin",
+    priority=100
+)
+
+# Option B (Explicite avec 'icon_url' absolu) :
+self.register_navigation(
+    id="inventory_root",
+    label="Gestion des Stocks",
+    icon_url="/static_base_icons?name=inventory_2&fill=%234f46e5",
+    url="/admin/stock",
+    priority=50,
+    required_permission="stock:read"
+)
+
+# Exemple pour un sous-menu enfant :
+self.register_navigation(
+    id="inventory_transfers",
+    parent_id="inventory_root",
+    label="Transferts d'articles",
+    icon="name=sync_alt&fill=white",
+    url="/admin/stock/transfers",
+    priority=40
+)
+```
+
+##### Exemple 4 : Dans les widgets de tableau de bord ou barres d'état
+```python
+# Contribution à la barre d'état (Statusbar) ou aux en-têtes d'information
+self.register_statusbar_item(
+    id="sync_status",
+    label="Synchronisé",
+    icon_url="/static_base_icons?name=cloud_done&fill=%2310b981",
+    priority=10
+)
+```
+
 ### 8.4 Internationalization (i18n) and language system standard
 
 MELODI features a centralized, modular internationalization (i18n) architecture. **All modules developed for MELODI MUST be multilingual and provide translations at minimum in French (`fr`) and English (`en`).**
@@ -1371,7 +1490,7 @@ self.register_component("card", card)
 
 ##### E. Ciblage par Page et Raccourci Tout-en-Un `require_component`
 Pour des raisons de performance et de légèreté, les scripts et styles d'un composant ne sont **JAMAIS** chargés globalement sur toutes les pages de l'ERP. Seuls les composants requis par la page courante sont injectés :
-- **Dans un contrôleur Web (PWA / Coquille MelodiJS)** :
+- **Dans un contrôleur Web (SPA / Coquille MelodiJS)** :
   ```python
   page = Page("Point de Vente", layout_comp().add(shell))
   # Charge scripts, styles et templates éjectés sans polluer le DOM SSR
@@ -1432,57 +1551,56 @@ MELODI establishes a clear separation of concerns between server-side page routi
    - `AdminRouter` and route decorators (`@require_permission`) enforce security, user session authentication, and URL matching at the ERP level.
    - `core/page_builder` renders the administrative shell (`admin_layout`), the permission-filtered navigation sidebar, breadcrumbs, and automated asset deduplication.
 2. **Micro-Routing (Client-Side with `MelodiRouter`)**:
-   - When a specific module interface requires multiple sub-views without leaving the page (e.g. POS Express, Waiter PWA, multi-step configuration wizards, or order detail transitions), use **`MelodiRouter`** (`base/static/melodiJS/router.js`) in **`hash` mode** (`mode: 'hash'`).
+   - When a specific module interface requires multiple sub-views without leaving the page (e.g. POS Express, Waiter SPA, multi-step configuration wizards, or order detail transitions), use **`MelodiRouter`** (`base/static/melodiJS/router.js`) in **`hash` mode** (`mode: 'hash'`).
    - Hash routes (e.g. `#/tables`, `#/order/:id`, `#/cart`) execute instantaneous 60 FPS transitions inside the module container (`<router-view>` or dynamic component switching) without interfering with Quart's server-side HTTP routes.
-   - The user enjoys a 100% native SPA/PWA feel while remaining firmly protected within the ERP's administrative framework.
+   - The user enjoys a 100% native SPA feel while remaining firmly protected within the ERP's administrative framework.
 
-### 8.6 Module-as-PWA standard (MelodiJS + MelodiRouter + MelodiStore)
+### 8.6 Module-as-SPA standard (MelodiJS + MelodiRouter + MelodiStore)
 
 > [!IMPORTANT]
-> **Règle par défaut** : toute interface utilisateur d'un module MELODI est développée **en priorité comme une PWA (Progressive Web App) unique** construite avec **MelodiJS** (`createApp`), **MelodiRouter** (navigation interne en mode `hash`) et **MelodiStore** (état partagé). Un ensemble de pages Jinja2 indépendantes rechargées à chaque clic n'est plus le modèle par défaut.
+> **Règle par défaut** : toute interface utilisateur d'un module MELODI est développée **en priorité comme une SPA (Single Page Application) unique** construite avec **MelodiJS** (`createApp`), **MelodiRouter** (navigation interne en mode `hash`) et **MelodiStore** (état partagé). Un ensemble de pages Jinja2 indépendantes rechargées à chaque clic n'est plus le modèle par défaut.
 >
-> **Exception** : si le module est trop vaste, on le **découpe en plusieurs PWA**, chacune centrée sur un public ou un usage précis (voir §4 ci-dessous).
+> **Exception** : si le module est trop vaste, on le **découpe en plusieurs SPA**, chacune centrée sur un public ou un usage précis (voir §4 ci-dessous).
 
-#### 1. Default architecture: one module = one PWA
+#### 1. Default architecture: one module = one SPA
 
 ```text
-Server (Quart)                              Client (browser / installed PWA)
-──────────────                              ─────────────────────────────────
+Server (Quart)                              Client (browser / SPA)
+──────────────                              ───────────────────────
 GET /admin/<module>/app  ──► Jinja2 shell ──► createApp(root)
-   (auth + permission,        (i18n, manifest,    ├── app.use(MelodiRouter, mode: 'hash')
+   (auth + permission,        (i18n,              ├── app.use(MelodiRouter, mode: 'hash')
     no DB queries)             skeletons, root)   │     #/            → DashboardView
                                                   │     #/items       → ItemListView
 GET /api/<module>/...    ◄── melodi.api ──────────┤     #/items/:id   → ItemDetailView
    (JSON, services)                               └── app.use(MelodiStore) → $store
 ```
 
-- **A single server route serves the PWA shell** (for example `/admin/<module>/app`, or the module root `/admin/<module>`). It checks authentication and permissions and returns the Jinja2 shell instantly. Per §8.2, it never queries the database.
+- **A single server route serves the SPA shell** (for example `/admin/<module>/app`, or the module root `/admin/<module>`). It checks authentication and permissions and returns the Jinja2 shell instantly. Per §8.2, it never queries the database.
 - **All internal navigation happens on the client** with `MelodiRouter` in `hash` mode (`#/`, `#/items`, `#/items/:id`). Do not create one server route and one Jinja2 template per screen.
-- **Shared state** (current user, filters, cart, selection, cached lists, online/offline status) lives in **one `MelodiStore`** installed with `app.use(store)` and read through `this.$store` in components. Avoid duplicated local state and globals on `window`.
+- **Shared state** (current user, filters, cart, selection, cached lists) lives in **one `MelodiStore`** installed with `app.use(store)` and read through `this.$store` in components. Avoid duplicated local state and globals on `window`.
 - **Data** is loaded only through `melodi.api` (`/api/<module>/...`). Show skeleton loaders (`.ds-skeleton-*`) while it loads.
 - **Translations**: user-facing labels are resolved server-side in the shell (`{{ t(...) }}`). If views defined in JS need text, pass it as a JSON dictionary injected by the shell (`window.<MODULE>_I18N = {{ i18n|tojson }}`) built with `t()`. Never hardcode strings in JS.
 - **UI**: Bootstrap for layout, MELODI Design System (`.ds-*`, `var(--ds-*)`) for every visual component (§8.3).
 
-#### 2. Standard PWA file structure
+#### 2. Standard SPA file structure
 
 > [!NOTE]
-> **Règle importante sur le Service Worker** : **Ne pas créer de Service Worker (`sw.js`) tant que cela n'a pas été explicitement demandé**. La structure PWA repose sur `manifest.json` (métadonnées PWA / standalone), `MelodiRouter` et `MelodiStore`. Le Service Worker n'est ajouté que si l'utilisateur ou la spécification exige expressément un cache hors-ligne via Service Worker.
+> **Distinction SPA vs PWA** : Chaque module MELODI est par défaut une **SPA (Single Page Application)** fluide et réactive. Les fonctionnalités spécifiques aux PWA (`manifest.json` pour installation sur écran d'accueil, Service Worker `sw.js` pour mise en cache hors-ligne) ne sont PAS requises pour une SPA standard et ne doivent être créées que si une application mobile installable autonome ou un mode hors-ligne spécifique est expressément exigé.
 
 ```text
 modules/<module_name>/
 ├── controllers/
-│   ├── web.py              # 1 route de shell par PWA (+ route manifest si dynamique)
-│   └── api.py              # REST JSON consommé par la PWA
+│   ├── web.py              # 1 route de shell par SPA
+│   └── api.py              # REST JSON consommé par la SPA
 ├── templates/
-│   └── pwa_shell.html      # Jinja2 shell: manifest, meta, i18n, root #<module>-app, skeletons
+│   └── spa_shell.html      # Jinja2 shell: i18n, root #<module>-app, skeletons
 └── static/
-    ├── manifest.json       # name, short_name, start_url, scope, display: standalone, icons, theme_color
     └── js/
         ├── app.js          # entry point: createApp + MelodiRouter + MelodiStore + mount
         ├── store.js        # MelodiStore definition (state, getters, mutations, actions)
         ├── router.js       # routes table (hash mode) + beforeEach guards
         ├── views/          # one component per screen (DashboardView.js, ItemListView.js…)
-        └── components/     # reusable UI components inside the PWA
+        └── components/     # reusable UI components inside the SPA
 ```
 
 #### 3. Reference implementation
@@ -1492,7 +1610,7 @@ modules/<module_name>/
 import { MelodiStore } from '/static/base/melodiJS/index.js';
 
 export const store = new MelodiStore({
-  state: () => ({ items: [], loading: false, isOnline: navigator.onLine }),
+  state: () => ({ items: [], loading: false }),
   getters: {
     itemCount: (state) => state.items.length,
   },
@@ -1537,8 +1655,6 @@ import { createApp } from '/static/base/melodiJS/index.js'; // delimiters ['[[',
 import { router } from './router.js';
 import { store } from './store.js';
 
-// Note: Pas de Service Worker sauf demande explicite de l'utilisateur
-
 document.addEventListener('DOMContentLoaded', async () => {
   const rootEl = document.getElementById('<module>-app');
   if (!rootEl) return;
@@ -1546,8 +1662,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const app = createApp({
     hooks: {
       mounted() {
-        window.addEventListener('online', () => { this.$store.state.isOnline = true; });
-        window.addEventListener('offline', () => { this.$store.state.isOnline = false; });
         if (!window.location.hash) window.location.hash = '#/';
       },
     },
@@ -1560,57 +1674,53 @@ document.addEventListener('DOMContentLoaded', async () => {
 ```
 
 ```python
-# controllers/web.py: a single shell route per PWA (no DB queries)
+# controllers/web.py: a single shell route per SPA (no DB queries)
 class MyModuleWebController:
     @staticmethod
-    async def pwa_shell(request: Request, response: Response):
-        content = Component(module_name="<module>", name="pwa_shell", context={})
+    async def spa_shell(request: Request, response: Response):
+        content = Component(module_name="<module>", name="spa_shell", context={})
         content.require_js("/static/<module>/js/app.js", priority=30, type="module")
         page = Page(t("<module>.app_title", "Mon module"), admin_layout(content))
         return await response.render_page(page)
 ```
 
-> [!NOTE]
-> **Service Worker optionnel** : si et seulement si l'utilisateur demande explicitement un mode hors-ligne complet via Service Worker (`sw.js`), ce dernier doit être servi par une route du module à la racine de la PWA (ex: `/admin/<module>/sw.js` avec header `Content-Type: application/javascript`) afin que son scope couvre `/admin/<module>/`. En l'absence de demande explicite, **ne créez aucun Service Worker**.
-
 > [!CAUTION]
 > `base/static/melodiJS/` is read-only (§8.5). MelodiJS, MelodiRouter and MelodiStore are **consumed through imports** from `/static/base/melodiJS/index.js`. Never copy or modify them.
 
-#### 4. When and how to split into multiple PWAs
+#### 4. When and how to split into multiple SPAs
 
-Keep **a single PWA** as long as the module stays coherent. **Split into several PWAs** as soon as one of these criteria applies:
+Keep **a single SPA** as long as the module stays coherent. **Split into several SPAs** as soon as one of these criteria applies:
 
 | Split criterion | Example |
 |---|---|
 | **Distinct audiences / roles** with different permissions and usage | Back-office manager vs field operator vs end customer |
-| **Different devices or contexts** (mobile, terminal, kiosk, office) | Waiter PWA (smartphone), KDS (kitchen screen), POS (checkout terminal) |
-| **Needs to be installed separately** (its own icon, `start_url`, offline mode) | Delivery driver app installed on its own on a phone |
+| **Different devices or contexts** (mobile, terminal, kiosk, office) | Waiter SPA (smartphone), KDS (kitchen screen), POS (checkout terminal) |
 | **Excessive size**: roughly more than 10–15 views, or an overly heavy JS bundle / store | ERP back-office covering catalog, stock, sales, reporting… |
 | **Independent business domains** with little shared state | Configuration/settings vs daily operations |
 
 Rules for splitting:
 
-- Each PWA has **its own shell route**, **its own `manifest.json`** (distinct `name`, `start_url`, `scope`), **its own `MelodiRouter`** and **its own `MelodiStore`**.
-- Organize the code into sub-folders: `static/<pwa_name>/js/...`, `templates/<pwa_name>_shell.html`, and routes such as `/admin/<module>/<pwa_name>`.
-- The PWAs of a module **share the same REST API** (`/api/<module>/...`) and the same services. Splitting is done on the frontend only, never by duplicating business logic.
-- Reusable components shared by several PWAs go into `static/shared/js/components/`. Never duplicate them.
-- Each PWA is registered in navigation (`register_navigation`, as a child of the module root menu) with its own `required_permission`.
-- Avoid going too far the other way: **do not create one PWA per screen**. A PWA groups all the screens for a single usage.
+- Each SPA has **its own shell route**, **its own `MelodiRouter`** and **its own `MelodiStore`**.
+- Organize the code into sub-folders: `static/<spa_name>/js/...`, `templates/<spa_name>_shell.html`, and routes such as `/admin/<module>/<spa_name>`.
+- The SPAs of a module **share the same REST API** (`/api/<module>/...`) and the same services. Splitting is done on the frontend only, never by duplicating business logic.
+- Reusable components shared by several SPAs go into `static/shared/js/components/`. Never duplicate them.
+- Each SPA is registered in navigation (`register_navigation`, as a child of the module root menu) with its own `required_permission`.
+- Avoid going too far the other way: **do not create one SPA per screen**. A SPA groups all the screens for a single usage or persona.
 
 ```text
 modules/melodi_restaurant/
 ├── templates/
-│   ├── manager_shell.html      # Back-office PWA (menu, tables, reports)
-│   ├── waiter_shell.html       # Waiter PWA (mobile order taking)
-│   └── kds_shell.html          # Kitchen PWA (KDS screen)
+│   ├── manager_shell.html      # Back-office SPA (menu, tables, reports)
+│   ├── waiter_shell.html       # Waiter SPA (mobile order taking)
+│   └── kds_shell.html          # Kitchen SPA (KDS screen)
 └── static/
-    ├── shared/js/components/   # components shared by the 3 PWAs
-    ├── manager/  (manifest.json, js/app.js, js/store.js, js/router.js, js/views/)
-    ├── waiter/   (manifest.json, js/app.js, js/store.js, js/router.js, js/views/)
-    └── kds/      (manifest.json, js/app.js, js/store.js, js/router.js, js/views/)
+    ├── shared/js/components/   # components shared by the 3 SPAs
+    ├── manager/  (js/app.js, js/store.js, js/router.js, js/views/)
+    ├── waiter/   (js/app.js, js/store.js, js/router.js, js/views/)
+    └── kds/      (js/app.js, js/store.js, js/router.js, js/views/)
 ```
 
-#### 5. Accepted exceptions to the PWA model
+#### 5. Accepted exceptions to the SPA model
 
 A classic Jinja2 page (shell + a single MelodiJS component, without a router) is still acceptable only for:
 
@@ -1619,6 +1729,72 @@ A classic Jinja2 page (shell + a single MelodiJS component, without a router) is
 - reusable components inserted into another module's pages (§8.5).
 
 In every other case, an agent that builds a multi-screen module without MelodiRouter/MelodiStore must explain why in its report.
+
+#### 6. Obligation de vérification et de test systématique du Frontend et des Appels API (Browser & Integration Verification)
+
+> [!IMPORTANT]
+> **Règle absolue de test et de validation** : Lorsqu'un développeur ou agent IA crée ou modifie du code frontend (composants réactifs MelodiJS, vues de SPA, gestionnaires de routes, mutations `MelodiStore`, ou formulaires), **il est formellement obligatoire de tester systématiquement les appels API vers le backend et de vérifier le comportement réel dans le navigateur** pour détecter et corriger immédiatement tout bug avant de considérer la tâche comme achevée.
+
+##### 1. Pourquoi cette vérification est indispensable
+Le frontend réactif (MelodiJS côté client) et le backend asynchrone (Quart/REST API côté serveur) forment une architecture découplée communiquant via HTTP JSON (`melodi.api`). Les erreurs silencieuses les plus fréquentes incluent :
+- **Désynchronisation des clés ou structures JSON** : le frontend attend `item.name` ou `item.company_ids` alors que le backend renvoie une structure différente ou `None`.
+- **Routes API introuvables ou mal configurées** : URL avec faute de frappe, méthode HTTP incorrecte (`GET` au lieu de `POST`/`PUT`), paramètre de requête manquant (`?id=...`).
+- **Erreurs d'hydratation ou exceptions JavaScript** : tentative d'accéder à une propriété sur `undefined` dans un template MelodiJS (`item.user.username` alors que `item.user` est `null`), entraînant un blocage silencieux du composant.
+- **Formulaires non réactifs ou requêtes fantômes** : soumission de formulaire sans `event.preventDefault()`, payload partiel ou manquant, mauvais encodage de paramètres ou gestion déficiente des états d'erreur.
+
+##### 2. Protocole obligatoire de test pour tout développement Frontend
+
+Chaque développement frontend doit être vérifié selon le protocole suivant :
+
+1. **Validation des Endpoints API sous-jacents (Backend / Integration)** :
+   - Tester chaque route API (`GET`, `POST`, `PUT`, `DELETE`) utilisée par le composant (via des requêtes curl, tests unitaires ou scripts de test).
+   - Vérifier le statut HTTP (200 OK, 201 Created, 400 Bad Request, 404 Not Found) et s'assurer que le format de réponse `{ "success": true, "data": ... }` correspond fidèlement aux attentes du store MelodiJS.
+   - Vérifier la gestion gracieuse des erreurs : envoyer des données invalides ou un identifiant inexistant et vérifier que l'API renvoie un message d'erreur clair et que le store capture l'erreur sans planter.
+
+2. **Vérification de l'affichage et de l'hydratation dans le navigateur** :
+   - Vérifier que la route SPA (ex: `/admin/<module>#/`, `#/new`, `#/view/:id`, `#/edit/:id`) charge le squelette HTML sans saut de page (CLS), puis monte le composant MelodiJS avec succès.
+   - Vérifier qu'aucun code MelodiJS brut n'apparaît à l'écran (`[[ ... ]]`, directives non compilées) avant ou pendant le chargement.
+   - S'assurer que les états de chargement (Skeleton loaders `.ds-skeleton-*` ou spinners) s'affichent correctement pendant la récupération des données via `melodi.api`.
+
+3. **Vérification interactive des actions et formulaires** :
+   - Tester la saisie dans tous les champs, la commutation d'onglets, et la soumission des formulaires.
+   - Vérifier que la soumission envoie la bonne requête HTTP au backend, que les indicateurs d'enregistrement (`saving`, bouton désactivé) s'activent, et qu'une redirection ou un message de confirmation apparaît.
+   - Tester l'annulation ou le retour arrière (`$router.push('/list')`) pour s'assurer que l'historique et la navigation hash restent cohérents.
+
+4. **Contrôle strict des journaux et de la console navigateur** :
+   - **Console JavaScript** : zéro avertissement non géré, zéro `Uncaught TypeError` ou `ReferenceError`.
+   - **Onglet Réseau (Network)** : toutes les requêtes d'icônes (`/static_base_icons?...`), de scripts (`/static/.../app.js`) et d'API doivent renvoyer des codes 200/304 sans aucune erreur 404 ou 500 inattendue.
+
+### 8.7 Standard TypeScript et compilation co-localisée compressée
+
+MELODI supporte nativement le typage et le développement en **TypeScript (`.ts`)** pour les scripts frontend (utilitaires, services clients, composants et stores).
+
+#### 1. Règle fondamentale de co-localisation et de compression
+- **Même emplacement que la source (`co-location`)** : Tout fichier TypeScript source (`<path>/foo.ts`) génère son fichier JavaScript compilé (`<path>/foo.js`) **exactement dans le même répertoire**, préservant ainsi la structure d'arborescence et les imports relatifs ou absolus de l'ERP.
+- **Compression & Minification systématique** : Le code JavaScript généré est automatiquement compressé et minifié (`minify: true`), éliminant les espaces, commentaires et optimisant les identifiants pour des performances de chargement optimales.
+- **Compatibilité navigateur maximale** : La compilation cible les navigateurs standards (`target: ['es2017', 'chrome61', 'firefox60', 'safari11', 'edge16']`), garantissant le support de tous les navigateurs prenant en charge les modules ES standards sans dépendance lourde.
+
+#### 2. Commandes de compilation TypeScript
+Le projet intègre un compilateur rapide et un script de build dédié :
+
+```bash
+# Compiler et compresser tous les fichiers .ts du projet vers leurs .js co-localisés
+npm run build
+
+# Mode surveillance automatique (recompile et compresse à chaque modification de fichier .ts)
+npm run watch
+
+# Vérification stricte des types sans émission de fichiers
+npm run type-check
+
+# Vérification des types puis compilation
+npm run build:check
+```
+
+#### 3. Configuration et exclusions
+- `tsconfig.json` est configuré avec `noEmit: true` pour le type-checking global, et résout les chemins d'importation vers `/static/base/...`.
+- `scripts/build_ts.js` orchestre la découverte de tous les fichiers `.ts` du projet (en excluant `node_modules`, `venv`, `storage`) et produit les `.js` minifiés avec leurs source-maps `.js.map`.
+- `.gitignore` ignore automatiquement `node_modules/`, `.tsbuildinfo` et `*.js.map`, tout en permettant la distribution des fichiers `.js` compilés.
 
 ## 9. Security and context awareness
 
@@ -1992,9 +2168,10 @@ Rules:
 
 ## 17. Navigation registration
 
-Navigation is registered in `load()`.
+Navigation is registered in `load()`. Favor icons from `base/static/icons` via `/static_base_icons`:
 
 ```python
+# Recommandé : syntaxe query string avec 'icon' (le layout sidebar injecte /static_base_icons?<icon>)
 self.register_navigation(
     id="wallet_root",
     label="Wallet",
@@ -2002,9 +2179,18 @@ self.register_navigation(
     url="/admin/wallet",
     priority=60
 )
+
+# Alternative explicite avec 'icon_url' direct
+self.register_navigation(
+    id="stock_root",
+    label="Stock",
+    icon_url="/static_base_icons?name=inventory_2&fill=%234f46e5",
+    url="/admin/stock",
+    priority=50
+)
 ```
 
-Navigation IDs must be unique.
+Navigation IDs must be unique. Always prioritize icons from `base/static/icons` over third-party font classes.
 
 ## 18. Minimal module template
 
@@ -2085,6 +2271,7 @@ The following are prohibited:
 - manual stylesheet duplication in page templates instead of using `AssetManager`
 - using Bootstrap visual component styles (`.btn`, `.btn-primary`, `.card`, `.badge`, `.form-control`, `.alert-*`) instead of the central MELODI Design System (`.ds-btn`, `.ds-card`, `.ds-badge`, `.ds-input`, `.ds-alert`), which breaks visual harmony, brand identity, and dark mode support
 - importing or linking the full monolithic Bootstrap bundle (`bootstrap.min.css` or `bootstrap.bundle.min.js`); only use the integrated Bootstrap grid and flex utilities (`container`, `row`, `col-*`, `d-flex`, `gap-*`) for responsive layout while styling exclusively with the MELODI Design System
+- importing external icon fonts or libraries (e.g. full FontAwesome, Bootstrap Icons, Lucide) or duplicating SVG files inside business modules instead of utilizing the 2,100+ native SVGs in `base/static/icons` via `/static_base_icons`
 - hardcoding raw user-facing text strings in templates or controllers without using `t()` / `_()` (deferred translation / "translating later" is strictly prohibited)
 - omitting language packs (`langs/fr` and `langs/en`) when creating a module
 - embedding core business calculations and database mutations directly into HTML/web route handlers instead of reusable services exposed via API endpoints
@@ -2104,9 +2291,9 @@ The following are prohibited:
 - using an asynchronous Event (`app.event_bus.publish`) instead of a synchronous Filter (`execute_filter`) to authorize or block a deletion
 - registering inter-module hooks, actions, filters, or event listeners on another module directly in `load()` without wrapping the registration inside `await self.integration_with_module(module_name, func, contraints)`
 - assuming an external or optional module is installed, active, or loaded without using `self.integration_with_module(...)`
-- building a multi-screen module as a series of separate server-rendered Jinja2 pages (one route + one template per screen) instead of a PWA driven by `MelodiRouter` (hash mode) and `MelodiStore` (§8.6)
-- cramming an oversized module (several audiences, devices, or independent domains) into a single monolithic PWA, or going the other way and creating one PWA per screen
-- duplicating business logic or API endpoints across the PWAs of the same module instead of sharing one REST API and shared components
+- building a multi-screen module as a series of separate server-rendered Jinja2 pages (one route + one template per screen) instead of a SPA driven by `MelodiRouter` (hash mode) and `MelodiStore` (§8.6)
+- cramming an oversized module (several audiences, devices, or independent domains) into a single monolithic SPA, or going the other way and creating one SPA per screen
+- duplicating business logic or API endpoints across the SPAs of the same module instead of sharing one REST API and shared components
 
 ## 20. Common pitfalls
 
@@ -2127,6 +2314,7 @@ Common mistakes to avoid:
 - writing ad-hoc raw `fetch()` calls with duplicated headers, token lookups, and manual error handling instead of calling the standardized `melodi.api` client
 - omitting skeleton loaders on dynamic frontend containers, leading to jarring layout shifts (CLS) and poor user experience
 - writing HTML templates with raw literal text hoping to retrofit translations later
+- declaring frontend work complete without testing the underlying backend API calls or verifying the UI behavior in the browser, allowing 404/500 errors, payload schema mismatches, or unhandled JavaScript exceptions to slip through
 
 ## 21. Validation checklist
 
@@ -2138,10 +2326,13 @@ Before considering a module complete, verify that:
 - [ ] permissions are declared,
 - [ ] routes are registered,
 - [ ] navigation is registered,
+- [ ] icons systematically leverage the centralized catalog in `base/static/icons/` via `/static_base_icons?name=...` instead of external icon fonts or duplicated SVGs,
 - [ ] business logic is centralized in services and exposed via `APIRouter` for multi-client consumption (Web, Mobile, Third-Party),
 - [ ] web controllers serve only the lightweight HTML shell instantly without database queries; client-side JS asynchronously fetches data via the API (`/api/...`) and dynamically populates the UI,
 - [ ] all client-side HTTP/API calls strictly use the global `melodi.api` client (leveraging cache strategies like SWR when appropriate),
-- [ ] the module UI is delivered as a PWA (shell route + `createApp` + `MelodiRouter` hash mode + `MelodiStore` + `manifest.json`), or split into several coherent PWAs if the module is too large (§8.6) — Service Worker (`sw.js`) is NOT created unless explicitly requested,
+- [ ] all frontend API calls (GET, POST, PUT, DELETE) have been tested against backend endpoints, verifying HTTP status codes and payload schema matching,
+- [ ] frontend components, views, and forms have been verified in the browser (or via test suite) to ensure zero console errors, smooth reactivity, and proper error handling,
+- [ ] the module UI is delivered as a SPA (shell route + `createApp` + `MelodiRouter` hash mode + `MelodiStore`), or split into several coherent SPAs if the module is too large (§8.6),
 - [ ] all dynamic loading states systematically use the Skeleton Loaders system (`.ds-skeleton-*` or `melodi.skeleton.wrap()`) without empty container flashes or exposed uncompiled MelodiJS `[[ ... ]]` syntax,
 - [ ] Bootstrap grid and flexbox utility classes (`container`, `row`, `col-*`, `d-flex`, `gap-*`, `g-*`, `mb-*`, `p-*`) are used to easily structure and facilitate responsive layouts, while MELODI Design System components (`.ds-*`) and base tokens (`var(--ds-*)`) are strictly used for all visual components, styles, controls, and themes,
 - [ ] internationalization packs exist in `langs/` for at least `fr` and `en`,
@@ -2167,11 +2358,11 @@ Before considering a module complete, verify that:
 5. Create repositories.
 6. Create services.
 7. Create API controllers (`controllers/api.py`) exposing service endpoints via standardized REST JSON.
-8. Decide the PWA split (one PWA by default, several if the module is too large, §8.6), then create for each PWA: the shell route (`controllers/web.py`), the Jinja2 shell (manifest, skeletons & i18n), `manifest.json`, and the MelodiJS app (`static/js/app.js`, `store.js` with `MelodiStore`, `router.js` with `MelodiRouter` in hash mode, `views/`) using `melodi.api` for data fetching. (Do not create `sw.js` unless explicitly requested).
+8. Decide the SPA split (one SPA by default, several if the module is too large, §8.6), then create for each SPA: the shell route (`controllers/web.py`), the Jinja2 shell (skeletons & i18n), and the MelodiJS app (`static/js/app.js`, `store.js` with `MelodiStore`, `router.js` with `MelodiRouter` in hash mode, `views/`) using `melodi.api` for data fetching.
 9. Assemble the module in `module.py`.
 10. Register permissions, internal hooks, routes, navigation, and inter-module integrations via `await self.integration_with_module(...)`.
 11. Document payload contracts.
-12. Test event flow and transaction safety.
+12. Test event flow, transaction safety, backend API endpoints, and verify frontend execution in the browser to eliminate console errors and UI bugs.
 13. Validate the checklist.
 
 All modules generated by an AI agent must comply with this specification to remain compatible with MELODI's modular architecture.
@@ -2184,8 +2375,10 @@ When working on the repo:
 - do not patch `core/` unless explicitly requested,
 - implement features in `modules/` whenever possible,
 - build features API-first: web controllers serve only the fast HTML skeleton with Jinja2; client-side JS fetches and renders data dynamically via `melodi.api` and displays loading states via `melodi.skeleton` / `.ds-skeleton-*`,
-- build module UIs first as a PWA with MelodiJS + MelodiRouter (hash mode) + MelodiStore; split into several PWAs (one per audience, device, or domain) only when the module is too large (§8.6),
+- build module UIs first as a SPA with MelodiJS + MelodiRouter (hash mode) + MelodiStore; split into several SPAs (one per audience, device, or domain) only when the module is too large (§8.6),
 - facilitate and improve page layouts using Bootstrap grid and flex utilities (`container`, `row`, `col-*`, `d-flex`, `gap-*`, `g-*`), while harmonizing all visual styles, components, controls, and themes strictly with the central MELODI Design System (`.ds-*`, `var(--ds-*)`),
+- systematically use icons from `base/static/icons/` via `/static_base_icons?name=<icon>&fill=<color>` as much as possible for navigation, buttons, and UI components instead of importing external icon sets,
+- systematically test backend API endpoints and verify frontend execution in the browser (or via test suite / HTTP checks) whenever developing or modifying frontend features to detect and eliminate bugs early,
 - prefer async patterns,
 - communicate across modules through event, action, and filter hooks,
 - ALWAYS use `await self.integration_with_module(module_name, func, contraints)` when developing a module that integrates with, hooks into, or communicates with any other module,
