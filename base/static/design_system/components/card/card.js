@@ -1,14 +1,2 @@
-/**
- * Design System Component: Card JavaScript
- */
-(function (global) {
-  'use strict';
-  class Card {
-    constructor(element) {
-      this.el = typeof element === 'string' ? document.querySelector(element) : element;
-    }
-  }
-  if (global.MelodiUI && global.MelodiUI.register) {
-    global.MelodiUI.register('Card', Card);
-  }
-})(typeof window !== 'undefined' ? window : this);
+(function(i){"use strict";class t{constructor(r){this.el=typeof r=="string"?document.querySelector(r):r}}i.MelodiUI&&i.MelodiUI.register&&i.MelodiUI.register("Card",t)})(typeof window<"u"?window:void 0);
+//# sourceMappingURL=card.js.map

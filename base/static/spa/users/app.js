@@ -1,26 +1,6 @@
-import { createApp } from '/static/base/melodiJS/index.js';
-import { router } from './router.js';
-import { store } from './store.js';
-
-function startUsersApp() {
-  const mountEl = document.getElementById('users-app');
-  if (!mountEl) return;
-
-  const app = createApp({
-    template: `
+import{createApp as r}from"/static/base/melodiJS/index.js";import{router as s}from"./router.js";import{store as n}from"./store.js";function o(){const t=document.getElementById("users-app");if(!t)return;const e=r({template:`
       <div class="users-spa-root">
         <router-view></router-view>
       </div>
-    `,
-  });
-
-  app.use(router);
-  app.use(store);
-  app.mount(mountEl);
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', startUsersApp);
-} else {
-  setTimeout(startUsersApp, 0);
-}
+    `});e.use(s),e.use(n),e.mount(t)}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",o):setTimeout(o,0);
+//# sourceMappingURL=app.js.map

@@ -1,14 +1,2 @@
-/**
- * Design System Component: Navbar JavaScript
- */
-(function (global) {
-  'use strict';
-  class Navbar {
-    constructor(element) {
-      this.el = typeof element === 'string' ? document.querySelector(element) : element;
-    }
-  }
-  if (global.MelodiUI && global.MelodiUI.register) {
-    global.MelodiUI.register('Navbar', Navbar);
-  }
-})(typeof window !== 'undefined' ? window : this);
+(function(i){"use strict";class t{constructor(r){this.el=typeof r=="string"?document.querySelector(r):r}}i.MelodiUI&&i.MelodiUI.register&&i.MelodiUI.register("Navbar",t)})(typeof window<"u"?window:void 0);
+//# sourceMappingURL=navbar.js.map

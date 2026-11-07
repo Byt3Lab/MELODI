@@ -1,53 +1,4 @@
-/**
- * Composant Réutilisable MelodiJS : Sélecteur d'Agence(s)
- * Conforme aux standards AGENTS.md §8.5 & §8.6.
- */
-export const MelodiBranchSelect = {
-  name: 'MelodiBranchSelect',
-  delimiters: ['[[', ']]'],
-  props: {
-    modelValue: { type: [String, Array], default: '' },
-    isMulti: { type: Boolean, default: false },
-    allowAll: { type: Boolean, default: false },
-    label: { type: String, default: 'Agence' },
-    showLabel: { type: Boolean, default: true },
-    disabled: { type: Boolean, default: false },
-  },
-  data() {
-    return {
-      branches: [],
-      loading: false,
-      selected: this.modelValue || (this.isMulti ? [] : ''),
-    };
-  },
-  watch: {
-    modelValue(val) {
-      this.selected = val;
-    },
-  },
-  methods: {
-    async loadBranches() {
-      this.loading = true;
-      try {
-        const res = await window.melodi.api.get('/api/base/branches?per_page=100');
-        if (res && res.data && res.data.data) {
-          this.branches = res.data.data.items || res.data.data;
-        }
-      } catch (e) {
-        console.warn('Erreur chargement branches', e);
-      } finally {
-        this.loading = false;
-      }
-    },
-    onChange() {
-      this.$emit('update:modelValue', this.selected);
-      this.$emit('change', this.selected);
-    },
-  },
-  mounted() {
-    this.loadBranches();
-  },
-  template: `
+const a={name:"MelodiBranchSelect",delimiters:["[[","]]"],props:{modelValue:{type:[String,Array],default:""},isMulti:{type:Boolean,default:!1},allowAll:{type:Boolean,default:!1},label:{type:String,default:"Agence"},showLabel:{type:Boolean,default:!0},disabled:{type:Boolean,default:!1}},data(){return{branches:[],loading:!1,selected:this.modelValue||(this.isMulti?[]:"")}},watch:{modelValue(e){this.selected=e}},methods:{async loadBranches(){this.loading=!0;try{const e=await window.melodi.api.get("/api/base/branches?per_page=100");e&&e.data&&e.data.data&&(this.branches=e.data.data.items||e.data.data)}catch(e){console.warn("Erreur chargement branches",e)}finally{this.loading=!1}},onChange(){this.$emit("update:modelValue",this.selected),this.$emit("change",this.selected)}},mounted(){this.loadBranches()},template:`
     <div class="melodi-branch-select">
       <label v-if="showLabel" class="form-label small text-muted mb-1">[[ label ]]</label>
       <select 
@@ -58,7 +9,7 @@ export const MelodiBranchSelect = {
         @change="onChange"
       >
         <option v-if="allowAll" value="">Toutes les agences</option>
-        <option v-else value="">-- Sélectionner une agence --</option>
+        <option v-else value="">-- S\xE9lectionner une agence --</option>
         <option v-for="b in branches" :key="b.id" :value="b.id">
           [[ b.name ]] ([[ b.code || b.id ]])
         </option>
@@ -80,5 +31,5 @@ export const MelodiBranchSelect = {
         </div>
       </div>
     </div>
-  `
-};
+  `};export{a as MelodiBranchSelect};
+//# sourceMappingURL=melodi-branch-select.js.map

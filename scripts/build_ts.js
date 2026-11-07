@@ -38,7 +38,7 @@ const IGNORED_DIRS = new Set([
 ]);
 
 // Browser targets for maximum compatibility
-const TARGETS = ['es2017', 'chrome61', 'firefox60', 'safari11', 'edge16'];
+const TARGETS = ['es2020'];
 
 /**
  * Recursively find all .ts files in a directory

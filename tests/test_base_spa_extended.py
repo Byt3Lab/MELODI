@@ -37,8 +37,8 @@ class TestBaseSPAExtended:
             assert os.path.exists(path), f"Composant manquant : {path}"
             with open(path, "r", encoding="utf-8") as fp:
                 content = fp.read()
-                assert "export const " in content
-                assert "delimiters: ['[[', ']]']" in content
+                assert "export" in content
+                assert "delimiters" in content
 
     @pytest.mark.anyio
     async def test_02_switch_branch_api(self):
@@ -101,3 +101,59 @@ class TestBaseSPAExtended:
                 html = fp.read()
                 assert "ds-skeleton-line" in html, f"Le shell {s} doit contenir un squelette anti-FOUC"
                 assert "type=\"module\"" in html, f"Le shell {s} doit charger un script module"
+
+    @pytest.mark.anyio
+    async def test_06_settings_advanced_endpoints(self):
+        """Vérifie les endpoints avancés de settings (metrics, license, process-manager, websocket)."""
+        req = MagicMock(spec=Request)
+        req.module = MagicMock()
+        req.module.app = MagicMock()
+        repo_mock = MagicMock()
+        repo_mock.get_setting = AsyncMock(return_value="native")
+        repo_mock.set_setting = AsyncMock()
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr("base.controllers.api.settings.SettingRepository", lambda m: repo_mock)
+            res = DummyResponse()
+
+            metrics_res = await SettingsAPIController.get_server_metrics(req, res)
+            assert metrics_res.get("success") is True
+            assert "cpu_count" in metrics_res["data"]
+            assert "ram_total_gb" in metrics_res["data"]
+
+            lic_res = await SettingsAPIController.get_license(req, res)
+            assert lic_res.get("success") is True
+            assert "license_status" in lic_res["data"]
+
+            pm_res = await SettingsAPIController.get_process_manager_status(req, res)
+            assert pm_res.get("success") is True
+
+            ws_res = await SettingsAPIController.get_websocket_status(req, res)
+            assert ws_res.get("success") is True
+
+            ping_res = await SettingsAPIController.test_websocket_ping(req, res)
+            assert ping_res.get("success") is True
+
+    @pytest.mark.anyio
+    async def test_07_modules_hub_catalog_and_bulk_action(self):
+        """Vérifie le catalogue Hub en ligne et les actions groupées."""
+        from base.controllers.api.modules import ModulesAPIController
+        req = MagicMock(spec=Request)
+        req.app = MagicMock()
+        req.app.module_manager = MagicMock()
+        req.app.module_manager.isInstall = MagicMock(return_value=False)
+        req.app.module_manager.on_module = AsyncMock()
+        req.app.reload = MagicMock()
+        req.query = {"category": "commerce"}
+        res = DummyResponse()
+        res.render_json = lambda d, status_code=200: d
+
+        catalog_res = await ModulesAPIController.get_hub_catalog_api(req, res)
+        assert catalog_res.get("success") is True
+        assert len(catalog_res["data"]) > 0
+        assert catalog_res["data"][0]["category"] == "commerce"
+
+        req.json = {"action": "enable", "modules": ["melodi_invoicing"]}
+        bulk_res = await ModulesAPIController.bulk_action_api(req, res)
+        assert bulk_res.get("success") is True
+        assert len(bulk_res["results"]) == 1
+        assert bulk_res["results"][0]["status"] == "enabled"

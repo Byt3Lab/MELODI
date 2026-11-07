@@ -424,6 +424,71 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
         self.router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
 
+        # Écrans système de mises à jour & feedback (§8.6.5)
+        self.admin_router.add_route("/update", ModulesWebController.update, methods=["GET"])
+        self.admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
+        self.admin_router.add_route("/feedback", ModulesWebController.feedback, methods=["GET"])
+
+        # Redirections transparentes pour tous les anciens liens MPA vers les SPAs MelodiJS
+        async def _redir_roles(req, res): return res.redirect("/admin/base/users#/roles")
+        async def _redir_sessions(req, res): return res.redirect("/admin/base/users#/sessions")
+        async def _redir_logs(req, res): return res.redirect("/admin/base/users#/logs")
+        async def _redir_user_new(req, res): return res.redirect("/admin/base/users#/new")
+        async def _redir_contact_new(req, res): return res.redirect("/admin/base/contacts#/new")
+        async def _redir_branch_new(req, res): return res.redirect("/admin/base/branches#/new")
+        async def _redir_geo(req, res): return res.redirect("/admin/base/branches#/geo")
+        async def _redir_add_mod(req, res): return res.redirect("/admin/base/modules#/install")
+        async def _redir_themes(req, res): return res.redirect("/admin/base/appearance")
+        async def _redir_languages(req, res): return res.redirect("/admin/base/appearance#/languages")
+        async def _redir_settings_base(req, res): return res.redirect("/admin/base/settings")
+        async def _redir_settings_hub(req, res): return res.redirect("/admin/base/settings#/hub")
+        async def _redir_settings_curr(req, res): return res.redirect("/admin/base/settings#/currencies")
+        async def _redir_settings_taxes(req, res): return res.redirect("/admin/base/settings#/taxes")
+        async def _redir_settings_storage(req, res): return res.redirect("/admin/base/settings#/storage")
+        async def _redir_settings_cache(req, res): return res.redirect("/admin/base/settings#/cache")
+        async def _redir_settings_tasks(req, res): return res.redirect("/admin/base/settings#/tasks")
+        async def _redir_settings_email(req, res): return res.redirect("/admin/base/settings#/email")
+        async def _redir_settings_ws(req, res): return res.redirect("/admin/base/settings#/websocket")
+        async def _redir_settings_pm(req, res): return res.redirect("/admin/base/settings#/process-manager")
+        async def _redir_settings_server(req, res): return res.redirect("/admin/base/settings#/server")
+
+        self.admin_router.add_route("/users/roles", _redir_roles, methods=["GET"])
+        self.admin_router.add_route("/users/roles/<path:rest>", _redir_roles, methods=["GET"])
+        self.admin_router.add_route("/users/sessions", _redir_sessions, methods=["GET"])
+        self.admin_router.add_route("/users/activity-logs", _redir_logs, methods=["GET"])
+        self.admin_router.add_route("/users/add", _redir_user_new, methods=["GET"])
+        self.admin_router.add_route("/contacts/add", _redir_contact_new, methods=["GET"])
+        self.admin_router.add_route("/branches/add", _redir_branch_new, methods=["GET"])
+        self.admin_router.add_route("/logs", _redir_logs, methods=["GET"])
+        self.admin_router.add_route("/add_module", _redir_add_mod, methods=["GET"])
+        self.admin_router.add_route("/themes", _redir_themes, methods=["GET"])
+        self.admin_router.add_route("/themes/<path:rest>", _redir_themes, methods=["GET"])
+        self.admin_router.add_route("/languages", _redir_languages, methods=["GET"])
+        self.admin_router.add_route("/settings/org", _redir_settings_base, methods=["GET"])
+        self.admin_router.add_route("/settings/license", _redir_settings_hub, methods=["GET"])
+        self.admin_router.add_route("/settings/hub", _redir_settings_hub, methods=["GET"])
+        self.admin_router.add_route("/settings/currencies", _redir_settings_curr, methods=["GET"])
+        self.admin_router.add_route("/settings/currencies/rates", _redir_settings_curr, methods=["GET"])
+        self.admin_router.add_route("/settings/taxes", _redir_settings_taxes, methods=["GET"])
+        self.admin_router.add_route("/settings/geo", _redir_geo, methods=["GET"])
+        self.admin_router.add_route("/settings/storage", _redir_settings_storage, methods=["GET"])
+        self.admin_router.add_route("/settings/storage/<path:sub>", _redir_settings_storage, methods=["GET"])
+        self.admin_router.add_route("/settings/cache", _redir_settings_cache, methods=["GET"])
+        self.admin_router.add_route("/settings/cache/<path:sub>", _redir_settings_cache, methods=["GET"])
+        self.admin_router.add_route("/settings/tasks", _redir_settings_tasks, methods=["GET"])
+        self.admin_router.add_route("/settings/tasks/<path:sub>", _redir_settings_tasks, methods=["GET"])
+        self.admin_router.add_route("/settings/smtp", _redir_settings_email, methods=["GET"])
+        self.admin_router.add_route("/settings/email", _redir_settings_email, methods=["GET"])
+        self.admin_router.add_route("/settings/email/<path:sub>", _redir_settings_email, methods=["GET"])
+        self.admin_router.add_route("/settings/websocket", _redir_settings_ws, methods=["GET"])
+        self.admin_router.add_route("/settings/websocket/<path:sub>", _redir_settings_ws, methods=["GET"])
+        self.admin_router.add_route("/settings/process-manager", _redir_settings_pm, methods=["GET"])
+        self.admin_router.add_route("/settings/process-manager/<path:sub>", _redir_settings_pm, methods=["GET"])
+        self.admin_router.add_route("/settings/server", _redir_settings_server, methods=["GET"])
+        self.admin_router.add_route("/settings/workers", _redir_settings_server, methods=["GET"])
+        self.admin_router.add_route("/settings/widgets", _redir_settings_base, methods=["GET"])
+        self.admin_router.add_route("/settings/web_sites", _redir_settings_base, methods=["GET"])
+
   
     def _register_api_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes API."""
@@ -485,6 +550,17 @@ class Base(ApplicationModule):
         self.api_router.add_route("/settings/tax-rules", SettingsAPIController.delete_tax_rule, methods=["DELETE"])
         self.api_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
         self.api_router.add_route("/settings/email/test", SettingsAPIController.test_email, methods=["POST"])
+        self.api_router.add_route("/settings/currencies/rates", SettingsAPIController.get_exchange_rates, methods=["GET"])
+        self.api_router.add_route("/settings/currencies/rates", SettingsAPIController.save_exchange_rate, methods=["POST"])
+        self.api_router.add_route("/settings/currencies/rates", SettingsAPIController.delete_exchange_rate, methods=["DELETE"])
+        self.api_router.add_route("/settings/server-metrics", SettingsAPIController.get_server_metrics, methods=["GET"])
+        self.api_router.add_route("/settings/license", SettingsAPIController.get_license, methods=["GET"])
+        self.api_router.add_route("/settings/license/activate", SettingsAPIController.activate_license, methods=["POST"])
+        self.api_router.add_route("/settings/hub/sync", SettingsAPIController.sync_hub, methods=["POST"])
+        self.api_router.add_route("/settings/process-manager", SettingsAPIController.get_process_manager_status, methods=["GET"])
+        self.api_router.add_route("/settings/process-manager/reload", SettingsAPIController.reload_process_manager, methods=["POST"])
+        self.api_router.add_route("/settings/websocket/status", SettingsAPIController.get_websocket_status, methods=["GET"])
+        self.api_router.add_route("/settings/websocket/test-ping", SettingsAPIController.test_websocket_ping, methods=["POST"])
 
         self.api_router.add_route("/contacts", ContactsAPIController.get_contacts, methods=["GET"])
         self.api_router.add_route("/contacts", ContactsAPIController.create_contact, methods=["POST"])
@@ -498,6 +574,9 @@ class Base(ApplicationModule):
 
         # Modules API Routes
         self.api_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
+        self.api_router.add_route("/modules/hub-catalog", ModulesAPIController.get_hub_catalog_api, methods=["GET"])
+        self.api_router.add_route("/modules/bulk-action", ModulesAPIController.bulk_action_api, methods=["POST"])
+        self.api_router.add_route("/modules/updates", ModulesAPIController.get_updates_api, methods=["GET"])
         self.api_router.add_route("/on-module", ModulesAPIController.on_module_api, methods=["GET", "POST"])
         self.api_router.add_route("/off-module", ModulesAPIController.off_module_api, methods=["GET", "POST"])
         self.api_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET", "POST", "DELETE"])
@@ -1683,6 +1762,15 @@ class Base(ApplicationModule):
         special_admin_router.add_route("/reset-password", AuthWebController.reset_password, methods=["GET", "POST"])
         special_admin_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
         special_admin_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
+        special_admin_router.add_route("/update", ModulesWebController.update, methods=["GET"])
+        special_admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
+        special_admin_router.add_route("/contacts", ContactsWebController.admin_contacts, methods=["GET"])
+        special_admin_router.add_route("/branches", BranchesWebController.admin_branches, methods=["GET"])
+        special_admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
+        special_admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
+        special_admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
+        special_admin_router.add_route("/appearance", ThemesWebController.admin_appearance, methods=["GET"])
+        special_admin_router.add_route("/media", MediaWebController.admin_media, methods=["GET"])
         
         self.app.admin_router.add_router(special_admin_router, url_prefix="")
 
@@ -1866,32 +1954,39 @@ class Base(ApplicationModule):
                 {"label": "Tableau de bord", "icon": "name=dashboard&fill=white", "url": "/admin/base", "required_role": "admin"},
                 {"label": "Utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read", "children": [
                     {"label": "Tous les utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read"},
-                    {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users/add", "required_permission": "base.users:create"},
-                    {"label": "Rôles et permissions", "icon": "name=security&fill=white", "url": "/admin/base/users/roles", "required_permission": "base.roles:read"},
-                    {"label": "Sessions actives", "icon": "name=devices&fill=white", "url": "/admin/base/users/sessions", "required_permission": "base.users:read"},
-                    {"label": "Logs d'activité", "icon": "name=history&fill=white", "url": "/admin/base/users/activity-logs", "required_permission": "base.users:read"},
+                    {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users#/new", "required_permission": "base.users:create"},
+                    {"label": "Rôles et permissions", "icon": "name=security&fill=white", "url": "/admin/base/users#/roles", "required_permission": "base.roles:read"},
+                    {"label": "Sessions actives", "icon": "name=devices&fill=white", "url": "/admin/base/users#/sessions", "required_permission": "base.users:read"},
+                    {"label": "Logs d'activité", "icon": "name=history&fill=white", "url": "/admin/base/users#/logs", "required_permission": "base.users:read"},
                 ]},
                 {"label": "Contacts", "icon": "name=contact_page&fill=white", "url": "/admin/base/contacts", "required_permission": "base.contacts:read"},
-                {"label": "Agences", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches", "required_permission": "base.branches:read"},
+                {"label": "Agences", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches", "required_permission": "base.branches:read", "children": [
+                    {"label": "Succursales", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches", "required_permission": "base.branches:read"},
+                    {"label": "Référentiel Géo", "icon": "name=public&fill=white", "url": "/admin/base/branches#/geo", "required_permission": "base.branches:read"},
+                ]},
                 {"label": "Médiathèque", "icon": "name=perm_media&fill=white", "url": "/admin/base/media", "required_permission": "base.media:read"},
                 {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin", "children": [
                     {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin"},
-                    {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/add_module", "required_role": "admin"},
+                    {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/modules#/install", "required_role": "admin"},
+                    {"label": "Mises à jour modules", "icon": "name=system_update&fill=white", "url": "/admin/base/modules#/updates", "required_role": "admin"},
                 ]},
                 {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write", "children": [
                     {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
-                    {"label": "Licence ERP", "icon": "name=key&fill=white", "url": "/admin/base/settings/license", "required_permission": "base.settings:write"},
-                    {"label": "Organisation", "icon": "name=business&fill=white", "url": "/admin/base/settings/org", "required_permission": "base.settings:write"},
-                    {"label": "Serveurs SMTP", "icon": "name=mail&fill=white", "url": "/admin/base/settings/smtp", "required_permission": "base.settings:write"},
-                    {"label": "Devises", "icon": "name=payments&fill=white", "url": "/admin/base/settings/currencies", "required_permission": "base.settings:write"},
-                    {"label": "Taux de change", "icon": "name=currency_exchange&fill=white", "url": "/admin/base/settings/currencies/rates", "required_permission": "base.settings:write"},
-                    {"label": "Taxes & Fiscalité", "icon": "name=receipt_long&fill=white", "url": "/admin/base/settings/taxes", "required_permission": "base.settings:write"},
-                    {"label": "Géographie", "icon": "name=public&fill=white", "url": "/admin/base/settings/geo", "required_permission": "base.settings:write"},
-                    {"label": "Widgets", "icon": "name=widgets&fill=white", "url": "/admin/base/settings/widgets", "required_permission": "base.settings:write"},
-                    {"label": "Sites web", "icon": "name=language&fill=white", "url": "/admin/base/settings/web_sites", "required_permission": "base.settings:write"},
-                    {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/languages", "required_permission": "base.settings:write"},
-                    {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/themes", "required_permission": "base.settings:write"},
-                    {"label": "Serveur Hub MELODI", "icon": "name=cloud_sync&fill=white", "url": "/admin/base/settings/hub", "required_permission": "base.settings:write"},
+                    {"label": "Licence ERP", "icon": "name=key&fill=white", "url": "/admin/base/settings#/hub", "required_permission": "base.settings:write"},
+                    {"label": "Organisation", "icon": "name=business&fill=white", "url": "/admin/base/settings#/general", "required_permission": "base.settings:write"},
+                    {"label": "Serveurs SMTP", "icon": "name=mail&fill=white", "url": "/admin/base/settings#/email", "required_permission": "base.settings:write"},
+                    {"label": "Devises & Taux", "icon": "name=payments&fill=white", "url": "/admin/base/settings#/currencies", "required_permission": "base.settings:write"},
+                    {"label": "Taxes & Fiscalité", "icon": "name=receipt_long&fill=white", "url": "/admin/base/settings#/taxes", "required_permission": "base.settings:write"},
+                    {"label": "Géographie", "icon": "name=public&fill=white", "url": "/admin/base/branches#/geo", "required_permission": "base.settings:write"},
+                    {"label": "Stockage", "icon": "name=inventory_2&fill=white", "url": "/admin/base/settings#/storage", "required_permission": "base.settings:write"},
+                    {"label": "Performances & Cache", "icon": "name=speed&fill=white", "url": "/admin/base/settings#/cache", "required_permission": "base.settings:write"},
+                    {"label": "Tâches planifiées", "icon": "name=schedule&fill=white", "url": "/admin/base/settings#/tasks", "required_permission": "base.settings:write"},
+                    {"label": "Serveur WebSocket", "icon": "name=sync_alt&fill=white", "url": "/admin/base/settings#/websocket", "required_permission": "base.settings:write"},
+                    {"label": "Superviseur Process", "icon": "name=terminal&fill=white", "url": "/admin/base/settings#/process-manager", "required_permission": "base.settings:write"},
+                    {"label": "Serveur ASGI & Workers", "icon": "name=dns&fill=white", "url": "/admin/base/settings#/server", "required_permission": "base.settings:write"},
+                    {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:write"},
+                    {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/appearance#/languages", "required_permission": "base.settings:write"},
+                    {"label": "Serveur Hub MELODI", "icon": "name=cloud_sync&fill=white", "url": "/admin/base/settings#/hub", "required_permission": "base.settings:write"},
                 ]},
                 {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update", "required_role": "admin"}
             ]
@@ -1905,7 +2000,7 @@ class Base(ApplicationModule):
             required_role="admin",
             children=[
                 {"label": "Paramètres", "icon": "name=settings&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
-                {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/logs", "required_role": "admin"},
+                {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/users#/logs", "required_role": "admin"},
                 {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system", "required_role": "admin"}
             ]
         )

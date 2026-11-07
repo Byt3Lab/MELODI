@@ -40,6 +40,7 @@ This document is the single authoritative reference for AI coding agents and dev
 21. Validation checklist
 22. Standard workflow
 23. Operational summary for AI agents
+24. Documentation du projet
 
 ## 1. Project overview
 
@@ -59,11 +60,11 @@ The project is designed around strong modularity and explicit boundaries:
 - Backend language: Python 3.10+
 - Async framework: Quart (compatible with the Flask API)
 - Database: PostgreSQL via `asyncpg` and a custom DB wrapper
-- Frontend: lightweight shell rendering with Jinja2 (HTML skeleton + i18n) and reactive client-side hydration via MelodiJS (`base/static/melodiJS/`) + Architecture hybride Bootstrap Grid (Mise en page & responsive) & Design System MELODI natif (Composants visuels, Tokens & Thèmes) + melodi.api
+- Frontend: **TypeScript (`.ts`) obligatoire pour tous les développements frontend** (compilé et minifié en `.js` co-localisé via `npm run build`) + lightweight shell rendering with Jinja2 (HTML skeleton + i18n) and reactive client-side hydration via MelodiJS (`base/static/melodiJS/`) + Architecture hybride Bootstrap Grid (Mise en page & responsive) & Design System MELODI natif (Composants visuels, Tokens & Thèmes) + melodi.api
 
 ## 3. Core principles
 
-MELODI follows nine core rules:
+MELODI follows ten core rules:
 
 - Strong decoupling: a module should never directly access another business module's models, services, or controllers.
 - Hook-based communication: all inter-module interactions must use actions, filters, or events.
@@ -72,6 +73,7 @@ MELODI follows nine core rules:
 - Async by default: all I/O operations must use `async` and `await`.
 - **API-First Architecture & Dynamic Reactive Hydration (MelodiJS)**: business logic must always be built as clean, reusable services exposed via structured APIs (`APIRouter`, `/api/...`) before or alongside web rendering (`WebRouter`). Jinja2 serves strictly as an ultra-fast HTML skeleton/shell without loading database records directly in web controllers; **MelodiJS** (`base/static/melodiJS/`) takes over on the client side to fetch data via `melodi.api` and render it reactively. This ensures instant page loads, elimination of fragile DOM manipulation spaghetti, and seamless multi-client consumption (web dashboards, iOS/Android mobile apps, external microservices, IoT devices, or third-party integrations).
 - **Module-as-SPA by default (§8.6)**: each module's user interface is built first as **one Single Page Application (SPA)** powered by MelodiJS, MelodiRouter (hash mode) and MelodiStore. When a module is too large (several audiences, devices, or independent domains), it is split into **several focused SPAs** that share the same REST API.
+- **Mandatory TypeScript Standard (Strictement pas de JavaScript pur)** : Tout développement frontend (scripts clients, composants MelodiJS, stores, routeurs, vues SPA, services API, utilitaires) **DOIT OBLIGATOIREMENT être développé en TypeScript (`.ts`)** et JAMAIS en JavaScript pur (`.js`). L'écriture manuelle directe de fichiers `.js` est formellement interdite. Les fichiers `.js` exécutés par le navigateur sont générés automatiquement par la chaîne de compilation co-localisée et minifiée (`npm run build` ou `npm run watch`).
 - **Hybrid UI Architecture (Bootstrap Layout & MELODI Design System Styling)**: To combine rapid, intuitive responsive page construction with flawless visual harmony:
   - **Layout & Structure (Bootstrap)**: developers and AI agents are strongly encouraged to use standard Bootstrap grid and flexbox utility classes (`container`, `container-fluid`, `row`, `col-*`, `col-sm-*`, `col-md-*`, `col-lg-*`, `col-xl-*`, `g-*`, `gx-*`, `gy-*`, `d-flex`, `justify-content-*`, `align-items-*`, `flex-wrap`, `gap-*`, `mb-*`, `mt-*`, `p-*`, `w-*`) to easily position, align, and structure pages and dashboards responsively.
   - **Harmonized Styles, Components & Tokens (MELODI Design System)**: all visual components, buttons, inputs, cards, tables, badges, dialogs, and themes MUST systematically use the MELODI Design System (`.ds-card`, `.ds-btn`, `.ds-btn-*`, `.ds-badge`, `.ds-input`, `.ds-table`, `var(--ds-*)`). Using Bootstrap visual component classes (`.btn`, `.card`, `.badge`, `.form-control`) or overriding colors with raw CSS is strictly forbidden. The MELODI Design System guarantees visual harmony, elegance, and seamless dark mode support across all modules.
@@ -466,7 +468,7 @@ Use this sequence when creating a module:
 3. Create `config.py` if the module needs runtime configuration.
 4. Create the model layer.
 5. Create repositories and services.
-6. Create API controllers (`controllers/api.py`) exposing services via REST JSON, web controllers (`controllers/web.py`) serving the lightweight HTML shell, Jinja2 templates with skeleton loaders and `t()`/`_()` for every string, and reactive MelodiJS components (`static/js/`) for client-side state and data fetching.
+6. Create API controllers (`controllers/api.py`) exposing services via REST JSON, web controllers (`controllers/web.py`) serving the lightweight HTML shell, Jinja2 templates with skeleton loaders and `t()`/`_()` for every string, and reactive TypeScript components (`static/ts/` ou `static/js/*.ts`) compiled to minified `.js` via `npm run build` for client-side state and data fetching.
 7. Implement `module.py` with lifecycle registration.
 8. Register permissions, actions, listeners, routes, and navigation, and register inter-module integrations via `await self.integration_with_module(...)`.
 9. Add internationalization files in `langs/` (at minimum French `fr` and English `en`).
@@ -475,6 +477,7 @@ Use this sequence when creating a module:
 
 > Rule: if a feature can be implemented through a hook, prefer the hook over direct coupling.
 > Rule: **Safe inter-module integration**: When developing a module that interacts with, hooks into, or extends another module, you MUST ALWAYS use `await self.integration_with_module(module_name, func, contraints)` from the `ApplicationModule` class. Directly registering hooks, listeners, or actions for external modules without this wrapper is strictly prohibited.
+> Rule: **Frontend obligatoirement en TypeScript (`.ts`) — Zéro JavaScript pur écrit à la main** : Il est formellement interdit de créer ou d'écrire directement des fichiers `.js` à la main. Tous les développements frontend (composants MelodiJS, stores, routeurs, vues SPA, services, utilitaires) doivent être rédigés en TypeScript (`.ts`), strictement typés, puis compilés via `npm run build` (ou surveillés en continu via `npm run watch`) pour produire les fichiers `.js` co-localisés et minifiés requis par l'ERP.
 > Rule: **MelodiJS is the official reactive frontend component framework**. All dynamic user interfaces (interactive data tables, live filters, shopping carts, POS/KDS terminals, SPAs, modals, dynamic forms) MUST be implemented using **MelodiJS** (`base/static/melodiJS/index.js` ou `melodijs.js`). Writing brittle, imperative Vanilla JS DOM manipulation (manual `querySelector`/`innerHTML`/`appendChild` spaghetti) is strictly prohibited.
 > Rule: **Mandatory Source Code Inspection of MelodiJS before Implementation**: Developers and AI agents MUST systematically read and inspect the source code in `base/static/melodiJS/` (`index.js`, `melodijs.js`, `router.js`, `store.js`) BEFORE creating or implementing reactive components or scripts. MelodiJS uses its own reactive engine and an Options API model (`data()`, `methods`, `computed`, `watch`, `mounted()`, delimiters `['[[', ']]']`). Global `window.Vue` or Vue 3 Composition API (`ref()`, `setup()`) DOES NOT EXIST in MELODI and writing `window.Vue` is strictly prohibited. All frontend scripts consuming MelodiJS must use ES module imports (`import { createApp } from '/static/base/melodiJS/index.js';`) and `<script type="module">`.
 > Rule: **Module-as-SPA by default (§8.6)**: build every module's UI first as **one Single Page Application (SPA)** (single Jinja2 shell route + `createApp` + `MelodiRouter` in `hash` mode + `MelodiStore`). If the module is too large (distinct audiences, devices, separate contexts, more than ~10–15 views, independent domains), **split it into several SPAs**, each with its own shell, router and store, sharing the same REST API. (PWA features like `manifest.json` or Service Worker are strictly optional and must NOT be created unless explicitly requested).
@@ -1765,29 +1768,51 @@ Chaque développement frontend doit être vérifié selon le protocole suivant :
    - **Console JavaScript** : zéro avertissement non géré, zéro `Uncaught TypeError` ou `ReferenceError`.
    - **Onglet Réseau (Network)** : toutes les requêtes d'icônes (`/static_base_icons?...`), de scripts (`/static/.../app.js`) et d'API doivent renvoyer des codes 200/304 sans aucune erreur 404 ou 500 inattendue.
 
-### 8.7 Standard TypeScript et compilation co-localisée compressée
+### 8.7 Standard TypeScript obligatoire et compilation co-localisée compressée (Zéro JavaScript pur)
 
-MELODI supporte nativement le typage et le développement en **TypeScript (`.ts`)** pour les scripts frontend (utilitaires, services clients, composants et stores).
+> [!IMPORTANT]
+> **RÈGLE ABSOLUE ET OBLIGATOIRE : DÉVELOPPEMENT FRONTEND 100% EN TYPESCRIPT (`.ts`)**
+> Dans MELODI, **TOUT le code frontend (composants MelodiJS, vues SPA, stores MelodiStore, routeurs MelodiRouter, clients d'API, utilitaires, contrôleurs client)** DOIT ÊTRE RÉDIGÉ EXCLUSIVEMENT EN **TypeScript (`.ts`)** au lieu du JavaScript pur.
+> 
+> - **Interdiction formelle d'écrire des fichiers `.js` à la main** : Aucun fichier `.js` ne doit être créé, écrit ou maintenu manuellement.
+> - **Les fichiers `.js` sont de simples artefacts générés** : Les fichiers `.js` exécutés par le navigateur sont le résultat exclusif de la compilation automatique via `npm run build` ou `npm run watch`.
+> - **Ne jamais modifier un `.js` compilé** : Toute modification directe dans un fichier `.js` généré constitue une erreur grave, car elle sera écrasée et perdue lors de la prochaine passe de compilation. Toute correction de bug ou évolution doit être faite dans le fichier source `.ts`.
 
-#### 1. Règle fondamentale de co-localisation et de compression
-- **Même emplacement que la source (`co-location`)** : Tout fichier TypeScript source (`<path>/foo.ts`) génère son fichier JavaScript compilé (`<path>/foo.js`) **exactement dans le même répertoire**, préservant ainsi la structure d'arborescence et les imports relatifs ou absolus de l'ERP.
-- **Compression & Minification systématique** : Le code JavaScript généré est automatiquement compressé et minifié (`minify: true`), éliminant les espaces, commentaires et optimisant les identifiants pour des performances de chargement optimales.
-- **Compatibilité navigateur maximale** : La compilation cible les navigateurs standards (`target: ['es2017', 'chrome61', 'firefox60', 'safari11', 'edge16']`), garantissant le support de tous les navigateurs prenant en charge les modules ES standards sans dépendance lourde.
+#### 1. Principes du standard TypeScript
+
+1. **Typage rigoureux et contrats d'interfaces** :
+   - Définir des `interface` ou `type` TypeScript pour tous les modèles de données, payloads d'API, paramètres de requêtes, états de stores (`State`), mutations et événements.
+   - Éliminer les types `any` au profit de types précis ou génériques (`ApiResponse<T>`, `Product`, `Order`, etc.).
+
+2. **Règle fondamentale de co-localisation et de compression** :
+   - **Même emplacement que la source (`co-location`)** : Tout fichier TypeScript source (`<path>/foo.ts`) génère son fichier JavaScript compilé (`<path>/foo.js`) **exactement dans le même répertoire**, préservant ainsi la structure d'arborescence et les imports relatifs ou absolus de l'ERP.
+   - **Compression & Minification systématique** : Le code JavaScript généré est automatiquement compressé et minifié (`minify: true`), éliminant les espaces, commentaires et optimisant les identifiants pour des performances de chargement optimales.
+   - **Compatibilité navigateur maximale** : La compilation cible les navigateurs standards (`target: ['es2017', 'chrome61', 'firefox60', 'safari11', 'edge16']`), garantissant le support de tous les navigateurs prenant en charge les modules ES standards sans dépendance lourde.
+
+3. **Convention des imports de modules ES** :
+   - Dans les fichiers `.ts`, les imports relatifs d'autres fichiers TypeScript co-localisés doivent respecter la convention ESM standard (importer avec l'extension `.js` ou importer des répertoires index) afin que le code compilé s'exécute directement dans le navigateur sans transpileur runtime tiers :
+     ```typescript
+     // Dans modules/mon_module/static/js/app.ts
+     import { createApp } from '/static/base/melodiJS/index.js';
+     import { router } from './router.js';
+     import { store } from './store.js';
+     import type { Product } from './types.js';
+     ```
 
 #### 2. Commandes de compilation TypeScript
-Le projet intègre un compilateur rapide et un script de build dédié :
+Le projet intègre un compilateur rapide et un script de build dédié (`scripts/build_ts.js`) :
 
 ```bash
 # Compiler et compresser tous les fichiers .ts du projet vers leurs .js co-localisés
 npm run build
 
-# Mode surveillance automatique (recompile et compresse à chaque modification de fichier .ts)
+# Mode surveillance automatique (recompile et compresse instantanément à chaque sauvegarde de .ts)
 npm run watch
 
 # Vérification stricte des types sans émission de fichiers
 npm run type-check
 
-# Vérification des types puis compilation
+# Vérification des types puis compilation complète
 npm run build:check
 ```
 
@@ -2294,6 +2319,8 @@ The following are prohibited:
 - building a multi-screen module as a series of separate server-rendered Jinja2 pages (one route + one template per screen) instead of a SPA driven by `MelodiRouter` (hash mode) and `MelodiStore` (§8.6)
 - cramming an oversized module (several audiences, devices, or independent domains) into a single monolithic SPA, or going the other way and creating one SPA per screen
 - duplicating business logic or API endpoints across the SPAs of the same module instead of sharing one REST API and shared components
+- écrire du code frontend en JavaScript pur (`.js`) au lieu de TypeScript (`.ts`) : l'écriture manuelle directe de fichiers `.js` est formellement interdite. Tous les scripts, composants, stores, routeurs et utilitaires frontend doivent obligatoirement être rédigés en `.ts` avec typage strict, puis compilés via `npm run build`
+- modifier directement un fichier `.js` généré par la compilation au lieu de son fichier source `.ts` d'origine, entraînant l'écrasement et la perte des modifications lors du prochain build
 
 ## 20. Common pitfalls
 
@@ -2314,6 +2341,9 @@ Common mistakes to avoid:
 - writing ad-hoc raw `fetch()` calls with duplicated headers, token lookups, and manual error handling instead of calling the standardized `melodi.api` client
 - omitting skeleton loaders on dynamic frontend containers, leading to jarring layout shifts (CLS) and poor user experience
 - writing HTML templates with raw literal text hoping to retrofit translations later
+- déclarer le travail frontend terminé sans avoir écrit le code en TypeScript (`.ts`) ou en ayant rédigé du JS pur à la main au lieu de compiler via `npm run build`
+- modifier un fichier `.js` compilé au lieu du fichier source `.ts` correspondant
+- oublier de compiler via `npm run build` ou `npm run watch` après avoir créé ou modifié un fichier `.ts`
 - declaring frontend work complete without testing the underlying backend API calls or verifying the UI behavior in the browser, allowing 404/500 errors, payload schema mismatches, or unhandled JavaScript exceptions to slip through
 
 ## 21. Validation checklist
@@ -2330,6 +2360,7 @@ Before considering a module complete, verify that:
 - [ ] business logic is centralized in services and exposed via `APIRouter` for multi-client consumption (Web, Mobile, Third-Party),
 - [ ] web controllers serve only the lightweight HTML shell instantly without database queries; client-side JS asynchronously fetches data via the API (`/api/...`) and dynamically populates the UI,
 - [ ] all client-side HTTP/API calls strictly use the global `melodi.api` client (leveraging cache strategies like SWR when appropriate),
+- [ ] all frontend client scripts (composants MelodiJS, stores, routeurs, vues SPA, utilitaires) ont été rédigés exclusivement en **TypeScript (`.ts`)**, et les fichiers `.js` co-localisés ont été compilés et minifiés via `npm run build`, sans aucun fichier `.js` écrit à la main,
 - [ ] all frontend API calls (GET, POST, PUT, DELETE) have been tested against backend endpoints, verifying HTTP status codes and payload schema matching,
 - [ ] frontend components, views, and forms have been verified in the browser (or via test suite) to ensure zero console errors, smooth reactivity, and proper error handling,
 - [ ] the module UI is delivered as a SPA (shell route + `createApp` + `MelodiRouter` hash mode + `MelodiStore`), or split into several coherent SPAs if the module is too large (§8.6),
@@ -2358,7 +2389,7 @@ Before considering a module complete, verify that:
 5. Create repositories.
 6. Create services.
 7. Create API controllers (`controllers/api.py`) exposing service endpoints via standardized REST JSON.
-8. Decide the SPA split (one SPA by default, several if the module is too large, §8.6), then create for each SPA: the shell route (`controllers/web.py`), the Jinja2 shell (skeletons & i18n), and the MelodiJS app (`static/js/app.js`, `store.js` with `MelodiStore`, `router.js` with `MelodiRouter` in hash mode, `views/`) using `melodi.api` for data fetching.
+8. Decide the SPA split (one SPA by default, several if the module is too large, §8.6), then create for each SPA: the shell route (`controllers/web.py`), the Jinja2 shell (skeletons & i18n), and author the MelodiJS application **exclusively in TypeScript (`.ts`)** (`static/js/app.ts`, `store.ts` with `MelodiStore`, `router.ts` with `MelodiRouter` in hash mode, `views/*.ts`), compile to minified `.js` via `npm run build`, using `melodi.api` for data fetching.
 9. Assemble the module in `module.py`.
 10. Register permissions, internal hooks, routes, navigation, and inter-module integrations via `await self.integration_with_module(...)`.
 11. Document payload contracts.
@@ -2375,6 +2406,7 @@ When working on the repo:
 - do not patch `core/` unless explicitly requested,
 - implement features in `modules/` whenever possible,
 - build features API-first: web controllers serve only the fast HTML skeleton with Jinja2; client-side JS fetches and renders data dynamically via `melodi.api` and displays loading states via `melodi.skeleton` / `.ds-skeleton-*`,
+- **systematically author all frontend scripts in TypeScript (`.ts`) instead of pure JS**; never create or edit `.js` files manually; always compile via `npm run build` or monitor with `npm run watch` to produce co-located minified JavaScript files,
 - build module UIs first as a SPA with MelodiJS + MelodiRouter (hash mode) + MelodiStore; split into several SPAs (one per audience, device, or domain) only when the module is too large (§8.6),
 - facilitate and improve page layouts using Bootstrap grid and flex utilities (`container`, `row`, `col-*`, `d-flex`, `gap-*`, `g-*`), while harmonizing all visual styles, components, controls, and themes strictly with the central MELODI Design System (`.ds-*`, `var(--ds-*)`),
 - systematically use icons from `base/static/icons/` via `/static_base_icons?name=<icon>&fill=<color>` as much as possible for navigation, buttons, and UI components instead of importing external icon sets,
@@ -2384,3 +2416,81 @@ When working on the repo:
 - ALWAYS use `await self.integration_with_module(module_name, func, contraints)` when developing a module that integrates with, hooks into, or communicates with any other module,
 - validate behavior with the repository's existing tests and application flows before claiming completion,
 - prefer explicit contracts and clear responsibilities over clever shortcuts.
+
+## Documentation du projet
+
+Quand on te demande de documenter le projet (ou une partie du projet), tu agis comme un développeur senior. Objectif : qu'un développeur qui ne connaît pas le projet puisse le prendre en main en une journée, sans poser de questions.
+
+### Règles générales
+
+- Ne devine jamais. Si une information n'est pas dans le code, écris "À confirmer" et pose la question.
+- Cite toujours des chemins de fichiers, fonctions, classes et commandes réels.
+- Chaque affirmation doit pouvoir être vérifiée dans le code.
+- Pas de généralités, pas de reformulation du nom des fichiers, pas de section vide.
+- Utilise des exemples tirés du code réel, jamais des exemples inventés.
+- Public cible : développeur de niveau intermédiaire qui découvre le projet.
+- Rédige dans la langue de la documentation existante (français par défaut).
+
+### Méthode : travailler en plusieurs passes
+
+Ne documente jamais tout le projet en une seule passe. Procède dans cet ordre et attends ma validation entre chaque passe.
+
+**Passe 1 : cartographier (ne rien rédiger)**
+
+Explore tout le dépôt : arborescence, point d'entrée, fichiers de config, dépendances, modules, routes, modèles de données, scripts de build et de déploiement. Puis fournis :
+
+- ce que fait le projet en 5 lignes
+- la liste des modules/composants et leur rôle
+- les flux principaux (ex. requête → traitement → réponse)
+- les zones ambiguës ou que tu n'as pas comprises
+- un plan de documentation proposé (liste de fichiers .md)
+
+**Passe 2 : validation du plan**
+
+J'ajuste le plan. Tu ne rédiges rien avant mon accord.
+
+**Passe 3 : rédaction, un document à la fois**
+
+Avant d'écrire un document, lis tous les fichiers concernés. Ne rédige que ce qui a été lu.
+
+**Passe 4 : relecture critique**
+
+Relis la documentation comme un développeur qui découvre le projet. Liste ce qui manque, ce qui est ambigu, ce qui contredit le code et les commandes impossibles à reproduire. Puis corrige.
+
+### Structure de documentation attendue
+
+- **README.md** : à quoi sert le projet, stack, démarrage rapide (clone → run en moins de 10 commandes)
+- **docs/architecture.md** : schéma des modules, responsabilités, dépendances entre eux, décisions de conception et leur raison
+- **docs/installation.md** : prérequis, variables d'environnement (avec un `.env.example` commenté), base de données, erreurs fréquentes
+- **docs/structure-du-code.md** : arborescence commentée dossier par dossier
+- **docs/modules/<nom>.md** : un fichier par module
+- **docs/flux.md** : parcours complets (ex. création d'une page, authentification)
+- **docs/conventions.md** : nommage, style, comment ajouter une fonctionnalité, tests
+- **docs/deploiement.md** : environnements, commandes, configuration serveur (nginx, etc.)
+- **docs/glossaire.md** : vocabulaire propre au projet
+
+### Contenu obligatoire d'un document de module
+
+- Rôle du module
+- Fichiers clés
+- API / fonctions publiques avec paramètres et exemple d'utilisation réel tiré du code
+- Dépendances (internes et externes)
+- Cas limites
+- Comment étendre ce module
+- Erreurs courantes et pièges
+
+### Critères de qualité (checklist avant de livrer)
+
+- [ ] Un nouveau développeur peut installer et lancer le projet en suivant uniquement la doc
+- [ ] Toutes les commandes ont été vérifiées ou marquées "À confirmer"
+- [ ] Chaque module a son fichier et ses exemples réels
+- [ ] Les décisions d'architecture sont expliquées (pourquoi, pas seulement quoi)
+- [ ] Aucune information contredisant le code
+- [ ] Aucune section vide ou générique
+- [ ] Les variables d'environnement sont toutes listées et expliquées
+- [ ] Les liens et chemins de fichiers sont valides
+
+### Maintenance
+
+- Quand tu modifies le code, mets à jour la documentation concernée dans le même changement.
+- Si tu constates qu'une doc existante contredit le code, signale-le et propose la correction.

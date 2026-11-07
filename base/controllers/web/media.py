@@ -10,24 +10,14 @@ class MediaWebController:
     @staticmethod
     async def admin_media(request: Request, response: Response):
         """
-        GET /admin/base/media
-        Page d'administration principale de la Médiathèque style WordPress.
+        GET /admin/base/media & /admin/media
+        SPA Shell Route pour la Médiathèque Numérique de MELODI (§8.6).
+        Sert le squelette HTML ultra-léger instantanément sans requêtes SQL directes.
+        MelodiJS, MelodiRouter (mode hash) et MelodiStore prennent le relais côté client.
         """
-        base_mod = request.app.module_manager.get_module("base") if hasattr(request.app, "module_manager") else getattr(request, "module", None)
-        repo = SettingRepository(base_mod or request.app)
-        registry = StorageServiceRegistry.get_instance(request.app)
-        active_services = await registry.list_active_services(repo)
-        all_services = await registry.list_services_enriched(repo)
-
-        content = Component(
-            module_name=request.module.dirname,
-            name="admin_media",
-            context={
-                "active_storage_services": [s.to_dict() for s in active_services],
-                "all_storage_services": [s.to_dict() for s in all_services]
-            }
-        )
-        page = Page("Médiathèque | Administration", admin_layout(content))
+        content = Component(module_name="base", name="media_shell")
+        content.add_template("spa/media_shell.html")
+        page = Page("Médiathèque Numérique", admin_layout(content))
         return await response.render_page(page)
 
     @staticmethod

@@ -27,7 +27,7 @@
 <!-- Templates serveur pré-traduits via Jinja2 pour MelodiJS                 -->
 <!-- ======================================================================= -->
 
-<!-- 1. VUE MODULES INSTALLÉS -->
+<!-- 1. VUE MODULES INSTALLÉS AVEC ACTIONS GROUPÉES -->
 <template id="tpl-modules-installed">
   <div class="modules-installed-view">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -55,10 +55,10 @@
       <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_ERROR', null)"></button>
     </div>
 
-    <!-- Filtres -->
+    <!-- Filtres & Barre d'Actions Groupées -->
     <div class="ds-card p-3 mb-4">
       <div class="row g-3 align-items-center">
-        <div class="col-md-6">
+        <div class="col-md-5">
           <input
             type="search"
             class="ds-input w-100"
@@ -73,30 +73,49 @@
             <option value="inactive">{{ t('modules.inactive', 'Inactifs') }}</option>
           </select>
         </div>
-        <div class="col-md-3 text-end">
+        <div class="col-md-4 text-end">
           <span class="badge bg-secondary">[[ filteredModules.length ]] {{ t('modules.count_label', 'module(s)') }}</span>
+        </div>
+      </div>
+
+      <!-- Barre d'actions groupées si éléments sélectionnés -->
+      <div v-if="selectedModules.length > 0" class="alert alert-info py-2 px-3 mt-3 mb-0 d-flex justify-content-between align-items-center">
+        <span class="small fw-semibold">[[ selectedModules.length ]] module(s) sélectionné(s)</span>
+        <div class="btn-group btn-group-sm">
+          <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-success" :disabled="bulkProcessing" @click="executeBulk('enable')">Activer</button>
+          <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-warning" :disabled="bulkProcessing" @click="executeBulk('disable')">Désactiver</button>
+          <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" :disabled="bulkProcessing" @click="executeBulk('remove')">Désinstaller</button>
         </div>
       </div>
     </div>
 
-    <!-- Grille ou Tableau des modules -->
+    <!-- Grille des modules installés -->
     <div class="row g-3">
+      <div class="col-12 mb-2 d-flex align-items-center gap-2">
+        <input type="checkbox" id="selectAllMod" class="form-check-input" :checked="allSelected" @change="toggleSelectAll" />
+        <label for="selectAllMod" class="small fw-semibold text-muted">Tout sélectionner pour actions groupées</label>
+      </div>
+
       <div v-for="m in filteredModules" :key="m.name || m.slug" class="col-md-6 col-lg-4">
-        <div class="ds-card p-3 h-100 d-flex flex-column justify-content-between shadow-sm">
+        <div class="ds-card p-3 h-100 d-flex flex-column justify-content-between shadow-sm position-relative">
+          <div class="position-absolute top-0 end-0 p-3" v-if="!m.is_system">
+            <input type="checkbox" class="form-check-input" :value="m.name" v-model="selectedModules" />
+          </div>
           <div>
-            <div class="d-flex justify-content-between align-items-start mb-2">
+            <div class="d-flex align-items-center gap-2 mb-2 pe-4">
               <h5 class="fw-bold mb-0">[[ m.display_name || m.name ]]</h5>
               <span v-if="m.is_active" class="badge bg-success">{{ t('modules.active', 'Actif') }}</span>
               <span v-else class="badge bg-secondary">{{ t('modules.inactive', 'Inactif') }}</span>
             </div>
             <p class="text-muted small mb-2" style="min-height: 40px;">[[ m.description || 'Module d\'extension MELODI.' ]]</p>
-            <div class="small text-muted mb-2">
-              <span class="badge bg-light text-dark border font-monospace me-1">v[[ m.version || '1.0.0' ]]</span>
+            <div class="small text-muted mb-2 d-flex flex-wrap gap-1">
+              <span class="badge bg-light text-dark border font-monospace">v[[ m.version || '1.0.0' ]]</span>
               <span v-if="m.is_system" class="badge bg-info-subtle text-info-emphasis">{{ t('modules.system', 'Système') }}</span>
+              <button type="button" class="badge bg-light text-primary border-0 text-decoration-underline" @click="openDetails(m)">Détails</button>
             </div>
           </div>
           <div class="pt-3 border-top d-flex justify-content-between align-items-center">
-            <span class="small text-muted">@[[ m.name ]]</span>
+            <span class="small text-muted font-monospace">@[[ m.name ]]</span>
             <div class="btn-group btn-group-sm">
               <button
                 v-if="!m.is_system"
@@ -120,16 +139,57 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal Détails du Module -->
+    <div v-if="showDetailsModal && selectedModuleDetail" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showDetailsModal && selectedModuleDetail" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content ds-card p-4 border shadow">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+            <h5 class="fw-bold m-0">Fiche Technique : [[ selectedModuleDetail.display_name || selectedModuleDetail.name ]]</h5>
+            <button type="button" class="btn-close" @click="showDetailsModal = false"></button>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <strong>Identifiant technique (slug) :</strong>
+              <div class="font-monospace text-primary">@[[ selectedModuleDetail.name ]]</div>
+            </div>
+            <div class="col-md-6">
+              <strong>Version installée :</strong>
+              <div>[[ selectedModuleDetail.version || '1.0.0' ]]</div>
+            </div>
+            <div class="col-12">
+              <strong>Description :</strong>
+              <div class="text-muted">[[ selectedModuleDetail.description || 'Module d\'extension MELODI.' ]]</div>
+            </div>
+            <div class="col-md-6">
+              <strong>Auteur :</strong>
+              <div>[[ selectedModuleDetail.author || 'Équipe MELODI' ]]</div>
+            </div>
+            <div class="col-md-6">
+              <strong>Statut :</strong>
+              <div>
+                <span v-if="selectedModuleDetail.is_active" class="badge bg-success">Actif & Opérationnel</span>
+                <span v-else class="badge bg-secondary">Inactif</span>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-secondary" @click="showDetailsModal = false">Fermer</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
-<!-- 2. VUE INSTALLATION & MARKETPLACE -->
+<!-- 2. VUE INSTALLATION & MAGASIN HUB EN LIGNE -->
 <template id="tpl-modules-marketplace">
   <div class="modules-marketplace-view">
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
         <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('modules.install_title', 'Installer une Extension') }}</h2>
-        <p class="text-muted small mb-0">{{ t('modules.install_subtitle', 'Ajoutez un nouveau module via une archive ZIP sécurisée.') }}</p>
+        <p class="text-muted small mb-0">Découvrez les modules certifiés sur Melodi Hub ou installez un package ZIP manuellement.</p>
       </div>
       <div>
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
@@ -138,18 +198,131 @@
       </div>
     </div>
 
-    <div class="ds-card p-4">
+    <!-- Navigation Onglets : Magasin Hub vs Upload ZIP -->
+    <ul class="nav nav-pills mb-4">
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'hub' }" type="button" @click="setTab('hub')">
+          🌐 Magasin Melodi Hub en ligne
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" :class="{ active: activeTab === 'upload' }" type="button" @click="setTab('upload')">
+          📦 Téléverser une Archive ZIP
+        </button>
+      </li>
+    </ul>
+
+    <!-- 2.A : MAGASIN MELODI HUB EN LIGNE -->
+    <div v-if="activeTab === 'hub'">
+      <!-- Barre de recherche et catégories -->
+      <div class="ds-card p-3 mb-4">
+        <div class="row g-3 align-items-center mb-3">
+          <div class="col-md-8">
+            <input type="search" class="ds-input w-100" placeholder="Rechercher une extension dans le catalogue Hub..." v-model="searchQuery" />
+          </div>
+          <div class="col-md-4 text-end">
+            <span class="badge bg-primary">[[ filteredCatalog.length ]] module(s) disponible(s)</span>
+          </div>
+        </div>
+        <!-- Catégories de filtres -->
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'all' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'all'">Toutes</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'commerce' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'commerce'">Commerce & Facturation</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'crm' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'crm'">CRM</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'stock' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'stock'">Stocks & Dépôts</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'pos' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'pos'">Point de Vente (POS)</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'restaurant' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'restaurant'">Restauration</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'accounting' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'accounting'">Comptabilité OHADA</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'hr' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'hr'">Ressources Humaines</button>
+        </div>
+      </div>
+
+      <!-- Grille des modules Hub -->
+      <div v-if="loadingCatalog" class="text-center py-5">
+        <div class="spinner-border text-primary me-2"></div>
+        <div class="text-muted small mt-2">Chargement du catalogue Melodi Hub...</div>
+      </div>
+      <div v-else class="row g-3">
+        <div v-for="m in filteredCatalog" :key="m.slug" class="col-md-6 col-lg-4">
+          <div class="ds-card p-3 h-100 d-flex flex-column justify-content-between shadow-sm">
+            <div>
+              <div class="d-flex align-items-start gap-3 mb-2">
+                <img :src="m.icon" alt="" style="width: 38px; height: 38px; border-radius: 8px;" class="p-1 border bg-light">
+                <div class="flex-grow-1">
+                  <h6 class="fw-bold mb-0">[[ m.name ]]</h6>
+                  <div class="small text-muted">Par [[ m.author ]]</div>
+                </div>
+                <span class="badge bg-success-subtle text-success-emphasis">[[ m.price ]]</span>
+              </div>
+              <p class="text-muted small mb-3" style="min-height: 48px;">[[ m.description ]]</p>
+              <div class="d-flex justify-content-between align-items-center small text-muted mb-3">
+                <span>⭐ [[ m.rating ]]</span>
+                <span>📥 [[ m.downloads ]] tél.</span>
+                <span class="badge bg-light text-dark border">v[[ m.version ]]</span>
+              </div>
+            </div>
+            <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+              <span class="badge bg-secondary-subtle text-secondary-emphasis">[[ m.category_label ]]</span>
+              <button
+                v-if="!m.installed"
+                type="button"
+                class="ds-btn ds-btn-sm ds-btn-primary"
+                :disabled="installingSlug === m.slug"
+                @click="installRemote(m)"
+              >
+                <span v-if="installingSlug === m.slug">Installation...</span>
+                <span v-else>1-Clic Installer</span>
+              </button>
+              <span v-else class="badge bg-success">Déjà installé</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2.B : INSTALLATION MANUELLE ARCHIVE ZIP -->
+    <div v-else-if="activeTab === 'upload'" class="ds-card p-4">
       <h5 class="fw-bold mb-3">{{ t('modules.upload_heading', 'Téléverser une archive de module (.zip)') }}</h5>
       <p class="text-muted small mb-4">{{ t('modules.upload_desc', 'Sélectionnez le package ZIP contenant infos.json et les composants du module.') }}</p>
 
-      <form @submit.prevent="uploadModule">
-        <div class="mb-3">
-          <input type="file" ref="fileInput" class="form-control" accept=".zip" required @change="onFileSelected" />
+      <!-- Zone Drag & Drop -->
+      <div
+        class="border border-2 border-dashed rounded p-5 text-center mb-3"
+        :class="{ 'bg-primary-subtle border-primary': isDragging }"
+        @dragover.prevent="isDragging = true"
+        @dragleave.prevent="isDragging = false"
+        @drop.prevent="onDrop"
+        style="cursor: pointer;"
+        @click="$refs.fileInput.click()"
+      >
+        <div style="font-size: 2rem;">📦</div>
+        <div class="fw-semibold mt-2">Glissez et déposez l'archive ZIP ici</div>
+        <div class="small text-muted">ou cliquez pour parcourir vos fichiers</div>
+        <div v-if="selectedFile" class="mt-3 badge bg-primary font-monospace py-2 px-3">
+          [[ selectedFile.name ]] ([[ (selectedFile.size / 1024 / 1024).toFixed(2) ]] Mo)
         </div>
-        <div class="d-flex justify-content-end">
+      </div>
+
+      <input type="file" ref="fileInput" class="d-none" accept=".zip" @change="onFileSelected" />
+
+      <form @submit.prevent="uploadModule">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Empreinte SHA256 (Optionnel pour contrôle d'intégrité)</label>
+            <input type="text" class="ds-input w-100 font-monospace" v-model="moduleHash" placeholder="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" />
+          </div>
+          <div class="col-md-6 d-flex align-items-end">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" id="backupBeforeInstall" v-model="allowBackup">
+              <label class="form-check-label fw-semibold" for="backupBeforeInstall">Créer une sauvegarde automatique avant d'installer</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end mt-4 pt-3 border-top">
           <button type="submit" class="ds-btn ds-btn-primary" :disabled="uploading || !selectedFile">
-            <span v-if="uploading">{{ t('modules.installing', 'Installation en cours...') }}</span>
-            <span v-else>{{ t('modules.install_now', 'Installer le module') }}</span>
+            <span v-if="uploading">Installation en cours...</span>
+            <span v-else>Installer le module</span>
           </button>
         </div>
       </form>
@@ -157,67 +330,77 @@
   </div>
 </template>
 
-<!-- 3. VUE MISES À JOUR -->
+<!-- 3. VUE MISES À JOUR CŒUR & MODULES -->
 <template id="tpl-modules-updates">
   <div class="modules-updates-view">
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
-        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('modules.updates_title', 'Mises à Jour du Système') }}</h2>
-        <p class="text-muted small mb-0">{{ t('modules.updates_subtitle', 'Vérification de l\'état de version du cœur MELODI et des modules.') }}</p>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">Mises à Jour Logicielles</h2>
+        <p class="text-muted small mb-0">Contrôlez les nouvelles versions du Cœur MELODI et des modules installés.</p>
       </div>
-      <div class="d-flex gap-2">
+      <div>
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
-          {{ t('modules.back', 'Retour') }}
-        </button>
-        <button type="button" class="ds-btn ds-btn-primary" :disabled="checking" @click="checkUpdates">
-          <span v-if="checking">Recherche en cours...</span>
-          <span v-else>🔄 Vérifier maintenant</span>
+          Retour aux Modules
         </button>
       </div>
     </div>
 
-    <div class="row g-4">
-      <div class="col-md-6">
-        <div class="ds-card p-4 h-100">
-          <h5 class="fw-bold mb-3 border-bottom pb-2">Système Cœur (MELODI Core)</h5>
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div>
-              <div class="fw-bold fs-5">Version [[ coreInfo.current_version ]]</div>
-              <div class="small text-muted">Dernière version disponible : [[ coreInfo.latest_version ]]</div>
-            </div>
-            <span v-if="!coreInfo.update_available" class="badge bg-success">À Jour</span>
-            <span v-else class="badge bg-warning text-dark">Mise à jour disponible</span>
-          </div>
-          <div class="form-check form-switch mt-3">
-            <input class="form-check-input" type="checkbox" id="backupSwitch" v-model="backupBeforeUpdate">
-            <label class="form-check-label small" for="backupSwitch">Créer une sauvegarde automatique avant mise à jour</label>
-          </div>
+    <!-- État du cœur MELODI -->
+    <div class="ds-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+        <h5 class="fw-bold m-0">MELODI ERP Core Platform</h5>
+        <span class="badge bg-success">Version Stable à Jour</span>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="text-muted small">Version Installée</div>
+          <div class="fw-bold font-monospace">[[ coreInfo.current_version ]]</div>
+        </div>
+        <div class="col-md-4">
+          <div class="text-muted small">Dernière Version Disponible</div>
+          <div class="fw-bold font-monospace">[[ coreInfo.latest_version ]]</div>
+        </div>
+        <div class="col-md-4 text-end">
+          <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" :disabled="checking" @click="checkUpdates">
+            <span v-if="checking">Vérification...</span>
+            <span v-else>🔄 Vérifier maintenant</span>
+          </button>
         </div>
       </div>
+    </div>
 
-      <div class="col-md-6">
-        <div class="ds-card p-4 h-100">
-          <h5 class="fw-bold mb-3 border-bottom pb-2">Modules Métiers & Extensions</h5>
-          <div v-if="modulesUpdates.length === 0" class="text-center py-4 text-muted">
-            <div class="mb-2 fs-5">✓</div>
-            Tous vos modules installés sont à jour.
-          </div>
-          <div v-else class="list-group">
-            <div v-for="m in modulesUpdates" :key="m.name" class="list-group-item d-flex justify-content-between align-items-center">
-              <div>
-                <div class="fw-semibold">[[ m.name ]]</div>
-                <div class="small text-muted">v[[ m.current ]] &rarr; v[[ m.latest ]]</div>
-              </div>
-              <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" :disabled="updating" @click="runUpdate(m.name)">
-                Mettre à jour
-              </button>
-            </div>
-          </div>
-        </div>
+    <!-- Mises à jour des modules métiers -->
+    <div class="ds-card p-4">
+      <h5 class="fw-bold mb-3 border-bottom pb-2">Mises à Jour des Modules Métiers</h5>
+      <div v-if="modulesUpdates.length === 0" class="text-center py-4 text-muted">
+        <div style="font-size: 2rem;">✅</div>
+        <div class="fw-semibold mt-2">Tous vos modules sont à jour</div>
+        <div class="small">Aucune nouvelle version requise pour vos extensions installées.</div>
+      </div>
+      <div v-else class="table-responsive">
+        <table class="ds-table table mb-0">
+          <thead>
+            <tr>
+              <th>Module</th>
+              <th>Version Actuelle</th>
+              <th>Nouvelle Version</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="up in modulesUpdates" :key="up.module">
+              <td>[[ up.module ]]</td>
+              <td class="font-monospace">[[ up.current ]]</td>
+              <td class="font-monospace fw-bold text-success">[[ up.latest ]]</td>
+              <td class="text-end">
+                <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" :disabled="updating" @click="runUpdate(up.module)">Mettre à jour</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
 </template>
-
 
 <script type="module" src="/static/base/spa/modules/app.js"></script>

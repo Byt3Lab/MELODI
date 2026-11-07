@@ -1,14 +1,2 @@
-/**
- * Design System Component: Button Group JavaScript
- */
-(function (global) {
-  'use strict';
-  class ButtonGroup {
-    constructor(element) {
-      this.el = typeof element === 'string' ? document.querySelector(element) : element;
-    }
-  }
-  if (global.MelodiUI && global.MelodiUI.register) {
-    global.MelodiUI.register('ButtonGroup', ButtonGroup);
-  }
-})(typeof window !== 'undefined' ? window : this);
+(function(t){"use strict";class o{constructor(i){this.el=typeof i=="string"?document.querySelector(i):i}}t.MelodiUI&&t.MelodiUI.register&&t.MelodiUI.register("ButtonGroup",o)})(typeof window<"u"?window:void 0);
+//# sourceMappingURL=button_group.js.map

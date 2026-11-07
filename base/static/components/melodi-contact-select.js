@@ -1,90 +1,4 @@
-/**
- * Composant Réutilisable MelodiJS : Sélecteur de Contact(s)
- * Conforme aux standards AGENTS.md §8.5 & §8.6.
- */
-export const MelodiContactSelect = {
-  name: 'MelodiContactSelect',
-  delimiters: ['[[', ']]'],
-  props: {
-    modelValue: { type: String, default: '' },
-    label: { type: String, default: 'Contact' },
-    placeholder: { type: String, default: 'Rechercher un contact...' },
-    disabled: { type: Boolean, default: false },
-    filterCategory: { type: String, default: '' },
-  },
-  data() {
-    return {
-      query: '',
-      contacts: [],
-      selectedContact: null,
-      isOpen: false,
-      loading: false,
-      searchTimeout: null,
-    };
-  },
-  watch: {
-    modelValue(val) {
-      if (!val) {
-        this.selectedContact = null;
-      } else if (!this.selectedContact || this.selectedContact.id !== val) {
-        this.fetchContactById(val);
-      }
-    },
-  },
-  methods: {
-    async fetchContactById(id) {
-      if (!id) return;
-      try {
-        const res = await window.melodi.api.get(`/api/base/contacts/${id}`);
-        if (res && res.data && res.data.data) {
-          this.selectedContact = res.data.data;
-        }
-      } catch (e) {
-        console.warn('Erreur chargement contact', e);
-      }
-    },
-    onSearchInput() {
-      clearTimeout(this.searchTimeout);
-      this.searchTimeout = setTimeout(() => {
-        this.searchContacts();
-      }, 300);
-    },
-    async searchContacts() {
-      this.loading = true;
-      try {
-        let url = `/api/base/contacts?search=${encodeURIComponent(this.query)}&per_page=15`;
-        if (this.filterCategory) {
-          url += `&category=${encodeURIComponent(this.filterCategory)}`;
-        }
-        const res = await window.melodi.api.get(url);
-        if (res && res.data && res.data.data) {
-          this.contacts = res.data.data.items || res.data.data;
-          this.isOpen = true;
-        }
-      } catch (e) {
-        console.warn('Erreur recherche contact', e);
-      } finally {
-        this.loading = false;
-      }
-    },
-    selectItem(contact) {
-      this.selectedContact = contact;
-      this.isOpen = false;
-      this.$emit('update:modelValue', contact.id);
-      this.$emit('change', contact);
-    },
-    clear() {
-      this.selectedContact = null;
-      this.$emit('update:modelValue', '');
-      this.$emit('change', null);
-    },
-  },
-  mounted() {
-    if (this.modelValue) {
-      this.fetchContactById(this.modelValue);
-    }
-  },
-  template: `
+const a={name:"MelodiContactSelect",delimiters:["[[","]]"],props:{modelValue:{type:String,default:""},label:{type:String,default:"Contact"},placeholder:{type:String,default:"Rechercher un contact..."},disabled:{type:Boolean,default:!1},filterCategory:{type:String,default:""}},data(){return{query:"",contacts:[],selectedContact:null,isOpen:!1,loading:!1,searchTimeout:null}},watch:{modelValue(e){e?(!this.selectedContact||this.selectedContact.id!==e)&&this.fetchContactById(e):this.selectedContact=null}},methods:{async fetchContactById(e){if(e)try{const t=await window.melodi.api.get(`/api/base/contacts/${e}`);t&&t.data&&t.data.data&&(this.selectedContact=t.data.data)}catch(t){console.warn("Erreur chargement contact",t)}},onSearchInput(){clearTimeout(this.searchTimeout),this.searchTimeout=setTimeout(()=>{this.searchContacts()},300)},async searchContacts(){this.loading=!0;try{let e=`/api/base/contacts?search=${encodeURIComponent(this.query)}&per_page=15`;this.filterCategory&&(e+=`&category=${encodeURIComponent(this.filterCategory)}`);const t=await window.melodi.api.get(e);t&&t.data&&t.data.data&&(this.contacts=t.data.data.items||t.data.data,this.isOpen=!0)}catch(e){console.warn("Erreur recherche contact",e)}finally{this.loading=!1}},selectItem(e){this.selectedContact=e,this.isOpen=!1,this.$emit("update:modelValue",e.id),this.$emit("change",e)},clear(){this.selectedContact=null,this.$emit("update:modelValue",""),this.$emit("change",null)}},mounted(){this.modelValue&&this.fetchContactById(this.modelValue)},template:`
     <div class="melodi-contact-select position-relative">
       <label v-if="label" class="form-label small text-muted mb-1">[[ label ]]</label>
       
@@ -130,5 +44,5 @@ export const MelodiContactSelect = {
         </div>
       </div>
     </div>
-  `
-};
+  `};export{a as MelodiContactSelect};
+//# sourceMappingURL=melodi-contact-select.js.map

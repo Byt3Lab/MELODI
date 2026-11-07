@@ -49,7 +49,7 @@
     </div>
 
     <div class="row g-4">
-      <!-- Navigation latérale des 9 onglets de configuration -->
+      <!-- Navigation latérale des 12 sections de configuration -->
       <div class="col-md-3">
         <div class="list-group shadow-sm">
           <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'general' }" @click="setSection('general')">
@@ -57,6 +57,15 @@
           </button>
           <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'services' }" @click="setSection('services')">
             ⚙️ {{ t('settings.tab_services', 'Services & Background') }}
+          </button>
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'process-manager' }" @click="setSection('process-manager')">
+            🛡️ Superviseur Process
+          </button>
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'websocket' }" @click="setSection('websocket')">
+            📡 Serveur WebSocket
+          </button>
+          <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'server' }" @click="setSection('server')">
+            💻 Serveur ASGI & Workers
           </button>
           <button type="button" class="list-group-item list-group-item-action fw-semibold" :class="{ active: currentSection === 'storage' }" @click="setSection('storage')">
             💾 {{ t('settings.tab_storage', 'Stockage Fichiers') }}
@@ -172,7 +181,134 @@
           </div>
         </div>
 
-        <!-- 3. Section Stockage -->
+        <!-- 3. Section Superviseur Process Manager -->
+        <div v-else-if="currentSection === 'process-manager'" class="ds-card p-4">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+            <h5 class="fw-bold m-0">Superviseur de Processus (Process Manager)</h5>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" :disabled="reloadingPm" @click="reloadProcessManager">
+              <span v-if="reloadingPm">Rechargement...</span>
+              <span v-else>🔄 Recharger le Superviseur</span>
+            </button>
+          </div>
+          <p class="text-muted small">Surveille et gère l'exécution des processus workers et leur rechargement à chaud.</p>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="p-3 bg-light rounded border">
+                <div class="text-muted small">Superviseur Actif</div>
+                <div class="fw-bold h5 mb-1 font-monospace">[[ form.process_manager === 'native' ? 'Native Quart Supervisor' : 'Go Sidecar' ]]</div>
+                <span class="badge bg-success">En cours d'exécution</span>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 bg-light rounded border">
+                <div class="text-muted small">PID Superviseur</div>
+                <div class="fw-bold h5 mb-1 font-monospace">[[ (pmStatus && pmStatus.pid) || 'In-Process' ]]</div>
+                <span class="badge bg-info text-dark">PID Principal</span>
+              </div>
+            </div>
+            <div class="col-12 mt-3">
+              <label class="form-label fw-bold">Sélectionner le mode superviseur</label>
+              <select class="ds-input w-100" v-model="form.process_manager">
+                <option value="native">Native Quart Supervisor (In-process standard)</option>
+                <option value="sidecar">Go Melodi Sidecar (Haute performance)</option>
+              </select>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="button" class="ds-btn ds-btn-primary" :disabled="saving" @click="saveSettings">Enregistrer le mode</button>
+          </div>
+        </div>
+
+        <!-- 4. Section WebSocket -->
+        <div v-else-if="currentSection === 'websocket'" class="ds-card p-4">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+            <h5 class="fw-bold m-0">Serveur Temps-Réel WebSocket</h5>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" :disabled="pingingWs" @click="testWebSocketPing">
+              <span v-if="pingingWs">Test ping en cours...</span>
+              <span v-else>📡 Tester le Ping WebSocket</span>
+            </button>
+          </div>
+          <div v-if="wsPingResult" class="ds-alert ds-alert-success mb-3 d-flex justify-content-between align-items-center">
+            <span>Ping réussi ! Latence mesurée : <strong>[[ wsPingResult.latency_ms ]] ms</strong></span>
+            <button type="button" class="btn-close btn-close-white" @click="wsPingResult = null"></button>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Backend WebSocket actif</label>
+              <select class="ds-input w-100" v-model="form.websocket_backend">
+                <option value="native">Native Quart WebSocket</option>
+                <option value="go_sidecar">Go Melodi WebSocket Sidecar</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Port d'écoute WebSocket</label>
+              <input type="number" class="ds-input w-100 font-monospace" v-model="form.websocket_port" />
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" id="wsSslSwitch" v-model="form.websocket_ssl">
+                <label class="form-check-label fw-semibold" for="wsSslSwitch">Activer le chiffrement SSL / WSS sécurisé</label>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="button" class="ds-btn ds-btn-primary" :disabled="saving" @click="saveSettings">Enregistrer les paramètres WebSocket</button>
+          </div>
+        </div>
+
+        <!-- 5. Section Serveur & Workers ASGI -->
+        <div v-else-if="currentSection === 'server'" class="ds-card p-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">Métriques Serveur & Configuration ASGI</h5>
+          <div v-if="serverMetrics" class="row g-3 mb-4">
+            <div class="col-md-3">
+              <div class="p-3 bg-light rounded border text-center">
+                <div class="text-muted small">Cœurs CPU</div>
+                <div class="h4 fw-bold mb-0 text-primary">[[ serverMetrics.cpu_count ]]</div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="p-3 bg-light rounded border text-center">
+                <div class="text-muted small">Mémoire RAM Totale</div>
+                <div class="h4 fw-bold mb-0 text-dark">[[ serverMetrics.ram_total_gb ]] Go</div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="p-3 bg-light rounded border text-center">
+                <div class="text-muted small">RAM Disponible</div>
+                <div class="h4 fw-bold mb-0 text-success">[[ serverMetrics.ram_available_gb ]] Go</div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="p-3 bg-light rounded border text-center">
+                <div class="text-muted small">RAM Utilisée</div>
+                <div class="h4 fw-bold mb-0 text-warning">[[ serverMetrics.ram_used_gb ]] Go</div>
+              </div>
+            </div>
+            <div class="col-12">
+              <div class="small text-muted">
+                <span>OS : [[ serverMetrics.os ]]</span> |
+                <span>Python : [[ serverMetrics.python_version ]]</span> |
+                <span>Serveur : [[ serverMetrics.framework ]]</span>
+              </div>
+            </div>
+          </div>
+          <form @submit.prevent="saveSettings">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Nombre de Workers Hypercorn</label>
+                <input type="number" min="1" max="64" class="ds-input w-100 font-monospace" v-model="form.num_workers" />
+                <div class="form-text small" v-if="serverMetrics">
+                  Recommandé pour votre matériel : <strong>[[ serverMetrics.recommended_workers ]] worker(s)</strong>
+                </div>
+              </div>
+            </div>
+            <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+              <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">Enregistrer la configuration Serveur</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 6. Section Stockage -->
         <form v-else-if="currentSection === 'storage'" @submit.prevent="saveSettings" class="ds-card p-4">
           <h5 class="fw-bold mb-3 border-bottom pb-2">{{ t('settings.storage_heading', 'Stockage des Fichiers & Pièces Jointes') }}</h5>
           <div class="mb-3">
@@ -183,12 +319,57 @@
               <option value="gcs">{{ t('settings.storage_gcs', 'Google Cloud Storage (GCS)') }}</option>
             </select>
           </div>
+
+          <!-- Configuration S3 -->
+          <div v-if="form.storage_backend === 's3'" class="row g-3 p-3 bg-light rounded border mt-2">
+            <h6 class="fw-bold mb-2">Paramètres Amazon S3 / MinIO</h6>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Bucket Name *</label>
+              <input type="text" class="ds-input w-100" v-model="form.s3_bucket" placeholder="mon-bucket-melodi" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Région AWS</label>
+              <input type="text" class="ds-input w-100" v-model="form.s3_region" placeholder="eu-west-1" />
+            </div>
+            <div class="col-md-12">
+              <label class="form-label small fw-bold">Endpoint URL personnalisé (optionnel pour MinIO / Wasabi)</label>
+              <input type="text" class="ds-input w-100" v-model="form.s3_endpoint" placeholder="https://minio.mon-domaine.com" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Access Key ID</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="form.s3_access_key" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Secret Access Key</label>
+              <input type="password" class="ds-input w-100" v-model="form.s3_secret_key" />
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="s3SslSwitch" v-model="form.s3_use_ssl">
+                <label class="form-check-label fw-semibold" for="s3SslSwitch">Utiliser SSL (HTTPS)</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Configuration GCS -->
+          <div v-if="form.storage_backend === 'gcs'" class="row g-3 p-3 bg-light rounded border mt-2">
+            <h6 class="fw-bold mb-2">Paramètres Google Cloud Storage</h6>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Project ID</label>
+              <input type="text" class="ds-input w-100" v-model="form.gcs_project_id" placeholder="mon-projet-gcp" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Bucket GCS Name</label>
+              <input type="text" class="ds-input w-100" v-model="form.gcs_bucket" />
+            </div>
+          </div>
+
           <div class="d-flex justify-content-end mt-4 pt-3 border-top">
             <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">{{ t('settings.save', 'Enregistrer') }}</button>
           </div>
         </form>
 
-        <!-- 4. Section Cache -->
+        <!-- 7. Section Cache -->
         <form v-else-if="currentSection === 'cache'" @submit.prevent="saveSettings" class="ds-card p-4">
           <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
             <h5 class="fw-bold m-0">{{ t('settings.cache_heading', 'Performances & Cache') }}</h5>
@@ -205,12 +386,34 @@
               <option value="file">{{ t('settings.cache_file', 'Cache fichiers disque') }}</option>
             </select>
           </div>
+
+          <!-- Configuration Redis -->
+          <div v-if="form.cache_backend === 'redis'" class="row g-3 p-3 bg-light rounded border mt-2">
+            <h6 class="fw-bold mb-2">Paramètres de Connexion Redis</h6>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Hôte Redis</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="form.redis_host" placeholder="127.0.0.1" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-bold">Port</label>
+              <input type="number" class="ds-input w-100 font-monospace" v-model="form.redis_port" placeholder="6379" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-bold">Base de données (DB Index)</label>
+              <input type="number" class="ds-input w-100 font-monospace" v-model="form.redis_db" placeholder="0" />
+            </div>
+            <div class="col-md-12">
+              <label class="form-label small fw-bold">Mot de passe Redis (optionnel)</label>
+              <input type="password" class="ds-input w-100" v-model="form.redis_password" />
+            </div>
+          </div>
+
           <div class="d-flex justify-content-end mt-4 pt-3 border-top">
             <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">{{ t('settings.save', 'Enregistrer') }}</button>
           </div>
         </form>
 
-        <!-- 5. Section Tâches -->
+        <!-- 8. Section Tâches -->
         <form v-else-if="currentSection === 'tasks'" @submit.prevent="saveSettings" class="ds-card p-4">
           <h5 class="fw-bold mb-3 border-bottom pb-2">Gestionnaire de Tâches Asynchrones</h5>
           <div class="mb-3">
@@ -221,16 +424,39 @@
               <option value="celery">Celery Distributed Worker</option>
             </select>
           </div>
+
+          <!-- Configuration Celery -->
+          <div v-if="form.tasks_backend === 'celery'" class="row g-3 p-3 bg-light rounded border mt-2">
+            <h6 class="fw-bold mb-2">Paramètres Celery</h6>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Broker URL</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="form.celery_broker_url" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Result Backend URL</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="form.celery_result_backend" />
+            </div>
+          </div>
+
+          <!-- Configuration Taskiq -->
+          <div v-if="form.tasks_backend === 'taskiq'" class="row g-3 p-3 bg-light rounded border mt-2">
+            <h6 class="fw-bold mb-2">Paramètres Taskiq</h6>
+            <div class="col-md-12">
+              <label class="form-label small fw-bold">Taskiq Broker URL</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="form.taskiq_broker_url" />
+            </div>
+          </div>
+
           <div class="d-flex justify-content-end mt-4 pt-3 border-top">
             <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">Enregistrer</button>
           </div>
         </form>
 
-        <!-- 6. Section Email -->
+        <!-- 9. Section Email -->
         <form v-else-if="currentSection === 'email'" @submit.prevent="saveSettings" class="ds-card p-4">
           <h5 class="fw-bold mb-3 border-bottom pb-2">{{ t('settings.email_heading', 'Configuration Serveur Email') }}</h5>
           <div class="row g-3">
-            <div class="col-md-6">
+            <div class="col-md-12">
               <label class="form-label fw-bold">{{ t('settings.email_backend', 'Méthode d\'envoi') }}</label>
               <select class="ds-input w-100" v-model="form.email_backend">
                 <option value="smtp">SMTP Standard</option>
@@ -238,18 +464,50 @@
                 <option value="postfix">Postfix / Sendmail Local</option>
               </select>
             </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold">{{ t('settings.email_host', 'Serveur hôte SMTP') }}</label>
-              <input type="text" class="ds-input w-100" v-model="form.smtp_host" placeholder="smtp.example.com" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold">{{ t('settings.email_port', 'Port SMTP') }}</label>
-              <input type="number" class="ds-input w-100" v-model="form.smtp_port" placeholder="587" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold">{{ t('settings.email_user', 'Utilisateur SMTP') }}</label>
-              <input type="text" class="ds-input w-100" v-model="form.smtp_user" />
-            </div>
+
+            <!-- SMTP -->
+            <template v-if="form.email_backend === 'smtp'">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">{{ t('settings.email_host', 'Serveur hôte SMTP') }}</label>
+                <input type="text" class="ds-input w-100" v-model="form.smtp_host" placeholder="smtp.example.com" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">{{ t('settings.email_port', 'Port SMTP') }}</label>
+                <input type="number" class="ds-input w-100" v-model="form.smtp_port" placeholder="587" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">{{ t('settings.email_user', 'Utilisateur SMTP') }}</label>
+                <input type="text" class="ds-input w-100" v-model="form.smtp_user" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Mot de passe SMTP</label>
+                <input type="password" class="ds-input w-100" v-model="form.smtp_password" />
+              </div>
+            </template>
+
+            <!-- SES -->
+            <template v-if="form.email_backend === 'ses'">
+              <div class="col-md-4">
+                <label class="form-label fw-bold">Région SES</label>
+                <input type="text" class="ds-input w-100" v-model="form.ses_region" placeholder="eu-west-1" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-bold">Access Key ID</label>
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.ses_access_key" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-bold">Secret Key</label>
+                <input type="password" class="ds-input w-100" v-model="form.ses_secret_key" />
+              </div>
+            </template>
+
+            <!-- Postfix -->
+            <template v-if="form.email_backend === 'postfix'">
+              <div class="col-md-12">
+                <label class="form-label fw-bold">Chemin exécutable Sendmail</label>
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.postfix_sendmail_path" />
+              </div>
+            </template>
           </div>
 
           <!-- Test email -->
@@ -269,20 +527,19 @@
           </div>
         </form>
 
-        <!-- 7. Section Devises -->
+        <!-- 10. Section Devises & Taux de Change -->
         <div v-else-if="currentSection === 'currencies'" class="ds-card p-4">
           <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
             <h5 class="fw-bold m-0">{{ t('settings.currencies_heading', 'Référentiel des Devises') }}</h5>
             <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" @click="showCurrencyModal = true">+ Ajouter une Devise</button>
           </div>
-          <div class="table-responsive">
+          <div class="table-responsive mb-4">
             <table class="ds-table table mb-0">
               <thead>
                 <tr>
                   <th>{{ t('settings.curr_code', 'Code ISO') }}</th>
                   <th>{{ t('settings.curr_name', 'Nom') }}</th>
                   <th>{{ t('settings.curr_symbol', 'Symbole') }}</th>
-                  <th>{{ t('settings.curr_rate', 'Taux de référence') }}</th>
                   <th class="text-end">Actions</th>
                 </tr>
               </thead>
@@ -291,7 +548,6 @@
                   <td class="font-monospace fw-bold">[[ c.code ]]</td>
                   <td>[[ c.name ]]</td>
                   <td><span class="badge bg-light text-dark border">[[ c.symbol ]]</span></td>
-                  <td>[[ c.rate || 1.0 ]]</td>
                   <td class="text-end">
                     <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteCurrency(c.code)">Supprimer</button>
                   </td>
@@ -299,9 +555,42 @@
               </tbody>
             </table>
           </div>
+
+          <!-- Matrice des Taux de Change -->
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3 pt-3">
+            <h6 class="fw-bold m-0">Matrice des Taux de Change entre Devises</h6>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" @click="showRateModal = true">+ Définir un Taux</button>
+          </div>
+          <div class="table-responsive">
+            <table class="ds-table table mb-0">
+              <thead>
+                <tr>
+                  <th>De</th>
+                  <th>Vers</th>
+                  <th>Taux</th>
+                  <th>Dernière mise à jour</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="ratesList.length === 0">
+                  <td colspan="5" class="text-center text-muted py-3">Aucun taux de change personnalisé configuré.</td>
+                </tr>
+                <tr v-for="r in ratesList" :key="r.from_currency + '_' + r.to_currency">
+                  <td class="font-monospace fw-bold">[[ r.from_currency ]]</td>
+                  <td class="font-monospace fw-bold">[[ r.to_currency ]]</td>
+                  <td class="fw-bold">1 [[ r.from_currency ]] = [[ r.rate ]] [[ r.to_currency ]]</td>
+                  <td class="small text-muted">[[ r.updated_at || 'Manuel' ]]</td>
+                  <td class="text-end">
+                    <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteRate(r.from_currency, r.to_currency)">Supprimer</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <!-- 8. Section Taxes & Fiscalité (Fidèle à l'original TaxesWebController) -->
+        <!-- 11. Section Taxes & Fiscalité (Fidèle à l'original TaxesWebController) -->
         <div v-else-if="currentSection === 'taxes'" class="ds-card p-4">
           <h5 class="fw-bold mb-3 border-bottom pb-2">Paramètres des Taxes & Règles Fiscales</h5>
           <ul class="nav nav-pills mb-3">
@@ -408,24 +697,52 @@
           </div>
         </div>
 
-        <!-- 9. Section Hub & Licence -->
+        <!-- 12. Section Melodi Hub & Licence -->
         <div v-else-if="currentSection === 'hub'" class="ds-card p-4">
-          <h5 class="fw-bold mb-3 border-bottom pb-2">{{ t('settings.hub_heading', 'Connexion Melodi Hub & Licence') }}</h5>
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+            <h5 class="fw-bold m-0">{{ t('settings.hub_heading', 'Connexion Melodi Hub & Licence') }}</h5>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" :disabled="syncingHub" @click="syncHub">
+              <span v-if="syncingHub">Synchronisation...</span>
+              <span v-else>🔄 Synchroniser avec le Hub</span>
+            </button>
+          </div>
           <p class="text-muted small">{{ t('settings.hub_desc', 'Connectez votre instance à Melodi Hub pour bénéficier des mises à jour automatiques et du catalogue de modules.') }}</p>
-          <div class="p-3 bg-light rounded border mb-3">
-            <div class="d-flex justify-content-between align-items-center">
-              <div>
-                <strong>Melodi ERP Community</strong>
-                <div class="small text-muted">Version 2.0.0 — Licence Active</div>
+
+          <div v-if="licenseInfo" class="row g-3 mb-4">
+            <div class="col-md-6">
+              <div class="p-3 bg-light rounded border h-100">
+                <div class="text-muted small">Plan de Licence</div>
+                <div class="fw-bold h5 text-primary mb-1">[[ licenseInfo.license_plan ]]</div>
+                <div class="small">Statut : <span class="badge bg-success">[[ licenseInfo.license_status ]]</span></div>
+                <div class="small text-muted mt-2">UUID : <span class="font-monospace">[[ licenseInfo.instance_uuid ]]</span></div>
               </div>
-              <span class="badge bg-success">Connecté</span>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 bg-light rounded border h-100">
+                <div class="text-muted small">Organisation Détentrice</div>
+                <div class="fw-bold h5 mb-1">[[ licenseInfo.client_name ]]</div>
+                <div class="small text-muted">Dernière synchro : [[ licenseInfo.last_synced_at ]]</div>
+                <div class="small text-muted">Hub URL : <a :href="licenseInfo.hub_url" target="_blank">[[ licenseInfo.hub_url ]]</a></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formulaire activation de clé -->
+          <div class="p-3 border rounded bg-light mt-3">
+            <h6 class="fw-bold mb-2">Activer une Clé de Licence Pro / Enterprise</h6>
+            <div class="input-group">
+              <input type="text" class="ds-input form-control font-monospace" v-model="licenseKeyInput" placeholder="MELODI-ENT-XXXX-XXXX-XXXX" />
+              <button type="button" class="ds-btn ds-btn-primary" :disabled="activatingLicense || !licenseKeyInput" @click="activateLicense">
+                <span v-if="activatingLicense">Activation...</span>
+                <span v-else>Activer la Licence</span>
+              </button>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Modals Taxes & Devises -->
+    <!-- Modals Taxes, Devises & Taux -->
     <!-- Modal Devise -->
     <div v-if="showCurrencyModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
     <div v-if="showCurrencyModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
@@ -447,6 +764,46 @@
           <div class="d-flex justify-content-end gap-2">
             <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showCurrencyModal = false">Annuler</button>
             <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Taux de Change -->
+    <div v-if="showRateModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showRateModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveRate" class="modal-content ds-card p-4 border shadow">
+          <h5 class="fw-bold mb-3">Définir un Taux de Change</h5>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-bold">De la devise *</label>
+              <select class="ds-input w-100 font-monospace" v-model="rateForm.from_currency" required>
+                <option value="">-- Choisir --</option>
+                <option v-for="c in currenciesList" :key="c.code" :value="c.code">[[ c.code ]] - [[ c.name ]]</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-bold">Vers la devise *</label>
+              <select class="ds-input w-100 font-monospace" v-model="rateForm.to_currency" required>
+                <option value="">-- Choisir --</option>
+                <option v-for="c in currenciesList" :key="c.code" :value="c.code">[[ c.code ]] - [[ c.name ]]</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Taux (1 [[ rateForm.from_currency || 'X' ]] = ...) *</label>
+            <input type="number" step="0.000001" min="0.000001" class="ds-input w-100 font-monospace" v-model="rateForm.rate" required />
+          </div>
+          <div class="mb-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="inverseRateCheck" v-model="rateForm.save_inverse">
+              <label class="form-check-label small" for="inverseRateCheck">Calculer et enregistrer automatiquement le taux inverse (1 / taux)</label>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showRateModal = false">Annuler</button>
+            <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary">Enregistrer le taux</button>
           </div>
         </form>
       </div>

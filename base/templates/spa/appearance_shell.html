@@ -1,23 +1,24 @@
 <div class="container-fluid py-3">
-  <!-- Ancrage racine de la SPA Apparence & Langues MelodiJS -->
+  <!-- Ancrage racine de la SPA Apparence, Thèmes & Langues MelodiJS -->
   <div id="appearance-app">
     <!-- Skeleton loader initial pour éliminer tout saut de mise en page / FOUC -->
     <div class="ds-card p-4 shadow-sm mb-4">
       <div class="d-flex justify-content-between align-items-center mb-4">
-        <div class="ds-skeleton-line" style="width: 290px; height: 32px;"></div>
-        <div class="ds-skeleton-line" style="width: 140px; height: 36px;"></div>
+        <div class="ds-skeleton-line" style="width: 280px; height: 32px;"></div>
+        <div class="ds-skeleton-line" style="width: 160px; height: 36px;"></div>
       </div>
       <div class="row g-3 mb-4">
-        <div class="col-md-4">
-          <div class="ds-skeleton-line" style="height: 180px;"></div>
+        <div class="col-md-5">
+          <div class="ds-skeleton-line" style="height: 38px;"></div>
         </div>
-        <div class="col-md-4">
-          <div class="ds-skeleton-line" style="height: 180px;"></div>
-        </div>
-        <div class="col-md-4">
-          <div class="ds-skeleton-line" style="height: 180px;"></div>
+        <div class="col-md-7 d-flex justify-content-end gap-2">
+          <div class="ds-skeleton-line" style="width: 140px; height: 38px;"></div>
         </div>
       </div>
+      <div class="ds-skeleton-line mb-3" style="height: 45px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 40px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 40px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 40px;"></div>
     </div>
   </div>
 </div>
@@ -31,12 +32,12 @@
   <div class="appearance-themes-view">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
-        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('themes.title', 'Apparence & Thèmes Visuels') }}</h2>
-        <p class="text-muted small mb-0">{{ t('themes.subtitle', 'Personnalisez le thème actif, les couleurs de marque et les langues de l\'interface.') }}</p>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('themes.title', 'Thèmes & Personnalisation Visuelle') }}</h2>
+        <p class="text-muted small mb-0">{{ t('themes.subtitle', 'Choisissez un thème pour votre session ou concevez une charte graphique sur mesure.') }}</p>
       </div>
       <div class="d-flex gap-2">
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToLanguages">
-          {{ t('themes.languages_btn', 'Langues & Traductions') }}
+          {{ t('themes.languages_btn', 'Langues & Internationalisation') }}
         </button>
         <button type="button" class="ds-btn ds-btn-primary" @click="goToCustomize">
           + {{ t('themes.new_theme_btn', 'Créer un Thème') }}
@@ -54,44 +55,62 @@
       <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_ERROR', null)"></button>
     </div>
 
-    <!-- Galerie des thèmes -->
+    <!-- Grille des thèmes disponibles -->
     <div class="row g-4">
       <div v-for="t in themes" :key="t.name" class="col-md-6 col-lg-4">
-        <div class="ds-card p-4 h-100 d-flex flex-column justify-content-between shadow-sm position-relative">
+        <div class="ds-card p-3 h-100 d-flex flex-column justify-content-between shadow-sm">
           <div>
             <div class="d-flex justify-content-between align-items-start mb-2">
-              <h5 class="fw-bold mb-0">[[ t.title ]]</h5>
-              <span v-if="t.is_org_default" class="badge bg-primary">{{ t('themes.active_default', 'Par Défaut') }}</span>
-              <span v-else-if="t.is_dark" class="badge bg-dark">{{ t('themes.dark_badge', 'Sombre') }}</span>
-              <span v-else class="badge bg-light text-dark border">{{ t('themes.light_badge', 'Clair') }}</span>
+              <h5 class="fw-bold mb-0">[[ t.title || t.name ]]</h5>
+              <span v-if="t.is_org_default" class="badge bg-primary">Par Défaut Entreprise</span>
+              <span v-else-if="t.is_dark" class="badge bg-dark">Sombre</span>
+              <span v-else class="badge bg-light text-dark border">Clair</span>
             </div>
-            <p class="text-muted small mb-3">[[ t.description || 'Thème pour l\'interface MELODI.' ]]</p>
+            <p class="text-muted small mb-3">[[ t.description || 'Thème visuel pour l\'ERP MELODI.' ]]</p>
 
-            <!-- Palette d'aperçu des tokens du thème -->
-            <div class="d-flex gap-2 mb-3">
-              <div class="rounded-circle border" :style="{ width: '28px', height: '28px', backgroundColor: t.tokens.color_primary || '#002a4e' }" :title="'Primary: ' + (t.tokens.color_primary || '#002a4e')"></div>
-              <div class="rounded-circle border" :style="{ width: '28px', height: '28px', backgroundColor: t.tokens.color_accent || '#0b5ed7' }" :title="'Accent: ' + (t.tokens.color_accent || '#0b5ed7')"></div>
-              <div class="rounded-circle border" :style="{ width: '28px', height: '28px', backgroundColor: t.tokens.color_bg || '#f1f5f9' }" :title="'Background: ' + (t.tokens.color_bg || '#f1f5f9')"></div>
-              <div class="rounded-circle border" :style="{ width: '28px', height: '28px', backgroundColor: t.tokens.color_surface || '#ffffff' }" :title="'Surface: ' + (t.tokens.color_surface || '#ffffff')"></div>
+            <!-- Pastilles des Tokens de couleur -->
+            <div class="d-flex align-items-center gap-2 mb-3 p-2 bg-light rounded border">
+              <span class="small fw-semibold text-muted me-1">Palette :</span>
+              <div
+                class="rounded-circle border"
+                :style="{ backgroundColor: t.tokens.color_primary, width: '22px', height: '22px' }"
+                title="Primaire"
+              ></div>
+              <div
+                class="rounded-circle border"
+                :style="{ backgroundColor: t.tokens.color_accent, width: '22px', height: '22px' }"
+                title="Accent"
+              ></div>
+              <div
+                class="rounded-circle border"
+                :style="{ backgroundColor: t.tokens.color_surface, width: '22px', height: '22px' }"
+                title="Surface"
+              ></div>
+              <div
+                class="rounded-circle border"
+                :style="{ backgroundColor: t.tokens.color_bg, width: '22px', height: '22px' }"
+                title="Arrière-plan"
+              ></div>
             </div>
           </div>
 
           <div class="pt-3 border-top d-flex justify-content-between align-items-center">
             <button
               type="button"
-              class="ds-btn ds-btn-sm"
-              :class="t.is_org_default ? 'ds-btn-success' : 'ds-btn-outline-primary'"
-              :disabled="t.is_org_default"
-              @click="setDefaultTheme(t.name)"
+              class="ds-btn ds-btn-sm ds-btn-outline-primary"
+              @click="applySessionTheme(t.name)"
             >
-              [[ t.is_org_default ? '{{ t('themes.current', 'Thème Actif') }}' : '{{ t('themes.apply', 'Appliquer') }}' ]]
+              {{ t('themes.apply_btn', 'Appliquer à ma session') }}
             </button>
-            <div class="btn-group btn-group-sm">
-              <button v-if="!t.is_system" type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="editTheme(t)">
-                {{ t('themes.edit', 'Modifier') }}
-              </button>
-              <button v-if="!t.is_system && !t.is_org_default" type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteTheme(t.name)">
-                {{ t('themes.delete', 'Supprimer') }}
+            <div class="dropdown">
+              <button
+                v-if="!t.is_org_default"
+                type="button"
+                class="ds-btn ds-btn-sm ds-btn-outline-secondary"
+                @click="setAsOrgDefault(t.name)"
+                title="Définir pour toute l'organisation"
+              >
+                Par défaut
               </button>
             </div>
           </div>
@@ -101,13 +120,13 @@
   </div>
 </template>
 
-<!-- 2. VUE PERSONNALISATION DU THÈME -->
+<!-- 2. VUE ÉDITEUR DE DESIGN TOKENS AVEC LIVE PREVIEW 2 COLONNES -->
 <template id="tpl-appearance-customize">
   <div class="appearance-customize-view">
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
         <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('themes.customize_title', 'Éditeur de Design Tokens') }}</h2>
-        <p class="text-muted small mb-0">{{ t('themes.customize_subtitle', 'Définissez les variables CSS de couleur pour composer votre thème sur mesure.') }}</p>
+        <p class="text-muted small mb-0">Personnalisez votre palette de couleurs avec prévisualisation interactive en temps réel.</p>
       </div>
       <div>
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
@@ -116,89 +135,157 @@
       </div>
     </div>
 
-    <form @submit.prevent="saveTheme" class="ds-card p-4">
-      <div class="row g-3">
-        <div class="col-md-6">
-          <label class="form-label fw-bold">{{ t('themes.field_title', 'Nom d\'affichage du thème *') }}</label>
-          <input type="text" class="ds-input w-100" v-model="form.title" required />
-        </div>
-        <div class="col-md-6">
-          <label class="form-label fw-bold">{{ t('themes.field_name', 'Identifiant technique (slug) *') }}</label>
-          <input type="text" class="ds-input w-100" v-model="form.name" required />
-        </div>
-        <div class="col-12">
-          <label class="form-label fw-bold">{{ t('themes.field_desc', 'Description') }}</label>
-          <input type="text" class="ds-input w-100" v-model="form.description" />
-        </div>
+    <div class="row g-4">
+      <!-- COLONNE GAUCHE : FORMULAIRE DE CONFIGURATION DES COULEURS -->
+      <div class="col-lg-6">
+        <form @submit.prevent="saveTheme" class="ds-card p-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">Identité du Thème</h5>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('themes.field_title', 'Nom d\'affichage du thème *') }}</label>
+              <input type="text" class="ds-input w-100" v-model="form.title" required placeholder="Ex: Mon Thème Entreprise" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('themes.field_name', 'Identifiant technique (slug) *') }}</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="form.name" required placeholder="mon_theme" />
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-bold">{{ t('themes.field_desc', 'Description') }}</label>
+              <input type="text" class="ds-input w-100" v-model="form.description" />
+            </div>
 
-        <div class="col-12 mt-4">
-          <h5 class="fw-bold border-bottom pb-2">{{ t('themes.tokens_heading', 'Palette de Couleurs (Design Tokens)') }}</h5>
-        </div>
+            <div class="col-12 mt-4">
+              <h5 class="fw-bold border-bottom pb-2">{{ t('themes.tokens_heading', 'Palette de Couleurs (Design Tokens)') }}</h5>
+            </div>
 
-        <div class="col-md-4">
-          <label class="form-label fw-bold">{{ t('themes.token_primary', 'Couleur Primaire (--ds-primary)') }}</label>
-          <div class="d-flex gap-2">
-            <input type="color" class="form-control form-control-color" v-model="form.tokens.color_primary" />
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_primary" />
-          </div>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-bold">{{ t('themes.token_accent', 'Couleur d\'Accent (--ds-accent)') }}</label>
-          <div class="d-flex gap-2">
-            <input type="color" class="form-control form-control-color" v-model="form.tokens.color_accent" />
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_accent" />
-          </div>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-bold">{{ t('themes.token_bg', 'Couleur d\'Arrière-Plan (--ds-bg)') }}</label>
-          <div class="d-flex gap-2">
-            <input type="color" class="form-control form-control-color" v-model="form.tokens.color_bg" />
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_bg" />
-          </div>
-        </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('themes.token_primary', 'Couleur Primaire (--ds-primary)') }}</label>
+              <div class="d-flex gap-2">
+                <input type="color" class="form-control form-control-color" v-model="form.tokens.color_primary" />
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_primary" />
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('themes.token_accent', 'Couleur d\'Accent (--ds-accent)') }}</label>
+              <div class="d-flex gap-2">
+                <input type="color" class="form-control form-control-color" v-model="form.tokens.color_accent" />
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_accent" />
+              </div>
+            </div>
 
-        <div class="col-md-4">
-          <label class="form-label fw-bold">{{ t('themes.token_surface', 'Surface Carte (--ds-surface)') }}</label>
-          <div class="d-flex gap-2">
-            <input type="color" class="form-control form-control-color" v-model="form.tokens.color_surface" />
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_surface" />
-          </div>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-bold">{{ t('themes.token_text', 'Texte Principal (--ds-text)') }}</label>
-          <div class="d-flex gap-2">
-            <input type="color" class="form-control form-control-color" v-model="form.tokens.color_text" />
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_text" />
-          </div>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-bold">{{ t('themes.token_border', 'Bordure (--ds-border)') }}</label>
-          <div class="d-flex gap-2">
-            <input type="color" class="form-control form-control-color" v-model="form.tokens.color_border" />
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_border" />
-          </div>
-        </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('themes.token_bg', 'Arrière-Plan (--ds-bg)') }}</label>
+              <div class="d-flex gap-2">
+                <input type="color" class="form-control form-control-color" v-model="form.tokens.color_bg" />
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_bg" />
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('themes.token_surface', 'Surface Carte (--ds-surface)') }}</label>
+              <div class="d-flex gap-2">
+                <input type="color" class="form-control form-control-color" v-model="form.tokens.color_surface" />
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_surface" />
+              </div>
+            </div>
 
-        <div class="col-12 mt-3">
-          <div class="form-check form-switch">
-            <input class="form-check-input" type="checkbox" id="darkThemeSwitch" v-model="form.is_dark">
-            <label class="form-check-label fw-semibold" for="darkThemeSwitch">{{ t('themes.dark_mode_label', 'Ce thème est un thème sombre (Dark Mode)') }}</label>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('themes.token_text', 'Texte Principal (--ds-text)') }}</label>
+              <div class="d-flex gap-2">
+                <input type="color" class="form-control form-control-color" v-model="form.tokens.color_text" />
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_text" />
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">{{ t('themes.token_border', 'Bordure (--ds-border)') }}</label>
+              <div class="d-flex gap-2">
+                <input type="color" class="form-control form-control-color" v-model="form.tokens.color_border" />
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.tokens.color_border" />
+              </div>
+            </div>
+
+            <div class="col-12 mt-3">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="darkThemeSwitch" v-model="form.is_dark">
+                <label class="form-check-label fw-semibold" for="darkThemeSwitch">{{ t('themes.dark_mode_label', 'Ce thème est un thème sombre (Dark Mode)') }}</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+            <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">{{ t('themes.cancel', 'Annuler') }}</button>
+            <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
+              <span v-if="saving">{{ t('themes.saving', 'Enregistrement...') }}</span>
+              <span v-else>{{ t('themes.save_theme', 'Enregistrer le thème') }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- COLONNE DROITE : APERÇU INTERACTIF TEMPS RÉEL (LIVE PREVIEW) -->
+      <div class="col-lg-6">
+        <div class="ds-card p-4 sticky-top" style="top: 20px;">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">Aperçu en Direct (Live Interactive Preview)</h5>
+          <p class="text-muted small">Les modifications de couleurs ci-contre s'appliquent immédiatement sur cette maquette.</p>
+
+          <!-- Boîte de prévisualisation simulant la page et les tokens -->
+          <div class="p-4 rounded border shadow-sm" :style="previewContainerStyle">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="fw-bold mb-0">Tableau de Bord Démo</h6>
+              <span class="badge" :style="badgePrimaryStyle">Badge Primaire</span>
+              <span class="badge" :style="badgeAccentStyle">Badge Accent</span>
+            </div>
+
+            <!-- Carte Surface -->
+            <div class="p-3 rounded border mb-3 shadow-sm" :style="surfaceCardStyle">
+              <h6 class="fw-bold mb-2">Composant Carte (.ds-card)</h6>
+              <p class="small mb-3">Ceci est un exemple de bloc interactif avec votre typographie et contraste de surface.</p>
+
+              <!-- Boutons Démo -->
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-sm fw-semibold" :style="primaryBtnStyle">Bouton Primaire</button>
+                <button type="button" class="btn btn-sm fw-semibold" :style="accentBtnStyle">Bouton Accent</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary">Bouton Neutre</button>
+              </div>
+
+              <!-- Champ Input Démo -->
+              <div class="mb-3">
+                <label class="form-label small fw-bold">Champ de Saisie (.ds-input)</label>
+                <input type="text" class="form-control form-control-sm" :style="inputStyle" value="Exemple de texte saisi dans l'ERP" readonly />
+              </div>
+
+              <!-- Mini Table Démo -->
+              <div class="table-responsive">
+                <table class="table table-sm mb-0 small" :style="{ color: form.tokens.color_text }">
+                  <thead>
+                    <tr :style="{ borderColor: form.tokens.color_border }">
+                      <th>Article</th>
+                      <th>Quantité</th>
+                      <th class="text-end">Statut</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr :style="{ borderColor: form.tokens.color_border }">
+                      <td>Licence MELODI</td>
+                      <td>1</td>
+                      <td class="text-end"><span class="badge" :style="badgePrimaryStyle">Validé</span></td>
+                    </tr>
+                    <tr :style="{ borderColor: form.tokens.color_border }">
+                      <td>Module CRM</td>
+                      <td>1</td>
+                      <td class="text-end"><span class="badge" :style="badgeAccentStyle">Actif</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-
-      <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">{{ t('themes.cancel', 'Annuler') }}</button>
-        <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
-          <span v-if="saving">{{ t('themes.saving', 'Enregistrement...') }}</span>
-          <span v-else>{{ t('themes.save_theme', 'Enregistrer le thème') }}</span>
-        </button>
-      </div>
-    </form>
+    </div>
   </div>
 </template>
 
-<!-- 3. VUE GESTION DES LANGUES -->
+<!-- 3. VUE GESTION DES LANGUES & DICTIONNAIRE -->
 <template id="tpl-appearance-languages">
   <div class="appearance-languages-view">
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -206,14 +293,19 @@
         <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('languages.title', 'Langues & Internationalisation') }}</h2>
         <p class="text-muted small mb-0">{{ t('languages.subtitle', 'Packages de langues installés et dictionnaires de traduction du système.') }}</p>
       </div>
-      <div>
+      <div class="d-flex gap-2">
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
           {{ t('languages.back', 'Retour aux Thèmes') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-primary" @click="showInstallModal = true">
+          + Télécharger un Pack de Langue
         </button>
       </div>
     </div>
 
-    <div class="ds-card p-4">
+    <!-- Tableau des langues installées -->
+    <div class="ds-card p-4 mb-4">
+      <h5 class="fw-bold mb-3 border-bottom pb-2">Langues Disponibles sur le Système</h5>
       <div v-if="loading" class="text-center py-4">
         <span class="spinner-border text-primary"></span>
       </div>
@@ -221,35 +313,37 @@
         <table class="ds-table table mb-0">
           <thead>
             <tr>
-              <th>{{ t('languages.th_code', 'Code Langue') }}</th>
-              <th>{{ t('languages.th_name', 'Langue') }}</th>
-              <th>{{ t('languages.th_status', 'Statut') }}</th>
+              <th>Code ISO</th>
+              <th>Nom de la langue</th>
+              <th>Statut en session</th>
               <th class="text-end">Actions</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="l in (languages.length ? languages : [{code: 'fr', name: 'Français', is_active: true}, {code: 'en', name: 'English', is_active: false}])" :key="l.code">
+            <tr v-for="l in languages" :key="l.code">
               <td class="font-monospace fw-bold">[[ l.code ]]</td>
               <td>[[ l.name ]]</td>
               <td>
-                <span v-if="l.code === activeLang" class="badge bg-success">Active en session</span>
-                <span v-else class="badge bg-secondary">Installée</span>
+                <span v-if="l.is_active" class="badge bg-success">Active en session</span>
+                <span v-else class="badge bg-secondary">Disponible</span>
               </td>
               <td class="text-end">
-                <div class="btn-group btn-group-sm">
-                  <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="viewTranslations(l.code)">
-                    Dictionnaire
-                  </button>
-                  <button 
-                    v-if="l.code !== activeLang"
-                    type="button" 
-                    class="ds-btn ds-btn-sm ds-btn-outline-primary"
-                    :disabled="switching"
-                    @click="switchLanguage(l.code)"
-                  >
-                    Activer
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  class="ds-btn ds-btn-sm ds-btn-outline-primary me-2"
+                  @click="viewTranslations(l.code)"
+                >
+                  📖 Dictionnaire
+                </button>
+                <button
+                  v-if="!l.is_active"
+                  type="button"
+                  class="ds-btn ds-btn-sm ds-btn-primary"
+                  :disabled="switching"
+                  @click="switchLanguage(l.code)"
+                >
+                  Activer
+                </button>
               </td>
             </tr>
           </tbody>
@@ -257,45 +351,96 @@
       </div>
     </div>
 
-    <!-- Modal Dictionnaire de traductions -->
+    <!-- Complétude des traductions par module -->
+    <div class="ds-card p-4">
+      <h5 class="fw-bold mb-3 border-bottom pb-2">Taux de Complétude des Traductions par Module</h5>
+      <div class="row g-3">
+        <div v-for="st in moduleStats" :key="st.module" class="col-md-6">
+          <div class="p-3 bg-light rounded border">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="fw-semibold">[[ st.name ]]</span>
+              <span class="small font-monospace fw-bold">[[ st.completion ]]%</span>
+            </div>
+            <div class="progress" style="height: 8px;">
+              <div
+                class="progress-bar"
+                :class="st.completion === 100 ? 'bg-success' : 'bg-primary'"
+                role="progressbar"
+                :style="{ width: st.completion + '%' }"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Dictionnaire des Traductions -->
     <div v-if="showTranslationsModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
     <div v-if="showTranslationsModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
-      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content ds-card p-4 border shadow">
-          <div class="modal-header border-0 pb-0">
-            <h5 class="modal-title fw-bold">Dictionnaire des Traductions</h5>
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+            <h5 class="fw-bold m-0">Explorateur du Dictionnaire de Traductions</h5>
             <button type="button" class="btn-close" @click="showTranslationsModal = false"></button>
           </div>
-          <div class="modal-body py-3">
-            <input type="text" class="ds-input w-100 mb-3" v-model="translationSearch" placeholder="Rechercher une clé ou valeur de traduction..." />
-            <div v-if="loadingTranslations" class="text-center py-4">
-              <span class="spinner-border text-primary"></span>
-            </div>
-            <div v-else class="table-responsive" style="max-height: 400px;">
-              <table class="table table-sm table-striped">
-                <thead>
-                  <tr>
-                    <th>Clé de traduction</th>
-                    <th>Valeur traduite</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(v, k) in filteredTranslations" :key="k">
-                    <td class="font-monospace small text-primary">[[ k ]]</td>
-                    <td class="small">[[ v ]]</td>
-                  </tr>
-                </tbody>
-              </table>
+          <div class="mb-3">
+            <input type="search" class="ds-input w-100" placeholder="Rechercher par clé technique ou texte..." v-model="translationSearch" />
+          </div>
+          <div v-if="loadingTranslations" class="text-center py-4">
+            <div class="spinner-border text-primary"></div>
+          </div>
+          <div v-else class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+            <table class="ds-table table table-sm mb-0">
+              <thead>
+                <tr>
+                  <th>Clé Technique</th>
+                  <th>Texte Traduit</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(val, key) in filteredTranslations" :key="key">
+                  <td class="font-monospace small text-primary">[[ key ]]</td>
+                  <td class="small">[[ val ]]</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-secondary" @click="showTranslationsModal = false">Fermer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Téléchargement de Pack de Langue Hub -->
+    <div v-if="showInstallModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showInstallModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content ds-card p-4 border shadow">
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+            <h5 class="fw-bold m-0">Packs de Langues Melodi Hub</h5>
+            <button type="button" class="btn-close" @click="showInstallModal = false"></button>
+          </div>
+          <p class="text-muted small">Téléchargez et installez instantanément les packs de langue communautaires certifiés.</p>
+          <div class="list-group mb-3">
+            <div v-for="p in availablePacks" :key="p.code" class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <span class="me-2" style="font-size: 1.2rem;">[[ p.flag ]]</span>
+                <strong>[[ p.name ]]</strong>
+                <span class="badge bg-light text-dark border ms-2 font-monospace">[[ p.code ]]</span>
+              </div>
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" :disabled="installingPack" @click="installPack(p)">
+                Installer
+              </button>
             </div>
           </div>
-          <div class="modal-footer border-0 pt-0">
-            <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm" @click="showTranslationsModal = false">Fermer</button>
+          <div class="d-flex justify-content-end">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-secondary" @click="showInstallModal = false">Fermer</button>
           </div>
         </div>
       </div>
     </div>
   </div>
 </template>
-
 
 <script type="module" src="/static/base/spa/appearance/app.js"></script>

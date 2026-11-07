@@ -1,14 +1,2 @@
-/**
- * Design System Component: Breadcrumb JavaScript
- */
-(function (global) {
-  'use strict';
-  class Breadcrumb {
-    constructor(element) {
-      this.el = typeof element === 'string' ? document.querySelector(element) : element;
-    }
-  }
-  if (global.MelodiUI && global.MelodiUI.register) {
-    global.MelodiUI.register('Breadcrumb', Breadcrumb);
-  }
-})(typeof window !== 'undefined' ? window : this);
+(function(i){"use strict";class e{constructor(r){this.el=typeof r=="string"?document.querySelector(r):r}}i.MelodiUI&&i.MelodiUI.register&&i.MelodiUI.register("Breadcrumb",e)})(typeof window<"u"?window:void 0);
+//# sourceMappingURL=breadcrumb.js.map

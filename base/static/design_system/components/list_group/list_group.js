@@ -1,14 +1,2 @@
-/**
- * Design System Component: List Group JavaScript
- */
-(function (global) {
-  'use strict';
-  class ListGroup {
-    constructor(element) {
-      this.el = typeof element === 'string' ? document.querySelector(element) : element;
-    }
-  }
-  if (global.MelodiUI && global.MelodiUI.register) {
-    global.MelodiUI.register('ListGroup', ListGroup);
-  }
-})(typeof window !== 'undefined' ? window : this);
+(function(i){"use strict";class o{constructor(t){this.el=typeof t=="string"?document.querySelector(t):t}}i.MelodiUI&&i.MelodiUI.register&&i.MelodiUI.register("ListGroup",o)})(typeof window<"u"?window:void 0);
+//# sourceMappingURL=list_group.js.map

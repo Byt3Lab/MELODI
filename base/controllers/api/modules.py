@@ -7,8 +7,35 @@ from core.utils import is_docker
 class ModulesAPIController:
     @staticmethod
     async def admin_modules_api(request: Request, response: Response):
-        modules = request.app.module_manager.list_modules()
-        return response.render_json({"modules": modules, "modules_len": len(modules)})
+        raw_modules = request.app.module_manager.list_modules()
+        result = []
+        for m in raw_modules:
+            infos = m.get("infos") or {}
+            mod_name = m.get("name")
+            is_active = bool(m.get("enabled", False) or m.get("is_active", False))
+            display_name = infos.get("title") or infos.get("name") or m.get("display_name") or mod_name
+            description = infos.get("description") or m.get("description", "")
+            version = infos.get("version") or m.get("version", "1.0.0")
+            author = infos.get("author") or m.get("author", "")
+            is_system = mod_name == "base" or infos.get("type_distribution") == "core" or bool(m.get("is_system", False))
+            result.append({
+                "name": mod_name,
+                "is_active": is_active,
+                "enabled": is_active,
+                "display_name": display_name,
+                "description": description,
+                "version": version,
+                "author": author,
+                "is_system": is_system,
+                "infos": infos,
+                "path": m.get("path"),
+            })
+        return response.render_json({
+            "success": True,
+            "data": result,
+            "modules": result,
+            "modules_len": len(result)
+        })
 
     @staticmethod
     async def upload_module_to_install(request: Request, response: Response):
@@ -133,5 +160,175 @@ class ModulesAPIController:
             request.app.reload()
             return response.render_json({"success": True, "message": message})
         return response.render_json({"success": False, "error": message}), 400
+
+    @staticmethod
+    async def bulk_action_api(request: Request, response: Response):
+        """POST /api/base/modules/bulk-action"""
+        body = request.json or {}
+        action = body.get("action")
+        module_names = body.get("modules") or []
+
+        if not action or not module_names:
+            return response.render_json({"success": False, "error": "Action et liste de modules requis"}, status_code=400)
+
+        results = []
+        for mod in module_names:
+            try:
+                if action == "enable":
+                    await request.app.module_manager.on_module(mod)
+                    results.append({"module": mod, "status": "enabled"})
+                elif action == "disable":
+                    await request.app.module_manager.off_module(mod)
+                    results.append({"module": mod, "status": "disabled"})
+                elif action == "remove":
+                    svc = ModuleService(module=request.module)
+                    ok, msg = await svc.remove_module(mod)
+                    results.append({"module": mod, "status": "removed" if ok else "error", "message": msg})
+            except Exception as e:
+                results.append({"module": mod, "status": "error", "error": str(e)})
+
+        request.app.reload()
+        return response.render_json({"success": True, "results": results})
+
+    @staticmethod
+    async def get_hub_catalog_api(request: Request, response: Response):
+        """GET /api/base/modules/hub-catalog"""
+        category = request.query.get("category")
+        search = (request.query.get("search") or "").lower().strip()
+
+        # Catalog standard Melodi Hub
+        catalog = [
+            {
+                "slug": "melodi_invoicing",
+                "name": "Facturation & Devis",
+                "category": "commerce",
+                "category_label": "Commerce & Vente",
+                "version": "2.1.0",
+                "author": "MELODI Core Team",
+                "price": "Gratuit",
+                "rating": 4.9,
+                "downloads": 12450,
+                "description": "Émission des factures d'acompte, avoirs, devis et suivi des paiements.",
+                "icon": "/static_base_icons?name=receipt_long&fill=%230b5ed7",
+                "installed": request.app.module_manager.isInstall("melodi_invoicing"),
+                "download_url": "https://hub.melodi-erp.com/packages/melodi_invoicing.zip"
+            },
+            {
+                "slug": "melodi_crm",
+                "name": "CRM & Pipeline Commercial",
+                "category": "crm",
+                "category_label": "Relation Client",
+                "version": "1.8.4",
+                "author": "MELODI Core Team",
+                "price": "Gratuit",
+                "rating": 4.8,
+                "downloads": 8200,
+                "description": "Gestion des opportunités d'affaires, prospection et entonnoir de vente.",
+                "icon": "/static_base_icons?name=support_agent&fill=%2310b981",
+                "installed": request.app.module_manager.isInstall("melodi_crm"),
+                "download_url": "https://hub.melodi-erp.com/packages/melodi_crm.zip"
+            },
+            {
+                "slug": "melodi_stock",
+                "name": "Stocks & Entrepôts",
+                "category": "stock",
+                "category_label": "Logistique",
+                "version": "1.5.0",
+                "author": "MELODI Core Team",
+                "price": "Gratuit",
+                "rating": 4.7,
+                "downloads": 6120,
+                "description": "Gestion multi-dépôts, mouvements d'entrées/sorties et alertes d'inventaire.",
+                "icon": "/static_base_icons?name=inventory_2&fill=%23f59e0b",
+                "installed": request.app.module_manager.isInstall("melodi_stock"),
+                "download_url": "https://hub.melodi-erp.com/packages/melodi_stock.zip"
+            },
+            {
+                "slug": "melodi_pos",
+                "name": "Point de Vente (POS / Caisse)",
+                "category": "pos",
+                "category_label": "Point de Vente",
+                "version": "2.0.1",
+                "author": "MELODI Core Team",
+                "price": "Gratuit",
+                "rating": 4.9,
+                "downloads": 9540,
+                "description": "Terminal de caisse tactile ultra-rapide pour vente au comptoir et tickets de caisse.",
+                "icon": "/static_base_icons?name=point_of_sale&fill=%236366f1",
+                "installed": request.app.module_manager.isInstall("melodi_pos"),
+                "download_url": "https://hub.melodi-erp.com/packages/melodi_pos.zip"
+            },
+            {
+                "slug": "melodi_restaurant",
+                "name": "Restauration & Cuisine KDS",
+                "category": "restaurant",
+                "category_label": "Métiers Spécifiques",
+                "version": "1.3.2",
+                "author": "MELODI Core Team",
+                "price": "Gratuit",
+                "rating": 4.9,
+                "downloads": 4310,
+                "description": "Plan de salle interactif, commandes à table et écran cuisine KDS.",
+                "icon": "/static_base_icons?name=restaurant&fill=%23ec4899",
+                "installed": request.app.module_manager.isInstall("melodi_restaurant"),
+                "download_url": "https://hub.melodi-erp.com/packages/melodi_restaurant.zip"
+            },
+            {
+                "slug": "melodi_accounting",
+                "name": "Comptabilité Générale OHADA",
+                "category": "accounting",
+                "category_label": "Comptabilité & Finance",
+                "version": "1.9.0",
+                "author": "Byt3Lab Finance",
+                "price": "Gratuit",
+                "rating": 4.8,
+                "downloads": 5740,
+                "description": "Grand livre, balance générale, journaux comptables et bilan OHADA conforme.",
+                "icon": "/static_base_icons?name=account_balance&fill=%2314b8a6",
+                "installed": request.app.module_manager.isInstall("melodi_accounting"),
+                "download_url": "https://hub.melodi-erp.com/packages/melodi_accounting.zip"
+            },
+            {
+                "slug": "melodi_hr",
+                "name": "Ressources Humaines & Paie",
+                "category": "hr",
+                "category_label": "Ressources Humaines",
+                "version": "1.2.0",
+                "author": "MELODI Community",
+                "price": "Gratuit",
+                "rating": 4.6,
+                "downloads": 3890,
+                "description": "Gestion des contrats, congés, fiches de paie et organigramme.",
+                "icon": "/static_base_icons?name=badge&fill=%238b5cf6",
+                "installed": request.app.module_manager.isInstall("melodi_hr"),
+                "download_url": "https://hub.melodi-erp.com/packages/melodi_hr.zip"
+            }
+        ]
+
+        filtered = []
+        for m in catalog:
+            if category and category != 'all' and m["category"] != category:
+                continue
+            if search and search not in m["name"].lower() and search not in m["description"].lower():
+                continue
+            filtered.append(m)
+
+        return response.render_json({"success": True, "data": filtered})
+
+    @staticmethod
+    async def get_updates_api(request: Request, response: Response):
+        """GET /api/base/modules/updates"""
+        core_info = {
+            "current_version": "2.0.0",
+            "latest_version": "2.0.0",
+            "is_up_to_date": True,
+            "release_notes": "Version stable de MELODI avec architecture Module-as-SPA complète."
+        }
+        module_updates = []
+        return response.render_json({
+            "success": True,
+            "core": core_info,
+            "modules": module_updates
+        })
 
 __all__ = ["ModulesAPIController"]
