@@ -19,7 +19,7 @@ class Response:
     def set_module(self, module:Module):
         self.module = module
 
-    async def render_page(self, page:Page):
+    async def render_page(self, page:Page, inject_permissions: bool | list[str] | str | None = None):
         if self.module and self.module.app:
             self.global_template_context.update(getattr(self.module.app, "default_global_template_context", {}))
             if getattr(self.module.app, "running_config", None):
@@ -28,6 +28,9 @@ class Response:
             if ws_port:
                 self.global_template_context["websocket_port"] = ws_port
         if self.module:
+            page.module_name = page.module_name or getattr(self.module, "name", None)
+            self.global_template_context.setdefault("current_module", getattr(self.module, "name", None))
+            self.global_template_context.setdefault("module_name", getattr(self.module, "name", None))
             self.global_template_context.update(getattr(self.module, "module_template_context", {}))
 
         # Inject theme preference from session if set
@@ -130,8 +133,11 @@ class Response:
                 user_context = await base_mod.inject_user_context()
                 self.global_template_context.update(user_context)
                 
+        if inject_permissions is not None:
+            page.inject_permissions(inject_permissions)
+
         page.update_context(self.global_template_context)
-        return await page.render()
+        return await page.render(inject_permissions=inject_permissions)
 
     def render_json(self, data: dict, status_code: int | None = None):
         if status_code is not None:

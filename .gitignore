@@ -242,4 +242,5 @@ yarn-error.log*
 pnpm-debug.log*
 .tsbuildinfo
 *.js.map
+*.css.map
 

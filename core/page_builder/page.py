@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import Any
+import json
 import jinja2
 
 from .component import Component, ComponentTemplate
@@ -18,6 +19,7 @@ class Page:
     - Central Design System foundation and theme asset registration.
     - Page-scoped UI components resolution (scripts, stylesheets, and ejected Jinja templates).
     - Theme resolution and context injection (Default -> Org -> User).
+    - Client-side active user permissions injection (window.melodi.user_permission).
     - Jinja2 final compilation and safe injection into HTML shell.
     """
 
@@ -26,13 +28,30 @@ class Page:
         title: str,
         root_component: Component,
         context: dict | None = None,
-        theme: str | None = None
+        theme: str | None = None,
+        module_name: str | None = None,
+        inject_permissions: bool | list[str] | str | None = None
     ):
         self.title = title
         self.root_component = root_component
         self.context: dict[str, Any] = dict(context or {})
         self.theme = theme
+        self.module_name = module_name
+        self._inject_permissions = inject_permissions
         self.required_components: list[tuple[str, str]] = []
+
+    def inject_permissions(self, modules: bool | list[str] | str = True) -> Page:
+        """
+        Active l'injection des permissions de l'utilisateur actif pour le client JS (window.melodi.user_permission).
+        - True : injecte par défaut uniquement les permissions du module effectuant le rendu.
+        - ['module_a', 'module_b'] : injecte les permissions pour les modules spécifiés.
+        - '*' : injecte toutes les permissions de l'utilisateur.
+        """
+        self._inject_permissions = modules
+        return self
+
+    def with_permissions(self, modules: bool | list[str] | str = True) -> Page:
+        return self.inject_permissions(modules)
 
     def set_context(self, context: dict) -> Page:
         self.context = dict(context)
@@ -62,7 +81,10 @@ class Page:
                 self.required_components.append(item)
         return self
 
-    async def render(self) -> str:
+    async def render(self, inject_permissions: bool | list[str] | str | None = None) -> str:
+        if inject_permissions is not None:
+            self._inject_permissions = inject_permissions
+
         # 1. Resolve theme
         user_theme = self.context.get("theme") or self.theme
         org_theme = self.context.get("org_theme")
@@ -73,6 +95,55 @@ class Page:
         self.context["title"] = self.title
         self.context["theme"] = resolved_theme
         self.context["active_theme"] = resolved_theme
+
+        # 2b. Traiter la demande d'injection des permissions utilisateur
+        user_permission_tag = ""
+        inject_opts = self._inject_permissions if self._inject_permissions is not None else self.context.get("inject_permissions")
+        if inject_opts:
+            # Identifier le module par défaut qui fait le rendu de la page
+            default_mod = (
+                self.module_name
+                or self.context.get("current_module")
+                or self.context.get("module_name")
+                or (getattr(self.root_component, "module_name", None) if self.root_component else None)
+                or "base"
+            )
+
+            # Déterminer les modules cibles
+            if inject_opts is True:
+                target_modules = [default_mod]
+            elif isinstance(inject_opts, str):
+                if inject_opts in ("*", "__all__"):
+                    target_modules = "*"
+                else:
+                    target_modules = [inject_opts]
+            elif isinstance(inject_opts, (list, tuple, set)):
+                target_modules = list(inject_opts)
+            else:
+                target_modules = [default_mod]
+
+            # Filtrer les permissions de l'utilisateur actif
+            all_user_perms = self.context.get("user_permissions") or []
+            if target_modules == "*":
+                filtered_perms = list(all_user_perms)
+            else:
+                target_set = set(target_modules)
+                filtered_perms = [
+                    p for p in all_user_perms
+                    if (p.split(".")[0] if "." in p else p) in target_set
+                ]
+
+            user = self.context.get("current_user")
+            perm_payload = {
+                "user_id": user.get("user_id") if isinstance(user, dict) else None,
+                "username": user.get("username") if isinstance(user, dict) else None,
+                "is_sudo": bool(user.get("is_sudo")) if isinstance(user, dict) else False,
+                "permissions": filtered_perms,
+                "modules": list(target_modules) if isinstance(target_modules, list) else [target_modules]
+            }
+
+            perm_json = json.dumps(perm_payload)
+            user_permission_tag = f'<script id="__MELODI_USER_PERMISSIONS__" type="application/json">{perm_json}</script>\n'
 
         comp_registry: ComponentRegistry = self.context.get("component_registry") or ComponentRegistry.get_default()
 
@@ -134,6 +205,8 @@ class Page:
         assets.add_css(f"{theme_stylesheet}{version_suffix}", priority=8)
         assets.add_css(f"/static/base/design_system/components.css{version_suffix}", priority=10)
         assets.add_js(f"/static/base/design_system/common.js{version_suffix}", priority=5)
+        if user_permission_tag:
+            assets.add_js(f"/static/base/utils/user_permission.js{version_suffix}", priority=4)
 
         # 6. Render root component hierarchy passing current context
         template, comp_ctx = await self.root_component.render(parent_context=self.context)
@@ -178,6 +251,15 @@ class Page:
                 rendered_html = rendered_html.replace("<!-- MELODI_BODY_SCRIPTS -->", body_scripts)
             else:
                 rendered_html = rendered_html.replace("<!-- MELODI_BODY_SCRIPTS -->", "")
+
+        # 11. Inject user permissions JSON tag if requested
+        if user_permission_tag and user_permission_tag not in rendered_html:
+            if "<!-- MELODI_BODY_SCRIPTS -->" in rendered_html:
+                rendered_html = rendered_html.replace("<!-- MELODI_BODY_SCRIPTS -->", f"{user_permission_tag}<!-- MELODI_BODY_SCRIPTS -->")
+            elif "</body>" in rendered_html:
+                rendered_html = rendered_html.replace("</body>", f"{user_permission_tag}</body>")
+            else:
+                rendered_html += user_permission_tag
 
         return rendered_html
 
