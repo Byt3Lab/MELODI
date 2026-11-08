@@ -780,8 +780,6 @@
         }
     };
 
-    // Drop-in Bootstrap replacement
-    window.bootstrap = UI;
     window.melodi = Object.assign(window.melodi || {}, UI);
     window.mljs = Object.assign(window.mljs || {}, UI);
 

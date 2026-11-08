@@ -200,44 +200,103 @@ class FleetAPIController:
 
 ---
 
-## 🖥️ 7. Contrôleur Web & Design System : `controllers/web.py`
+## 🖥️ 7. Contrôleur Web, Architectures de Pages (SPA / MPA) & Design System (`ds_*`)
 
-Contrôleur web utilisant le `PageBuilder` et les tokens CSS ([controllers/web.py](file:///home/gomsugaetant/Documents/byt3lab/projets/MELODI/modules/fleet/controllers/web.py)) :
+Dans MELODI ERP, vous pouvez construire vos écrans selon **4 architectures complémentaires** en utilisant systématiquement les composants du Design System (`ds_*`) :
+1. **Mode SPA (Standard par défaut)** : 1 route de coquille (`0 requête SQL`) + `MelodiRouter` (`hash`) + `MelodiStore` + composants `{{ ds_*() }}` dans les `<template id="tpl-...">`.
+2. **Mode Hybride MPA + Multi-SPA** : pour les grands modules multi-domaines ou multi-rôles (1 SPA par domaine métier + pages MPA annexes, partageant la même API REST).
+3. **Mode MPA + Réactivité locale** : page serveur enrichie d'un îlot `createApp` MelodiJS local (sans routeur client).
+4. **Mode MPA pur** : rendu serveur direct via un arbre Python `ds_*` (`children=[...]`) ou un template Jinja2.
 
+### Option A — Standard SPA (Coquille serveur + `ds_*` + MelodiJS)
 ```python
+# controllers/web.py
 from core.routing import Request, Response
-from core.page_builder import Page
-from base.components import ds_page_header, ds_card, ds_table
-from modules.fleet.services.vehicle_service import VehicleService
+from core.page_builder import Page, Component
+from base.components import admin_layout
 
 class FleetWebController:
     @staticmethod
     async def index(request: Request, response: Response):
+        shell = Component(module_name="fleet", name="fleet_shell", context={})
+        shell.add_template("spa/fleet_shell.html")
+        page = Page(request.module.t("fleet_title", default="Gestion de Flotte"), admin_layout(shell))
+        return await response.render_page(page)
+```
+
+Dans `templates/spa/fleet_shell.html`, appelez directement les composants `ds_*` dans vos `<template id="tpl-...">` :
+```html
+<div id="fleet-app"></div>
+
+<template id="tpl-fleet-list">
+  <div>
+    {{ ds_page_header(
+        title=t('fleet_title', 'Gestion de Flotte'),
+        subtitle=t('fleet_subtitle', 'Suivi de vos véhicules d\'entreprise'),
+        icon='directions_car',
+        actions=[
+          ds_button(label=t('fleet_add', 'Nouveau Véhicule'), variant='primary', icon='add', extra_attrs='@click="goToNew"')
+        ]
+    ) }}
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        {{ ds_stat_card(title=t('fleet_total', 'Total Véhicules'), value='[[ vehicles.length ]]', icon='local_shipping', color='primary') }}
+      </div>
+    </div>
+  </div>
+</template>
+```
+
+### Option B — Mode MPA déclaratif en arbre Python (`children=[...]`)
+```python
+from core.routing import Request, Response
+from core.page_builder import Page
+from base.components import admin_layout, ds_container, ds_page_header, ds_card, ds_data_table, ds_button
+from modules.fleet.services.vehicle_service import VehicleService
+
+class FleetMPAWebController:
+    @staticmethod
+    async def print_summary(request: Request, response: Response):
         service = VehicleService(request.app)
         vehicles = await service.get_all_vehicles()
+        t = request.module.t
 
-        # Construction de la page avec les composants du Design System
-        page = Page(title=response.module.t("fleet_title", default="Gestion de Flotte"))
-        
-        # En-tête de page
-        page.add_component(ds_page_header(
-            title=response.module.t("fleet_title", default="Gestion de Flotte"),
-            subtitle=response.module.t("fleet_subtitle", default="Suivi de vos véhicules d'entreprise")
-        ))
+        content = ds_container(
+            fluid=True,
+            children=[
+                ds_page_header(
+                    title=t("fleet_title", default="Gestion de Flotte"),
+                    subtitle=t("fleet_subtitle", default="Suivi de vos véhicules d'entreprise"),
+                    icon="directions_car",
+                    actions=[ds_button(label="Ajouter", variant="primary", icon="add", href="/admin/fleet#/new")]
+                ),
+                ds_card(
+                    title=t("vehicles_list", default="Liste des véhicules"),
+                    children=[
+                        ds_data_table(
+                            columns=[
+                                {"key": "plate", "label": "Immatriculation"},
+                                {"key": "model", "label": "Modèle"},
+                                {"key": "mileage", "label": "Kilométrage"},
+                                {"key": "status", "label": "Statut"},
+                            ],
+                            rows=[
+                                {
+                                    "plate": v.license_plate,
+                                    "model": f"{v.brand} {v.model}",
+                                    "mileage": f"{v.mileage} km",
+                                    "status": v.status,
+                                }
+                                for v in vehicles
+                            ],
+                        )
+                    ],
+                ),
+            ],
+        )
 
-        # Tableau des véhicules
-        table_rows = [
-            [v.license_plate, f"{v.brand} {v.model}", f"{v.mileage} km", v.status]
-            for v in vehicles
-        ]
-        page.add_component(ds_card(
-            title=response.module.t("vehicles_list", default="Liste des véhicules"),
-            body=ds_table(
-                headers=["Immatriculation", "Modèle", "Kilométrage", "Statut"],
-                rows=table_rows
-            )
-        ))
-
+        page = Page(t("fleet_title", default="Gestion de Flotte"), admin_layout(content))
         return await response.render_page(page)
 ```
 

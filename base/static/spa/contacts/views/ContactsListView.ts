@@ -6,6 +6,7 @@ export const ContactsListView = {
       searchQuery: '',
       selectedType: '',
       selectedRole: '',
+      viewMode: 'table',
       contactToDelete: null,
       showDeleteModal: false,
     };
@@ -14,6 +15,12 @@ export const ContactsListView = {
   computed: {
     contacts() {
       return this.$store.state.contacts || [];
+    },
+    personsCount() {
+      return (this.$store.state.contacts || []).filter((c) => c.is_person).length;
+    },
+    companiesCount() {
+      return (this.$store.state.contacts || []).filter((c) => !c.is_person).length;
     },
     total() {
       return this.$store.state.total || 0;
@@ -51,6 +58,10 @@ export const ContactsListView = {
       this.selectedType = type;
       this.$store.commit('UPDATE_FILTERS', { type: type });
       this.$store.dispatch('fetchContacts');
+    },
+
+    setViewMode(mode) {
+      this.viewMode = mode;
     },
 
     filterByRole(roleSlug) {

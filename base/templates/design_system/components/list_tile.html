@@ -1,0 +1,32 @@
+{# Design System Component: Flutter-style ListTile #}
+{% if href %}
+<a href="{{ href }}" class="ds-list-tile ds-list-tile-clickable text-decoration-none {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+{% else %}
+<div class="ds-list-tile {% if clickable %}ds-list-tile-clickable{% endif %} {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+{% endif %}
+  <div class="ds-list-tile-leading">
+    {% if avatar_text %}
+    <div class="ds-avatar ds-avatar-md">{{ avatar_text }}</div>
+    {% elif icon %}
+    <div class="ds-list-tile-icon">
+      <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 18px; height: 18px;">
+    </div>
+    {% endif %}
+  </div>
+  <div class="ds-list-tile-content">
+    <div class="ds-list-tile-title">{{ title }}</div>
+    {% if subtitle %}
+    <div class="ds-list-tile-subtitle">{{ subtitle }}</div>
+    {% endif %}
+  </div>
+  <div class="ds-list-tile-trailing">
+    {% if badge %}
+    <span class="ds-badge ds-badge-{{ badge_variant|default('neutral') }}">{{ badge }}</span>
+    {% endif %}
+    <!-- MELODI_CHILDREN:trailing -->
+  </div>
+{% if href %}
+</a>
+{% else %}
+</div>
+{% endif %}

@@ -30,17 +30,49 @@
 
 <template id="tpl-contacts-list">
   <div class="contacts-list-view">
-    <!-- En-tête avec Actions et Statistiques -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-      <div>
-        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('contacts.title', 'Annuaire des Contacts') }}</h2>
-        <p class="text-muted small mb-0">{{ t('contacts.subtitle', 'Gérez vos clients, fournisseurs, prospects et partenaires commerciaux.') }}</p>
+    <!-- En-tête avec Actions et Statistiques (Composants Flutter-style ds_*) -->
+    {{ ds_page_header(
+      title=t('contacts.title', 'Annuaire des Contacts'),
+      subtitle=t('contacts.subtitle', 'Gérez vos clients, fournisseurs, prospects et partenaires commerciaux.'),
+      icon='contacts',
+      actions=[
+        ds_button(
+          label=t('contacts.new_contact', 'Nouveau Contact'),
+          variant='primary',
+          icon='add',
+          extra_attrs='@click="goToNew"'
+        )
+      ]
+    ) }}
+
+    <!-- Bandeau de KPIs avec ds_stat_card -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        {{ ds_stat_card(
+          title=t('contacts.kpi_total', 'Total Contacts'),
+          value='[[ total ]]',
+          icon='contacts',
+          color='primary',
+          subtitle=t('contacts.kpi_total_sub', 'Contacts actifs dans le répertoire')
+        ) }}
       </div>
-      <div class="d-flex gap-2">
-        <button type="button" class="ds-btn ds-btn-primary d-flex align-items-center gap-2" @click="goToNew">
-          <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;">
-          <span>{{ t('contacts.new_contact', 'Nouveau Contact') }}</span>
-        </button>
+      <div class="col-md-4">
+        {{ ds_stat_card(
+          title=t('contacts.filter_persons', 'Particuliers'),
+          value='[[ personsCount ]]',
+          icon='person',
+          color='info',
+          subtitle=t('contacts.kpi_persons_sub', 'Sur la page courante')
+        ) }}
+      </div>
+      <div class="col-md-4">
+        {{ ds_stat_card(
+          title=t('contacts.filter_companies', 'Entreprises'),
+          value='[[ companiesCount ]]',
+          icon='domain',
+          color='success',
+          subtitle=t('contacts.kpi_companies_sub', 'Sociétés & partenaires')
+        ) }}
       </div>
     </div>
 
@@ -57,7 +89,7 @@
 
     <!-- Carte Principale de Filtrage et Liste -->
     <div class="ds-card p-4 shadow-sm mb-4">
-      <!-- Barre de recherche et Filtres par Type -->
+      <!-- Barre de recherche et Filtres Segmented Control -->
       <div class="row g-3 mb-3 align-items-center">
         <div class="col-md-5">
           <div class="position-relative">
@@ -71,27 +103,25 @@
           </div>
         </div>
 
-        <div class="col-md-7 d-flex justify-content-md-end gap-2 flex-wrap">
-          <div class="btn-group" role="group">
-            <button 
-              type="button" 
-              :class="['ds-btn ds-btn-sm', selectedType === '' ? 'ds-btn-primary' : 'ds-btn-outline-primary']"
-              @click="filterByType('')">
-              {{ t('contacts.filter_all', 'Tous') }}
-            </button>
-            <button 
-              type="button" 
-              :class="['ds-btn ds-btn-sm', selectedType === 'person' ? 'ds-btn-primary' : 'ds-btn-outline-primary']"
-              @click="filterByType('person')">
-              {{ t('contacts.filter_persons', 'Particuliers') }}
-            </button>
-            <button 
-              type="button" 
-              :class="['ds-btn ds-btn-sm', selectedType === 'company' ? 'ds-btn-primary' : 'ds-btn-outline-primary']"
-              @click="filterByType('company')">
-              {{ t('contacts.filter_companies', 'Entreprises') }}
-            </button>
-          </div>
+        <div class="col-md-7 d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+          {{ ds_segmented_control(
+            items=[
+              {'value': '', 'label': t('contacts.filter_all', 'Tous'), 'icon': 'group', 'attrs': ':class="selectedType === \'\' ? \'active\' : \'\'" @click="filterByType(\'\')"'},
+              {'value': 'person', 'label': t('contacts.filter_persons', 'Particuliers'), 'icon': 'person', 'attrs': ':class="selectedType === \'person\' ? \'active\' : \'\'" @click="filterByType(\'person\')"'},
+              {'value': 'company', 'label': t('contacts.filter_companies', 'Entreprises'), 'icon': 'domain', 'attrs': ':class="selectedType === \'company\' ? \'active\' : \'\'" @click="filterByType(\'company\')"'}
+            ],
+            active_value='__melodijs__',
+            size='sm'
+          ) }}
+
+          {{ ds_segmented_control(
+            items=[
+              {'value': 'table', 'label': t('contacts.view_table', 'Table'), 'icon': 'table_rows', 'attrs': ':class="viewMode === \'table\' ? \'active\' : \'\'" @click="setViewMode(\'table\')"'},
+              {'value': 'cards', 'label': t('contacts.view_cards', 'Cartes'), 'icon': 'grid_view', 'attrs': ':class="viewMode === \'cards\' ? \'active\' : \'\'" @click="setViewMode(\'cards\')"'}
+            ],
+            active_value='__melodijs__',
+            size='sm'
+          ) }}
         </div>
       </div>
 
@@ -115,6 +145,77 @@
         <div class="ds-skeleton-line mb-2" style="height: 35px;"></div>
         <div class="ds-skeleton-line mb-2" style="height: 35px;"></div>
         <div class="ds-skeleton-line mb-2" style="height: 35px;"></div>
+      </div>
+
+      <!-- Mode Cartes (ds-kanban-card) -->
+      <div v-else-if="contacts.length > 0 && viewMode === 'cards'">
+        <div class="row g-3">
+          <div class="col-md-6 col-xl-4" v-for="c in contacts" :key="'card_' + c.contact_id">
+            <div :class="['ds-kanban-card h-100 d-flex flex-column justify-content-between', c.is_person ? 'ds-kanban-card-info' : 'ds-kanban-card-primary']">
+              <div>
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <div class="d-flex align-items-center gap-2">
+                    <div 
+                      class="d-flex align-items-center justify-content-center rounded-circle text-white fw-bold shadow-sm flex-shrink-0"
+                      :style="{
+                        width: '38px',
+                        height: '38px',
+                        backgroundColor: c.is_person ? 'var(--ds-color-primary, #002a4e)' : '#475569',
+                        fontSize: '0.88rem'
+                      }">
+                      [[ (c.name || 'C')[0].toUpperCase() ]]
+                    </div>
+                    <div>
+                      <a href="javascript:void(0)" class="ds-kanban-card-title text-decoration-none d-block" @click="goToView(c.contact_id)">
+                        [[ c.name ]]
+                      </a>
+                      <div v-if="c.companies && c.companies.length > 0" class="ds-kanban-card-subtitle">
+                        [[ c.companies.map(comp => comp.name).join(', ') ]]
+                      </div>
+                    </div>
+                  </div>
+                  <span :class="['ds-badge', c.is_person ? 'ds-badge-info' : 'ds-badge-secondary']">
+                    [[ c.is_person ? '{{ t('contacts.type_person', 'Particulier') }}' : '{{ t('contacts.type_company', 'Entreprise') }}' ]]
+                  </span>
+                </div>
+
+                <div class="small mt-2">
+                  <div v-if="c.email" class="text-truncate d-flex align-items-center gap-1 text-muted">
+                    <img src="/static_base_icons?name=email&fill=%2364748b" alt="" style="width: 14px; height: 14px;">
+                    <span>[[ c.email ]]</span>
+                  </div>
+                  <div v-if="c.phone" class="text-muted d-flex align-items-center gap-1 mt-1">
+                    <img src="/static_base_icons?name=phone&fill=%2364748b" alt="" style="width: 14px; height: 14px;">
+                    <span>[[ c.phone ]]</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ds-kanban-card-footer mt-3">
+                <div class="d-flex gap-1 flex-wrap">
+                  <span 
+                    v-for="cat in (c.categories || [])" 
+                    :key="cat.slug" 
+                    class="ds-badge ds-badge-neutral" 
+                    style="font-size: 0.7rem;">
+                    [[ cat.name || cat.slug ]]
+                  </span>
+                </div>
+                <div class="d-inline-flex gap-1 ms-auto">
+                  <button type="button" class="ds-btn ds-btn-xs ds-btn-outline-primary" @click="goToView(c.contact_id)" title="{{ t('contacts.action_view', 'Consulter') }}">
+                    <img src="/static_base_icons?name=visibility&fill=%23002a4e" alt="" style="width: 14px; height: 14px;">
+                  </button>
+                  <button type="button" class="ds-btn ds-btn-xs ds-btn-outline-secondary" @click="goToEdit(c.contact_id)" title="{{ t('contacts.action_edit', 'Modifier') }}">
+                    <img src="/static_base_icons?name=edit&fill=%23475569" alt="" style="width: 14px; height: 14px;">
+                  </button>
+                  <button type="button" class="ds-btn ds-btn-xs ds-btn-outline-danger" @click="confirmDelete(c)" title="{{ t('contacts.action_delete', 'Supprimer') }}">
+                    <img src="/static_base_icons?name=delete&fill=%23dc2626" alt="" style="width: 14px; height: 14px;">
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Table des contacts -->
@@ -239,14 +340,21 @@
       </div>
 
       <!-- Aucun résultat -->
-      <div v-else class="text-center py-5 text-muted">
-        <img src="/static_base_icons?name=person_search&fill=%2394a3b8" alt="" style="width: 48px; height: 48px;" class="mb-3">
-        <p class="mb-2 fw-semibold">{{ t('contacts.empty_title', 'Aucun contact trouvé') }}</p>
-        <p class="small text-muted mb-3">{{ t('contacts.empty_desc', 'Modifiez vos critères de recherche ou ajoutez un nouveau contact.') }}</p>
-        <button type="button" class="ds-btn ds-btn-sm ds-btn-primary d-inline-flex align-items-center gap-2" @click="goToNew">
-          <img src="/static_base_icons?name=add&fill=white" alt="" style="width: 16px; height: 16px;">
-          <span>{{ t('contacts.empty_create', 'Créer un Contact') }}</span>
-        </button>
+      <div v-else>
+        {{ ds_empty_state(
+          title=t('contacts.empty_title', 'Aucun contact trouvé'),
+          description=t('contacts.empty_desc', 'Modifiez vos critères de recherche ou ajoutez un nouveau contact.'),
+          icon='person_search',
+          children=[
+            ds_button(
+              label=t('contacts.empty_create', 'Créer un Contact'),
+              variant='primary',
+              size='sm',
+              icon='add',
+              extra_attrs='@click="goToNew"'
+            )
+          ]
+        ) }}
       </div>
     </div>
 

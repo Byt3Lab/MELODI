@@ -6,25 +6,27 @@
   {% if label %}
   <label for="{{ id|default(name) }}" class="ds-form-label">
     {{ label }}
-    {% if is_required %}<span class="required-star">*</span>{% endif %}
+    {% if is_required %}<span class="required-star text-danger">*</span>{% endif %}
   </label>
   {% endif %}
 
   {% if field_type == 'textarea' %}
     <textarea id="{{ id|default(name) }}"
               name="{{ name }}"
-              class="ds-form-control {{ input_class|default('') }}"
+              class="ds-input ds-form-control {{ input_class|default('') }}"
               style="height: auto; min-height: 80px;"
               placeholder="{{ placeholder|default('') }}"
               {% if is_required %}required{% endif %}
               {% if disabled %}disabled{% endif %}
-              {% if readonly %}readonly{% endif %}>{{ value|default('') }}</textarea>
+              {% if readonly %}readonly{% endif %}
+              {{ extra_attrs|default('') }}>{{ value|default('') }}</textarea>
   {% elif field_type == 'select' %}
     <select id="{{ id|default(name) }}"
             name="{{ name }}"
-            class="ds-form-control {{ input_class|default('') }}"
+            class="ds-select ds-form-control {{ input_class|default('') }}"
             {% if is_required %}required{% endif %}
-            {% if disabled %}disabled{% endif %}>
+            {% if disabled %}disabled{% endif %}
+            {{ extra_attrs|default('') }}>
       {% if placeholder %}
       <option value="" disabled {% if not value %}selected{% endif %}>{{ placeholder }}</option>
       {% endif %}
@@ -36,15 +38,23 @@
       {% endfor %}
     </select>
   {% else %}
-    <input type="{{ field_type }}"
-           id="{{ id|default(name) }}"
-           name="{{ name }}"
-           value="{{ value|default('') }}"
-           class="ds-form-control {{ input_class|default('') }}"
-           placeholder="{{ placeholder|default('') }}"
-           {% if is_required %}required{% endif %}
-           {% if disabled %}disabled{% endif %}
-           {% if readonly %}readonly{% endif %}>
+    <div class="position-relative {% if icon %}ds-input-has-icon{% endif %}">
+      {% if icon %}
+      <span class="ds-input-icon-prefix">
+        <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 16px; height: 16px; opacity: 0.55;">
+      </span>
+      {% endif %}
+      <input type="{{ field_type }}"
+             id="{{ id|default(name) }}"
+             name="{{ name }}"
+             value="{{ value|default('') }}"
+             class="ds-input ds-form-control {% if icon %}ps-5{% endif %} {{ input_class|default('') }}"
+             placeholder="{{ placeholder|default('') }}"
+             {% if is_required %}required{% endif %}
+             {% if disabled %}disabled{% endif %}
+             {% if readonly %}readonly{% endif %}
+             {{ extra_attrs|default('') }}>
+    </div>
   {% endif %}
 
   {% if hint %}

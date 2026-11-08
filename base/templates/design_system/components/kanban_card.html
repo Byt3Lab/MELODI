@@ -1,0 +1,42 @@
+{# Design System Component: Kanban / Grid Record Card #}
+<div class="ds-kanban-card {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="ds-kanban-header">
+    <div class="d-flex align-items-center gap-2 min-w-0">
+      {% if avatar_text %}
+      <div class="ds-avatar ds-avatar-md flex-shrink-0">{{ avatar_text }}</div>
+      {% endif %}
+      <div class="min-w-0">
+        <div class="ds-kanban-title text-truncate">{{ title }}</div>
+        {% if subtitle %}
+        <div class="ds-kanban-subtitle text-truncate">{{ subtitle }}</div>
+        {% endif %}
+      </div>
+    </div>
+    {% if badge %}
+    <span class="ds-badge ds-badge-{{ badge_variant|default('info') }} flex-shrink-0">{{ badge }}</span>
+    {% endif %}
+  </div>
+
+  <div class="ds-kanban-body">
+    {% if email %}
+    <div class="ds-kanban-meta">
+      <img src="/static_base_icons?name=email" alt="" style="width: 14px; height: 14px; opacity: 0.6;">
+      <span class="text-truncate">{{ email }}</span>
+    </div>
+    {% endif %}
+    {% if phone %}
+    <div class="ds-kanban-meta">
+      <img src="/static_base_icons?name=phone" alt="" style="width: 14px; height: 14px; opacity: 0.6;">
+      <span>{{ phone }}</span>
+    </div>
+    {% endif %}
+    {% if amount %}
+    <div class="ds-kanban-amount fw-bold mt-2">{{ amount }}</div>
+    {% endif %}
+    <!-- MELODI_CHILDREN -->
+  </div>
+
+  <div class="ds-kanban-footer">
+    <!-- MELODI_CHILDREN:actions -->
+  </div>
+</div>

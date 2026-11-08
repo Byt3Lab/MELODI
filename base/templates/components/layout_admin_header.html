@@ -34,10 +34,10 @@ Inclus depuis layout_admin.html uniquement.
         {# Sélecteur d'agence active (Bouton déclencheur de Modal) #}
         {% if user and user.branches %}
         <div>
-            <button class="btn btn-light btn-sm rounded-pill d-flex align-items-center gap-2 px-3 py-1 border shadow-sm" type="button"
+            <button class="ds-btn ds-btn-outline-secondary ds-btn-sm rounded-pill d-flex align-items-center gap-2 px-3" type="button"
                 data-bs-toggle="modal" data-bs-target="#switchBranchModal" aria-label="Changer d'agence active">
-                <img src="/static_base_icons?name=corporate_fare&fill=%23198754" style="width:18px;height:18px;">
-                <span class="small fw-semibold text-success">
+                <img src="/static_base_icons?name=corporate_fare&fill=%23059669" style="width:16px;height:16px;">
+                <span class="small fw-semibold" style="color: var(--ds-color-success, #059669);">
                     {% set ns = namespace(name=t('base.selectionner_l_agence', "Sélectionner l'agence")) %}
                     {% if user.active_branch == "all" %}
                         {% set ns.name = t('base.toutes_les_agences', "Toutes les agences") %}
@@ -50,7 +50,7 @@ Inclus depuis layout_admin.html uniquement.
                     {% endif %}
                     {{ ns.name }}
                 </span>
-                <span class="badge bg-secondary-subtle text-secondary border px-2 py-0.5 rounded-pill" style="font-size: 0.65rem;">{{ t('base.changer', 'Changer') }}</span>
+                <span class="ds-badge ds-badge-neutral ds-badge-pill" style="font-size: 0.65rem;">{{ t('base.changer', 'Changer') }}</span>
             </button>
         </div>
         {% endif %}
@@ -65,18 +65,17 @@ Inclus depuis layout_admin.html uniquement.
         {% endfor %}
 
         {# Cloche de notifications #}
-        <button class="btn btn-icon position-relative" aria-label="Notifications">
-            <img src="/static_base_icons?name=notifications_none" style="width:22px;height:22px;">
-            <span class="position-absolute top-0 start-100 translate-middle
-                         badge rounded-pill bg-danger border border-white"
-                style="font-size:0.6rem;padding:0.25em 0.4em;">
+        <button class="ds-icon-btn ds-icon-btn-ghost position-relative" aria-label="Notifications">
+            <img src="/static_base_icons?name=notifications_none" style="width:20px;height:20px;">
+            <span class="position-absolute top-0 start-100 translate-middle ds-badge ds-badge-danger ds-badge-pill"
+                style="font-size:0.6rem;padding:0.15em 0.45em;">
                 3
             </span>
         </button>
 
         {# Language switcher #}
         <div class="dropdown ms-1">
-            <button class="btn btn-icon d-flex align-items-center justify-content-center gap-1" type="button" data-bs-toggle="dropdown" aria-label="Changer de langue" title="Langue d'interface ({{ current_lang|upper }})" style="min-width: 44px;">
+            <button class="ds-btn ds-btn-ghost ds-btn-sm d-flex align-items-center justify-content-center gap-1 px-2" type="button" data-bs-toggle="dropdown" aria-label="Changer de langue" title="Langue d'interface ({{ current_lang|upper }})">
                 <img src="/static_base_icons?name=language" style="width:18px;height:18px;">
                 <span class="small fw-bold text-uppercase" style="font-size:0.75rem;">{{ current_lang|default('fr')|upper }}</span>
             </button>
@@ -86,7 +85,7 @@ Inclus depuis layout_admin.html uniquement.
                     <li>
                         <a class="dropdown-item py-2 small d-flex align-items-center justify-content-between {% if l.code == current_lang %}active fw-bold{% endif %}" href="/set-language?lang={{ l.code }}&redirect={{ request.path if request else '/admin/base' }}">
                             <span><span class="me-2">{{ l.flag or '🌐' }}</span>{{ l.name }}</span>
-                            {% if l.code == current_lang %}<span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.65rem;">{{ t('base.actif', 'Actif') }}</span>{% endif %}
+                            {% if l.code == current_lang %}<span class="ds-badge ds-badge-info ds-badge-pill" style="font-size:0.65rem;">{{ t('base.actif', 'Actif') }}</span>{% endif %}
                         </a>
                     </li>
                     {% endfor %}
@@ -101,7 +100,7 @@ Inclus depuis layout_admin.html uniquement.
 
         {# Theme switcher #}
         <div class="dropdown ms-1">
-            <button class="btn btn-icon" type="button" data-bs-toggle="dropdown" aria-label="Changer de thème" title="Thème d'interface ({{ active_theme|default(theme)|default('melodi')|capitalize }})">
+            <button class="ds-icon-btn ds-icon-btn-ghost" type="button" data-bs-toggle="dropdown" aria-label="Changer de thème" title="Thème d'interface ({{ active_theme|default(theme)|default('melodi')|capitalize }})">
                 <img src="/static_base_icons?name=palette" style="width:20px;height:20px;">
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2" style="min-width: 160px;">
@@ -114,7 +113,7 @@ Inclus depuis layout_admin.html uniquement.
                                 {{ th.title }}
                             </span>
                             {% if th.name == (active_theme or theme) %}
-                            <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.65rem;">{{ t('base.actif', 'Actif') }}</span>
+                            <span class="ds-badge ds-badge-info ds-badge-pill" style="font-size:0.65rem;">{{ t('base.actif', 'Actif') }}</span>
                             {% endif %}
                         </button>
                     </li>
@@ -131,10 +130,9 @@ Inclus depuis layout_admin.html uniquement.
 
         {# Dropdown profil utilisateur #}
         <div class="dropdown ms-2">
-            <button class="btn btn-light rounded-pill d-flex align-items-center gap-2 px-3 py-1 border" type="button"
+            <button class="ds-btn ds-btn-outline-secondary ds-btn-sm rounded-pill d-flex align-items-center gap-2 px-2 py-1" type="button"
                 data-bs-toggle="dropdown" aria-label="Menu utilisateur">
-                <div class="avatar bg-secondary rounded-circle d-flex align-items-center
-                            justify-content-center text-white" style="width:28px;height:28px;font-size:0.8rem;">
+                <div class="ds-avatar ds-avatar-sm" style="width:26px;height:26px;font-size:0.75rem;">
                     {{ user.username[0]|upper if user.username else 'A' }}
                 </div>
                 <span class="d-none d-sm-block small fw-medium">{{ user.username }}</span>

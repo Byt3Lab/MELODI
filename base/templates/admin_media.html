@@ -265,14 +265,14 @@
   const btnList = document.getElementById('btn-view-list');
   const detailModalEl = document.getElementById('mediaDetailModal');
 
-  let bsDetailModalInstance = null;
+  let detailModalInstance = null;
   function showDetailModal() {
     if (!detailModalEl) return;
-    if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
-      if (!bsDetailModalInstance) {
-        bsDetailModalInstance = bootstrap.Modal.getOrCreateInstance(detailModalEl);
+    if (window.melodi && window.melodi.Modal) {
+      if (!detailModalInstance) {
+        detailModalInstance = window.melodi.Modal.getOrCreateInstance(detailModalEl);
       }
-      bsDetailModalInstance.show();
+      detailModalInstance.show();
     } else {
       detailModalEl.classList.add('show');
       detailModalEl.style.display = 'block';
@@ -281,10 +281,10 @@
 
   function hideDetailModal() {
     if (!detailModalEl) return;
-    if (bsDetailModalInstance) {
-      bsDetailModalInstance.hide();
-    } else if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
-      const modal = bootstrap.Modal.getInstance(detailModalEl);
+    if (detailModalInstance) {
+      detailModalInstance.hide();
+    } else if (window.melodi && window.melodi.Modal) {
+      const modal = window.melodi.Modal.getInstance(detailModalEl);
       if (modal) modal.hide();
     } else {
       detailModalEl.classList.remove('show');
@@ -592,10 +592,10 @@
   if (toggleUploadBtn) {
     toggleUploadBtn.addEventListener('click', (e) => {
       if (uploadCollapse) {
-        if (typeof bootstrap !== 'undefined' && bootstrap.Collapse) {
+        if (window.melodi && window.melodi.Collapse) {
           try {
-            const bsCollapse = bootstrap.Collapse.getOrCreateInstance(uploadCollapse);
-            bsCollapse.toggle();
+            const collapseInst = window.melodi.Collapse.getOrCreateInstance(uploadCollapse);
+            collapseInst.toggle();
           } catch(err) {
             uploadCollapse.classList.toggle('show');
           }

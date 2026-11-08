@@ -3,7 +3,7 @@ from typing import Any
 import json
 import jinja2
 
-from .component import Component, ComponentTemplate
+from .component import Component, ComponentTemplate, _cached_jinja_template, _get_ds_helpers, _active_page_assets
 from .assets import AssetManager
 from .theme import theme_manager
 from .commponent_registry import ComponentRegistry
@@ -155,79 +155,100 @@ class Page:
             if req_comp:
                 assets.merge(req_comp.collect_all_assets(registry=comp_registry))
 
-        # 4. Collect all ejected templates (as_template=True)
-        raw_ejected = self.root_component.collect_ejected_templates(registry=comp_registry)
-        for mod_name, c_name in self.required_components:
-            req_comp = comp_registry.get(mod_name, c_name)
-            if req_comp:
-                raw_ejected.extend(req_comp.collect_ejected_templates(registry=comp_registry))
+        # Bind active AssetManager so any {{ ds_*() }} invoked inside Jinja2 templates
+        # automatically registers and deduplicates its CSS/JS assets into this Page.
+        assets_token = _active_page_assets.set(assets)
+        try:
+            # 4. Collect all ejected templates (as_template=True)
+            raw_ejected = self.root_component.collect_ejected_templates(registry=comp_registry)
+            for mod_name, c_name in self.required_components:
+                req_comp = comp_registry.get(mod_name, c_name)
+                if req_comp:
+                    raw_ejected.extend(req_comp.collect_ejected_templates(registry=comp_registry))
 
-        # Deduplicate ejected templates by template_id
-        seen_template_ids = set()
-        component_templates: list[str] = []
+            # Deduplicate ejected templates by template_id
+            seen_template_ids = set()
+            component_templates: list[str] = []
 
-        for comp, tpl in raw_ejected:
-            tid = tpl.template_id or f"tpl-{comp.tag}"
-            if tid in seen_template_ids:
-                continue
-            seen_template_ids.add(tid)
+            for comp, tpl in raw_ejected:
+                tid = tpl.template_id or f"tpl-{comp.tag}"
+                if tid in seen_template_ids:
+                    continue
+                seen_template_ids.add(tid)
 
-            raw_tpl = comp.resolve_template_content(tpl)
-            if raw_tpl:
-                # Compile template with translation resolver scoped to the owning component's module
-                comp_context = dict(self.context)
-                comp_context.update(comp.context)
-                if comp.props:
-                    comp_context.setdefault("props", comp.props)
+                raw_tpl = comp.resolve_template_content(tpl)
+                if raw_tpl:
+                    # Compile template with translation resolver scoped to the owning component's module
+                    comp_context = dict(self.context)
+                    comp_context.update(comp.context)
+                    if comp.props:
+                        comp_context.setdefault("props", comp.props)
 
-                parent_t = self.context.get("t")
+                    parent_t = self.context.get("t")
 
-                def _make_scoped_t(owning_module: str):
-                    def _scoped_t(key: str, default: str | None = None, **kw):
-                        kw.setdefault("module", owning_module)
-                        if callable(parent_t):
-                            return parent_t(key, default=default, **kw)
-                        return default if default is not None else key
-                    return _scoped_t
+                    def _make_scoped_t(owning_module: str):
+                        def _scoped_t(key: str, default: str | None = None, **kw):
+                            kw.setdefault("module", owning_module)
+                            if callable(parent_t):
+                                return parent_t(key, default=default, **kw)
+                            return default if default is not None else key
+                        return _scoped_t
 
-                scoped = _make_scoped_t(comp.module_name)
-                comp_context["t"] = scoped
-                comp_context["_"] = scoped
+                    scoped = _make_scoped_t(comp.module_name)
+                    comp_context["t"] = scoped
+                    comp_context["_"] = scoped
 
-                compiled_tpl = self.compile(raw_tpl, **comp_context)
-                component_templates.append(f'<template id="{tid}">\n{compiled_tpl}\n</template>')
+                    for slot, slot_children in comp.children.items():
+                        rendered_slot = "".join(
+                            c.render_sync(parent_context=comp_context) if isinstance(c, Component) else str(c)
+                            for c in slot_children
+                        )
+                        for variant in (f"<!-- {slot} -->", f"<!--{slot}-->", slot):
+                            if variant in raw_tpl:
+                                raw_tpl = raw_tpl.replace(variant, rendered_slot)
+                                break
 
-        # 5. Ensure core design system foundation and theme are registered in AssetManager
-        version_param = self.context.get("app_version")
-        version_suffix = f"?v={version_param}" if version_param else ""
-        assets.add_css(f"/static/base/design_system/tokens.css{version_suffix}", priority=0)
-        assets.add_css(f"/static/base/design_system/common.css{version_suffix}", priority=5)
-        assets.add_css(f"{theme_stylesheet}{version_suffix}", priority=8)
-        assets.add_css(f"/static/base/design_system/components.css{version_suffix}", priority=10)
-        assets.add_js(f"/static/base/design_system/common.js{version_suffix}", priority=5)
-        if user_permission_tag:
-            assets.add_js(f"/static/base/utils/user_permission.js{version_suffix}", priority=4)
+                    compiled_tpl = self.compile(raw_tpl, **comp_context)
+                    component_templates.append(f'<template id="{tid}">\n{compiled_tpl}\n</template>')
 
-        # 6. Render root component hierarchy passing current context
-        template, comp_ctx = await self.root_component.render(parent_context=self.context)
-        if isinstance(comp_ctx, dict):
-            self.context.update(comp_ctx)
+            # 5. Ensure core design system foundation and theme are registered in AssetManager
+            version_param = self.context.get("app_version")
+            version_suffix = f"?v={version_param}" if version_param else ""
+            assets.add_css(f"/static/base/design_system/tokens.css{version_suffix}", priority=0)
+            assets.add_css(f"/static/base/design_system/common.css{version_suffix}", priority=5)
+            assets.add_css(f"{theme_stylesheet}{version_suffix}", priority=8)
+            assets.add_css(f"/static/base/design_system/components.css{version_suffix}", priority=10)
+            assets.add_js(f"/static/base/design_system/common.js{version_suffix}", priority=5)
+            if user_permission_tag:
+                assets.add_js(f"/static/base/utils/user_permission.js{version_suffix}", priority=4)
 
-        # 7. Render head_styles and body_scripts deduplicated against any pre-existing tags in template
-        head_styles = assets.render_head_styles(existing_html=template)
-        body_scripts = assets.render_body_scripts(existing_html=template)
+            # 6. Render root component hierarchy passing current context
+            # (All {{ ds_*() }} calls inside child templates execute here and merge their assets into `assets`)
+            template, comp_ctx = await self.root_component.render(parent_context=self.context)
+            if isinstance(comp_ctx, dict):
+                self.context.update(comp_ctx)
 
-        self.context["head_styles"] = head_styles
-        self.context["body_scripts"] = body_scripts
+            # 7. Render head_styles and body_scripts deduplicated against any pre-existing tags in template
+            head_styles = assets.render_head_styles(existing_html=template)
+            body_scripts = assets.render_body_scripts(existing_html=template)
 
-        # Ensure legacy templates using only {{ head|default('') }} receive head styles seamlessly
-        existing_head = self.context.get("head", "")
-        if "<!-- MELODI_HEAD_STYLES -->" not in template and "{{ head_styles" not in template:
-            if head_styles and head_styles not in existing_head:
-                self.context["head"] = f"{existing_head}\n{head_styles}".strip()
+            self.context["head_styles"] = head_styles
+            self.context["body_scripts"] = body_scripts
 
-        # 8. Final Jinja compilation
-        rendered_html = self.compile(template, **self.context)
+            # Ensure legacy templates using only {{ head|default('') }} receive head styles seamlessly
+            existing_head = self.context.get("head", "")
+            if "<!-- MELODI_HEAD_STYLES -->" not in template and "{{ head_styles" not in template:
+                if head_styles and head_styles not in existing_head:
+                    self.context["head"] = f"{existing_head}\n{head_styles}".strip()
+
+            # 8. Final Jinja compilation (captures any {{ ds_*() }} in top-level template as well)
+            rendered_html = self.compile(template, **self.context)
+
+            # Refresh head_styles and body_scripts in case step 8 invoked additional {{ ds_*() }} components
+            head_styles = assets.render_head_styles(existing_html=rendered_html)
+            body_scripts = assets.render_body_scripts(existing_html=rendered_html)
+        finally:
+            _active_page_assets.reset(assets_token)
 
         # 9. Inject component templates if any
         joined_templates = ("\n" + "\n".join(component_templates) + "\n") if component_templates else ""
@@ -269,6 +290,7 @@ class Page:
         mock_registry = type("MockRegistry", (), {"get_zone": lambda self, *a, **kw: []})()
         from core.utils.translation import interpolate
         safe_context = {
+            **_get_ds_helpers(),
             "redirect": lambda *args, **kwargs: "",
             "registry": mock_registry,
             "current_user": None,
@@ -281,5 +303,5 @@ class Page:
             "int": int,
             **context
         }
-        template = jinja2.Template(_template_str_)
+        template = _cached_jinja_template(_template_str_)
         return template.render(**safe_context)

@@ -3441,3 +3441,554 @@ body.sidebar-collapsed #admin-sidebar {
 body.sidebar-collapsed #admin-main {
   margin-left: 0 !important;
 }
+
+/* ── 14. Variantes complètes de Boutons Outline & Soft (Harmonisation UI) ── */
+.ds-btn-xs {
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  font-size: 0.72rem;
+  gap: 0.25rem;
+}
+
+.ds-btn-outline-primary {
+  background-color: transparent;
+  color: var(--ds-color-primary, #002a4e);
+  border-color: var(--ds-color-primary, #002a4e);
+}
+.ds-btn-outline-primary:hover {
+  background-color: var(--ds-color-primary-subtle, #eff6ff);
+  color: var(--ds-color-primary, #002a4e);
+  border-color: var(--ds-color-primary, #002a4e);
+}
+
+.ds-btn-outline-secondary {
+  background-color: var(--ds-color-surface, #ffffff);
+  color: var(--ds-color-text-muted, #475569);
+  border-color: var(--ds-color-border, #cbd5e1);
+}
+.ds-btn-outline-secondary:hover {
+  background-color: var(--ds-color-surface-hover, #f1f5f9);
+  color: var(--ds-color-text, #0f172a);
+  border-color: var(--ds-color-border-strong, #94a3b8);
+}
+
+.ds-btn-outline-danger {
+  background-color: transparent;
+  color: var(--ds-color-danger, #e11d48);
+  border-color: rgba(225, 29, 72, 0.35);
+}
+.ds-btn-outline-danger:hover {
+  background-color: var(--ds-primitive-rose-50, #fff1f2);
+  color: var(--ds-color-danger, #e11d48);
+  border-color: var(--ds-color-danger, #e11d48);
+}
+
+.ds-btn-outline-success {
+  background-color: transparent;
+  color: var(--ds-color-success, #059669);
+  border-color: rgba(5, 150, 105, 0.35);
+}
+.ds-btn-outline-success:hover {
+  background-color: var(--ds-primitive-emerald-50, #ecfdf5);
+  color: var(--ds-color-success, #059669);
+  border-color: var(--ds-color-success, #059669);
+}
+
+.ds-btn-outline-warning {
+  background-color: transparent;
+  color: var(--ds-color-warning, #d97706);
+  border-color: rgba(217, 119, 6, 0.35);
+}
+.ds-btn-outline-warning:hover {
+  background-color: var(--ds-primitive-amber-50, #fffbeb);
+  color: var(--ds-color-warning, #d97706);
+  border-color: var(--ds-color-warning, #d97706);
+}
+
+.ds-btn-outline-info {
+  background-color: transparent;
+  color: var(--ds-color-info, #0284c7);
+  border-color: rgba(2, 132, 199, 0.35);
+}
+.ds-btn-outline-info:hover {
+  background-color: var(--ds-primitive-sky-50, #f0f9ff);
+  color: var(--ds-color-info, #0284c7);
+  border-color: var(--ds-color-info, #0284c7);
+}
+
+.ds-btn-soft-primary {
+  background-color: var(--ds-color-primary-subtle, #eff6ff);
+  color: var(--ds-color-primary, #002a4e);
+  border-color: transparent;
+}
+.ds-btn-soft-primary:hover {
+  background-color: var(--ds-primitive-blue-100, #dbeafe);
+}
+
+.ds-btn-soft-danger {
+  background-color: var(--ds-primitive-rose-50, #fff1f2);
+  color: var(--ds-color-danger, #e11d48);
+  border-color: transparent;
+}
+.ds-btn-soft-danger:hover {
+  background-color: #ffe4e6;
+}
+
+.ds-badge-secondary {
+  background-color: var(--ds-color-surface-hover, #f1f5f9);
+  color: var(--ds-color-text-muted, #475569);
+  border: 1px solid var(--ds-color-border, #e2e8f0);
+}
+
+/* ── 15. Harmonisation des champs de formulaire & icônes préfixes ────────── */
+.ds-input-has-icon {
+  position: relative;
+}
+.ds-input-icon-prefix {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.form-control,
+.form-select {
+  width: 100%;
+  min-height: 2.375rem;
+  padding: 0.45rem 0.75rem;
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-font-size-sm, 0.875rem);
+  color: var(--ds-color-text, #0f172a);
+  background-color: var(--ds-color-surface, #ffffff);
+  border: 1px solid var(--ds-color-border, #cbd5e1);
+  border-radius: var(--ds-radius-md, 8px);
+  transition: border-color var(--ds-transition-fast), box-shadow var(--ds-transition-fast);
+}
+.form-control:focus,
+.form-select:focus {
+  outline: none;
+  border-color: var(--ds-color-accent, #3b82f6);
+  box-shadow: 0 0 0 3px var(--ds-color-focus-ring, rgba(59, 130, 246, 0.25));
+}
+
+.btn-close {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: none;
+  border-radius: var(--ds-radius-sm, 4px);
+  background: transparent url("/static_base_icons?name=close&fill=%2364748b") center / 16px no-repeat;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+.btn-close:hover {
+  opacity: 1;
+  background-color: rgba(15, 23, 42, 0.06);
+}
+
+/* ── 16. Composants Style Flutter & ERP Avancés ──────────────────────────── */
+
+/* 16.1 ds-list-tile (Flutter ListTile) */
+.ds-list-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem 1rem;
+  background: var(--ds-color-surface, #ffffff);
+  border: 1px solid var(--ds-color-border-subtle, #f1f5f9);
+  border-radius: var(--ds-radius-md, 8px);
+  transition: all var(--ds-transition-fast, 150ms ease);
+}
+.ds-list-tile-clickable {
+  cursor: pointer;
+}
+.ds-list-tile-clickable:hover {
+  background: var(--ds-color-surface-subtle, #f8fafc);
+  border-color: var(--ds-color-border, #cbd5e1);
+  transform: translateY(-1px);
+  box-shadow: var(--ds-shadow-xs);
+}
+.ds-list-tile-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--ds-radius-md, 8px);
+  background: var(--ds-color-primary-subtle, #eff6ff);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ds-list-tile-content {
+  flex: 1;
+  min-width: 0;
+}
+.ds-list-tile-title {
+  font-size: var(--ds-font-size-sm, 0.875rem);
+  font-weight: var(--ds-font-weight-semibold, 600);
+  color: var(--ds-color-text, #0f172a);
+}
+.ds-list-tile-subtitle {
+  font-size: var(--ds-font-size-xs, 0.75rem);
+  color: var(--ds-color-text-muted, #64748b);
+  margin-top: 0.125rem;
+}
+.ds-list-tile-trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* 16.2 ds-segmented-control (Flutter / Cupertino SegmentedButton) */
+.ds-segmented-control {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem;
+  background: var(--ds-color-surface-hover, #f1f5f9);
+  border: 1px solid var(--ds-color-border, #e2e8f0);
+  border-radius: var(--ds-radius-md, 8px);
+  gap: 0.15rem;
+}
+.ds-segmented-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.35rem 0.75rem;
+  font-size: var(--ds-font-size-xs, 0.78rem);
+  font-weight: var(--ds-font-weight-medium, 500);
+  color: var(--ds-color-text-muted, #64748b);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+.ds-segmented-item:hover {
+  color: var(--ds-color-text, #0f172a);
+}
+.ds-segmented-item.active {
+  background: var(--ds-color-surface, #ffffff);
+  color: var(--ds-color-primary, #002a4e);
+  font-weight: var(--ds-font-weight-semibold, 600);
+  box-shadow: var(--ds-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.08));
+}
+.ds-segmented-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.05rem 0.38rem;
+  font-size: 0.68rem;
+  border-radius: 999px;
+  background: var(--ds-color-primary-subtle, #eff6ff);
+  color: var(--ds-color-primary, #002a4e);
+}
+
+/* 16.3 ds-info-tile (360° Record Detail Tile) */
+.ds-info-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--ds-color-surface-subtle, #f8fafc);
+  border: 1px solid var(--ds-color-border-subtle, #e2e8f0);
+  border-radius: var(--ds-radius-md, 8px);
+  transition: border-color 0.15s ease;
+}
+.ds-info-tile:hover {
+  border-color: var(--ds-color-border, #cbd5e1);
+}
+.ds-info-tile-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--ds-color-primary-subtle, #eff6ff);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ds-info-tile-body {
+  min-width: 0;
+  flex: 1;
+}
+.ds-info-tile-label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ds-color-text-muted, #64748b);
+  margin-bottom: 0.15rem;
+}
+.ds-info-tile-value {
+  font-size: var(--ds-font-size-sm, 0.875rem);
+  font-weight: var(--ds-font-weight-semibold, 600);
+  color: var(--ds-color-text, #0f172a);
+  word-break: break-word;
+}
+
+/* 16.4 ds-sticky-action-bar (Floating Form Footer) */
+.ds-sticky-action-bar {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 1020;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.875rem 1.25rem;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--ds-color-border, #cbd5e1);
+  border-radius: var(--ds-radius-lg, 12px);
+  box-shadow: var(--ds-shadow-lg);
+}
+.ds-sticky-action-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--ds-font-size-sm, 0.875rem);
+  color: var(--ds-color-text-muted, #475569);
+  font-weight: 500;
+}
+.ds-sticky-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* 16.5 ds-stepper (ERP Pipeline Stepper) */
+.ds-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.875rem 1.25rem;
+  background: var(--ds-color-surface, #ffffff);
+  border: 1px solid var(--ds-color-border, #e2e8f0);
+  border-radius: var(--ds-radius-lg, 12px);
+  overflow-x: auto;
+}
+.ds-step-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex: 1;
+  min-width: max-content;
+}
+.ds-step-indicator {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--ds-color-surface-hover, #f1f5f9);
+  color: var(--ds-color-text-muted, #64748b);
+  border: 1px solid var(--ds-color-border, #cbd5e1);
+}
+.ds-step-active .ds-step-indicator {
+  background: var(--ds-color-primary, #002a4e);
+  color: #ffffff;
+  border-color: var(--ds-color-primary, #002a4e);
+  box-shadow: 0 0 0 3px var(--ds-color-primary-subtle, #eff6ff);
+}
+.ds-step-completed .ds-step-indicator {
+  background: var(--ds-color-success, #10b981);
+  color: #ffffff;
+  border-color: var(--ds-color-success, #10b981);
+}
+.ds-step-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ds-color-text, #0f172a);
+}
+.ds-step-subtitle {
+  font-size: 0.7rem;
+  color: var(--ds-color-text-muted, #64748b);
+}
+.ds-step-connector {
+  flex: 1;
+  height: 2px;
+  min-width: 24px;
+  background: var(--ds-color-border, #e2e8f0);
+  margin: 0 0.5rem;
+}
+.ds-step-completed .ds-step-connector {
+  background: var(--ds-color-success, #10b981);
+}
+
+/* 16.6 ds-kanban-card (ERP Grid / Kanban Card) */
+.ds-kanban-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 1.125rem;
+  background: var(--ds-color-surface, #ffffff);
+  border: 1px solid var(--ds-color-border, #e2e8f0);
+  border-radius: var(--ds-radius-lg, 12px);
+  box-shadow: var(--ds-shadow-xs);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.ds-kanban-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ds-shadow-md);
+  border-color: var(--ds-color-border-strong, #cbd5e1);
+}
+.ds-kanban-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.ds-kanban-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ds-color-text, #0f172a);
+}
+.ds-kanban-subtitle {
+  font-size: 0.78rem;
+  color: var(--ds-color-text-muted, #64748b);
+}
+.ds-kanban-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.875rem;
+}
+.ds-kanban-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--ds-color-text-muted, #475569);
+}
+.ds-kanban-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ds-color-border-subtle, #f1f5f9);
+}
+
+/* 16.7 ds-status-ribbon, ds-quick-action-card, ds-avatar-group, ds-callout */
+.ds-status-ribbon {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  background: var(--ds-primitive-emerald-50, #ecfdf5);
+  color: var(--ds-color-success, #059669);
+}
+
+.ds-quick-action-card {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1rem;
+  background: var(--ds-color-surface, #ffffff);
+  border: 1px solid var(--ds-color-border, #e2e8f0);
+  border-radius: var(--ds-radius-lg, 12px);
+  transition: all 0.2s ease;
+}
+.ds-quick-action-card:hover {
+  border-color: var(--ds-color-primary, #002a4e);
+  box-shadow: var(--ds-shadow-sm);
+  transform: translateY(-1px);
+}
+.ds-quick-action-card:hover .ds-quick-action-arrow {
+  transform: translateX(3px);
+  opacity: 0.9 !important;
+}
+.ds-quick-action-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--ds-color-primary-subtle, #eff6ff);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ds-quick-action-body {
+  flex: 1;
+  min-width: 0;
+}
+.ds-quick-action-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ds-color-text, #0f172a);
+}
+.ds-quick-action-desc {
+  font-size: 0.78rem;
+  color: var(--ds-color-text-muted, #64748b);
+}
+.ds-quick-action-arrow {
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.ds-avatar-group {
+  display: inline-flex;
+  align-items: center;
+}
+.ds-avatar-group .ds-avatar {
+  border: 2px solid var(--ds-color-surface, #ffffff);
+  margin-left: -0.5rem;
+}
+.ds-avatar-group .ds-avatar:first-child {
+  margin-left: 0;
+}
+.ds-avatar-more {
+  background: var(--ds-color-surface-hover, #e2e8f0) !important;
+  color: var(--ds-color-text, #0f172a) !important;
+  font-size: 0.7rem !important;
+}
+
+.ds-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 0.875rem 1.125rem;
+  background: var(--ds-color-surface-subtle, #f8fafc);
+  border: 1px solid var(--ds-color-border, #e2e8f0);
+  border-left: 4px solid var(--ds-color-primary, #002a4e);
+  border-radius: var(--ds-radius-md, 8px);
+}
+.ds-callout-info {
+  border-left-color: var(--ds-color-info, #0284c7);
+  background: var(--ds-primitive-sky-50, #f0f9ff);
+}
+.ds-callout-warning {
+  border-left-color: var(--ds-color-warning, #d97706);
+  background: var(--ds-primitive-amber-50, #fffbeb);
+}
+.ds-callout-success {
+  border-left-color: var(--ds-color-success, #059669);
+  background: var(--ds-primitive-emerald-50, #ecfdf5);
+}
+.ds-callout-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ds-color-text, #0f172a);
+}
+.ds-callout-message {
+  font-size: 0.8rem;
+  color: var(--ds-color-text-muted, #475569);
+  margin-top: 0.15rem;
+}

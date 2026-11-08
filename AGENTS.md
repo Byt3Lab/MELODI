@@ -17,9 +17,11 @@ This document is the single authoritative reference for AI coding agents and dev
    - 8.2 API-First architecture standard and multi-client readiness
    - 8.3 Design System standard and UI guidelines
    - 8.3.1 System Icons Standard (base/static/icons & /static_base_icons)
+   - 8.3.2 Composants Design System Style Flutter (`ds_*`), Imbrication Déclarative, Appel Jinja2 Direct & Cache RAM (`@lru_cache`)
    - 8.4 Internationalization (i18n) and language system standard
    - 8.5 Reusable MelodiJS components with PageBuilder and dual-routing standard
    - 8.6 Module-as-SPA standard (MelodiJS + MelodiRouter + MelodiStore)
+   - 8.6.1 Aperçu détaillé des 4 Architectures de Création de Pages (MPA, MPA + Réactivité, SPA, et Hybride MPA + Multi-SPA)
    - 8.7 Standard TypeScript et compilation co-localisée compressée
    - 8.8 Standard SCSS et compilation co-localisée compressée (Zéro CSS pur écrit à la main)
 9. Security and context awareness
@@ -1080,7 +1082,7 @@ Dans vos templates Jinja2 et composants MelodiJS, combinez harmonieusement la mi
 - **Ce qui est fourni par le socle central MELODI** :
   Le fichier central `base/static/design_system/common.css` (et `bootstrap-grid.min.css`) embarque nativement toute la grille responsive 12 colonnes et la suite d'utilitaires flexbox, sans aucune interférence sur les styles graphiques.
 - **Moteur UI interactif natif** :
-  Les comportements dynamiques de fenêtres modales, onglets, accordéons et toasts sont orchestrés par `common.js` et `base.js`. Une passerelle de compatibilité transparente (`window.bootstrap.Modal`, `window.bootstrap.Collapse`, `window.bootstrap.Tab`) est fournie nativement, évitant d'importer le script tiers `bootstrap.bundle.min.js`.
+  Les comportements dynamiques de fenêtres modales, onglets, accordéons et toasts sont orchestrés exclusivement par le moteur MELODI natif (`common.js` et `base.js` via `window.melodi` et `MelodiUI`). Aucun script ou objet JavaScript tiers (`window.bootstrap` ou `bootstrap.bundle.min.js`) n'est utilisé ni exposé : Bootstrap est réservé uniquement et strictement à la grille responsive et aux utilitaires de flexibilité.
 
 ### 8.3.1 Standard des Icônes Système : Priorité absolue aux icônes centrales (`base/static/icons` & `/static_base_icons`)
 
@@ -1196,6 +1198,148 @@ self.register_statusbar_item(
     priority=10
 )
 ```
+
+### 8.3.2 Composants Design System Style Flutter (`ds_*`), Imbrication Déclarative, Appel Jinja2 Direct & Cache RAM (`@lru_cache`)
+
+Le module `base` expose dans [`base/components/design_system.py`](file:///home/gomsugaetant/Documents/byt3lab/projets/MELODI/base/components/design_system.py) (et ré-exporte dans [`base/components/__init__.py`](file:///home/gomsugaetant/Documents/byt3lab/projets/MELODI/base/components/__init__.py)) un catalogue de **plus de 95 fonctions usines `ds_*`** adossées aux templates officiels `base/templates/design_system/components/*.html`.
+
+Ces composants s'utilisent exactement comme des widgets déclaratifs **façon Flutter**, aussi bien **en Python** que **directement dans n'importe quel template Jinja2** (y compris dans les coquilles `<template id="tpl-...">` de vos SPAs MelodiJS).
+
+#### 1. Les 3 modes d'utilisation des composants `ds_*`
+
+##### Mode A — Appel direct et imbriqué dans un template Jinja2 (`{{ ds_*() }}`)
+Toutes les fonctions `ds_*` sont injectées automatiquement dans le contexte global Jinja2 de `Component` et `Page`. Grâce à l'implémentation de `Component.__html__()`, vous pouvez les appeler et les imbriquer directement dans vos fichiers `.html` sans échappement HTML parasite :
+
+```jinja2
+<!-- En-tête de page avec boutons d'action imbriqués façon Flutter -->
+{{ ds_page_header(
+    title=t('contacts.title', 'Annuaire des Contacts'),
+    subtitle=t('contacts.subtitle', 'Gérez vos clients, fournisseurs et partenaires.'),
+    icon='contacts',
+    actions=[
+      ds_button(
+        label=t('contacts.new_contact', 'Nouveau Contact'),
+        variant='primary',
+        icon='add',
+        extra_attrs='@click="goToNew"'
+      )
+    ]
+) }}
+
+<!-- Bandeau de KPIs réactifs (hydratés par MelodiJS via [[ ... ]]) -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    {{ ds_stat_card(
+        title=t('contacts.kpi_total', 'Total Contacts'),
+        value='[[ total ]]',
+        icon='contacts',
+        color='primary',
+        subtitle=t('contacts.kpi_total_sub', 'Contacts actifs')
+    ) }}
+  </div>
+  <div class="col-md-4">
+    {{ ds_stat_card(
+        title=t('contacts.filter_persons', 'Particuliers'),
+        value='[[ personsCount ]]',
+        icon='person',
+        color='info'
+    ) }}
+  </div>
+  <div class="col-md-4">
+    {{ ds_stat_card(
+        title=t('contacts.filter_companies', 'Entreprises'),
+        value='[[ companiesCount ]]',
+        icon='domain',
+        color='success'
+    ) }}
+  </div>
+</div>
+
+<!-- Sélecteur segmenté (CupertinoSegmentedControl) connecté à MelodiJS -->
+{{ ds_segmented_control(
+    items=[
+      {'value': 'table', 'label': t('common.table', 'Table'), 'icon': 'table_rows', 'attrs': ':class="viewMode === \'table\' ? \'active\' : \'\'" @click="setViewMode(\'table\')"'},
+      {'value': 'cards', 'label': t('common.cards', 'Cartes'), 'icon': 'grid_view', 'attrs': ':class="viewMode === \'cards\' ? \'active\' : \'\'" @click="setViewMode(\'cards\')"'}
+    ],
+    active_value='__melodijs__',
+    size='sm'
+) }}
+```
+
+##### Mode B — Composition déclarative en arbre Python (`children=[...]`, `actions=[...]`, `footer=[...]`)
+Dans un contrôleur Web ou un constructeur de composant Python, vous pouvez assembler toute une hiérarchie UI façon Flutter sans écrire de HTML manuel :
+
+```python
+from base.components import (
+    ds_page_header, ds_row, ds_column, ds_card,
+    ds_button, ds_info_tile, ds_form_field, ds_empty_state
+)
+
+view_tree = ds_row(
+    gutter=3,
+    children=[
+        ds_column(
+            span=6,
+            children=[
+                ds_card(
+                    title=self.module.t("client.card_title", "Fiche Client"),
+                    subtitle=self.module.t("client.card_sub", "Informations principales"),
+                    actions=[
+                        ds_button(label=self.module.t("common.edit", "Éditer"), variant="outline-primary", size="sm", icon="edit")
+                    ],
+                    children=[
+                        ds_info_tile(label="Email", value="client@melodi.io", icon="email", copyable=True),
+                        ds_form_field(name="company_name", label="Raison sociale", value="SARL Alpha", required=True),
+                    ],
+                    footer=[
+                        ds_button(label=self.module.t("common.save", "Enregistrer"), variant="primary", icon="save")
+                    ],
+                )
+            ],
+        ),
+        ds_column(
+            span=6,
+            children=[
+                ds_empty_state(
+                    title=self.module.t("invoices.empty", "Aucune facture"),
+                    description=self.module.t("invoices.empty_desc", "Créez une première facture pour ce client."),
+                    icon="receipt_long",
+                    children=[
+                        ds_button(label=self.module.t("invoices.new", "Nouvelle facture"), variant="primary", icon="add")
+                    ],
+                )
+            ],
+        ),
+    ],
+)
+```
+
+##### Mode C — Classes CSS `.ds-*` à l'intérieur des boucles réactives `v-for` MelodiJS
+Lorsqu'un élément est répété dynamiquement côté client par `v-for="item in items"` (où Jinja2 a déjà fini son rendu serveur), utilisez directement les classes `.ds-*` ou les composants contenant des expressions `[[ ... ]]` :
+- `.ds-kanban-card`, `.ds-kanban-card-primary`, `.ds-kanban-card-info`, `.ds-kanban-card-footer`
+- `.ds-btn`, `.ds-btn-primary`, `.ds-btn-outline-primary`, `.ds-btn-outline-secondary`, `.ds-btn-outline-danger`, `.ds-btn-soft-primary`, `.ds-btn-xs`, `.ds-btn-sm`
+- `.ds-badge`, `.ds-badge-primary`, `.ds-badge-info`, `.ds-badge-success`, `.ds-badge-warning`, `.ds-badge-danger`, `.ds-badge-secondary`, `.ds-badge-neutral`
+
+#### 2. Catalogue des Composants `ds_*` (14 Catégories)
+
+| Catégorie | Fonctions Usines `ds_*` disponibles |
+| :--- | :--- |
+| **1. Layout & Structure** | `ds_container`, `ds_row`, `ds_column`, `ds_grid`, `ds_stack`, `ds_spacer`, `ds_divider`, `ds_section`, `ds_card`, `ds_page_header`, `ds_page_content`, `ds_page_footer`, `ds_tabs`, `ds_accordion`, `ds_collapse` |
+| **2. Style Flutter & ERP Avancés** | `ds_list_tile` (ListTile avec leading/title/subtitle/trailing), `ds_segmented_control` (sélecteur segmenté), `ds_info_tile` (tuile clé/valeur 360° copiable), `ds_sticky_action_bar` (barre d'action flottante bas de page), `ds_stepper` (pipeline d'étapes ERP), `ds_kanban_card` (carte grille/Kanban), `ds_status_ribbon` (ruban diagonal de statut), `ds_quick_action_card` (carte raccourci d'action), `ds_avatar_group` (avatars empilés `+N`), `ds_callout` (encart astuce/note métier), `ds_secret_field` (champ clé API/token avec œil + copie) |
+| **3. Actions & Boutons** | `ds_button`, `ds_icon_button`, `ds_button_group`, `ds_split_button`, `ds_toggle_button`, `ds_copy_button`, `ds_refresh_button`, `ds_submit_button`, `ds_back_button`, `ds_link`, `ds_action_menu`, `ds_close_button` |
+| **4. Formulaires & Saisie** | `ds_form`, `ds_form_field` (supporte `field_type`, `options`, `children`, `extra_attrs`), `ds_form_actions`, `ds_switch`, `ds_checkbox`, `ds_radio_group`, `ds_select`, `ds_date_picker`, `ds_file_input`, `ds_tag_input` |
+| **5. Données, KPIs & Tableaux** | `ds_stat_card` (carte KPI avec icône, variation et sous-titre), `ds_data_table`, `ds_table`, `ds_description_list`, `ds_progress_bar`, `ds_badge`, `ds_status_badge`, `ds_avatar`, `ds_timeline`, `ds_tree_view`, `ds_list_group`, `ds_empty_state` |
+| **6. Navigation & En-têtes** | `ds_sidebar`, `ds_navbar`, `ds_breadcrumb`, `ds_pagination`, `ds_dropdown_menu`, `ds_user_menu`, `ds_notification_center`, `ds_search_bar`, `ds_command_palette` |
+| **7. Dialogues, Modales & Feedback** | `ds_modal`, `ds_drawer`, `ds_confirm_dialog`, `ds_alert`, `ds_toast`, `ds_tooltip`, `ds_popover`, `ds_spinner`, `ds_skeleton`, `ds_error_state`, `ds_success_state`, `ds_offline_indicator` |
+| **8. Fiches Métier ERP & Dashboards** | `ds_record_header`, `ds_record_details`, `ds_record_actions`, `ds_activity_feed`, `ds_approval_status`, `ds_audit_log`, `ds_chart`, `ds_dashboard_grid`, `ds_dashboard_widget`, `ds_kpi_widget`, `ds_date_filter`, `ds_filter_bar`, `ds_filter_chip`, `ds_sort_selector`, `ds_view_switcher` |
+
+#### 3. Haute Performance par Cache RAM (`@lru_cache`) et Indépendance Vis-à-Vis de la Langue
+L'utilisation intensive de dizaines de composants `ds_*` par page n'entraîne **aucun ralentissement serveur** grâce à 4 niveaux de cache en mémoire vive (`functools.lru_cache`) dans [`core/page_builder/component.py`](file:///home/gomsugaetant/Documents/byt3lab/projets/MELODI/core/page_builder/component.py) et [`base/components/design_system.py`](file:///home/gomsugaetant/Documents/byt3lab/projets/MELODI/base/components/design_system.py) :
+1. **`_cached_read_template(abs_path)`** : chaque fichier `.html` de composant est lu sur le disque **une seule fois** au démarrage, puis servi depuis la RAM (`0 I/O disque`).
+2. **`_cached_jinja_template(source)`** : l'arbre syntaxique (AST) et le bytecode Python du template Jinja2 sont compilés **une seule fois** et gardés en cache RAM.
+3. **`_has_static_component_asset(comp_name, ext)`** : la détection d'assets CSS/JS spécifiques à un composant est mémorisée en RAM sans appels `os.path.exists()` répétés.
+4. **Compatibilité totale avec le changement de langue dynamique (`t()`)** : ce qui est mis en cache dans `_cached_jinja_template` est le **code compilé** contenant l'instruction d'appel `t('key')`, et **jamais le texte traduit final**. À chaque requête HTTP, `.render(**context)` injecte la fonction `t()` liée à la langue active de la session (`fr`, `en`, etc.). Si l'utilisateur change de langue, la page s'affiche instantanément dans la nouvelle langue tout en conservant 100 % du gain de vitesse du cache RAM.
+5. **Unification et déduplication automatique des fichiers CSS et JS (`_active_page_assets` & `AssetManager`)** : même lorsque les fonctions `ds_*` sont appelées directement à l'intérieur d'un template Jinja2 (`{{ ds_modal(...) }}`, `{{ ds_button(...) }}`, `{{ ds_tabs(...) }}`), `Component.render_sync()` fusionne automatiquement leurs dépendances CSS/JS (`self.collect_all_assets()`) dans le gestionnaire d'assets actif de la page (`_active_page_assets` via `contextvars.ContextVar`). Avant l'envoi de la réponse HTTP, `Page.render()` unifie, trie par priorité et déduplique l'ensemble des feuilles de style et scripts dans `<!-- MELODI_HEAD_STYLES -->` et `<!-- MELODI_BODY_SCRIPTS -->` : chaque fichier `.css` ou `.js` n'est émis **qu'une seule et unique fois**, même si un composant est appelé 50 fois dans la page.
 
 ### 8.4 Internationalization (i18n) and language system standard
 
@@ -1769,6 +1913,338 @@ Chaque développement frontend doit être vérifié selon le protocole suivant :
 4. **Contrôle strict des journaux et de la console navigateur** :
    - **Console JavaScript** : zéro avertissement non géré, zéro `Uncaught TypeError` ou `ReferenceError`.
    - **Onglet Réseau (Network)** : toutes les requêtes d'icônes (`/static_base_icons?...`), de scripts (`/static/.../app.js`) et d'API doivent renvoyer des codes 200/304 sans aucune erreur 404 ou 500 inattendue.
+
+### 8.6.1 Aperçu détaillé des 4 Architectures de Création de Pages (MPA, MPA + Réactivité, SPA, et Hybride MPA + Multi-SPA)
+
+MELODI ERP offre une flexibilité architecturale complète pour construire des interfaces utilisateur en combinant `PageBuilder` (`core/page_builder`), les **composants du Design System (`ds_*`)** et le framework réactif **MelodiJS** (`createApp`, `MelodiRouter`, `MelodiStore`).
+
+Voici le guide de référence détaillant les **4 façons de créer des pages** dans MELODI et comment y intégrer les composants `ds_*`.
+
+#### Tableau comparatif et matrice de décision
+
+| Architecture | Routage & Navigation | État & Données | Composants `ds_*` utilisés | Cas d'usage recommandés |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Style MPA pur**<br>*(Server-Side Rendering)* | Serveur (`WebRouter` / `AdminRouter`). Chaque clic charge une nouvelle URL HTTP. | Contexte Python passé au `Component` ou arbre `ds_*` pur. | En arbre Python (`children=[...]`) **ou** dans Jinja2 (`{{ ds_*() }}`). | Pages d'authentification (`/login`, `/register`), wizard d'installation, pages d'erreurs, états imprimables/PDF, pages vitrines ou écrans consultatifs simples sans navigation interne. |
+| **2. Style MPA + Réactivité locale**<br>*(Îlots MelodiJS)* | Serveur (`AdminRouter`) entre les pages ; réactivité locale dans la page (sans `MelodiRouter`). | `createApp({ data(), methods, computed })` monté sur un conteneur de la page + appels `melodi.api`. | `{{ ds_*() }}` dans le template Jinja2 avec attributs réactifs (`extra_attrs='@click="..."'`, `value='[[ ... ]]'`). | Écran unique nécessitant des calculs en direct (simulateur, configurateur, tableau filtrable autonome, formulaire dynamique) ou composant partagé (`require_component`). |
+| **3. Style SPA complet**<br>*(Module-as-SPA — **Standard par défaut**)* | 1 seule route serveur pour la coquille + `MelodiRouter` (`mode: 'hash'`) côté client (`#/`, `#/new`, `#/view/:id`). | **0 requête SQL** dans le contrôleur Web. Tout passe par `MelodiStore` + `melodi.api` (`/api/<module>/...`). | `{{ ds_page_header(...) }}`, `{{ ds_stat_card(...) }}`, `{{ ds_segmented_control(...) }}`, `{{ ds_empty_state(...) }}` dans les `<template id="tpl-...">`. | **Par défaut pour tout module métier cohérent** (CRM, Facturation, Stock, Point de Vente, Gestion de Projet, etc. jusqu'à ~10–15 vues). |
+| **4. Style Hybride MPA + Multi-SPA**<br>*(Grands modules & Socle `base`)* | Macro-navigation serveur (`AdminRouter`) entre les domaines + Micro-navigation `MelodiRouter` (`hash`) au sein de chaque SPA. | Plusieurs `MelodiStore` indépendants (1 par SPA) consommant la **même API REST** (`/api/<module>/...`). | `ds_*` dans chaque coquille `<spa>_shell.html` + dans les pages MPA annexes. | **Modules très vastes (> 15 vues)** ou multi-audiences/multi-terminaux (ex. module `base` découpé en 6 SPAs + Login MPA ; module `restaurant` avec SPA Manager, SPA Serveur Mobile et SPA Cuisine KDS). |
+
+---
+
+#### Mode 1 : Style MPA pur (Multi-Page Application — Rendu Serveur avec `PageBuilder` & `ds_*`)
+
+Dans le modèle **MPA pur**, chaque page correspond à une route HTTP serveur. Vous disposez de **deux variantes** pour construire la vue avec les composants du Design System :
+
+##### Variante 1A — Composition 100 % Python façon Flutter (Zéro fichier `.html` requis)
+Idéal pour construire rapidement des tableaux de bord ou des pages structurées directement en Python en imbriquant les composants `ds_*` via `children=[...]`, `actions=[...]` et `footer=[...]` :
+
+```python
+# modules/fleet/controllers/web.py
+from core.routing import Request, Response
+from core.page_builder import Page
+from base.components import (
+    admin_layout, ds_container, ds_page_header, ds_row, ds_column,
+    ds_stat_card, ds_card, ds_button, ds_data_table, ds_callout
+)
+
+class FleetMPAWebController:
+    @staticmethod
+    async def overview(request: Request, response: Response):
+        t = request.module.t
+        # Construire l'arbre UI déclaratif façon Flutter
+        content = ds_container(
+            fluid=True,
+            children=[
+                ds_page_header(
+                    title=t("fleet.title", "Parc Automobile"),
+                    subtitle=t("fleet.subtitle", "Vue synthétique de la flotte"),
+                    icon="directions_car",
+                    actions=[
+                        ds_button(
+                            label=t("fleet.add_vehicle", "Ajouter un véhicule"),
+                            variant="primary",
+                            icon="add",
+                            href="/admin/fleet/create"
+                        )
+                    ]
+                ),
+                ds_row(
+                    gutter=3,
+                    css_class="mb-4",
+                    children=[
+                        ds_column(span=4, children=[
+                            ds_stat_card(title=t("fleet.total", "Véhicules"), value="24", icon="local_shipping", color="primary")
+                        ]),
+                        ds_column(span=4, children=[
+                            ds_stat_card(title=t("fleet.active", "En service"), value="21", icon="check_circle", color="success")
+                        ]),
+                        ds_column(span=4, children=[
+                            ds_stat_card(title=t("fleet.maint", "En maintenance"), value="3", icon="build", color="warning")
+                        ]),
+                    ]
+                ),
+                ds_callout(
+                    title=t("fleet.tip_title", "Contrôle technique"),
+                    message=t("fleet.tip_msg", "Pensez à vérifier les échéances trimestrielles d'assurance."),
+                    variant="info",
+                    css_class="mb-4"
+                ),
+                ds_card(
+                    title=t("fleet.list_title", "Derniers véhicules enregistrés"),
+                    children=[
+                        ds_data_table(
+                            columns=[
+                                {"key": "plate", "label": t("fleet.plate", "Immatriculation")},
+                                {"key": "model", "label": t("fleet.model", "Modèle")},
+                                {"key": "status", "label": t("fleet.status", "Statut")},
+                            ],
+                            rows=[
+                                {"plate": "LT-104-AA", "model": "Toyota Hilux", "status": "Actif"},
+                                {"plate": "CE-892-BB", "model": "Renault Kangoo", "status": "Maintenance"},
+                            ]
+                        )
+                    ]
+                )
+            ]
+        )
+
+        page = Page(t("fleet.title", "Parc Automobile"), admin_layout(content))
+        return await response.render_page(page)
+```
+
+##### Variante 1B — Template Jinja2 MPA utilisant `{{ ds_*() }}`
+Si vous préférez un fichier `.html` pour la mise en page fine Bootstrap tout en utilisant les composants `ds_*` :
+
+```html
+{# modules/fleet/templates/vehicle_print_summary.html #}
+<div class="container-fluid py-3">
+  {{ ds_page_header(
+      title=t('fleet.summary_title', 'Fiche Véhicule'),
+      subtitle=vehicle.plate,
+      icon='directions_car',
+      actions=[
+        ds_button(label=t('common.back', 'Retour'), variant='outline-secondary', icon='arrow_back', href='/admin/fleet')
+      ]
+  ) }}
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      {{ ds_info_tile(label=t('fleet.plate', 'Immatriculation'), value=vehicle.plate, icon='badge', copyable=True) }}
+    </div>
+    <div class="col-md-6">
+      {{ ds_info_tile(label=t('fleet.mileage', 'Kilométrage'), value=vehicle.mileage ~ ' km', icon='speed') }}
+    </div>
+  </div>
+</div>
+```
+
+---
+
+#### Mode 2 : Style MPA + Réactivité locale (Îlots réactifs MelodiJS sur pages serveur)
+
+Dans ce modèle, la page est chargée via une route serveur classique, mais elle contient un **îlot réactif MelodiJS** (`createApp` sans `MelodiRouter`) ou des composants partagés (`page.require_component(...)`) pour offrir une interactivité immédiate (filtrage en direct, calculateur, saisie assistée) tout en structurant le visuel avec `{{ ds_*() }}`.
+
+##### 1. Contrôleur Web (`controllers/web.py`)
+```python
+class TaxCalculatorWebController:
+    @staticmethod
+    async def calculator_page(request: Request, response: Response):
+        comp = Component(module_name="accounting", name="tax_calculator", context={})
+        comp.add_template("tax_calculator.html")
+        # Chargement du script TypeScript compilé en module ES
+        comp.require_js("/static/accounting/js/tax_calculator.js", priority=30, type="module")
+        page = Page(request.module.t("accounting.calc_title", "Simulateur de Taxes"), admin_layout(comp))
+        return await response.render_page(page)
+```
+
+##### 2. Template Hybride Jinja2 + `ds_*` + MelodiJS (`templates/tax_calculator.html`)
+```html
+<div id="tax-calculator-island" class="container-fluid py-3">
+  {{ ds_page_header(
+      title=t('accounting.calc_title', 'Simulateur de Taxes'),
+      subtitle=t('accounting.calc_sub', 'Calcul instantané HT / TVA / TTC'),
+      icon='calculate',
+      actions=[
+        ds_button(label=t('common.reset', 'Réinitialiser'), variant='outline-secondary', icon='refresh', extra_attrs='@click="reset"')
+      ]
+  ) }}
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      {{ ds_stat_card(title=t('accounting.amount_ht', 'Montant HT'), value='[[ amountHT ]] FCFA', icon='payments', color='primary') }}
+    </div>
+    <div class="col-md-4">
+      {{ ds_stat_card(title=t('accounting.tax_amount', 'TVA (19.25%)'), value='[[ taxAmount ]] FCFA', icon='percent', color='warning') }}
+    </div>
+    <div class="col-md-4">
+      {{ ds_stat_card(title=t('accounting.amount_ttc', 'Total TTC'), value='[[ amountTTC ]] FCFA', icon='account_balance_wallet', color='success') }}
+    </div>
+  </div>
+
+  <div class="ds-card p-4">
+    <label class="ds-label mb-1">{{ t('accounting.enter_ht', 'Saisir le montant HT') }}</label>
+    <input type="number" class="ds-input" v-model="amountHT">
+  </div>
+</div>
+```
+
+##### 3. Script TypeScript de l'îlot (`static/js/tax_calculator.ts` $\rightarrow$ compilé en `.js`)
+```typescript
+import { createApp } from '/static/base/melodiJS/index.js';
+
+document.addEventListener('DOMContentLoaded', () => {
+  const el = document.getElementById('tax-calculator-island');
+  if (!el) return;
+
+  createApp({
+    delimiters: ['[[', ']]'],
+    data() {
+      return { amountHT: 100000 };
+    },
+    computed: {
+      taxAmount(): number {
+        return Math.round((Number(this.amountHT) || 0) * 0.1925);
+      },
+      amountTTC(): number {
+        return (Number(this.amountHT) || 0) + this.taxAmount;
+      }
+    },
+    methods: {
+      reset() {
+        this.amountHT = 0;
+      }
+    }
+  }).mount(el);
+});
+```
+
+---
+
+#### Mode 3 : Style SPA complet (Module-as-SPA — Standard par défaut pour les modules métier)
+
+C'est **l'architecture standard obligatoire par défaut** pour tout module métier (`contacts`, `invoicing`, `stock`, `project`, etc.).
+- **Contrôleur Web ultra-léger (0 requête SQL)** : sert une seule fois la coquille `<module>_shell.html`.
+- **Templates pré-traduits `<template id="tpl-...">` enrichis avec `{{ ds_*() }}`** : chaque vue de la SPA (`#tpl-contacts-list`, `#tpl-contact-form`, `#tpl-contact-detail`) est déclarée dans la coquille HTML et utilise directement `{{ ds_page_header(...) }}`, `{{ ds_stat_card(...) }}`, `{{ ds_segmented_control(...) }}`, `{{ ds_empty_state(...) }}` combinés aux expressions réactives `[[ ... ]]` de MelodiJS.
+- **Navigation instantanée** : `MelodiRouter` en mode `hash` (`#/`, `#/new`, `#/edit/:id`, `#/view/:id`) + état centralisé `MelodiStore`.
+
+##### Exemple réel de Coquille SPA utilisant les composants `ds_*` (`base/templates/spa/contacts_shell.html`)
+```html
+<div class="container-fluid py-3">
+  <!-- Point de montage de la SPA avec Skeleton Loader initial -->
+  <div id="contacts-app">
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <div class="ds-skeleton-line mb-3" style="width: 250px; height: 32px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 40px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Vue Liste de la SPA pré-traduite côté serveur avec composants ds_* -->
+<template id="tpl-contacts-list">
+  <div class="contacts-list-view">
+    {{ ds_page_header(
+      title=t('contacts.title', 'Annuaire des Contacts'),
+      subtitle=t('contacts.subtitle', 'Gérez vos clients, fournisseurs et partenaires.'),
+      icon='contacts',
+      actions=[
+        ds_button(label=t('contacts.new_contact', 'Nouveau Contact'), variant='primary', icon='add', extra_attrs='@click="goToNew"')
+      ]
+    ) }}
+
+    <!-- KPIs réactifs ds_stat_card -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        {{ ds_stat_card(title=t('contacts.kpi_total', 'Total Contacts'), value='[[ total ]]', icon='contacts', color='primary') }}
+      </div>
+      <div class="col-md-4">
+        {{ ds_stat_card(title=t('contacts.filter_persons', 'Particuliers'), value='[[ personsCount ]]', icon='person', color='info') }}
+      </div>
+      <div class="col-md-4">
+        {{ ds_stat_card(title=t('contacts.filter_companies', 'Entreprises'), value='[[ companiesCount ]]', icon='domain', color='success') }}
+      </div>
+    </div>
+
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <!-- Barre de recherche + Segmented Controls -->
+      <div class="row g-3 mb-3 align-items-center">
+        <div class="col-md-5">
+          <input type="search" class="ds-input w-100" v-model="searchQuery" @input="onSearch"
+                 placeholder="{{ t('contacts.search_placeholder', 'Rechercher...') }}">
+        </div>
+        <div class="col-md-7 d-flex justify-content-md-end gap-2 flex-wrap">
+          {{ ds_segmented_control(
+            items=[
+              {'value': 'table', 'label': t('contacts.view_table', 'Table'), 'icon': 'table_rows', 'attrs': ':class="viewMode === \'table\' ? \'active\' : \'\'" @click="setViewMode(\'table\')"'},
+              {'value': 'cards', 'label': t('contacts.view_cards', 'Cartes'), 'icon': 'grid_view', 'attrs': ':class="viewMode === \'cards\' ? \'active\' : \'\'" @click="setViewMode(\'cards\')"'}
+            ],
+            active_value='__melodijs__',
+            size='sm'
+          ) }}
+        </div>
+      </div>
+
+      <!-- Bascule réactive Vue Cartes (ds-kanban-card) vs Vue Table (ds-table) vs État Vide (ds_empty_state) -->
+      <div v-if="contacts.length > 0 && viewMode === 'cards'" class="row g-3">
+        <div class="col-md-6 col-xl-4" v-for="c in contacts" :key="c.contact_id">
+          <div class="ds-kanban-card ds-kanban-card-primary">
+            <div class="ds-kanban-card-title">[[ c.name ]]</div>
+            <div class="ds-kanban-card-subtitle">[[ c.email ]]</div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="contacts.length > 0" class="table-responsive">
+        <table class="ds-table w-100">
+          <!-- Lignes v-for="c in contacts" -->
+        </table>
+      </div>
+
+      <div v-else>
+        {{ ds_empty_state(
+          title=t('contacts.empty_title', 'Aucun contact trouvé'),
+          description=t('contacts.empty_desc', 'Ajoutez un nouveau contact.'),
+          icon='person_search',
+          children=[
+            ds_button(label=t('contacts.empty_create', 'Créer un Contact'), variant='primary', size='sm', icon='add', extra_attrs='@click="goToNew"')
+          ]
+        ) }}
+      </div>
+    </div>
+  </div>
+</template>
+
+<script type="module" src="/static/base/spa/contacts/app.js"></script>
+```
+
+---
+
+#### Mode 4 : Style Hybride MPA + Multi-SPA (Découpage d'un grand module en plusieurs SPAs spécialisées + Pages MPA annexes)
+
+Lorsqu'un module dépasse **10 à 15 écrans**, s'adresse à des **rôles distincts** (ex. Manager Back-Office vs Opérateur Terrain vs Écran Kiosque) ou combine des domaines métiers indépendants avec des pages publiques/système sans navigation interne, on applique l'architecture **Hybride MPA + Multi-SPA** :
+
+```text
+                       Routage Serveur (MPA / AdminRouter & WebRouter)
+                                              │
+        ┌─────────────────────────────────────┼─────────────────────────────────────┐
+        ▼                                     ▼                                     ▼
+  Pages MPA Pures                    SPA Domaine 1 (CRM)                   SPA Domaine 2 (Sécurité)
+  (/admin/login, /install)           (/admin/base/contacts)                (/admin/base/users)
+  • Rendu SSR PageBuilder            • Coquille contacts_shell.html        • Coquille users_shell.html
+  • Composants ds_*                  • MelodiRouter (hash) :               • MelodiRouter (hash) :
+  • Aucune SPA lourde                  #/list, #/new, #/view/:id             #/users, #/roles, #/permissions
+                                     • MelodiStore (contactsStore)         • MelodiStore (usersStore)
+                                              │                                     │
+                                              └──────────────────┬──────────────────┘
+                                                                 ▼
+                                              API REST Unique & Services Partagés
+                                                    (/api/base/...)
+```
+
+##### Règles d'or du mode Hybride MPA + Multi-SPA (exemple du module `base`) :
+1. **Unicité de la couche API & Services** : Toutes les SPAs et pages MPA d'un même module consomment les mêmes services Python et la même API REST (`/api/<module>/...`).
+2. **Isolation des SPAs frontend** : Chaque SPA possède sa propre route de coquille (`templates/spa/<domaine>_shell.html`) et son propre dossier TypeScript (`static/spa/<domaine>/app.ts`, `router.ts`, `store.ts`, `views/*.ts`).
+3. **Pages MPA réservées aux flux linéaires ou hors-cadre** : Les écrans d'authentification (`login.html`, `register.html`), d'installation (`install/step1..4.html`), d'erreur ou d'export imprimable restent en MPA pur pour un chargement initial minimal.
+4. **Harmonisation visuelle 100 % Design System (`ds_*`)** : Qu'une vue soit rendue en MPA pur, en îlot réactif ou dans une SPA, elle utilise **exactement les mêmes composants `ds_*`** (`ds_page_header`, `ds_stat_card`, `ds_card`, `ds_segmented_control`, `ds_list_tile`, `ds_info_tile`, `ds_empty_state`), garantissant une unité ergonomique et visuelle totale sur tout l'ERP.
 
 ### 8.7 Standard TypeScript obligatoire et compilation co-localisée compressée (Zéro JavaScript pur)
 

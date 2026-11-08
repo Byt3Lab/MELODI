@@ -702,6 +702,10 @@ var Component = /** @class */ (function () {
         if (!this.reactivity)
             return state; // Should not happen
         var _loop_2 = function (key) {
+            if (key === '$router' || key === '$store') {
+                state[key] = obj[key];
+                return "continue";
+            }
             var initialValue = obj[key];
             var _d = __read(this_1.reactivity.createSignal(initialValue), 2), getter = _d[0], setter = _d[1];
             if (initialValue !== null && typeof initialValue === 'object') {
@@ -796,6 +800,16 @@ var Component = /** @class */ (function () {
     Component.prototype._makeDeepReactive = function (val, notify) {
         if (val === null || typeof val !== 'object')
             return val;
+        if (val.__melodi_raw ||
+            typeof val.nodeType === 'number' ||
+            val instanceof WeakMap ||
+            val instanceof Map ||
+            val instanceof Set ||
+            val instanceof Promise ||
+            val instanceof Date ||
+            val instanceof RegExp) {
+            return val;
+        }
         var mutatingMethods = ['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse'];
         var self = this;
         var proxy = new Proxy(val, {

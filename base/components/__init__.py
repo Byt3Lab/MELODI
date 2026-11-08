@@ -551,6 +551,18 @@ from .design_system import (
     ds_popover,
     ds_scrollspy,
     ds_collapse,
+    # Composants Style Flutter & ERP Avancés
+    ds_list_tile,
+    ds_segmented_control,
+    ds_info_tile,
+    ds_sticky_action_bar,
+    ds_stepper,
+    ds_kanban_card,
+    ds_status_ribbon,
+    ds_quick_action_card,
+    ds_avatar_group,
+    ds_callout,
+    ds_secret_field,
 )
 
 

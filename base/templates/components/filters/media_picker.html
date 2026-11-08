@@ -483,8 +483,8 @@ if (typeof MelodiMediaPicker === 'undefined') {
             // Basculer vers l'onglet Médiathèque
             const libraryTabBtn = document.getElementById(`tab-library-${this.id}`);
             if (libraryTabBtn) {
-              if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
-                const tab = new bootstrap.Tab(libraryTabBtn);
+              if (window.melodi && window.melodi.Tab) {
+                const tab = new window.melodi.Tab(libraryTabBtn);
                 tab.show();
               } else {
                 libraryTabBtn.click();

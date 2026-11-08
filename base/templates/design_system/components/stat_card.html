@@ -1,5 +1,6 @@
 {# Design System Component: Stat Card (KPI) #}
-<div class="ds-stat-card {{ css_class|default('') }}">
+{% set variant = variant|default('primary') %}
+<div class="ds-stat-card ds-stat-card-{{ variant }} {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
   <div>
     <div class="ds-stat-label">{{ label|default('Statistique') }}</div>
     <div class="ds-stat-value">{{ value|default('0') }}</div>
@@ -15,7 +16,7 @@
   </div>
 
   {% if icon %}
-  <div class="ds-stat-icon-wrapper">
+  <div class="ds-stat-icon-wrapper ds-stat-icon-{{ variant }}">
     <img src="/static_base_icons?name={{ icon }}" style="width: 22px; height: 22px;" alt="">
   </div>
   {% endif %}

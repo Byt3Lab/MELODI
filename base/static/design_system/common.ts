@@ -94,9 +94,6 @@
   MelodiUI.register = function (name, componentClass) {
     MelodiUI.components[name] = componentClass;
     MelodiUI[name] = componentClass;
-    if (global.bootstrap) {
-      global.bootstrap[name] = componentClass;
-    }
   };
 
   // 6. Gestionnaire de raccourci global (Escape pour modales et tiroirs)
@@ -264,10 +261,6 @@
         MelodiUI.components.Modal.getOrCreateInstance(el).show();
         return;
       }
-      if (global.bootstrap && global.bootstrap.Modal) {
-        global.bootstrap.Modal.getOrCreateInstance(el).show();
-        return;
-      }
     }
     el.style.display = 'flex';
     el.classList.add('show');
@@ -280,10 +273,6 @@
     if (el.classList.contains('modal') || el.classList.contains('ds-modal')) {
       if (MelodiUI.components.Modal) {
         MelodiUI.components.Modal.getOrCreateInstance(el).hide();
-        return;
-      }
-      if (global.bootstrap && global.bootstrap.Modal) {
-        global.bootstrap.Modal.getOrCreateInstance(el).hide();
         return;
       }
     }
@@ -402,6 +391,5 @@
   global.MelodiUI = MelodiUI;
   global.melodi = Object.assign(global.melodi || {}, MelodiUI);
   global.mljs = Object.assign(global.mljs || {}, MelodiUI);
-  global.bootstrap = Object.assign(global.bootstrap || {}, MelodiUI);
 
 })(typeof window !== 'undefined' ? window : this);

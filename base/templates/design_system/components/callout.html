@@ -1,0 +1,15 @@
+{# Design System Component: Callout / UX Tip Banner #}
+<div class="ds-callout ds-callout-{{ variant|default('info') }} {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="ds-callout-icon">
+    <img src="/static_base_icons?name={{ icon|default('lightbulb') }}" alt="" style="width: 20px; height: 20px;">
+  </div>
+  <div class="ds-callout-content">
+    <div class="ds-callout-title">{{ title }}</div>
+    {% if message %}
+    <div class="ds-callout-message">{{ message }}</div>
+    {% endif %}
+  </div>
+  <div class="ds-callout-actions">
+    <!-- MELODI_CHILDREN:actions -->
+  </div>
+</div>

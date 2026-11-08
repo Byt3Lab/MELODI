@@ -1,12 +1,62 @@
 from __future__ import annotations
 import copy
+from contextvars import ContextVar
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Callable
 import jinja2
 
 from core.utils import join_paths, path_exist, read_file
 from core import PATH_DIR_BASE_MODULE, PATH_DIR_MODULES
 from .assets import AssetManager
+
+# Tracks the active Page's AssetManager during Page.render() so any ds_*() component
+# invoked directly inside a Jinja2 template ({{ ds_modal(...) }}) automatically registers
+# and deduplicates its CSS/JS assets at the page level.
+_active_page_assets: ContextVar[AssetManager | None] = ContextVar("_active_page_assets", default=None)
+
+
+@lru_cache(maxsize=512)
+def _cached_read_template(module_name: str, rel_path: str) -> str:
+    """Read and cache raw template file contents in RAM to avoid repeated disk I/O."""
+    if not rel_path:
+        return ""
+    if rel_path.startswith("/"):
+        tpl_path = rel_path
+    elif module_name == "base":
+        tpl_path = join_paths(PATH_DIR_BASE_MODULE, "templates", rel_path)
+    else:
+        tpl_path = join_paths(PATH_DIR_MODULES, module_name, "templates", rel_path)
+
+    if not tpl_path.endswith(".html") and not path_exist(tpl_path):
+        if path_exist(f"{tpl_path}.html"):
+            tpl_path = f"{tpl_path}.html"
+
+    if path_exist(tpl_path):
+        return read_file(tpl_path)
+    return ""
+
+
+@lru_cache(maxsize=512)
+def _cached_jinja_template(template_str: str) -> jinja2.Template:
+    """Compile and cache Jinja2 Template AST/bytecode in RAM (language-independent)."""
+    return jinja2.Template(template_str)
+
+
+@lru_cache(maxsize=1)
+def _get_ds_helpers() -> dict[str, Callable]:
+    """Load and cache all ds_* component helpers from base.components.design_system for Jinja2 templates."""
+    try:
+        import base.components.design_system as ds_mod
+        return {
+            name: getattr(ds_mod, name)
+            for name in dir(ds_mod)
+            if name.startswith("ds_") and callable(getattr(ds_mod, name))
+        }
+    except Exception:
+        return {}
+
+
 
 
 @dataclass
@@ -42,7 +92,9 @@ class Component:
         context: dict | None = None,
         props: dict | None = None,
         tag: str | None = None,
-        template_str: str | None = None
+        template_str: str | None = None,
+        children: list[Component] | Component | None = None,
+        slots: dict[str, list[Component] | Component] | None = None
     ):
         self.module_name = module_name
         self.name = name
@@ -58,6 +110,25 @@ class Component:
         self.children: dict[str, list[Component]] = {}
         self.assets: AssetManager = AssetManager()
         self._ui_meta: Any | None = None
+
+        if children:
+            if isinstance(children, (list, tuple)):
+                for child in children:
+                    if child is not None:
+                        self.add(child)
+            else:
+                self.add(children)
+
+        if slots:
+            for slot_name, slot_children in slots.items():
+                if not slot_children:
+                    continue
+                if isinstance(slot_children, (list, tuple)):
+                    for child in slot_children:
+                        if child is not None:
+                            self.add(child, slot=slot_name)
+                else:
+                    self.add(slot_children, slot=slot_name)
 
     def add_template(
         self,
@@ -232,47 +303,26 @@ class Component:
         return metas
 
     def resolve_template_content(self, tpl: ComponentTemplate) -> str:
-        """Resolves raw template string from a ComponentTemplate definition."""
+        """Resolves raw template string from a ComponentTemplate definition using RAM cache."""
         if tpl.template_str is not None:
             return tpl.template_str
-
         if not tpl.path:
             return ""
+        return _cached_read_template(self.module_name, tpl.path)
 
-        if tpl.path.startswith("/"):
-            tpl_path = tpl.path
-        elif self.module_name == "base":
-            tpl_path = join_paths(PATH_DIR_BASE_MODULE, "templates", tpl.path)
-        else:
-            tpl_path = join_paths(PATH_DIR_MODULES, self.module_name, "templates", tpl.path)
-
-        if not tpl_path.endswith(".html") and not path_exist(tpl_path):
-            if path_exist(f"{tpl_path}.html"):
-                tpl_path = f"{tpl_path}.html"
-
-        if path_exist(tpl_path):
-            return read_file(tpl_path)
-
-        return ""
-
-    async def render(self, parent_context: dict | None = None) -> tuple[str, dict]:
-        """
-        Renders the component and recursively renders all child slots.
-        Renders only templates where as_template=False (SSR templates).
-        """
-        # If no templates have been explicitly attached, check if a template file exists matching self.name
+    def _prepare_raw_template(self, include_as_template: bool = False) -> str:
+        """Resolves raw SSR (or ejected) template string for this component."""
         if not self.templates and self.name:
             resolved_path = self.name.replace(".", "/")
             candidate = ComponentTemplate(path=resolved_path, as_template=False)
             if self.resolve_template_content(candidate):
                 self.templates.append(candidate)
 
-        ssr_templates = [t for t in self.templates if not t.as_template]
-        raw_parts = [self.resolve_template_content(t) for t in ssr_templates]
+        target_templates = self.templates if include_as_template else [t for t in self.templates if not t.as_template]
+        raw_parts = [self.resolve_template_content(t) for t in target_templates]
         template = "\n".join(part for part in raw_parts if part)
 
-        # If no SSR template is provided, but an explicit custom tag or props exist, render as HTML custom tag
-        if not template and not ssr_templates and (self._explicit_tag or self.props):
+        if not template and not target_templates and (self._explicit_tag or self.props):
             combined_props = dict(self.props)
             combined_props.update(self.context)
             attrs = [
@@ -282,6 +332,77 @@ class Component:
             ]
             attr_str = (" " + " ".join(attrs)) if attrs else ""
             template = f"<{self.tag}{attr_str}><!-- {self.anchor} --></{self.tag}>"
+        return template
+
+    def render_sync(self, parent_context: dict | None = None, include_as_template: bool = False) -> str:
+        """
+        Synchronously renders the component and all its children using RAM-cached Jinja2 bytecode.
+        Allows calling any Component directly inside Jinja2 templates ({{ ds_button(...) }}),
+        while automatically registering and deduplicating its CSS/JS assets into the active Page.
+        """
+        active_assets = _active_page_assets.get()
+        if active_assets is not None:
+            active_assets.merge(self.collect_all_assets())
+
+        template = self._prepare_raw_template(include_as_template=include_as_template)
+        effective_context = dict(parent_context or {})
+        effective_context.update(self.context)
+        if self.props:
+            effective_context.setdefault("props", self.props)
+
+        for slot, components in self.children.items():
+            rendered_templates = []
+            for comp in components:
+                if isinstance(comp, Component):
+                    rendered_templates.append(comp.render_sync(parent_context=effective_context))
+                else:
+                    rendered_templates.append(str(comp))
+            children_html = "".join(rendered_templates)
+            for variant in (f"<!-- {slot} -->", f"<!--{slot}-->", slot):
+                if variant in template:
+                    template = template.replace(variant, children_html)
+                    break
+
+        if template and ("{%" in template or "{{" in template):
+            try:
+                parent_t = effective_context.get("t")
+
+                def _scoped_t(key: str, default: str | None = None, **kwargs):
+                    kwargs.setdefault("module", self.module_name)
+                    if callable(parent_t):
+                        return parent_t(key, default=default, **kwargs)
+                    return default if default is not None else key
+
+                render_ctx = {
+                    **_get_ds_helpers(),
+                    "hasattr": hasattr,
+                    "getattr": getattr,
+                    "len": len,
+                    "str": str,
+                    "int": int,
+                    "t": _scoped_t,
+                    "_": _scoped_t,
+                    **effective_context
+                }
+                template = _cached_jinja_template(template).render(**render_ctx)
+            except Exception:
+                pass
+
+        return template
+
+    def __html__(self) -> str:
+        """Jinja2 / MarkupSafe protocol: renders unescaped HTML when called in {{ comp }}."""
+        return self.render_sync()
+
+    def __str__(self) -> str:
+        return self.render_sync()
+
+    async def render(self, parent_context: dict | None = None) -> tuple[str, dict]:
+        """
+        Renders the component and recursively renders all child slots.
+        Renders only templates where as_template=False (SSR templates).
+        """
+        template = self._prepare_raw_template(include_as_template=False)
 
         effective_context = dict(parent_context or {})
         effective_context.update(self.context)
@@ -294,10 +415,13 @@ class Component:
         for slot, components in self.children.items():
             rendered_templates = []
             for comp in components:
-                c_template, child_ctx = await comp.render(parent_context=effective_context)
-                if isinstance(child_ctx, dict):
-                    collected_context.update(child_ctx)
-                rendered_templates.append(c_template)
+                if isinstance(comp, Component):
+                    c_template, child_ctx = await comp.render(parent_context=effective_context)
+                    if isinstance(child_ctx, dict):
+                        collected_context.update(child_ctx)
+                    rendered_templates.append(c_template)
+                else:
+                    rendered_templates.append(str(comp))
 
             children_html = "".join(rendered_templates)
 
@@ -319,6 +443,7 @@ class Component:
                     return default if default is not None else key
 
                 render_ctx = {
+                    **_get_ds_helpers(),
                     "hasattr": hasattr,
                     "getattr": getattr,
                     "len": len,
@@ -328,7 +453,7 @@ class Component:
                     "_": _scoped_t,
                     **collected_context
                 }
-                template = jinja2.Template(template).render(**render_ctx)
+                template = _cached_jinja_template(template).render(**render_ctx)
             except Exception:
                 pass
 
