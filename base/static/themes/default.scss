@@ -1,0 +1,7 @@
+@import url('/static/base/design_system/tokens.css');
+@import url('/static/base/design_system/themes/default.css');
+
+body {
+    background-color: var(--ds-color-bg, rgba(218, 216, 216, 0.976));
+    color: var(--ds-color-text, #0f172a);
+}

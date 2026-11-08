@@ -4,9 +4,12 @@
   "description": "MELODI ERP - Modular, extensible, asynchronous web-oriented ERP",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build_ts.js",
-    "build:check": "tsc --noEmit && node scripts/build_ts.js",
-    "watch": "node scripts/build_ts.js --watch",
+    "build": "npm run build:ts && npm run build:scss",
+    "build:ts": "node scripts/build_ts.js",
+    "build:scss": "node scripts/build_scss.js",
+    "watch:ts": "node scripts/build_ts.js --watch",
+    "watch:scss": "node scripts/build_scss.js --watch",
+    "build:check": "tsc --noEmit && npm run build",
     "type-check": "tsc --noEmit",
     "test:e2e": "playwright test"
   },
@@ -14,6 +17,7 @@
     "@playwright/test": "^1.65.0",
     "@types/node": "^22.13.14",
     "esbuild": "^0.28.2",
+    "sass": "^1.108.1",
     "typescript": "^7.0.2"
   }
 }

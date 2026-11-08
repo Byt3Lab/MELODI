@@ -21,6 +21,7 @@ This document is the single authoritative reference for AI coding agents and dev
    - 8.5 Reusable MelodiJS components with PageBuilder and dual-routing standard
    - 8.6 Module-as-SPA standard (MelodiJS + MelodiRouter + MelodiStore)
    - 8.7 Standard TypeScript et compilation co-localisée compressée
+   - 8.8 Standard SCSS et compilation co-localisée compressée (Zéro CSS pur écrit à la main)
 9. Security and context awareness
 10. Application entry and execution
 11. Module entry point pattern
@@ -60,7 +61,7 @@ The project is designed around strong modularity and explicit boundaries:
 - Backend language: Python 3.10+
 - Async framework: Quart (compatible with the Flask API)
 - Database: PostgreSQL via `asyncpg` and a custom DB wrapper
-- Frontend: **TypeScript (`.ts`) obligatoire pour tous les développements frontend** (compilé et minifié en `.js` co-localisé via `npm run build`) + lightweight shell rendering with Jinja2 (HTML skeleton + i18n) and reactive client-side hydration via MelodiJS (`base/static/melodiJS/`) + Architecture hybride Bootstrap Grid (Mise en page & responsive) & Design System MELODI natif (Composants visuels, Tokens & Thèmes) + melodi.api
+- Frontend: **TypeScript (`.ts`) obligatoire pour tous les développements frontend** et **SCSS (`.scss`) obligatoire pour tous les styles CSS** (compilés et minifiés en `.js` et `.css` co-localisés via `npm run build`) + lightweight shell rendering with Jinja2 (HTML skeleton + i18n) and reactive client-side hydration via MelodiJS (`base/static/melodiJS/`) + Architecture hybride Bootstrap Grid (Mise en page & responsive) & Design System MELODI natif (Composants visuels, Tokens & Thèmes) + melodi.api
 
 ## 3. Core principles
 
@@ -73,7 +74,8 @@ MELODI follows ten core rules:
 - Async by default: all I/O operations must use `async` and `await`.
 - **API-First Architecture & Dynamic Reactive Hydration (MelodiJS)**: business logic must always be built as clean, reusable services exposed via structured APIs (`APIRouter`, `/api/...`) before or alongside web rendering (`WebRouter`). Jinja2 serves strictly as an ultra-fast HTML skeleton/shell without loading database records directly in web controllers; **MelodiJS** (`base/static/melodiJS/`) takes over on the client side to fetch data via `melodi.api` and render it reactively. This ensures instant page loads, elimination of fragile DOM manipulation spaghetti, and seamless multi-client consumption (web dashboards, iOS/Android mobile apps, external microservices, IoT devices, or third-party integrations).
 - **Module-as-SPA by default (§8.6)**: each module's user interface is built first as **one Single Page Application (SPA)** powered by MelodiJS, MelodiRouter (hash mode) and MelodiStore. When a module is too large (several audiences, devices, or independent domains), it is split into **several focused SPAs** that share the same REST API.
-- **Mandatory TypeScript Standard (Strictement pas de JavaScript pur)** : Tout développement frontend (scripts clients, composants MelodiJS, stores, routeurs, vues SPA, services API, utilitaires) **DOIT OBLIGATOIREMENT être développé en TypeScript (`.ts`)** et JAMAIS en JavaScript pur (`.js`). L'écriture manuelle directe de fichiers `.js` est formellement interdite. Les fichiers `.js` exécutés par le navigateur sont générés automatiquement par la chaîne de compilation co-localisée et minifiée (`npm run build` ou `npm run watch`).
+- **Mandatory TypeScript Standard (Strictement pas de JavaScript pur)** : Tout développement frontend (scripts clients, composants MelodiJS, stores, routeurs, vues SPA, services API, utilitaires) **DOIT OBLIGATOIREMENT être développé en TypeScript (`.ts`)** et JAMAIS en JavaScript pur (`.js`). L'écriture manuelle directe de fichiers `.js` est formellement interdite. Les fichiers `.js` exécutés par le navigateur sont générés automatiquement par la chaîne de compilation co-localisée et minifiée (`npm run build:ts` ou `npm run watch:ts`).
+- **Mandatory SCSS Standard (Strictement pas de CSS pur écrit à la main)** : Tout développement de styles (feuilles de style de composants, thèmes, styles spécifiques de modules) **DOIT OBLIGATOIREMENT être développé en SCSS (`.scss`)** et JAMAIS en CSS pur (`.css`). L'écriture manuelle directe de fichiers `.css` est formellement interdite. Les fichiers `.css` exécutés par le navigateur sont générés automatiquement par la chaîne de compilation co-localisée et minifiée (`npm run build:scss` ou `npm run watch:scss`). Les pipelines de compilation TypeScript et SCSS sont strictement découplés et indépendants.
 - **Hybrid UI Architecture (Bootstrap Layout & MELODI Design System Styling)**: To combine rapid, intuitive responsive page construction with flawless visual harmony:
   - **Layout & Structure (Bootstrap)**: developers and AI agents are strongly encouraged to use standard Bootstrap grid and flexbox utility classes (`container`, `container-fluid`, `row`, `col-*`, `col-sm-*`, `col-md-*`, `col-lg-*`, `col-xl-*`, `g-*`, `gx-*`, `gy-*`, `d-flex`, `justify-content-*`, `align-items-*`, `flex-wrap`, `gap-*`, `mb-*`, `mt-*`, `p-*`, `w-*`) to easily position, align, and structure pages and dashboards responsively.
   - **Harmonized Styles, Components & Tokens (MELODI Design System)**: all visual components, buttons, inputs, cards, tables, badges, dialogs, and themes MUST systematically use the MELODI Design System (`.ds-card`, `.ds-btn`, `.ds-btn-*`, `.ds-badge`, `.ds-input`, `.ds-table`, `var(--ds-*)`). Using Bootstrap visual component classes (`.btn`, `.card`, `.badge`, `.form-control`) or overriding colors with raw CSS is strictly forbidden. The MELODI Design System guarantees visual harmony, elegance, and seamless dark mode support across all modules.
@@ -1820,6 +1822,49 @@ npm run build:check
 - `tsconfig.json` est configuré avec `noEmit: true` pour le type-checking global, et résout les chemins d'importation vers `/static/base/...`.
 - `scripts/build_ts.js` orchestre la découverte de tous les fichiers `.ts` du projet (en excluant `node_modules`, `venv`, `storage`) et produit les `.js` minifiés avec leurs source-maps `.js.map`.
 - `.gitignore` ignore automatiquement `node_modules/`, `.tsbuildinfo` et `*.js.map`, tout en permettant la distribution des fichiers `.js` compilés.
+
+### 8.8 Standard SCSS obligatoire et compilation co-localisée compressée (Zéro CSS pur écrit à la main)
+
+> [!IMPORTANT]
+> **RÈGLE ABSOLUE ET OBLIGATOIRE : STYLES ET CSS 100% EN SCSS (`.scss`)**
+> Dans MELODI, **TOUTES les feuilles de style (thèmes, composants Design System, styles spécifiques de modules, utilitaires)** DOIVENT ÊTRE RÉDIGÉES EXCLUSIVEMENT EN **SCSS (`.scss`)** au lieu du CSS pur.
+> 
+> - **Interdiction formelle d'écrire des fichiers `.css` à la main** : Aucun fichier `.css` ne doit être créé, écrit ou maintenu manuellement.
+> - **Les fichiers `.css` sont de simples artefacts générés** : Les fichiers `.css` consommés par le navigateur et les templates sont le résultat exclusif de la compilation automatique via `npm run build:scss` ou `npm run watch:scss`.
+> - **Ne jamais modifier un `.css` compilé** : Toute modification directe dans un fichier `.css` généré constitue une erreur grave, car elle sera écrasée et perdue lors de la prochaine passe de compilation. Toute modification de style doit être faite dans le fichier source `.scss`.
+> - **Découplage strict des chaînes de compilation** : La compilation SCSS (`scripts/build_scss.js` via Dart Sass) et la compilation TypeScript (`scripts/build_ts.js` via esbuild) sont strictement découplées et exécutées indépendamment.
+
+#### 1. Principes du standard SCSS
+
+1. **Règle fondamentale de co-localisation et de compression** :
+   - **Même emplacement que la source (`co-location`)** : Tout fichier SCSS source (`<path>/foo.scss`) génère son fichier CSS compilé (`<path>/foo.css`) **exactement dans le même répertoire**, préservant ainsi la résolution des chemins d'assets (`AssetManager`), des templates Jinja2 et des imports relatifs de l'ERP.
+   - **Compression & Minification systématique** : Le code CSS généré est automatiquement compressé et minifié (`style: 'compressed'`), avec génération de source-maps (`.css.map`) pour le débogage dans les DevTools.
+   - **Partials Sass (`_*.scss`)** : Les fichiers partiels dont le nom commence par un underscore (`_mon-composant.scss`) sont réservés aux fragments et mixins destinés à être importés via `@use` ou `@import`. Ils ne sont pas compilés individuellement en fichiers CSS autonomes.
+
+2. **Compatibilité stricte avec les Tokens du Design System** :
+   - L'utilisation de SCSS permet l'imbrication (`nesting`), les pseudo-classes via le sélecteur parent `&` (ex: `&:hover`, `&:focus`), et les mixins réutilisables.
+   - Les propriétés de couleur, espacement, rayon et typographie doivent toujours référencer les variables et design tokens de base `var(--ds-*)`.
+
+#### 2. Commandes de compilation SCSS et globale
+
+Le projet intègre des scripts dédiés et découplés dans `package.json` :
+
+```bash
+# Compiler et compresser spécifiquement tous les fichiers .scss vers leurs .css co-localisés
+npm run build:scss
+
+# Mode surveillance automatique SCSS (recompile instantanément à chaque sauvegarde de .scss)
+npm run watch:scss
+
+# Compiler et compresser spécifiquement tous les fichiers .ts vers leurs .js co-localisés
+npm run build:ts
+
+# Mode surveillance automatique TypeScript
+npm run watch:ts
+
+# Compilation complète et ordonnée (TypeScript puis SCSS)
+npm run build
+```
 
 ## 9. Security and context awareness
 

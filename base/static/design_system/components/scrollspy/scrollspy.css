@@ -1,9 +1,2 @@
-/**
- * Design System Component: ScrollSpy Styles
- */
-.scrollspy-example {
-  position: relative;
-  height: 200px;
-  margin-top: 0.5rem;
-  overflow: auto;
-}
+.scrollspy-example{position:relative;height:200px;margin-top:.5rem;overflow:auto}
+/*# sourceMappingURL=scrollspy.css.map */

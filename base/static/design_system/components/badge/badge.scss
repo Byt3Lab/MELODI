@@ -1,0 +1,70 @@
+/**
+ * Design System Component: Badge Styles
+ */
+.badge,
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  padding: 0.25em 0.6em;
+  font-size: var(--ds-font-size-xs);
+  font-weight: var(--ds-font-weight-medium);
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: var(--ds-radius-sm);
+}
+
+.badge-pill,
+.ds-badge-pill {
+  border-radius: var(--ds-radius-full);
+  padding-right: 0.85em;
+  padding-left: 0.85em;
+}
+
+.ds-badge-dot::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+/* Variantes */
+.ds-badge-primary, .badge.bg-primary {
+  background-color: var(--ds-primitive-blue-50);
+  color: var(--ds-color-primary);
+  border: 1px solid var(--ds-primitive-blue-200);
+}
+
+.ds-badge-success, .badge.bg-success {
+  background-color: var(--ds-primitive-emerald-50);
+  color: var(--ds-primitive-emerald-600);
+  border: 1px solid var(--ds-primitive-emerald-200, #a7f3d0);
+}
+
+.ds-badge-danger, .badge.bg-danger {
+  background-color: var(--ds-primitive-rose-50);
+  color: var(--ds-primitive-rose-600);
+  border: 1px solid var(--ds-primitive-rose-200, #fecdd3);
+}
+
+.ds-badge-warning, .badge.bg-warning {
+  background-color: var(--ds-primitive-amber-50);
+  color: var(--ds-primitive-amber-600);
+  border: 1px solid var(--ds-primitive-amber-200, #fde68a);
+}
+
+.ds-badge-info, .badge.bg-info {
+  background-color: var(--ds-primitive-sky-50);
+  color: var(--ds-primitive-sky-600);
+  border: 1px solid var(--ds-primitive-sky-200, #bae6fd);
+}
+
+.ds-badge-neutral, .badge.bg-secondary {
+  background-color: var(--ds-primitive-slate-100);
+  color: var(--ds-primitive-slate-700);
+  border: 1px solid var(--ds-primitive-slate-200);
+}

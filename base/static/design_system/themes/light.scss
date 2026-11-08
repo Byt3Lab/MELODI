@@ -1,0 +1,34 @@
+/**
+ * Thème Clair (Light) MELODI — Épuré & Haute Lisibilité
+ */
+
+[data-theme="light"] {
+  --ds-color-primary:        #1d4ed8;
+  --ds-color-primary-hover:  #1e40af;
+  --ds-color-primary-active: #172554;
+  --ds-color-primary-text:   #ffffff;
+
+  --ds-color-accent:         #3b82f6;
+  --ds-color-accent-hover:   #2563eb;
+
+  --ds-color-bg:             #f8fafc;
+  --ds-color-surface:        #ffffff;
+  --ds-color-surface-subtle: #f1f5f9;
+  --ds-color-surface-hover:  #e2e8f0;
+
+  --ds-color-text:           #0f172a;
+  --ds-color-text-muted:     #475569;
+  --ds-color-text-subtle:    #64748b;
+  --ds-color-text-inverse:   #ffffff;
+
+  --ds-color-border:         #cbd5e1;
+  --ds-color-border-subtle:  #e2e8f0;
+  --ds-color-border-strong:  #94a3b8;
+
+  --ds-color-focus-ring:     rgba(59, 130, 246, 0.3);
+}
+
+body[data-theme="light"] {
+  background-color: var(--ds-color-bg);
+  color: var(--ds-color-text);
+}
