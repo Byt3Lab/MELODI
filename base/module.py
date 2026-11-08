@@ -561,6 +561,8 @@ class Base(ApplicationModule):
         self.api_router.add_route("/settings/process-manager/reload", SettingsAPIController.reload_process_manager, methods=["POST"])
         self.api_router.add_route("/settings/websocket/status", SettingsAPIController.get_websocket_status, methods=["GET"])
         self.api_router.add_route("/settings/websocket/test-ping", SettingsAPIController.test_websocket_ping, methods=["POST"])
+        self.api_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
+        self.api_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
 
         self.api_router.add_route("/contacts", ContactsAPIController.get_contacts, methods=["GET"])
         self.api_router.add_route("/contacts", ContactsAPIController.create_contact, methods=["POST"])

@@ -15,6 +15,7 @@ admin_content → contenu principal de la page
 <script src="/static/base/websocket/websocket_manager.js?v={{ app_version }}"></script>
 <script>
   window.MELODI_WEBSOCKET_PORT = parseInt("{{ websocket_port or (running_config.websocket_port if running_config is defined and running_config and running_config.websocket_port is defined else '') or '8070' }}");
+  window.MELODI_WEBSOCKET_AVAILABLE = {{ 'true' if websocket_available else 'false' }};
 </script>
 
 {# Variables de session/contexte #}

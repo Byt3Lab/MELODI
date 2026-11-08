@@ -738,20 +738,24 @@ class SettingsAPIController:
     async def get_websocket_status(request: Request, response: Response):
         """GET /api/base/settings/websocket/status"""
         try:
-            module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
-            repo = SettingRepository(module)
-            ws_backend = await repo.get_setting("websocket_backend") or "native"
-            ws_port = await repo.get_setting("websocket_port") or "3001"
-            ws_ssl = await repo.get_setting("websocket_ssl") == "true"
+            ws_mgr = getattr(request.app, "websocket_manager", None)
+            if ws_mgr:
+                await ws_mgr.check_availability()
+                is_avail = ws_mgr.is_available
+                status_info = ws_mgr.status  # strictly None if not available
+                return response.send_json({
+                    "success": True,
+                    "data": {
+                        "available": is_avail,
+                        "status": status_info
+                    }
+                })
 
             return response.send_json({
                 "success": True,
                 "data": {
-                    "backend": ws_backend,
-                    "port": int(ws_port) if str(ws_port).isdigit() else 3001,
-                    "ssl": ws_ssl,
-                    "status": "Actif",
-                    "clients_connected": 1,
+                    "available": False,
+                    "status": None
                 }
             })
         except Exception as e:
@@ -769,4 +773,72 @@ class SettingsAPIController:
             })
         except Exception as e:
             return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    @require_permission("base.settings:read")
+    async def get_auth_extensions(request: Request, response: Response):
+        """GET /api/base/settings/auth-extensions"""
+        try:
+            auth_mgr = getattr(request.app, "auth_manager", None)
+            if not auth_mgr:
+                return response.send_json({
+                    "success": True,
+                    "data": {"filters": [], "extensions": []}
+                })
+
+            filters = auth_mgr.list_available_filters()
+            extensions = auth_mgr.list_available_extensions()
+            return response.send_json({
+                "success": True,
+                "data": {
+                    "filters": filters,
+                    "middlewares": filters,
+                    "extensions": extensions
+                }
+            })
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def toggle_auth_extension(request: Request, response: Response):
+        """POST /api/base/settings/auth-extensions/toggle"""
+        try:
+            auth_mgr = getattr(request.app, "auth_manager", None)
+            if not auth_mgr:
+                return response.send_json({"success": False, "error": "AuthManager non initialisé"}, status=500)
+
+            data = request.json or {}
+            target_type = str(data.get("type", "filter")).strip().lower()
+            target_id = str(data.get("id", "")).strip()
+            enabled = bool(data.get("enabled", True))
+
+            if not target_id:
+                return response.send_json({"success": False, "error": "Paramètre 'id' requis"}, status=400)
+
+            if target_type in ("filter", "middleware"):
+                if enabled:
+                    auth_mgr.enable_filter(target_id)
+                else:
+                    auth_mgr.disable_filter(target_id)
+            elif target_type == "extension":
+                if enabled:
+                    auth_mgr.enable_extension(target_id)
+                else:
+                    auth_mgr.disable_extension(target_id)
+            else:
+                return response.send_json({"success": False, "error": f"Type inconnu: {target_type}"}, status=400)
+
+            return response.send_json({
+                "success": True,
+                "message": f"Statut mis à jour pour {target_id}",
+                "data": {
+                    "id": target_id,
+                    "type": target_type,
+                    "enabled": enabled
+                }
+            })
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
 

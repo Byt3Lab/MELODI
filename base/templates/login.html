@@ -375,6 +375,7 @@
       {% endif %}
 
       <form method="post" action="/admin/login">
+        <!-- MELODI_CHILDREN:form_top -->
         {% if csrf_token %}
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         {% endif %}
@@ -438,6 +439,7 @@
           <a href="/admin/forget-password" class="lp-forgot f-nasalization">{{ t('auth.forgot_password', 'Mot de passe oublié ?') }}</a>
         </div>
 
+        <!-- MELODI_CHILDREN:before_submit -->
         <button type="submit" class="auth-submit f-nasalization mb-4">
           {{ t('auth.submit', 'Se connecter') }}
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -445,11 +447,13 @@
               d="M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8zm15 0A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM4.5 7.5a.5.5 0 0 0 0 1h5.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H4.5z" />
           </svg>
         </button>
+        <!-- MELODI_CHILDREN:after_submit -->
 
         <p class="auth-footer-link">
           {{ t('auth.no_account', 'Pas de compte ?') }}
           <a href="/admin/register" class="f-nasalization">{{ t('auth.request_access', 'Demander un accès') }}</a>
         </p>
+        <!-- MELODI_CHILDREN:footer -->
       </form>
 
     </div>

@@ -117,6 +117,35 @@ class Server(QuartAdapter):
 
         return wrapper
 
+    def after_serving(self, f=None):
+        """Register an after_serving function. Can be used as a decorator or
+        called directly with a coroutine: `@server.after_serving` or
+        `server.after_serving(coro)`.
+        """
+        if f is None:
+            def decorator(func):
+                @self.app.after_serving
+                @wraps(func)
+                async def wrapper(*args, **kwargs):
+                    if is_async_function(func):
+                        return await func(*args, **kwargs)
+                    return func(*args, **kwargs)
+
+                return wrapper
+
+            return decorator
+
+        func = f
+
+        @self.app.after_serving
+        @wraps(func)
+        async def wrapper(*args, **kwargs):
+            if is_async_function(func):
+                return await func(*args, **kwargs)
+            return func(*args, **kwargs)
+
+        return wrapper
+
     def run(self, host: str, port: int, debug: bool = False):
         self.app.run(host=host, port=port, debug=debug)
 

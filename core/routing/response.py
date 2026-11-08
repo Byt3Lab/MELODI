@@ -24,9 +24,11 @@ class Response:
             self.global_template_context.update(getattr(self.module.app, "default_global_template_context", {}))
             if getattr(self.module.app, "running_config", None):
                 self.global_template_context.setdefault("running_config", self.module.app.running_config)
+            ws_mgr = getattr(self.module.app, "websocket_manager", None)
             ws_port = getattr(self.module.app, "websocket_port", None) or (self.module.app.running_config.get("websocket_port") if getattr(self.module.app, "running_config", None) else None)
             if ws_port:
                 self.global_template_context["websocket_port"] = ws_port
+            self.global_template_context["websocket_available"] = bool(ws_mgr.is_available) if ws_mgr else False
         if self.module:
             page.module_name = page.module_name or getattr(self.module, "name", None)
             self.global_template_context.setdefault("current_module", getattr(self.module, "name", None))

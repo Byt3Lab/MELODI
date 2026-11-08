@@ -20,6 +20,32 @@ class WebSocketManager:
 
     def __init__(self, app: "Application", *args, **kwargs) -> None:
         self.app = app
+        self._is_available: bool = False
+        self._status: dict | None = None
+        self._monitor_task: asyncio.Task | None = None
+        self._monitor_interval: float = 10.0
+        self._callbacks_available: list[Any] = []
+        self._callbacks_unavailable: list[Any] = []
+
+    @property
+    def is_available(self) -> bool:
+        """Retourne True si le service WebSocket est actuellement joignable et actif."""
+        return self._is_available
+
+    @property
+    def status(self) -> dict | None:
+        """
+        Retourne le statut de la connexion au socket UNIQUEMENT lorsque le service est disponible.
+        Retourne None lorsque le service est indisponible.
+        """
+        if not self._is_available:
+            return None
+        return self._status
+
+    @property
+    def connection_status(self) -> dict | None:
+        """Alias pour status."""
+        return self.status
 
     def _get_target_url(self, path: str = "/internal/broadcast") -> tuple[str, str]:
         """Resolves target service URL and secret key."""
@@ -113,6 +139,12 @@ class WebSocketManager:
                     return False
         except Exception as exc:
             logger.warning("[WebSocketManager] Error emitting '%s' to melodi_websocket at %s: %s", event, url, exc)
+            # Déclencher une vérification d'état asynchrone si une boucle d'événements tourne
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(self.check_availability())
+            except RuntimeError:
+                pass
             return False
 
     async def check_health(self) -> dict | None:
@@ -128,6 +160,134 @@ class WebSocketManager:
         except Exception as exc:
             logger.debug("[WebSocketManager] Health check failed for melodi_websocket at %s: %s", url, exc)
             return None
+
+    async def check_availability(self) -> bool:
+        """
+        Interroge l'état de santé du service WebSocket, met à jour l'état interne
+        et émet les événements correspondants lors d'un changement de disponibilité.
+        """
+        health = await self.check_health()
+        now_available = health is not None
+        prev_available = self._is_available
+
+        if now_available:
+            url, _ = self._get_target_url("/internal/broadcast")
+            host = (
+                getattr(self.app.config, "WEBSOCKET_HOST", None)
+                if self.app and hasattr(self.app, "config")
+                else "127.0.0.1"
+            ) or "127.0.0.1"
+            port = (
+                getattr(self.app, "websocket_port", None)
+                if self.app
+                else 8002
+            ) or 8002
+            ws_mode = (
+                getattr(self.app.config, "WEBSOCKET_MODE", "native")
+                if self.app and hasattr(self.app, "config")
+                else "native"
+            )
+
+            import datetime
+            self._status = {
+                "available": True,
+                "status": "connected",
+                "mode": ws_mode,
+                "host": host,
+                "port": port,
+                "broadcast_url": url,
+                "details": health,
+                "checked_at": datetime.datetime.now().isoformat()
+            }
+            self._is_available = True
+
+            if not prev_available:
+                await self._emit_state_change(available=True)
+        else:
+            self._is_available = False
+            self._status = None
+
+            if prev_available:
+                await self._emit_state_change(available=False)
+
+        return self._is_available
+
+    async def _emit_state_change(self, available: bool) -> None:
+        """
+        Émet les événements inter-modules et exécute les callbacks enregistrés.
+        """
+        event_name = "websocket.available" if available else "websocket.unavailable"
+        payload = self.status if available else {
+            "available": False,
+            "status": None,
+            "reason": "Service WebSocket injoignable ou déconnecté"
+        }
+
+        # 1. Événement inter-module via HookManager
+        if self.app and hasattr(self.app, "hook_manager") and hasattr(self.app.hook_manager, "event_listener"):
+            try:
+                await self.app.hook_manager.event_listener.notify("base", event_name, payload)
+            except Exception as exc:
+                logger.debug("[WebSocketManager] Failed to notify base event_listener for %s: %s", event_name, exc)
+            try:
+                await self.app.hook_manager.event_listener.notify("core", event_name, payload)
+            except Exception as exc:
+                logger.debug("[WebSocketManager] Failed to notify core event_listener for %s: %s", event_name, exc)
+
+        # 2. EventBus persistant si présent
+        if self.app and hasattr(self.app, "event_bus") and self.app.event_bus:
+            try:
+                await self.app.event_bus.publish("base", event_name, payload)
+            except Exception as exc:
+                logger.debug("[WebSocketManager] Failed to publish on event_bus for %s: %s", event_name, exc)
+
+        # 3. Callbacks Python directs enregistrés
+        callbacks = list(self._callbacks_available if available else self._callbacks_unavailable)
+        for cb in callbacks:
+            try:
+                if asyncio.iscoroutinefunction(cb):
+                    asyncio.create_task(cb(payload))
+                else:
+                    cb(payload)
+            except Exception as exc:
+                logger.error("[WebSocketManager] Error executing callback for %s: %s", event_name, exc)
+
+    def on_available(self, callback: Any) -> None:
+        """Enregistre un callback appelé dès que le service WebSocket devient disponible."""
+        if callback not in self._callbacks_available:
+            self._callbacks_available.append(callback)
+
+    def on_unavailable(self, callback: Any) -> None:
+        """Enregistre un callback appelé dès que le service WebSocket devient indisponible."""
+        if callback not in self._callbacks_unavailable:
+            self._callbacks_unavailable.append(callback)
+
+    def start_monitoring(self, interval: float = 10.0) -> None:
+        """Démarre la boucle de vérification périodique de l'état du service WebSocket."""
+        self._monitor_interval = interval
+        if self._monitor_task is None or self._monitor_task.done():
+            try:
+                loop = asyncio.get_running_loop()
+                self._monitor_task = loop.create_task(self._monitor_loop())
+            except RuntimeError:
+                pass
+
+    def stop_monitoring(self) -> None:
+        """Arrête la tâche de surveillance en arrière-plan."""
+        if self._monitor_task and not self._monitor_task.done():
+            self._monitor_task.cancel()
+            self._monitor_task = None
+
+    async def _monitor_loop(self) -> None:
+        """Boucle de surveillance périodique en arrière-plan."""
+        while True:
+            try:
+                await self.check_availability()
+            except asyncio.CancelledError:
+                break
+            except Exception as exc:
+                logger.debug("[WebSocketManager] Error in monitor loop: %s", exc)
+            await asyncio.sleep(self._monitor_interval)
 
     async def broadcast(
         self,
@@ -177,5 +337,11 @@ class WebSocketManager:
         logger.debug("[WebSocketManager] Register function called for %s.%s", module_name, function_name)
 
     def start(self) -> None:
-        """No-op. The melodi_websocket service runs on its own process."""
-        logger.info("[WebSocketManager] Initialized. WebSocket connections are handled by the melodi_websocket service.")
+        """Initialise le gestionnaire et démarre la surveillance périodique de disponibilité."""
+        logger.info("[WebSocketManager] Initialized. Monitoring WebSocket service availability.")
+        self.start_monitoring(interval=self._monitor_interval)
+
+    def stop(self) -> None:
+        """Arrête la surveillance en arrière-plan."""
+        logger.info("[WebSocketManager] Stopping WebSocketManager monitoring.")
+        self.stop_monitoring()

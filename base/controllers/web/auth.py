@@ -11,6 +11,24 @@ from base.components import (
 
 class AuthWebController:
     @staticmethod
+    def _resolve_page_comp(request: Request, action: str, **context):
+        auth_mgr = getattr(getattr(request, "app", None), "auth_manager", None)
+        if auth_mgr:
+            return auth_mgr.get_auth_page(action, **context)
+
+        default_map = {
+            "login": login_page_comp,
+            "register": register_page_comp,
+            "forget_password": forget_password_page_comp,
+            "reset_password": reset_password_page_comp,
+        }
+        factory = default_map.get(action, login_page_comp)
+        comp = factory()
+        if hasattr(comp, "update_context"):
+            comp.update_context(context)
+        return comp
+
+    @staticmethod
     async def login(request: Request, response: Response):
         if response.session.get("user_payload"):
             return response.redirect("/admin")
@@ -23,6 +41,36 @@ class AuthWebController:
         callback_url = request.query.get("callback_url") or request.form.get("callback_url")
 
         if request.method == "POST":
+            # 1. Pipeline Filter Hook : auth.before_login
+            before_payload = {
+                "action": "login",
+                "request": request,
+                "response": response,
+                "form": request.form,
+                "allowed": True,
+                "error": None,
+                "redirect": None,
+                "data": {}
+            }
+            if hasattr(request.module, "execute_filter"):
+                before_payload = await request.module.execute_filter("auth.before_login", before_payload)
+
+            if not before_payload.get("allowed", True) or before_payload.get("error"):
+                error = before_payload.get("error", "Authentification non autorisée.")
+                comp = AuthWebController._resolve_page_comp(
+                    request, "login",
+                    error=error,
+                    callback_url=callback_url,
+                    choose_account=choose_account,
+                    users_list=users_list,
+                    selected_email=selected_email
+                )
+                page = Page("melodi login", layout_comp().add(comp))
+                return await response.render_page(page)
+
+            if before_payload.get("redirect"):
+                return before_payload.get("redirect")
+
             form = request.form
             username = form.get("username")
             password = form.get("password")
@@ -48,8 +96,7 @@ class AuthWebController:
                     else:
                         error = "Identifiants ou mot de passe invalides."
                     
-                    comp = login_page_comp()
-                    comp.update_context({"error": error})
+                    comp = AuthWebController._resolve_page_comp(request, "login", error=error)
                     page = Page("melodi login", layout_comp().add(comp))
                     return await response.render_page(page)
                 
@@ -58,13 +105,13 @@ class AuthWebController:
                     users_list = [u.username for u in verified_users]
                     selected_email = username
                     
-                    comp = login_page_comp()
-                    comp.update_context({
-                        "choose_account": choose_account,
-                        "users_list": users_list,
-                        "selected_email": selected_email,
-                        "callback_url": callback_url
-                    })
+                    comp = AuthWebController._resolve_page_comp(
+                        request, "login",
+                        choose_account=choose_account,
+                        users_list=users_list,
+                        selected_email=selected_email,
+                        callback_url=callback_url
+                    )
                     page = Page("melodi login", layout_comp().add(comp))
                     return await response.render_page(page)
                 
@@ -74,20 +121,53 @@ class AuthWebController:
             user_has_auth = await user_service.authenticate(username=username, password=password)
 
             if user_has_auth:
+                redirect_url = callback_url if callback_url else "/admin/base"
+
+                # 2. Pipeline Filter Hook : auth.after_login
+                after_payload = {
+                    "action": "login",
+                    "request": request,
+                    "response": response,
+                    "user": user_has_auth,
+                    "redirect_url": redirect_url,
+                    "success": True,
+                    "error": None,
+                    "redirect": None,
+                    "data": before_payload.get("data", {})
+                }
+                if hasattr(request.module, "execute_filter"):
+                    after_payload = await request.module.execute_filter("auth.after_login", after_payload)
+
+                if not after_payload.get("success", True) or after_payload.get("error"):
+                    error = after_payload.get("error", "Connexion interrompue.")
+                    comp = AuthWebController._resolve_page_comp(
+                        request, "login",
+                        error=error,
+                        callback_url=callback_url,
+                        choose_account=choose_account,
+                        users_list=users_list,
+                        selected_email=selected_email
+                    )
+                    page = Page("melodi login", layout_comp().add(comp))
+                    return await response.render_page(page)
+
+                if after_payload.get("redirect"):
+                    return after_payload.get("redirect")
+
+                final_redirect = after_payload.get("redirect_url") or redirect_url
                 if response.set_session("user_payload", json.dumps(user_has_auth)):
-                    redirect_url = callback_url if callback_url else "/admin/base"
-                    return response.redirect(redirect_url)
+                    return response.redirect(final_redirect)
             else:
                 error = "Identifiants ou mot de passe invalides."
 
-        comp = login_page_comp()
-        comp.update_context({
-            "error": error,
-            "callback_url": callback_url,
-            "choose_account": choose_account,
-            "users_list": users_list,
-            "selected_email": selected_email
-        })
+        comp = AuthWebController._resolve_page_comp(
+            request, "login",
+            error=error,
+            callback_url=callback_url,
+            choose_account=choose_account,
+            users_list=users_list,
+            selected_email=selected_email
+        )
         page = Page("melodi login", layout_comp().add(comp))
         return await response.render_page(page)
 
@@ -95,14 +175,108 @@ class AuthWebController:
     async def register(request: Request, response: Response):
         if response.session.get("user_payload"):
             return response.redirect("/admin")
-        page = Page("melodi register", layout_comp().add(register_page_comp()))
+
+        if request.method == "POST":
+            # 1. Pipeline Filter Hook : auth.before_register
+            before_payload = {
+                "action": "register",
+                "request": request,
+                "response": response,
+                "form": request.form,
+                "allowed": True,
+                "error": None,
+                "redirect": None,
+                "data": {}
+            }
+            if hasattr(request.module, "execute_filter"):
+                before_payload = await request.module.execute_filter("auth.before_register", before_payload)
+
+            if not before_payload.get("allowed", True) or before_payload.get("error"):
+                comp = AuthWebController._resolve_page_comp(
+                    request, "register",
+                    error=before_payload.get("error", "Inscription refusée.")
+                )
+                page = Page("melodi register", layout_comp().add(comp))
+                return await response.render_page(page)
+
+            if before_payload.get("redirect"):
+                return before_payload.get("redirect")
+
+            # 2. Pipeline Filter Hook : auth.after_register
+            after_payload = {
+                "action": "register",
+                "request": request,
+                "response": response,
+                "success": True,
+                "error": None,
+                "redirect_url": "/admin/login",
+                "redirect": None,
+                "data": before_payload.get("data", {})
+            }
+            if hasattr(request.module, "execute_filter"):
+                after_payload = await request.module.execute_filter("auth.after_register", after_payload)
+
+            if after_payload.get("redirect"):
+                return after_payload.get("redirect")
+            if after_payload.get("redirect_url"):
+                return response.redirect(after_payload.get("redirect_url"))
+
+        comp = AuthWebController._resolve_page_comp(request, "register")
+        page = Page("melodi register", layout_comp().add(comp))
         return await response.render_page(page)
 
     @staticmethod
     async def forget_password(request: Request, response: Response):
         if response.session.get("user_payload"):
             return response.redirect("/admin")
-        page = Page("melodi forget password", layout_comp().add(forget_password_page_comp()))
+
+        if request.method == "POST":
+            # 1. Pipeline Filter Hook : auth.before_forget_password
+            before_payload = {
+                "action": "forget_password",
+                "request": request,
+                "response": response,
+                "form": request.form,
+                "allowed": True,
+                "error": None,
+                "redirect": None,
+                "data": {}
+            }
+            if hasattr(request.module, "execute_filter"):
+                before_payload = await request.module.execute_filter("auth.before_forget_password", before_payload)
+
+            if not before_payload.get("allowed", True) or before_payload.get("error"):
+                comp = AuthWebController._resolve_page_comp(
+                    request, "forget_password",
+                    error=before_payload.get("error", "Demande refusée.")
+                )
+                page = Page("melodi forget password", layout_comp().add(comp))
+                return await response.render_page(page)
+
+            if before_payload.get("redirect"):
+                return before_payload.get("redirect")
+
+            # 2. Pipeline Filter Hook : auth.after_forget_password
+            after_payload = {
+                "action": "forget_password",
+                "request": request,
+                "response": response,
+                "success": True,
+                "error": None,
+                "redirect_url": "/admin/reset-password",
+                "redirect": None,
+                "data": before_payload.get("data", {})
+            }
+            if hasattr(request.module, "execute_filter"):
+                after_payload = await request.module.execute_filter("auth.after_forget_password", after_payload)
+
+            if after_payload.get("redirect"):
+                return after_payload.get("redirect")
+            if after_payload.get("redirect_url"):
+                return response.redirect(after_payload.get("redirect_url"))
+
+        comp = AuthWebController._resolve_page_comp(request, "forget_password")
+        page = Page("melodi forget password", layout_comp().add(comp))
         return await response.render_page(page)
 
     @staticmethod
@@ -114,6 +288,29 @@ class AuthWebController:
         success = None
         
         if request.method == "POST":
+            # 1. Pipeline Filter Hook : auth.before_reset_password
+            before_payload = {
+                "action": "reset_password",
+                "request": request,
+                "response": response,
+                "form": request.form,
+                "allowed": True,
+                "error": None,
+                "redirect": None,
+                "data": {}
+            }
+            if hasattr(request.module, "execute_filter"):
+                before_payload = await request.module.execute_filter("auth.before_reset_password", before_payload)
+
+            if not before_payload.get("allowed", True) or before_payload.get("error"):
+                error = before_payload.get("error", "Réinitialisation non autorisée.")
+                comp = AuthWebController._resolve_page_comp(request, "reset_password", error=error, success=success)
+                page = Page("melodi reset password", layout_comp().add(comp))
+                return await response.render_page(page)
+
+            if before_payload.get("redirect"):
+                return before_payload.get("redirect")
+
             form = request.form
             username = form.get("username")
             code = form.get("code")
@@ -146,11 +343,28 @@ class AuthWebController:
                             u.password = hash_password(new_password)
                             await session.commit()
                             success = "Votre mot de passe a été réinitialisé avec succès !"
+
+                            # 2. Pipeline Filter Hook : auth.after_reset_password
+                            after_payload = {
+                                "action": "reset_password",
+                                "request": request,
+                                "response": response,
+                                "user": user,
+                                "success": True,
+                                "error": None,
+                                "redirect_url": None,
+                                "redirect": None,
+                                "data": before_payload.get("data", {})
+                            }
+                            if hasattr(request.module, "execute_filter"):
+                                after_payload = await request.module.execute_filter("auth.after_reset_password", after_payload)
+
+                            if after_payload.get("redirect"):
+                                return after_payload.get("redirect")
                         else:
                             error = "Une erreur est survenue lors de la réinitialisation."
                             
-        comp = reset_password_page_comp()
-        comp.update_context({"error": error, "success": success})
+        comp = AuthWebController._resolve_page_comp(request, "reset_password", error=error, success=success)
         page = Page("melodi reset password", layout_comp().add(comp))
         return await response.render_page(page)
 

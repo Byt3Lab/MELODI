@@ -186,6 +186,75 @@ class Module:
     def register_webSite(self, infos:dict|None=None):
         self.app.website_manager.register_site(module_name=self.dirname, router=self.router, infos=infos)
 
+    def register_auth_filter(
+        self,
+        id: str,
+        hook_name: str,
+        func: Callable,
+        priority: int = 10,
+        label: str = "",
+        default_enabled: bool = True
+    ):
+        """Enregistre un filter hook d'authentification contrôlable (activable/désactivable) pour une action d'auth (ex: auth.before_login, auth.after_login)."""
+        if hasattr(self.app, "auth_manager") and self.app.auth_manager:
+            self.app.auth_manager.register_filter(
+                id=id,
+                hook_name=hook_name,
+                func=func,
+                priority=priority,
+                label=label,
+                default_enabled=default_enabled,
+                module_name=self.dirname
+            )
+
+    def register_auth_middleware(
+        self,
+        id: str,
+        action: str,
+        middleware: Callable,
+        priority: int = 10,
+        label: str = "",
+        default_enabled: bool = True
+    ):
+        """Enregistre un middleware de sécurité/validation pour une action d'authentification (ex: login, register)."""
+        if hasattr(self.app, "auth_manager") and self.app.auth_manager:
+            self.app.auth_manager.register_middleware(
+                id=id,
+                action=action,
+                middleware=middleware,
+                priority=priority,
+                label=label,
+                default_enabled=default_enabled,
+                module_name=self.dirname
+            )
+
+    def register_auth_extension(
+        self,
+        id: str,
+        action: str,
+        slot: str,
+        component: Any,
+        scripts: list[str] | None = None,
+        styles: list[str] | None = None,
+        priority: int = 10,
+        label: str = "",
+        default_enabled: bool = True
+    ):
+        """Enregistre un composant/widget injecté dans un slot d'une page d'authentification (ex: before_submit, after_submit)."""
+        if hasattr(self.app, "auth_manager") and self.app.auth_manager:
+            self.app.auth_manager.register_extension(
+                id=id,
+                action=action,
+                slot=slot,
+                component=component,
+                scripts=scripts,
+                styles=styles,
+                priority=priority,
+                label=label,
+                default_enabled=default_enabled,
+                module_name=self.dirname
+            )
+
     def register_404_page(self, handler):
         self.app.register_404_page(self.dirname, handler)
 

@@ -1,2 +1,0 @@
-function u(r,n={}){const t=typeof r=="string"?parseFloat(r):r??0,c=n.currency??"EUR",i=n.locale??"fr-FR",e=n.decimals??2;if(isNaN(t))return"-";try{return new Intl.NumberFormat(i,{style:"currency",currency:c,minimumFractionDigits:e,maximumFractionDigits:e}).format(t)}catch{return`${t.toFixed(e)} ${c}`}}function o(r,n=50){return r?r.length>n?`${r.slice(0,n)}...`:r:""}export{u as formatCurrency,o as truncateText};
-//# sourceMappingURL=formatters.js.map

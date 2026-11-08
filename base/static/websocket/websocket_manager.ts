@@ -17,6 +17,10 @@ class WebSocketManager {
         this._graceTimer = null;
         this.status = "connecting";     // 'connected' | 'reconnecting' | 'disconnected'
         this.subscribedChannels = new Set();
+        this._isServerAvailable = (typeof window !== "undefined" && typeof window.MELODI_WEBSOCKET_AVAILABLE === "boolean")
+            ? window.MELODI_WEBSOCKET_AVAILABLE
+            : false;
+        this._availabilityPoller = null;
 
         // Persistent Session ID per browser tab/session
         this.sessionId = this._getOrCreateSessionId();
@@ -68,12 +72,83 @@ class WebSocketManager {
         return (Date.now() - lastActive) < this.gracePeriodMs;
     }
 
+    get is_server_available() {
+        return this._isServerAvailable;
+    }
+
+    get is_available() {
+        return this._isServerAvailable && this.status === "connected" && !!this.socket && this.socket.readyState === WebSocket.OPEN;
+    }
+
+    get connection_status() {
+        if (!this.is_available) {
+            return null;
+        }
+        return {
+            status: "connected",
+            url: this.url,
+            sessionId: this.sessionId,
+            subscribedChannels: Array.from(this.subscribedChannels)
+        };
+    }
+
+    /**
+     * Interroge l'API backend pour vérifier la disponibilité du service WebSocket.
+     */
+    async checkServerAvailability() {
+        try {
+            const resp = await fetch("/api/settings/websocket-status");
+            if (resp.ok) {
+                const data = await resp.json();
+                const wasAvailable = this._isServerAvailable;
+                this._isServerAvailable = Boolean(data && data.available);
+
+                if (this._isServerAvailable && !wasAvailable) {
+                    if (typeof document !== "undefined") {
+                        const connDetail = this.connection_status;
+                        document.dispatchEvent(new CustomEvent("melodi:websocket:available", { detail: connDetail }));
+                        window.dispatchEvent(new CustomEvent("melodi:websocket:available", { detail: connDetail }));
+                    }
+                } else if (!this._isServerAvailable && wasAvailable) {
+                    if (typeof document !== "undefined") {
+                        document.dispatchEvent(new CustomEvent("melodi:websocket:unavailable", { detail: { reason: "Server reported unavailable" } }));
+                        window.dispatchEvent(new CustomEvent("melodi:websocket:unavailable", { detail: { reason: "Server reported unavailable" } }));
+                    }
+                }
+                return this._isServerAvailable;
+            }
+        } catch (e) {
+            this._isServerAvailable = false;
+        }
+        return this._isServerAvailable;
+    }
+
+    _startAvailabilityPoller() {
+        if (this._availabilityPoller) return;
+        this._availabilityPoller = setInterval(async () => {
+            const isAvail = await this.checkServerAvailability();
+            if (isAvail) {
+                if (this._availabilityPoller) {
+                    clearInterval(this._availabilityPoller);
+                    this._availabilityPoller = null;
+                }
+                this.connect(this.url || "/ws");
+            }
+        }, 30000);
+    }
+
     /**
      * Connect to the WebSocket server.
      * @param {string} url - The WebSocket URL (default: /ws)
      */
     connect(url = "/ws") {
         if (this.socket && (this.socket.readyState === WebSocket.CONNECTING || this.socket.readyState === WebSocket.OPEN)) {
+            return;
+        }
+
+        if (!this._isServerAvailable) {
+            console.log("[WS] WebSocket server is not active. Postponing connection.");
+            this._startAvailabilityPoller();
             return;
         }
 
@@ -113,6 +188,12 @@ class WebSocketManager {
             console.log("[WS] Connection established.");
             this._reconnectAttempts = 0;
             this.status = "connected";
+            this._isServerAvailable = true;
+
+            if (this._availabilityPoller) {
+                clearInterval(this._availabilityPoller);
+                this._availabilityPoller = null;
+            }
 
             try {
                 sessionStorage.removeItem("melodi_ws_unloading");
@@ -126,6 +207,12 @@ class WebSocketManager {
 
             this._emit("open", null);
             this._emit("status_change", { status: "connected", sessionId: this.sessionId });
+
+            if (typeof document !== "undefined") {
+                const connDetail = this.connection_status;
+                document.dispatchEvent(new CustomEvent("melodi:websocket:available", { detail: connDetail }));
+                window.dispatchEvent(new CustomEvent("melodi:websocket:available", { detail: connDetail }));
+            }
 
             // Automatically resubscribe to all active channels
             for (const ch of this.subscribedChannels) {
@@ -143,9 +230,25 @@ class WebSocketManager {
             this._handleMessage(event.data);
         };
 
-        this.socket.onclose = (event) => {
+        this.socket.onclose = async (event) => {
             console.log(`[WS] Connection closed (code: ${event.code}).`);
             this.socket = null;
+
+            // Check if backend service is still available
+            const serverAvailable = await this.checkServerAvailability();
+            if (!serverAvailable) {
+                this.status = "disconnected";
+                this._emit("status_change", { status: "disconnected", inGracePeriod: false });
+                this._emit("close", event);
+
+                if (typeof document !== "undefined") {
+                    document.dispatchEvent(new CustomEvent("melodi:websocket:unavailable", { detail: { code: event.code, inGracePeriod: false } }));
+                    window.dispatchEvent(new CustomEvent("melodi:websocket:unavailable", { detail: { code: event.code, inGracePeriod: false } }));
+                }
+
+                this._startAvailabilityPoller();
+                return;
+            }
 
             let isUnloading = false;
             try {
@@ -180,6 +283,11 @@ class WebSocketManager {
                 this.status = "disconnected";
                 this._emit("status_change", { status: "disconnected", inGracePeriod: false });
                 this._emit("close", event);
+            }
+
+            if (typeof document !== "undefined") {
+                document.dispatchEvent(new CustomEvent("melodi:websocket:unavailable", { detail: { code: event.code, inGracePeriod: (isUnloading || remaining > 0) } }));
+                window.dispatchEvent(new CustomEvent("melodi:websocket:unavailable", { detail: { code: event.code, inGracePeriod: (isUnloading || remaining > 0) } }));
             }
 
             this._scheduleReconnect();

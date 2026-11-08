@@ -1,7 +1,7 @@
 import os
 from typing import Any
 from core.routing import Router, Dispatcher, AdminDispatcher, AdminRouter   
-from core.utils import TimerManager, HookManager, MiddlewareManager, path_exist, read_file, WebSiteManager
+from core.utils import TimerManager, HookManager, MiddlewareManager, path_exist, read_file, WebSiteManager, AuthManager
 from core.component import Registry
 from core.module import ModuleManager
 from core.server import Server
@@ -60,6 +60,7 @@ class Application:
         self.public_router = Router(id="public")
 
         self.website_manager = WebSiteManager(app=self)
+        self.auth_manager = AuthManager(app=self)
 
         self.hook_manager = HookManager()
         self.timer_manager = TimerManager()
@@ -97,6 +98,7 @@ class Application:
         self.server.before_serving(self.build)
         self.server.before_serving(self.inject_org_settings)
         self.server.before_serving(self.websocket_manager.start)
+        self.server.after_serving(self.websocket_manager.stop)
 
     def restart(self):
         import scripts.stop
@@ -258,6 +260,9 @@ class Application:
 
             if "site_active" in settings and hasattr(self, "website_manager") and self.website_manager:
                 self.website_manager.site_active = str(settings["site_active"]).strip()
+
+            if hasattr(self, "auth_manager") and self.auth_manager:
+                self.auth_manager.sync_active_states_from_settings(settings)
         except Exception:
             org_theme = "melodi"
             pass

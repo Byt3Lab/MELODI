@@ -24,6 +24,7 @@ This document is the single authoritative reference for AI coding agents and dev
    - 8.6.1 Aperçu détaillé des 4 Architectures de Création de Pages (MPA, MPA + Réactivité, SPA, et Hybride MPA + Multi-SPA)
    - 8.7 Standard TypeScript et compilation co-localisée compressée
    - 8.8 Standard SCSS et compilation co-localisée compressée (Zéro CSS pur écrit à la main)
+   - 8.9 Standard des bibliothèques externes tierces (dossier libs/) et gestion Git / Build
 9. Security and context awareness
 10. Application entry and execution
 11. Module entry point pattern
@@ -2341,6 +2342,24 @@ npm run watch:ts
 # Compilation complète et ordonnée (TypeScript puis SCSS)
 npm run build
 ```
+
+### 8.9 Standard des bibliothèques externes tierces (dossier `libs/`) et gestion Git / Build
+
+Pour maintenir un dépôt Git épuré et un packaging de production déterministe, MELODI applique une règle stricte de séparation :
+
+1. **Emplacement obligatoire dans `static/libs/`** :
+   - Toute bibliothèque CSS ou JavaScript tierce (ex: Bootstrap, HTMX, Chart.js, librairies d'icônes, plugins tiers) doit obligatoirement être placée dans un sous-dossier dédié sous **`static/libs/`** :
+     - Pour le module système `base` : `base/static/libs/<nom_lib>/`
+     - Pour un module métier : `modules/<nom_module>/static/libs/<nom_lib>/`
+   - Le framework réactif interne **`base/static/melodiJS/`** est maintenu dans son répertoire dédié en lecture seule.
+
+2. **Règle Git universelle et pérenne** :
+   - Tous les fichiers `.js` et `.css` compilés issus des sources `.ts` et `.scss` de MELODI ERP sont **strictement ignorés par Git** et ne doivent jamais être commités dans le dépôt.
+   - Tout contenu situé dans n'importe quel dossier `**/static/libs/**` ou `**/static/lib/**` ainsi que `base/static/melodiJS/**` est **systématiquement préservé et suivi par Git**, sans jamais nécessiter de modifier `.gitignore` lors de l'ajout d'une nouvelle bibliothèque tierce.
+
+3. **Packaging de production (`scripts/build.py`)** :
+   - Lors de la génération des archives de distribution (`python scripts/build.py --core` ou `--mod`), **tous les fichiers sources `.ts` et `.scss` de MELODI ERP sont automatiquement exclus** de l'archive (seuls les fichiers `.js` et `.css` compilés sont livrés).
+   - Les dossiers de bibliothèques tierces (`libs/`, `lib/`, `melodiJS/`) sont automatiquement détectés et **préservés intacts** dans l'archive sans exclusion de typages ou de sources.
 
 ## 9. Security and context awareness
 

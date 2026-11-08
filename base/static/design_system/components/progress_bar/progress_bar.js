@@ -1,2 +1,0 @@
-(function(r){"use strict";class t{constructor(s){this.el=typeof s=="string"?document.querySelector(s):s}setValue(s){if(!this.el)return;const e=this.el.classList.contains("progress-bar")?this.el:this.el.querySelector(".progress-bar, .ds-progress-bar");e&&(e.style.width=`${s}%`,e.setAttribute("aria-valuenow",s))}}r.MelodiUI&&r.MelodiUI.register&&r.MelodiUI.register("ProgressBar",t)})(typeof window<"u"?window:void 0);
-//# sourceMappingURL=progress_bar.js.map

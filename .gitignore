@@ -244,3 +244,29 @@ pnpm-debug.log*
 *.js.map
 *.css.map
 
+# -----------------------------------------------------------------------------
+# MELODI ERP Compiled Assets (TypeScript -> .js, SCSS -> .css)
+# -----------------------------------------------------------------------------
+# Ignore compiled assets in base and modules
+base/static/*.js
+base/static/*.css
+base/static/components/**/*.js
+base/static/design_system/**/*.css
+base/static/design_system/**/*.js
+base/static/melodiUI/**/*.css
+base/static/melodiUI/**/*.js
+base/static/spa/**/*.js
+base/static/themes/**/*.css
+base/static/utils/**/*.js
+base/static/websocket/**/*.js
+modules/**/static/**/*.js
+modules/**/static/**/*.css
+
+# Whitelist external vendor libraries in any 'libs' or 'lib' directory (NEVER ignore)
+!**/static/libs/**
+!**/static/lib/**
+
+# Whitelist MelodiJS reactive core & build tool scripts
+!base/static/melodiJS/**
+!scripts/*.js
+
