@@ -1,0 +1,89 @@
+// =============================================================================
+// Styles SCSS Dédiés pour la SPA Paramètres (/admin/base/settings)
+// =============================================================================
+
+.settings-spa-root {
+  .ds-sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: var(--ds-radius, 6px);
+    text-decoration: none;
+    color: var(--ds-color-text-secondary, #475569);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: all 0.15s ease-in-out;
+    cursor: pointer;
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      opacity: 0.75;
+      transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
+    }
+
+    &:hover {
+      background-color: var(--ds-color-bg-hover, #f1f5f9);
+      color: var(--ds-color-primary, #0b5ed7);
+
+      .nav-icon {
+        opacity: 1;
+        transform: scale(1.05);
+      }
+    }
+
+    &.active {
+      background-color: var(--ds-color-primary-light, rgba(11, 94, 215, 0.08));
+      color: var(--ds-color-primary, #0b5ed7);
+      font-weight: 600;
+
+      .nav-icon {
+        opacity: 1;
+        filter: invert(28%) sepia(85%) saturate(2256%) hue-rotate(205deg) brightness(95%) contrast(98%);
+      }
+    }
+  }
+
+  .stat-card {
+    padding: 1rem 1.25rem;
+    border-radius: var(--ds-radius, 8px);
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    background: var(--ds-color-surface, #ffffff);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.06);
+    }
+  }
+
+  .ds-site-card {
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    border-radius: var(--ds-radius, 8px);
+    transition: all 0.2s ease-in-out;
+    background: var(--ds-color-surface, #ffffff);
+
+    &:hover {
+      box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.08);
+      border-color: var(--ds-color-primary, #0b5ed7);
+    }
+
+    &.is-active-site {
+      border: 2px solid var(--ds-color-success, #16a34a);
+      background: linear-gradient(to bottom right, var(--ds-color-surface, #ffffff), rgba(22, 163, 74, 0.02));
+    }
+  }
+
+  .ds-table-responsive {
+    border-radius: var(--ds-radius, 8px);
+    overflow: hidden;
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+  }
+
+  .table-success-light {
+    background-color: rgba(22, 163, 74, 0.06) !important;
+  }
+}

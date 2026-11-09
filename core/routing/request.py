@@ -75,9 +75,13 @@ class Request:
         return self.body
 
     def get_session(self, key:str, default=None):
+        if self.session is None:
+            return default
         return self.session.get(key, default)
 
     def get_cookie(self, key:str, default=None):
+        if self.cookies is None:
+            return default
         return self.cookies.get(key, default)
 
     def get_headers(self):

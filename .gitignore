@@ -251,11 +251,13 @@ pnpm-debug.log*
 base/static/*.js
 base/static/*.css
 base/static/components/**/*.js
+base/static/components/**/*.css
 base/static/design_system/**/*.css
 base/static/design_system/**/*.js
 base/static/melodiUI/**/*.css
 base/static/melodiUI/**/*.js
 base/static/spa/**/*.js
+base/static/spa/**/*.css
 base/static/themes/**/*.css
 base/static/utils/**/*.js
 base/static/websocket/**/*.js

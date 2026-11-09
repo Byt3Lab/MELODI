@@ -12,6 +12,7 @@ class TestBaseSettingsSPA(unittest.IsolatedAsyncioTestCase):
         self.app = MagicMock()
         self.module = MagicMock()
         self.module.app = self.app
+        self.module.t = MagicMock(return_value=None)
 
     async def test_01_get_settings_api(self):
         """Vérifie l'endpoint /api/base/settings."""
@@ -61,7 +62,7 @@ class TestBaseSettingsSPA(unittest.IsolatedAsyncioTestCase):
 
         base_mock = MagicMock()
         base_mock.inject_user_context = AsyncMock(return_value={})
-        base_mock.t = MagicMock(return_value=None)
+        base_mock.t = MagicMock(side_effect=lambda key, default=None, **kwargs: default or key)
         self.app.module_manager.modules = {"base": base_mock}
 
         res = Response()
@@ -75,6 +76,11 @@ class TestBaseSettingsSPA(unittest.IsolatedAsyncioTestCase):
         self.assertIn('id="settings-app"', html)
         self.assertIn('/static/base/spa/settings/app.js', html)
         self.assertIn('id="tpl-settings-general"', html)
+        self.assertIn('id="tpl-settings-services"', html)
+        self.assertIn('id="tpl-settings-geo"', html)
+        self.assertIn('Mode Scalable (Cluster Multi-Instances)', html)
+        self.assertIn('Télémétrie Matérielle Réelle de l\'Hôte', html)
+        self.assertIn('Référentiel Géographique Global', html)
         self.assertIn('Paramètres Système', html)
 
 

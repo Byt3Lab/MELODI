@@ -429,65 +429,10 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
         self.admin_router.add_route("/feedback", ModulesWebController.feedback, methods=["GET"])
 
-        # Redirections transparentes pour tous les anciens liens MPA vers les SPAs MelodiJS
-        async def _redir_roles(req, res): return res.redirect("/admin/base/users#/roles")
-        async def _redir_sessions(req, res): return res.redirect("/admin/base/users#/sessions")
-        async def _redir_logs(req, res): return res.redirect("/admin/base/users#/logs")
-        async def _redir_user_new(req, res): return res.redirect("/admin/base/users#/new")
-        async def _redir_contact_new(req, res): return res.redirect("/admin/base/contacts#/new")
-        async def _redir_branch_new(req, res): return res.redirect("/admin/base/branches#/new")
-        async def _redir_geo(req, res): return res.redirect("/admin/base/branches#/geo")
-        async def _redir_add_mod(req, res): return res.redirect("/admin/base/modules#/install")
-        async def _redir_themes(req, res): return res.redirect("/admin/base/appearance")
-        async def _redir_languages(req, res): return res.redirect("/admin/base/appearance#/languages")
-        async def _redir_settings_base(req, res): return res.redirect("/admin/base/settings")
-        async def _redir_settings_hub(req, res): return res.redirect("/admin/base/settings#/hub")
-        async def _redir_settings_curr(req, res): return res.redirect("/admin/base/settings#/currencies")
-        async def _redir_settings_taxes(req, res): return res.redirect("/admin/base/settings#/taxes")
-        async def _redir_settings_storage(req, res): return res.redirect("/admin/base/settings#/storage")
-        async def _redir_settings_cache(req, res): return res.redirect("/admin/base/settings#/cache")
-        async def _redir_settings_tasks(req, res): return res.redirect("/admin/base/settings#/tasks")
-        async def _redir_settings_email(req, res): return res.redirect("/admin/base/settings#/email")
-        async def _redir_settings_ws(req, res): return res.redirect("/admin/base/settings#/websocket")
-        async def _redir_settings_pm(req, res): return res.redirect("/admin/base/settings#/process-manager")
-        async def _redir_settings_server(req, res): return res.redirect("/admin/base/settings#/server")
-
-        self.admin_router.add_route("/users/roles", _redir_roles, methods=["GET"])
-        self.admin_router.add_route("/users/roles/<path:rest>", _redir_roles, methods=["GET"])
-        self.admin_router.add_route("/users/sessions", _redir_sessions, methods=["GET"])
-        self.admin_router.add_route("/users/activity-logs", _redir_logs, methods=["GET"])
-        self.admin_router.add_route("/users/add", _redir_user_new, methods=["GET"])
-        self.admin_router.add_route("/contacts/add", _redir_contact_new, methods=["GET"])
-        self.admin_router.add_route("/branches/add", _redir_branch_new, methods=["GET"])
-        self.admin_router.add_route("/logs", _redir_logs, methods=["GET"])
-        self.admin_router.add_route("/add_module", _redir_add_mod, methods=["GET"])
-        self.admin_router.add_route("/themes", _redir_themes, methods=["GET"])
-        self.admin_router.add_route("/themes/<path:rest>", _redir_themes, methods=["GET"])
-        self.admin_router.add_route("/languages", _redir_languages, methods=["GET"])
-        self.admin_router.add_route("/settings/org", _redir_settings_base, methods=["GET"])
-        self.admin_router.add_route("/settings/license", _redir_settings_hub, methods=["GET"])
-        self.admin_router.add_route("/settings/hub", _redir_settings_hub, methods=["GET"])
-        self.admin_router.add_route("/settings/currencies", _redir_settings_curr, methods=["GET"])
-        self.admin_router.add_route("/settings/currencies/rates", _redir_settings_curr, methods=["GET"])
-        self.admin_router.add_route("/settings/taxes", _redir_settings_taxes, methods=["GET"])
-        self.admin_router.add_route("/settings/geo", _redir_geo, methods=["GET"])
-        self.admin_router.add_route("/settings/storage", _redir_settings_storage, methods=["GET"])
-        self.admin_router.add_route("/settings/storage/<path:sub>", _redir_settings_storage, methods=["GET"])
-        self.admin_router.add_route("/settings/cache", _redir_settings_cache, methods=["GET"])
-        self.admin_router.add_route("/settings/cache/<path:sub>", _redir_settings_cache, methods=["GET"])
-        self.admin_router.add_route("/settings/tasks", _redir_settings_tasks, methods=["GET"])
-        self.admin_router.add_route("/settings/tasks/<path:sub>", _redir_settings_tasks, methods=["GET"])
-        self.admin_router.add_route("/settings/smtp", _redir_settings_email, methods=["GET"])
-        self.admin_router.add_route("/settings/email", _redir_settings_email, methods=["GET"])
-        self.admin_router.add_route("/settings/email/<path:sub>", _redir_settings_email, methods=["GET"])
-        self.admin_router.add_route("/settings/websocket", _redir_settings_ws, methods=["GET"])
-        self.admin_router.add_route("/settings/websocket/<path:sub>", _redir_settings_ws, methods=["GET"])
-        self.admin_router.add_route("/settings/process-manager", _redir_settings_pm, methods=["GET"])
-        self.admin_router.add_route("/settings/process-manager/<path:sub>", _redir_settings_pm, methods=["GET"])
-        self.admin_router.add_route("/settings/server", _redir_settings_server, methods=["GET"])
-        self.admin_router.add_route("/settings/workers", _redir_settings_server, methods=["GET"])
-        self.admin_router.add_route("/settings/widgets", _redir_settings_base, methods=["GET"])
-        self.admin_router.add_route("/settings/web_sites", _redir_settings_base, methods=["GET"])
+        self.admin_router.add_route("/settings/web_sites/on", SettingsWebController.settings_web_site_on, methods=["GET"])
+        self.admin_router.add_route("/settings/web-sites/on", SettingsWebController.settings_web_site_on, methods=["GET"])
+        self.admin_router.add_route("/settings/web_sites_clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
+        self.admin_router.add_route("/settings/web-sites/clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
 
   
     def _register_api_routes(self):
@@ -549,10 +494,22 @@ class Base(ApplicationModule):
         self.api_router.add_route("/settings/tax-rules", SettingsAPIController.save_tax_rule, methods=["POST"])
         self.api_router.add_route("/settings/tax-rules", SettingsAPIController.delete_tax_rule, methods=["DELETE"])
         self.api_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
+        self.api_router.add_route("/settings/cache/stats", SettingsAPIController.get_cache_stats, methods=["GET"])
         self.api_router.add_route("/settings/email/test", SettingsAPIController.test_email, methods=["POST"])
         self.api_router.add_route("/settings/currencies/rates", SettingsAPIController.get_exchange_rates, methods=["GET"])
         self.api_router.add_route("/settings/currencies/rates", SettingsAPIController.save_exchange_rate, methods=["POST"])
         self.api_router.add_route("/settings/currencies/rates", SettingsAPIController.delete_exchange_rate, methods=["DELETE"])
+        self.api_router.add_route("/settings/currencies/set-default", SettingsAPIController.set_default_currency, methods=["POST"])
+        self.api_router.add_route("/settings/web-sites", SettingsAPIController.get_web_sites, methods=["GET"])
+        self.api_router.add_route("/settings/web-sites/set-active", SettingsAPIController.set_active_web_site, methods=["POST"])
+        self.api_router.add_route("/settings/web-sites/set-default", SettingsAPIController.set_active_web_site, methods=["POST"])
+        self.api_router.add_route("/settings/web-sites/clear", SettingsAPIController.clear_active_web_site, methods=["POST"])
+        self.api_router.add_route("/settings/geo-data", SettingsAPIController.get_geo_data, methods=["GET"])
+        self.api_router.add_route("/settings/smtp-accounts", SettingsAPIController.get_smtp_accounts, methods=["GET"])
+        self.api_router.add_route("/settings/smtp-accounts", SettingsAPIController.save_smtp_account, methods=["POST"])
+        self.api_router.add_route("/settings/smtp-accounts/delete", SettingsAPIController.delete_smtp_account, methods=["POST", "DELETE"])
+        self.api_router.add_route("/settings/storage", SettingsAPIController.get_storage_settings, methods=["GET"])
+        self.api_router.add_route("/settings/storage", SettingsAPIController.save_storage_settings, methods=["POST"])
         self.api_router.add_route("/settings/server-metrics", SettingsAPIController.get_server_metrics, methods=["GET"])
         self.api_router.add_route("/settings/license", SettingsAPIController.get_license, methods=["GET"])
         self.api_router.add_route("/settings/license/activate", SettingsAPIController.activate_license, methods=["POST"])
@@ -563,6 +520,8 @@ class Base(ApplicationModule):
         self.api_router.add_route("/settings/websocket/test-ping", SettingsAPIController.test_websocket_ping, methods=["POST"])
         self.api_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
         self.api_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
+        self.api_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
+        self.api_router.add_route("/settings/server-workers", SettingsAPIController.save_server_workers, methods=["POST"])
 
         self.api_router.add_route("/contacts", ContactsAPIController.get_contacts, methods=["GET"])
         self.api_router.add_route("/contacts", ContactsAPIController.create_contact, methods=["POST"])
@@ -632,7 +591,34 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/settings/tax-rules", SettingsAPIController.save_tax_rule, methods=["POST"])
         self.api_admin_router.add_route("/settings/tax-rules", SettingsAPIController.delete_tax_rule, methods=["DELETE"])
         self.api_admin_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
+        self.api_admin_router.add_route("/settings/cache/stats", SettingsAPIController.get_cache_stats, methods=["GET"])
         self.api_admin_router.add_route("/settings/email/test", SettingsAPIController.test_email, methods=["POST"])
+        self.api_admin_router.add_route("/settings/currencies/rates", SettingsAPIController.get_exchange_rates, methods=["GET"])
+        self.api_admin_router.add_route("/settings/currencies/rates", SettingsAPIController.save_exchange_rate, methods=["POST"])
+        self.api_admin_router.add_route("/settings/currencies/rates", SettingsAPIController.delete_exchange_rate, methods=["DELETE"])
+        self.api_admin_router.add_route("/settings/currencies/set-default", SettingsAPIController.set_default_currency, methods=["POST"])
+        self.api_admin_router.add_route("/settings/web-sites", SettingsAPIController.get_web_sites, methods=["GET"])
+        self.api_admin_router.add_route("/settings/web-sites/set-active", SettingsAPIController.set_active_web_site, methods=["POST"])
+        self.api_admin_router.add_route("/settings/web-sites/set-default", SettingsAPIController.set_active_web_site, methods=["POST"])
+        self.api_admin_router.add_route("/settings/web-sites/clear", SettingsAPIController.clear_active_web_site, methods=["POST"])
+        self.api_admin_router.add_route("/settings/geo-data", SettingsAPIController.get_geo_data, methods=["GET"])
+        self.api_admin_router.add_route("/settings/smtp-accounts", SettingsAPIController.get_smtp_accounts, methods=["GET"])
+        self.api_admin_router.add_route("/settings/smtp-accounts", SettingsAPIController.save_smtp_account, methods=["POST"])
+        self.api_admin_router.add_route("/settings/smtp-accounts/delete", SettingsAPIController.delete_smtp_account, methods=["POST", "DELETE"])
+        self.api_admin_router.add_route("/settings/storage", SettingsAPIController.get_storage_settings, methods=["GET"])
+        self.api_admin_router.add_route("/settings/storage", SettingsAPIController.save_storage_settings, methods=["POST"])
+        self.api_admin_router.add_route("/settings/server-metrics", SettingsAPIController.get_server_metrics, methods=["GET"])
+        self.api_admin_router.add_route("/settings/license", SettingsAPIController.get_license, methods=["GET"])
+        self.api_admin_router.add_route("/settings/license/activate", SettingsAPIController.activate_license, methods=["POST"])
+        self.api_admin_router.add_route("/settings/hub/sync", SettingsAPIController.sync_hub, methods=["POST"])
+        self.api_admin_router.add_route("/settings/process-manager", SettingsAPIController.get_process_manager_status, methods=["GET"])
+        self.api_admin_router.add_route("/settings/process-manager/reload", SettingsAPIController.reload_process_manager, methods=["POST"])
+        self.api_admin_router.add_route("/settings/websocket/status", SettingsAPIController.get_websocket_status, methods=["GET"])
+        self.api_admin_router.add_route("/settings/websocket/test-ping", SettingsAPIController.test_websocket_ping, methods=["POST"])
+        self.api_admin_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
+        self.api_admin_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
+        self.api_admin_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
+        self.api_admin_router.add_route("/settings/server-workers", SettingsAPIController.save_server_workers, methods=["POST"])
 
         self.api_admin_router.add_route("/contacts", ContactsAPIController.get_contacts, methods=["GET"])
         self.api_admin_router.add_route("/contacts", ContactsAPIController.create_contact, methods=["POST"])
@@ -1964,7 +1950,7 @@ class Base(ApplicationModule):
                 {"label": "Contacts", "icon": "name=contact_page&fill=white", "url": "/admin/base/contacts", "required_permission": "base.contacts:read"},
                 {"label": "Agences", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches", "required_permission": "base.branches:read", "children": [
                     {"label": "Succursales", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches", "required_permission": "base.branches:read"},
-                    {"label": "Référentiel Géo", "icon": "name=public&fill=white", "url": "/admin/base/branches#/geo", "required_permission": "base.branches:read"},
+                    {"label": "Référentiel Géo", "icon": "name=public&fill=white", "url": "/admin/base/settings#/geo", "required_permission": "base.branches:read"},
                 ]},
                 {"label": "Médiathèque", "icon": "name=perm_media&fill=white", "url": "/admin/base/media", "required_permission": "base.media:read"},
                 {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin", "children": [
@@ -1975,11 +1961,13 @@ class Base(ApplicationModule):
                 {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write", "children": [
                     {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
                     {"label": "Licence ERP", "icon": "name=key&fill=white", "url": "/admin/base/settings#/hub", "required_permission": "base.settings:write"},
-                    {"label": "Organisation", "icon": "name=business&fill=white", "url": "/admin/base/settings#/general", "required_permission": "base.settings:write"},
+                    {"label": "Organisation", "icon": "name=business&fill=white", "url": "/admin/base/settings#/organization", "required_permission": "base.settings:write"},
+                    {"label": "Sites Web", "icon": "name=web&fill=white", "url": "/admin/base/settings#/websites", "required_permission": "base.settings:write"},
+                    {"label": "Sécurité & Auth", "icon": "name=security&fill=white", "url": "/admin/base/settings#/auth-extensions", "required_permission": "base.settings:write"},
                     {"label": "Serveurs SMTP", "icon": "name=mail&fill=white", "url": "/admin/base/settings#/email", "required_permission": "base.settings:write"},
                     {"label": "Devises & Taux", "icon": "name=payments&fill=white", "url": "/admin/base/settings#/currencies", "required_permission": "base.settings:write"},
                     {"label": "Taxes & Fiscalité", "icon": "name=receipt_long&fill=white", "url": "/admin/base/settings#/taxes", "required_permission": "base.settings:write"},
-                    {"label": "Géographie", "icon": "name=public&fill=white", "url": "/admin/base/branches#/geo", "required_permission": "base.settings:write"},
+                    {"label": "Géographie", "icon": "name=public&fill=white", "url": "/admin/base/settings#/geo", "required_permission": "base.settings:write"},
                     {"label": "Stockage", "icon": "name=inventory_2&fill=white", "url": "/admin/base/settings#/storage", "required_permission": "base.settings:write"},
                     {"label": "Performances & Cache", "icon": "name=speed&fill=white", "url": "/admin/base/settings#/cache", "required_permission": "base.settings:write"},
                     {"label": "Tâches planifiées", "icon": "name=schedule&fill=white", "url": "/admin/base/settings#/tasks", "required_permission": "base.settings:write"},

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * MELODI ERP — Client-Side User Permissions Engine
  * TypeScript Source
@@ -8,7 +9,9 @@
  * 3. has_rule(rule, matchMode) (Alias for has_permission)
  */
 
-export interface UserPermissionData {
+export {};
+
+interface UserPermissionData {
     user_id: string | null;
     username: string | null;
     is_sudo: boolean;
@@ -19,10 +22,17 @@ export interface UserPermissionData {
 declare global {
     interface Window {
         MelodiUserPermission?: typeof UserPermission;
+        melodi: {
+            user_permission?: UserPermission;
+            user_permissions?: UserPermission;
+            has_permission?: (permission: string | string[], matchMode?: 'any' | 'all') => boolean;
+            has_rule?: (rule: string | string[], matchMode?: 'any' | 'all') => boolean;
+            [key: string]: any;
+        };
     }
 }
 
-export class UserPermission {
+class UserPermission {
     user_id: string | null;
     username: string | null;
     is_sudo: boolean;

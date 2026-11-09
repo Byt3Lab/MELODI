@@ -22,3 +22,36 @@ class SettingsWebController:
         content.add_template("spa/settings_shell.html")
         page = Page("Paramètres Système", admin_layout(content))
         return await response.render_page(page)
+
+    @staticmethod
+    async def settings_web_site_on(request: Request, response: Response):
+        """
+        Active un site web via URL directe (rétrocompatibilité MPA)
+        et redirige vers la SPA Paramètres (#/websites).
+        """
+        web_site = request.query.get("web_site") or request.query.get("site")
+        ws_mgr = getattr(request.app, "website_manager", None)
+        if ws_mgr and web_site:
+            try:
+                if web_site == "base" and "base" not in ws_mgr.list_sites:
+                    base_mod = request.app.module_manager.modules.get("base") if hasattr(request.app, "module_manager") else None
+                    router = base_mod.router if base_mod else getattr(request.app, "router", None)
+                    ws_mgr.register_site("base", router, {"name": "base site web", "title": "site par defaut", "description": "site par defaut"})
+                ws_mgr.set_site_active(web_site)
+            except Exception as e:
+                pass
+        return response.redirect("/admin/base/settings#/websites")
+
+    @staticmethod
+    async def settings_web_sites_clear(request: Request, response: Response):
+        """
+        Réinitialise le site actif sur 'base' via URL directe (rétrocompatibilité MPA)
+        et redirige vers la SPA Paramètres (#/websites).
+        """
+        ws_mgr = getattr(request.app, "website_manager", None)
+        if ws_mgr:
+            try:
+                ws_mgr.clear()
+            except Exception:
+                pass
+        return response.redirect("/admin/base/settings#/websites")

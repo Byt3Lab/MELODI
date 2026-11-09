@@ -195,14 +195,18 @@ def ds_empty_state(
     css_class: str = "",
     extra_attrs: str = "",
     children: list[Component] | Component | None = None,
+    *,
+    subtitle: str | None = None,
+    **kwargs,
 ) -> Component:
     """Factory helper for EmptyState component."""
+    final_desc = subtitle if (subtitle is not None and description == "Il n'y a actuellement aucun élément à afficher.") else description
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.empty_state",
         context={
             "title": title,
-            "description": description,
+            "description": final_desc,
             "icon": icon,
             "action_label": action_label,
             "action_url": action_url,

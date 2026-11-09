@@ -37,10 +37,33 @@ def _cached_read_template(module_name: str, rel_path: str) -> str:
     return ""
 
 
+_jinja_env: jinja2.Environment | None = None
+
+
+def _get_jinja_env() -> jinja2.Environment:
+    global _jinja_env
+    if _jinja_env is None:
+        import os
+        template_dirs = []
+        base_tpl = join_paths(PATH_DIR_BASE_MODULE, "templates")
+        if path_exist(base_tpl):
+            template_dirs.append(base_tpl)
+        if path_exist(PATH_DIR_MODULES):
+            for m in os.listdir(PATH_DIR_MODULES):
+                p = join_paths(PATH_DIR_MODULES, m, "templates")
+                if path_exist(p):
+                    template_dirs.append(p)
+        _jinja_env = jinja2.Environment(loader=jinja2.FileSystemLoader(template_dirs))
+    return _jinja_env
+
+
 @lru_cache(maxsize=512)
 def _cached_jinja_template(template_str: str) -> jinja2.Template:
     """Compile and cache Jinja2 Template AST/bytecode in RAM (language-independent)."""
-    return jinja2.Template(template_str)
+    try:
+        return _get_jinja_env().from_string(template_str)
+    except Exception:
+        return jinja2.Template(template_str)
 
 
 @lru_cache(maxsize=1)
