@@ -25,6 +25,11 @@ class StaticWebController:
             content = re.sub(r'(<svg)', f'\\1 width="{size}" height="{size}"', content)
 
         if fill:
+            if fill.startswith("%23"):
+                fill = "#" + fill[3:]
+            elif re.match(r'^[0-9a-fA-F]{3,8}$', fill):
+                fill = f"#{fill}"
+
             if re.search(r'<svg[^>]*\sfill="[^"]*"', content):
                 content = re.sub(r'(<svg[^>]*\s)fill="[^"]*"', f'\\1fill="{fill}"', content)
             else:

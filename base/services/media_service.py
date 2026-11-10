@@ -65,6 +65,7 @@ class MediaService(Service):
         thumbnail_url = variants_data.get("thumbnail") or (url if media.media_type == "image" else None)
 
         return {
+            "id": media.media_id,
             "media_id": media.media_id,
             "filename": media.filename,
             "original_name": media.original_name,

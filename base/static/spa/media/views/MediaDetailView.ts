@@ -56,6 +56,8 @@ export const MediaDetailView: ComponentDef = {
 
     async saveMetadata(this: any) {
       if (!this.media) return;
+      const mediaId = this.media.media_id || this.media.id;
+      if (!mediaId) return;
       this.saving = true;
       const payload: MediaUpdatePayload = {
         title: this.form.title,
@@ -64,7 +66,7 @@ export const MediaDetailView: ComponentDef = {
         description: this.form.description,
       };
       const res = await this.$store.dispatch('updateMetadata', {
-        mediaId: this.media.id,
+        mediaId: mediaId,
         metadata: payload,
       });
       this.saving = false;
@@ -78,7 +80,9 @@ export const MediaDetailView: ComponentDef = {
 
     async deleteMedia(this: any) {
       if (!this.media) return;
-      const res = await this.$store.dispatch('deleteMedia', this.media.id);
+      const mediaId = this.media.media_id || this.media.id;
+      if (!mediaId) return;
+      const res = await this.$store.dispatch('deleteMedia', mediaId);
       if (res && res.success) {
         this.goBack();
       }

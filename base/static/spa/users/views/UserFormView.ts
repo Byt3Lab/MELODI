@@ -57,16 +57,35 @@ export const UserFormView = {
       }
     },
 
+    getUserId() {
+      if (this.$router) {
+        const p = typeof this.$router.params === 'function' ? this.$router.params() : (this.$router.params || {});
+        if (p && p.id) return p.id;
+      }
+      if (this.$route && this.$route.params && this.$route.params.id) {
+        return this.$route.params.id;
+      }
+      const path = (this.$router && typeof this.$router.currentRoute === 'function')
+        ? this.$router.currentRoute()
+        : (window.location.hash || '');
+      const match = path.match(/(?:#|\/)?edit\/([^/?#]+)/);
+      if (match && match[1]) {
+        return decodeURIComponent(match[1]);
+      }
+      return null;
+    },
+
     async loadUser(id) {
       const data = await this.$store.dispatch('fetchUserDetail', id);
       if (data) {
+        const parts = (data.display_name && data.display_name !== data.username) ? data.display_name.split(' ') : [];
         this.form = {
           user_id: data.user_id,
           username: data.username || '',
           password: '',
           contact_id: data.contact_id || '',
-          first_name: data.first_name || '',
-          last_name: data.last_name || '',
+          first_name: data.first_name || parts[0] || '',
+          last_name: data.last_name || parts.slice(1).join(' ') || '',
           email: data.email || '',
           phone: data.phone || '',
           is_active: data.is_active !== false,
@@ -90,14 +109,24 @@ export const UserFormView = {
         this.saving = false;
       }
     },
+
+    async init() {
+      this.$store.dispatch('fetchMetadata');
+      const userId = this.getUserId();
+      if (userId) {
+        await this.loadUser(userId);
+      }
+    },
   },
 
   mounted() {
-    this.$store.dispatch('fetchMetadata');
-    const params = this.$router.currentRoute ? this.$router.currentRoute.params : {};
-    if (params && params.id) {
-      this.loadUser(params.id);
-    }
+    this.init();
+  },
+
+  hooks: {
+    mounted() {
+      this.init();
+    },
   },
 
   template: { el: '#tpl-user-form' },

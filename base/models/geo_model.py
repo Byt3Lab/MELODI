@@ -114,6 +114,7 @@ class RegionModel(BaseModel):
     def to_dict(self) -> dict:
         return {
             "id": self.id,
+            "code": self.id,
             "country_id": self.country_id,
             "name": self.name,
         }
@@ -150,6 +151,7 @@ class CityModel(BaseModel):
     def to_dict(self) -> dict:
         return {
             "id": self.id,
+            "code": self.id,
             "region_id": self.region_id,
             "name": self.name,
             "postal_code": self.postal_code,

@@ -9,6 +9,7 @@ export const store = new MelodiStore({
     permissions: [],
     sessions: [],
     logs: [],
+    activityLogs: [],
     loading: false,
     error: null,
     successMessage: null,
@@ -21,22 +22,30 @@ export const store = new MelodiStore({
 
   mutations: {
     SET_USERS(state, payload) {
-      state.users = payload.data || [];
+      if (Array.isArray(payload)) {
+        state.users = payload;
+      } else if (payload && Array.isArray(payload.data)) {
+        state.users = payload.data;
+      } else {
+        state.users = [];
+      }
     },
     SET_ROLES(state, roles) {
-      state.roles = roles || [];
+      state.roles = Array.isArray(roles) ? roles : (roles && Array.isArray(roles.data) ? roles.data : []);
     },
     SET_BRANCHES(state, branches) {
-      state.branches = branches || [];
+      state.branches = Array.isArray(branches) ? branches : (branches && Array.isArray(branches.data) ? branches.data : []);
     },
     SET_PERMISSIONS(state, perms) {
-      state.permissions = perms || [];
+      state.permissions = Array.isArray(perms) ? perms : (perms && Array.isArray(perms.data) ? perms.data : []);
     },
     SET_SESSIONS(state, sessions) {
-      state.sessions = sessions || [];
+      state.sessions = Array.isArray(sessions) ? sessions : (sessions && Array.isArray(sessions.data) ? sessions.data : []);
     },
     SET_LOGS(state, logs) {
-      state.logs = logs || [];
+      const list = Array.isArray(logs) ? logs : (logs && Array.isArray(logs.data) ? logs.data : []);
+      state.logs = list;
+      state.activityLogs = list;
     },
     SET_LOADING(state, val) {
       state.loading = !!val;
@@ -60,9 +69,18 @@ export const store = new MelodiStore({
           window.melodi.api.get('/api/base/branches?mode=select'),
           window.melodi.api.get('/api/base/permissions'),
         ]);
-        if (rRes && rRes.data && rRes.data.success) commit('SET_ROLES', rRes.data.data);
-        if (bRes && bRes.data && bRes.data.success) commit('SET_BRANCHES', bRes.data.data);
-        if (pRes && pRes.data && pRes.data.success) commit('SET_PERMISSIONS', pRes.data.data);
+        if (rRes) {
+          const rList = Array.isArray(rRes) ? rRes : (rRes.data || []);
+          commit('SET_ROLES', rList);
+        }
+        if (bRes) {
+          const bList = Array.isArray(bRes) ? bRes : (bRes.data || []);
+          commit('SET_BRANCHES', bList);
+        }
+        if (pRes) {
+          const pList = Array.isArray(pRes) ? pRes : (pRes.data || []);
+          commit('SET_PERMISSIONS', pList);
+        }
       } catch (e) {
         console.warn('Metadata load error', e);
       }
@@ -78,10 +96,10 @@ export const store = new MelodiStore({
         if (state.filters.status) params.status = state.filters.status;
 
         const res = await window.melodi.api.get('/api/base/users', { params });
-        if (res && res.data && res.data.success) {
-          commit('SET_USERS', res.data);
+        if (res && res.success !== false) {
+          commit('SET_USERS', res.data || res);
         } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur de chargement');
+          commit('SET_ERROR', (res && res.error) || 'Erreur de chargement');
         }
       } catch (e) {
         commit('SET_ERROR', e.message || 'Impossible de joindre le serveur');
@@ -93,8 +111,8 @@ export const store = new MelodiStore({
     async fetchUserDetail({ commit }, userId) {
       try {
         const res = await window.melodi.api.get('/api/base/users/detail', { params: { user_id: userId } });
-        if (res && res.data && res.data.success) {
-          return res.data.data;
+        if (res && res.success !== false) {
+          return res.data || res;
         }
         return null;
       } catch (e) {
@@ -113,12 +131,12 @@ export const store = new MelodiStore({
           res = await window.melodi.api.post('/api/base/users', userData);
         }
 
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Enregistré');
+        if (res && res.success !== false) {
+          commit('SET_SUCCESS_MESSAGE', res.message || 'Enregistré');
           dispatch('fetchUsers');
           return true;
         } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur lors de l’enregistrement');
+          commit('SET_ERROR', (res && res.error) || 'Erreur lors de l’enregistrement');
           return false;
         }
       } catch (e) {
@@ -130,7 +148,7 @@ export const store = new MelodiStore({
     async toggleUser({ commit, dispatch }, userId) {
       try {
         const res = await window.melodi.api.post('/api/base/users/toggle', { user_id: userId });
-        if (res && res.data && res.data.success) {
+        if (res && res.success !== false) {
           dispatch('fetchUsers');
           return true;
         }
@@ -144,12 +162,12 @@ export const store = new MelodiStore({
       commit('SET_ERROR', null);
       try {
         const res = await window.melodi.api.delete(`/api/base/users?user_id=${encodeURIComponent(userId)}`);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Utilisateur supprimé');
+        if (res && res.success !== false) {
+          commit('SET_SUCCESS_MESSAGE', res.message || 'Utilisateur supprimé');
           dispatch('fetchUsers');
           return true;
         } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur lors de la suppression');
+          commit('SET_ERROR', (res && res.error) || 'Erreur lors de la suppression');
           return false;
         }
       } catch (e) {
@@ -161,7 +179,7 @@ export const store = new MelodiStore({
     async saveRole({ commit, dispatch }, roleData) {
       try {
         const res = await window.melodi.api.post('/api/base/roles', roleData);
-        if (res && res.data && res.data.success) {
+        if (res && res.success !== false) {
           dispatch('fetchMetadata');
           return true;
         }
@@ -174,7 +192,7 @@ export const store = new MelodiStore({
     async deleteRole({ commit, dispatch }, roleId) {
       try {
         const res = await window.melodi.api.delete(`/api/base/roles?role_id=${encodeURIComponent(roleId)}`);
-        if (res && res.data && res.data.success) {
+        if (res && res.success !== false) {
           dispatch('fetchMetadata');
           return true;
         }
@@ -187,8 +205,8 @@ export const store = new MelodiStore({
     async fetchSessions({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/sessions');
-        if (res && res.data && res.data.success) {
-          commit('SET_SESSIONS', res.data.data);
+        if (res && res.success !== false) {
+          commit('SET_SESSIONS', res.data || res);
         }
       } catch (e) {
         console.warn('Sessions load failed', e);
@@ -198,12 +216,16 @@ export const store = new MelodiStore({
     async fetchLogs({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/activity-logs');
-        if (res && res.data && res.data.success) {
-          commit('SET_LOGS', res.data.data);
+        if (res && res.success !== false) {
+          commit('SET_LOGS', res.data || res);
         }
       } catch (e) {
         console.warn('Logs load failed', e);
       }
+    },
+
+    async fetchActivityLogs({ dispatch }) {
+      return dispatch('fetchLogs');
     },
   },
 });

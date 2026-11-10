@@ -181,6 +181,53 @@ class Base(ApplicationModule):
         except Exception as e:
             print("Error generating instance UUID in base module:", e)
 
+    async def ensure_default_geo_zone_and_currency(self):
+        """
+        S'assure qu'au moins une zone géographique existe et qu'elle est liée aux pays et agences,
+        et garantit la présence de la devise par défaut du système.
+        """
+        try:
+            from base.models.geo_model import CountryModel, GeographicZoneModel
+            from base.models.branch_model import BranchModel
+            from base.repositories.setting_repository import SettingRepository
+            from sqlalchemy import select, update
+
+            # 1. Zone géographique par défaut
+            async with self.app.db.get_session() as session:
+                stmt_any_zone = select(GeographicZoneModel)
+                has_zone = (await session.execute(stmt_any_zone)).scalars().first()
+                if not has_zone:
+                    stmt_countries = select(CountryModel)
+                    countries = (await session.execute(stmt_countries)).scalars().all()
+                    if countries:
+                        primary_c = countries[0]
+                        z_name = f"Zone {primary_c.name}"
+                        default_zone = GeographicZoneModel(
+                            name=z_name,
+                            description=f"Zone géographique et commerciale principale pour {primary_c.name}."
+                        )
+                        for c in countries:
+                            default_zone.countries.append(c)
+                        session.add(default_zone)
+                        await session.commit()
+                        await session.refresh(default_zone)
+
+                        # Mettre à jour les agences sans zone_id
+                        await session.execute(
+                            update(BranchModel).where(BranchModel.zone_id.is_(None)).values(zone_id=default_zone.id)
+                        )
+                        await session.commit()
+                        print(f"[MELODI Base] Zone géographique par défaut '{z_name}' initialisée avec succès.")
+
+            # 2. Paramètre org_currency
+            repo_settings = SettingRepository(self)
+            current_org_curr = await repo_settings.get_setting("org_currency")
+            if not current_org_curr:
+                fallback_curr = (await repo_settings.get_setting("currency")) or (await repo_settings.get_setting("org_default_currency")) or getattr(self.app.config, "CURRENCY", "XAF") or "XAF"
+                await repo_settings.set_setting("org_currency", fallback_curr)
+        except Exception as e:
+            print("[MELODI Base] Erreur initialisation zone géographique et devise par défaut:", e)
+
     async def load(self):
         # En mode développement, on lance les migrations locales de développement.
         # En production, la migration se fait via notre système de migration mis en place.
@@ -188,6 +235,7 @@ class Base(ApplicationModule):
             await self.run_dev_migrations()
 
         await self.ensure_instance_uuid()
+        await self.ensure_default_geo_zone_and_currency()
 
         self.init_load()
 
@@ -482,6 +530,8 @@ class Base(ApplicationModule):
         self.api_router.add_route("/activity-logs", UsersAPIController.get_activity_logs, methods=["GET"])
         self.api_router.add_route("/settings", SettingsAPIController.get_settings, methods=["GET"])
         self.api_router.add_route("/settings", SettingsAPIController.save_settings, methods=["POST"])
+        self.api_router.add_route("/settings/upload-logo", SettingsAPIController.upload_logo, methods=["POST"])
+        self.api_router.add_route("/settings/upload-favicon", SettingsAPIController.upload_favicon, methods=["POST"])
         self.api_router.add_route("/settings/services", SettingsAPIController.get_services_status, methods=["GET"])
         self.api_router.add_route("/settings/currencies", SettingsAPIController.get_currencies, methods=["GET"])
         self.api_router.add_route("/settings/currencies", SettingsAPIController.save_currency, methods=["POST"])
@@ -602,6 +652,8 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/settings/web-sites/set-default", SettingsAPIController.set_active_web_site, methods=["POST"])
         self.api_admin_router.add_route("/settings/web-sites/clear", SettingsAPIController.clear_active_web_site, methods=["POST"])
         self.api_admin_router.add_route("/settings/geo-data", SettingsAPIController.get_geo_data, methods=["GET"])
+        self.api_admin_router.add_route("/settings/upload-logo", SettingsAPIController.upload_logo, methods=["POST"])
+        self.api_admin_router.add_route("/settings/upload-favicon", SettingsAPIController.upload_favicon, methods=["POST"])
         self.api_admin_router.add_route("/settings/smtp-accounts", SettingsAPIController.get_smtp_accounts, methods=["GET"])
         self.api_admin_router.add_route("/settings/smtp-accounts", SettingsAPIController.save_smtp_account, methods=["POST"])
         self.api_admin_router.add_route("/settings/smtp-accounts/delete", SettingsAPIController.delete_smtp_account, methods=["POST", "DELETE"])
@@ -1759,18 +1811,26 @@ class Base(ApplicationModule):
         special_admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
         special_admin_router.add_route("/appearance", ThemesWebController.admin_appearance, methods=["GET"])
         special_admin_router.add_route("/media", MediaWebController.admin_media, methods=["GET"])
+        special_admin_router.add_route("/static_base_icons", StaticWebController.static_base_icons, methods=["GET"])
+        special_admin_router.add_route("/static_module_img", StaticWebController.static_module_img, methods=["GET"])
+        special_admin_router.add_route("/static_org_img", StaticWebController.static_org_img, methods=["GET"])
         
         self.app.admin_router.add_router(special_admin_router, url_prefix="")
 
         # Dedicated router for root-level web routes not belonging to admin
         special_web_router = Router(id="base_web_special", module=self)
 
-        special_web_router.add_route("/static_base_icons", StaticWebController.static_base_icons, methods=["GET"])
-        special_web_router.add_route("/static_module_img", StaticWebController.static_module_img, methods=["GET"])
-        special_web_router.add_route("/static_org_img", StaticWebController.static_org_img, methods=["GET"])
-        special_web_router.add_route("/media/<path:relative_path>", MediaWebController.serve_media, methods=["GET"])
-        special_web_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
-        special_web_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
+        special_web_routes = [
+            ("/static_base_icons", StaticWebController.static_base_icons, ["GET"]),
+            ("/static_module_img", StaticWebController.static_module_img, ["GET"]),
+            ("/static_org_img", StaticWebController.static_org_img, ["GET"]),
+            ("/media/<path:relative_path>", MediaWebController.serve_media, ["GET"]),
+            ("/set-language", LanguagesWebController.switch_session_language, ["GET"]),
+            ("/set-theme", ThemesWebController.set_user_theme, ["GET", "POST"]),
+        ]
+        for route_path, controller, methods in special_web_routes:
+            special_web_router.add_route(route_path, controller, methods=methods)
+            self.app.public_router.add_route(route_path, controller, methods=methods)
         
         self.app.public_router.add_router(special_web_router, url_prefix="")
 

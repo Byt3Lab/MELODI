@@ -1,4 +1,23 @@
 // @ts-nocheck
+
+function drainEffects() {
+  const root = document.getElementById('users-app');
+  const app = root?.__melodijs_instance?.app;
+  if (app && Array.isArray(app._mountedComponents)) {
+    app._mountedComponents.forEach((comp) => {
+      let max = 10;
+      while (comp && comp._postMountEffects && comp._postMountEffects.length > 0 && max > 0) {
+        const effects = comp._postMountEffects;
+        comp._postMountEffects = [];
+        effects.forEach((fn) => {
+          try { fn(); } catch (e) { /* ignore */ }
+        });
+        max--;
+      }
+    });
+  }
+}
+
 export const UsersListView = {
   delimiters: ['[[', ']]'],
   data() {
@@ -30,10 +49,19 @@ export const UsersListView = {
     },
   },
 
+  watch: {
+    users() {
+      setTimeout(drainEffects, 0);
+      setTimeout(drainEffects, 50);
+    },
+  },
+
   methods: {
     onSearch() {
       this.$store.commit('UPDATE_FILTERS', { search: this.searchQuery });
-      this.$store.dispatch('fetchUsers');
+      this.$store.dispatch('fetchUsers').then(() => {
+        setTimeout(drainEffects, 0);
+      });
     },
 
     onFilterChange() {
@@ -41,7 +69,9 @@ export const UsersListView = {
         role: this.selectedRole,
         status: this.selectedStatus,
       });
-      this.$store.dispatch('fetchUsers');
+      this.$store.dispatch('fetchUsers').then(() => {
+        setTimeout(drainEffects, 0);
+      });
     },
 
     goToNew() {
@@ -66,6 +96,7 @@ export const UsersListView = {
 
     async toggleUser(user) {
       await this.$store.dispatch('toggleUser', user.user_id);
+      setTimeout(drainEffects, 0);
     },
 
     confirmDelete(user) {
@@ -85,6 +116,7 @@ export const UsersListView = {
         const ok = await this.$store.dispatch('deleteUser', this.userToDelete.user_id);
         if (ok) {
           this.cancelDelete();
+          setTimeout(drainEffects, 0);
         }
       } finally {
         this.deleting = false;
@@ -94,13 +126,19 @@ export const UsersListView = {
 
   mounted() {
     this.$store.dispatch('fetchMetadata');
-    this.$store.dispatch('fetchUsers');
+    this.$store.dispatch('fetchUsers').then(() => {
+      setTimeout(drainEffects, 0);
+      setTimeout(drainEffects, 50);
+    });
   },
 
   hooks: {
     mounted() {
       this.$store.dispatch('fetchMetadata');
-      this.$store.dispatch('fetchUsers');
+      this.$store.dispatch('fetchUsers').then(() => {
+        setTimeout(drainEffects, 0);
+        setTimeout(drainEffects, 50);
+      });
     },
   },
 

@@ -1,5 +1,6 @@
 export interface MediaItem {
   id: string;
+  media_id?: string;
   filename: string;
   title?: string;
   alt_text?: string;

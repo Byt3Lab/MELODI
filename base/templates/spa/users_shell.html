@@ -126,8 +126,8 @@
                 <div class="fw-semibold">[[ u.display_name ]]</div>
                 <div class="small font-monospace text-muted">@[[ u.username ]]</div>
                 <div class="d-flex gap-1 mt-1">
-                  <span v-if="u.is_sudo" class="badge bg-danger extra-small">SuperAdmin</span>
-                  <span v-if="!u.is_person" class="badge bg-dark extra-small">Système / Bot</span>
+                  <span :class="['badge bg-danger extra-small', u.is_sudo ? '' : 'd-none']">SuperAdmin</span>
+                  <span :class="['badge bg-dark extra-small', !u.is_person ? '' : 'd-none']">Système / Bot</span>
                 </div>
               </td>
               <td>
@@ -139,7 +139,7 @@
                   <span v-for="role in u.roles" :key="role" class="badge bg-primary-subtle text-primary-emphasis">
                     [[ role ]]
                   </span>
-                  <span v-if="!u.roles || u.roles.length === 0" class="text-muted small">-</span>
+                  <span :class="['text-muted small', (!u.roles || u.roles.length === 0) ? '' : 'd-none']">-</span>
                 </div>
               </td>
               <td>
@@ -147,12 +147,13 @@
                   <span v-for="br in u.branches" :key="br" class="badge bg-light text-dark border">
                     [[ br ]]
                   </span>
-                  <span v-if="!u.branches || u.branches.length === 0" class="text-muted small">{{ t('users.all_branches', 'Toutes') }}</span>
+                  <span :class="['text-muted small', (!u.branches || u.branches.length === 0) ? '' : 'd-none']">{{ t('users.all_branches', 'Toutes') }}</span>
                 </div>
               </td>
               <td>
-                <span v-if="u.is_active" class="badge bg-success">{{ t('users.active_badge', 'Actif') }}</span>
-                <span v-else class="badge bg-danger">{{ t('users.inactive_badge', 'Bloqué') }}</span>
+                <span :class="['badge', u.is_active ? 'bg-success' : 'bg-danger']">
+                  [[ u.is_active ? '{{ t('users.active_badge', 'Actif') }}' : '{{ t('users.inactive_badge', 'Bloqué') }}' ]]
+                </span>
               </td>
               <td class="text-end">
                 <div class="btn-group btn-group-sm">
@@ -168,9 +169,8 @@
                     [[ u.is_active ? '{{ t('users.block_btn', 'Bloquer') }}' : '{{ t('users.unblock_btn', 'Activer') }}' ]]
                   </button>
                   <button
-                    v-if="!u.is_sudo"
                     type="button"
-                    class="ds-btn ds-btn-sm ds-btn-outline-danger"
+                    :class="['ds-btn ds-btn-sm ds-btn-outline-danger', u.is_sudo ? 'd-none' : '']"
                     @click="confirmDelete(u)"
                   >
                     {{ t('users.delete_btn', 'Supprimer') }}

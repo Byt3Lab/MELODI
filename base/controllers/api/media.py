@@ -120,7 +120,11 @@ class MediaAPIController:
             # Extraire les fichiers de 'files', 'file', ou tout autre champ de fichier
             file_list = []
             if hasattr(files_dict, "getlist"):
-                file_list = files_dict.getlist("files") or files_dict.getlist("file")
+                file_list = (
+                    files_dict.getlist("files")
+                    or files_dict.getlist("file")
+                    or files_dict.getlist("files[]")
+                )
             
             if not file_list:
                 for k, f in files_dict.items():
@@ -128,6 +132,9 @@ class MediaAPIController:
                         file_list.extend(f)
                     elif f:
                         file_list.append(f)
+
+            # Filtrer les éventuels objets vides
+            file_list = [f for f in file_list if getattr(f, "filename", None)]
 
             if not file_list:
                 response.set_status(400)
@@ -191,11 +198,6 @@ class MediaAPIController:
         try:
             query = getattr(request, "query", {}) or {}
             params = getattr(request, "params", {}) or {}
-            media_id = params.get("media_id") or query.get("media_id")
-
-            if not media_id:
-                response.set_status(400)
-                return response.send_json({"success": False, "error": "media_id est requis"})
 
             payload = {}
             if hasattr(request, "json") and request.json:
@@ -203,7 +205,14 @@ class MediaAPIController:
             elif hasattr(request, "form") and request.form:
                 payload = dict(request.form)
 
-            media_service = MediaService(request.app)
+            media_id = params.get("media_id") or query.get("media_id") or (payload.get("media_id") if isinstance(payload, dict) else None)
+
+            if not media_id:
+                response.set_status(400)
+                return response.send_json({"success": False, "error": "media_id est requis"})
+
+            base_mod = request.app.module_manager.get_module("base") if hasattr(request.app, "module_manager") else getattr(request, "module", None)
+            media_service = MediaService(base_mod or request.app)
             updated_media = await media_service.update_media_metadata(media_id, payload)
             if not updated_media:
                 response.set_status(404)
@@ -226,13 +235,21 @@ class MediaAPIController:
         try:
             query = getattr(request, "query", {}) or {}
             params = getattr(request, "params", {}) or {}
-            media_id = params.get("media_id") or query.get("media_id")
+
+            payload = {}
+            if hasattr(request, "json") and request.json:
+                payload = request.json
+            elif hasattr(request, "form") and request.form:
+                payload = dict(request.form)
+
+            media_id = params.get("media_id") or query.get("media_id") or (payload.get("media_id") if isinstance(payload, dict) else None)
 
             if not media_id:
                 response.set_status(400)
                 return response.send_json({"success": False, "error": "media_id est requis"})
 
-            media_service = MediaService(request.app)
+            base_mod = request.app.module_manager.get_module("base") if hasattr(request.app, "module_manager") else getattr(request, "module", None)
+            media_service = MediaService(base_mod or request.app)
             success = await media_service.delete_media(media_id)
             if not success:
                 response.set_status(404)

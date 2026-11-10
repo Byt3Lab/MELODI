@@ -72,8 +72,8 @@ class GeoAPIController:
             return response.render_json({"error": "country_id manquant"}, status_code=400)
 
         country_id = str(country_id).strip().upper()
-        if len(country_id) != 3:
-            return response.render_json({"error": "country_id doit être un code ISO de 3 caractères"}, status_code=400)
+        if len(country_id) < 2 or len(country_id) > 3:
+            return response.render_json({"error": "country_id doit être un code ISO de 2 ou 3 caractères"}, status_code=400)
 
         async with request.module.app.db.get_session() as session:
             # Vérifier que le pays existe
@@ -173,12 +173,16 @@ class GeoAPIController:
             code_iso = (body.get("code_iso") or body.get("country_id") or "").strip().upper()
             if not code_iso:
                 return response.send_json({"success": False, "error": "code_iso requis"}, status=400)
+            if len(code_iso) < 2 or len(code_iso) > 3:
+                return response.send_json({"success": False, "error": "code_iso doit comporter 2 ou 3 caractères"}, status=400)
+
+            name = (body.get("name") or "").strip()
+            if not name:
+                return response.send_json({"success": False, "error": "name requis"}, status=400)
 
             data = {
-                "name": body.get("name"),
-                "phone_prefix": body.get("phone_prefix"),
+                "name": name,
                 "default_currency_code": body.get("default_currency_code") or "XAF",
-                "is_active": body.get("is_active", True),
             }
             existing = await repo.get_country_by_id(code_iso)
             if existing:
@@ -213,20 +217,23 @@ class GeoAPIController:
             from base.repositories.geo_repository import GeoRepository
             repo = GeoRepository(request.module)
             body = request.json or {}
-            region_id = body.get("region_id") or body.get("id")
-            data = {
-                "country_id": (body.get("country_id") or "").strip().upper(),
-                "name": body.get("name"),
-                "code": body.get("code"),
-                "is_active": body.get("is_active", True),
-            }
-            if not data["name"] or not data["country_id"]:
+            region_id = (body.get("region_id") or body.get("id") or "").strip()
+            code = (body.get("code") or "").strip()
+            name = (body.get("name") or "").strip()
+            country_id = (body.get("country_id") or "").strip().upper()
+
+            if not name or not country_id:
                 return response.send_json({"success": False, "error": "name et country_id requis"}, status=400)
 
-            if region_id:
-                await repo.update_region(str(region_id), data)
+            if not region_id:
+                target_id = code.lower() if code else f"{country_id.lower()}_{name.lower().replace(' ', '_')}"
+                existing = await repo.get_region_by_id(target_id)
+                if existing:
+                    await repo.update_region(target_id, {"name": name, "country_id": country_id})
+                else:
+                    await repo.create_region({"id": target_id, "country_id": country_id, "name": name})
             else:
-                await repo.create_region(data)
+                await repo.update_region(region_id, {"name": name, "country_id": country_id})
 
             return response.send_json({"success": True, "message": "Région enregistrée avec succès"})
         except Exception as e:
@@ -254,20 +261,24 @@ class GeoAPIController:
             from base.repositories.geo_repository import GeoRepository
             repo = GeoRepository(request.module)
             body = request.json or {}
-            city_id = body.get("city_id") or body.get("id")
-            data = {
-                "region_id": body.get("region_id"),
-                "name": body.get("name"),
-                "postal_code": body.get("postal_code"),
-                "is_active": body.get("is_active", True),
-            }
-            if not data["name"] or not data["region_id"]:
+            city_id = (body.get("city_id") or body.get("id") or "").strip()
+            code = (body.get("code") or "").strip()
+            name = (body.get("name") or "").strip()
+            region_id = (body.get("region_id") or "").strip()
+            postal_code = body.get("postal_code")
+
+            if not name or not region_id:
                 return response.send_json({"success": False, "error": "name et region_id requis"}, status=400)
 
-            if city_id:
-                await repo.update_city(str(city_id), data)
+            if not city_id:
+                target_id = code.lower() if code else f"{region_id}_{name.lower().replace(' ', '_')}"
+                existing = await repo.get_city_by_id(target_id)
+                if existing:
+                    await repo.update_city(target_id, {"name": name, "region_id": region_id, "postal_code": postal_code})
+                else:
+                    await repo.create_city({"id": target_id, "region_id": region_id, "name": name, "postal_code": postal_code})
             else:
-                await repo.create_city(data)
+                await repo.update_city(city_id, {"name": name, "region_id": region_id, "postal_code": postal_code})
 
             return response.send_json({"success": True, "message": "Ville enregistrée avec succès"})
         except Exception as e:
@@ -296,15 +307,17 @@ class GeoAPIController:
             repo = GeoRepository(request.module)
             body = request.json or {}
             zone_id = body.get("zone_id") or body.get("id")
-            data = {
-                "name": body.get("name"),
-                "description": body.get("description"),
-                "is_active": body.get("is_active", True),
-            }
+            name = (body.get("name") or "").strip()
+            description = body.get("description")
             country_ids = body.get("country_ids") or []
 
-            if not data["name"]:
+            if not name:
                 return response.send_json({"success": False, "error": "name requis"}, status=400)
+
+            data = {
+                "name": name,
+                "description": description,
+            }
 
             if zone_id:
                 await repo.update_zone(int(zone_id), data)

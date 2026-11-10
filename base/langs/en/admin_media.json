@@ -1,6 +1,8 @@
 {
   "media.title": "Media Library",
   "media.subtitle": "Manage, upload, and organize all ERP images, documents, and assets.",
+  "media.add_file": "+ Add files",
+  "media.modal_title": "Add files to media library",
   "media.add_media": "Add Media",
   "media.view_grid": "Grid view",
   "media.view_list": "List view",

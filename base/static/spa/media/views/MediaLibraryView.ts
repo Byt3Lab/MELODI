@@ -1,6 +1,13 @@
 import type { ComponentDef } from '/static/base/melodiJS/melodijs.js';
 import type { MediaItem, MediaUpdatePayload } from '../types.js';
 
+export interface SelectedFileInfo {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+}
+
 export const MediaLibraryView: ComponentDef = {
   delimiters: ['[[', ']]'] as [string, string],
   data() {
@@ -9,8 +16,9 @@ export const MediaLibraryView: ComponentDef = {
       filterType: '',
       filterStorage: '',
       filterSort: 'created_desc',
+      showUploadModal: false,
       showUploadPanel: false,
-      selectedFiles: [] as File[],
+      selectedFiles: [] as SelectedFileInfo[],
       targetStorage: '',
       isDragging: false,
       showInspectorModal: false,
@@ -96,8 +104,75 @@ export const MediaLibraryView: ComponentDef = {
       this.$store.commit('SET_VIEW_MODE', mode);
     },
 
+    clearSelectedFiles(this: any) {
+      this._rawFiles = [];
+      this.selectedFiles = [];
+    },
+
+    openUploadModal(this: any) {
+      this.clearSelectedFiles();
+      this.showUploadModal = true;
+    },
+
+    closeUploadModal(this: any) {
+      if (this.uploading) return;
+      this.clearSelectedFiles();
+      this.showUploadModal = false;
+    },
+
     toggleUploadPanel(this: any) {
-      this.showUploadPanel = !this.showUploadPanel;
+      this.openUploadModal();
+    },
+
+    triggerFileInput(this: any) {
+      const input = (document.getElementById('media-modal-file-input') || (this.$refs && this.$refs.fileInputModal)) as HTMLInputElement | null;
+      if (input) {
+        input.click();
+      }
+    },
+
+    addFiles(this: any, files: File[]) {
+      if (!this._rawFiles) {
+        this._rawFiles = [];
+      }
+      for (const file of files) {
+        try {
+          (file as any).__melodi_raw = true;
+        } catch {
+          // ignore
+        }
+        const exists = this._rawFiles.some((f: File) => f.name === file.name && f.size === file.size);
+        if (!exists) {
+          this._rawFiles.push(file);
+        }
+      }
+      this.selectedFiles = this._rawFiles.map((f: File, idx: number) => ({
+        id: `${f.name}_${f.size}_${idx}`,
+        name: f.name,
+        size: f.size,
+        type: f.type,
+      }));
+    },
+
+    onFilesSelected(this: any, e: Event) {
+      const target = e.target as HTMLInputElement;
+      const fileList = target.files;
+      if (fileList && fileList.length > 0) {
+        this.addFiles(Array.from(fileList));
+      }
+      target.value = '';
+    },
+
+    removeSelectedFile(this: any, index: number) {
+      if (this._rawFiles && index >= 0 && index < this._rawFiles.length) {
+        this._rawFiles.splice(index, 1);
+        this.selectedFiles = this._rawFiles.map((f: File, idx: number) => ({
+          id: `${f.name}_${f.size}_${idx}`,
+          name: f.name,
+          size: f.size,
+          type: f.type,
+        }));
+      }
     },
 
     onFilterChange(this: any) {
@@ -116,12 +191,7 @@ export const MediaLibraryView: ComponentDef = {
     },
 
     onFileSelected(this: any, e: Event) {
-      const target = e.target as HTMLInputElement;
-      const files = Array.from(target.files || []);
-      if (files.length > 0) {
-        this.selectedFiles = files;
-        this.submitUpload();
-      }
+      this.onFilesSelected(e);
     },
 
     onDragOver(this: any, e: DragEvent) {
@@ -138,29 +208,29 @@ export const MediaLibraryView: ComponentDef = {
       this.isDragging = false;
       const files = Array.from(e.dataTransfer?.files || []);
       if (files.length > 0) {
-        this.selectedFiles = files;
-        this.submitUpload();
+        this.addFiles(files);
       }
     },
 
     async submitUpload(this: any) {
-      if (!this.selectedFiles || this.selectedFiles.length === 0) return;
+      const rawList = this._rawFiles && this._rawFiles.length > 0 ? [...this._rawFiles] : [];
+      if (rawList.length === 0) return;
       const res = await this.$store.dispatch('uploadFiles', {
-        files: this.selectedFiles,
+        files: rawList,
         storageBackend: this.targetStorage || undefined,
       });
       if (res && res.success) {
-        this.selectedFiles = [];
+        this.clearSelectedFiles();
+        this.showUploadModal = false;
         this.showUploadPanel = false;
-        if (this.$refs && this.$refs.fileInput) {
-          (this.$refs.fileInput as HTMLInputElement).value = '';
-        }
       }
     },
 
-    openInspector(this: any, m: MediaItem) {
+    openInspector(this: any, m: any) {
+      if (!m) return;
+      const mediaId = m.media_id || m.id || '';
       this.inspectorData = {
-        media_id: m.id,
+        media_id: mediaId,
         title: m.title || '',
         alt_text: m.alt_text || '',
         caption: m.caption || '',
@@ -201,23 +271,35 @@ export const MediaLibraryView: ComponentDef = {
       }
     },
 
-    async deleteCurrentMedia(this: any, m: MediaItem) {
-      const res = await this.$store.dispatch('deleteMedia', m.id);
-      if (res && res.success && this.showInspectorModal && this.inspectorData.media_id === m.id) {
+    async deleteCurrentMedia(this: any, m?: any) {
+      const mediaId = (m && typeof m === 'object' && !(m instanceof Event) && (m.media_id || m.id))
+        || this.inspectorData.media_id;
+      if (!mediaId) return;
+      const res = await this.$store.dispatch('deleteMedia', mediaId);
+      if (res && res.success && this.showInspectorModal) {
         this.closeInspector();
       }
     },
 
-    copyMediaUrl(this: any, m: MediaItem) {
-      const fullUrl = m.url.startsWith('http') ? m.url : window.location.origin + m.url;
+    copyLink(this: any, url: string, mediaId?: string) {
+      const targetUrl = url || this.inspectorData.url;
+      if (!targetUrl) return;
+      const fullUrl = targetUrl.startsWith('http') ? targetUrl : window.location.origin + targetUrl;
+      const idToTrack = mediaId || this.inspectorData.media_id;
       navigator.clipboard.writeText(fullUrl).then(() => {
-        this.copiedUrlId = m.id;
+        this.copiedUrlId = idToTrack;
         setTimeout(() => {
-          if (this.copiedUrlId === m.id) this.copiedUrlId = null;
+          if (this.copiedUrlId === idToTrack) this.copiedUrlId = null;
         }, 1800);
       }).catch(() => {
         alert('URL copiée : ' + fullUrl);
       });
+    },
+
+    copyMediaUrl(this: any, m: any) {
+      const mediaId = (m && (m.media_id || m.id)) || this.inspectorData.media_id;
+      const url = (m && m.url) || this.inspectorData.url;
+      this.copyLink(url, mediaId);
     },
   },
 

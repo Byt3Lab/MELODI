@@ -1,6 +1,8 @@
 {
   "media.title": "Médiathèque",
   "media.subtitle": "Gérez, téléversez et organisez l'ensemble des images, documents et fichiers du système ERP.",
+  "media.add_file": "+ Ajouter des fichiers",
+  "media.modal_title": "Ajouter des fichiers à la médiathèque",
   "media.add_media": "Ajouter un média",
   "media.view_grid": "Vue en grille",
   "media.view_list": "Vue en liste",

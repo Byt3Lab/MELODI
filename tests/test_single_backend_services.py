@@ -196,11 +196,11 @@ class TestSingleBackendServices(unittest.IsolatedAsyncioTestCase):
             config_url="/admin/base/settings/tasks/internal"
         )
         registry.register_service(
-            id="celery",
-            name="Celery & Redis",
+            id="taskiq",
+            name="Taskiq & Redis",
             description="Distributed task engine",
             icon="tune",
-            config_url="/admin/base/settings/tasks/celery"
+            config_url="/admin/base/settings/tasks/taskiq"
         )
         registry.register_service(
             id="custom_rq",
@@ -220,17 +220,17 @@ class TestSingleBackendServices(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(active_services), 1)
         self.assertEqual(active_services[0].id, "internal")
 
-        # Activation de Celery
-        ok = await registry.set_active_service(self.repo, "celery")
+        # Activation de Taskiq
+        ok = await registry.set_active_service(self.repo, "taskiq")
         self.assertTrue(ok)
-        self.assertEqual(await self.repo.get_setting("active_task_backend"), "celery")
-        self.assertEqual(await self.repo.get_setting("task_backend"), "celery")
-        self.mock_app.task_manager.set_active_backend.assert_called_with("celery")
+        self.assertEqual(await self.repo.get_setting("active_task_backend"), "taskiq")
+        self.assertEqual(await self.repo.get_setting("task_backend"), "taskiq")
+        self.mock_app.task_manager.set_active_backend.assert_called_with("taskiq")
 
         enriched = await registry.list_services_enriched(self.repo)
         active_services = [s for s in enriched if s.enabled]
         self.assertEqual(len(active_services), 1)
-        self.assertEqual(active_services[0].id, "celery")
+        self.assertEqual(active_services[0].id, "taskiq")
         self.assertFalse(next(s for s in enriched if s.id == "internal").enabled)
         self.assertFalse(next(s for s in enriched if s.id == "custom_rq").enabled)
 
@@ -243,7 +243,7 @@ class TestSingleBackendServices(unittest.IsolatedAsyncioTestCase):
         active_services = [s for s in enriched if s.enabled]
         self.assertEqual(len(active_services), 1)
         self.assertEqual(active_services[0].id, "custom_rq")
-        self.assertFalse(next(s for s in enriched if s.id == "celery").enabled)
+        self.assertFalse(next(s for s in enriched if s.id == "taskiq").enabled)
 
     async def test_action_hooks_and_generic_register_service(self):
         """Vérifie le routage des actions hooks et l'enregistrement générique via register_service."""

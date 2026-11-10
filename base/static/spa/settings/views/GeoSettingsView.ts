@@ -39,6 +39,7 @@ export const GeoSettingsView = {
         city_id: null,
         region_id: '',
         name: '',
+        code: '',
         postal_code: '',
         is_active: true,
       },
@@ -160,7 +161,7 @@ export const GeoSettingsView = {
         region_id: r.id,
         country_id: r.country_id,
         name: r.name,
-        code: r.code || '',
+        code: r.code || r.id || '',
         is_active: r.is_active !== false,
       };
       this.showRegionModal = true;
@@ -186,6 +187,7 @@ export const GeoSettingsView = {
         city_id: null,
         region_id: this.selectedRegionForCities || (this.regions[0] ? this.regions[0].id : ''),
         name: '',
+        code: '',
         postal_code: '',
         is_active: true,
       };
@@ -197,6 +199,7 @@ export const GeoSettingsView = {
         city_id: c.id,
         region_id: c.region_id,
         name: c.name,
+        code: c.code || c.id || '',
         postal_code: c.postal_code || '',
         is_active: c.is_active !== false,
       };

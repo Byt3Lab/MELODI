@@ -201,14 +201,10 @@ class Application:
                 self.config.CUSTOM_EMAIL_MODULE = settings["custom_email_module"]
             if "task_backend" in settings:
                 self.config.TASK_BACKEND = settings["task_backend"]
-            if "taskiq_broker_url" in settings or "celery_broker_url" in settings:
-                broker_val = settings.get("taskiq_broker_url") or settings.get("celery_broker_url", "")
-                self.config.TASKIQ_BROKER_URL = broker_val
-                self.config.CELERY_BROKER_URL = broker_val
-            if "taskiq_result_backend" in settings or "celery_result_backend" in settings:
-                res_val = settings.get("taskiq_result_backend") or settings.get("celery_result_backend", "")
-                self.config.TASKIQ_RESULT_BACKEND = res_val
-                self.config.CELERY_RESULT_BACKEND = res_val
+            if "taskiq_broker_url" in settings:
+                self.config.TASKIQ_BROKER_URL = settings.get("taskiq_broker_url", "")
+            if "taskiq_result_backend" in settings:
+                self.config.TASKIQ_RESULT_BACKEND = settings.get("taskiq_result_backend", "")
             if "custom_task_module" in settings:
                 self.config.CUSTOM_TASK_MODULE = settings["custom_task_module"]
 
@@ -260,6 +256,8 @@ class Application:
 
             if "site_active" in settings and hasattr(self, "website_manager") and self.website_manager:
                 self.website_manager.site_active = str(settings["site_active"]).strip()
+                if hasattr(self.website_manager, "update_public_router"):
+                    self.website_manager.update_public_router()
 
             if hasattr(self, "auth_manager") and self.auth_manager:
                 self.auth_manager.sync_active_states_from_settings(settings)
@@ -455,7 +453,10 @@ class Application:
         return self.server.get_app()
 
     def register_routers(self):
-        self.public_router.add_router(self.website_manager.get_active_router())
+        if hasattr(self, "website_manager") and self.website_manager:
+            self.website_manager.update_public_router()
+        else:
+            self.public_router.add_router(self.website_manager.get_active_router())
 
         from base.middlewares import jwt_auth_middleware, auth_required_middleware
         self.api_admin_router.add_middleware(jwt_auth_middleware)

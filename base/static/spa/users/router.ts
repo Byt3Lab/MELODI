@@ -20,6 +20,11 @@ export const router = new MelodiRouter({
       component: UsersListView,
     },
     {
+      path: '/list',
+      name: 'users-list-alias',
+      component: UsersListView,
+    },
+    {
       path: '/new',
       name: 'user-new',
       component: UserFormView,

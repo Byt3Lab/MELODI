@@ -24,6 +24,8 @@ class UsersAPIController:
             "is_sudo": bool(user.is_sudo),
             "is_person": bool(user.is_person),
             "contact_id": getattr(user, "contact_id", None),
+            "first_name": contact.first_name if contact else None,
+            "last_name": contact.last_name if contact else None,
             "display_name": contact.name if contact else user.username,
             "email": contact.email if contact else getattr(user, "email", None),
             "phone": contact.phone if contact else None,
@@ -380,7 +382,8 @@ class UsersAPIController:
                 {
                     "permission_id": p.permission_id,
                     "code": f"{p.module_name}.{p.resource_name}:{p.action_name}",
-                    "name": p.name or f"{p.module_name}.{p.resource_name}:{p.action_name}",
+                    "name": getattr(p, "name", None) or p.description or f"{p.module_name}.{p.resource_name}:{p.action_name}",
+                    "description": p.description or "",
                     "module": p.module_name,
                     "resource": p.resource_name,
                 }

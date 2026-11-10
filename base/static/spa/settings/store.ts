@@ -1,6 +1,28 @@
 // @ts-nocheck
 import { MelodiStore } from '/static/base/melodiJS/index.js';
 
+function extractData(res: any, fallback: any = null): any {
+  if (res === null || res === undefined) return fallback;
+  let cur = res;
+  if (cur && typeof cur === 'object' && 'data' in cur && cur.data !== undefined) {
+    cur = cur.data;
+  }
+  if (cur && typeof cur === 'object' && 'data' in cur && cur.data !== undefined) {
+    return cur.data;
+  }
+  return cur !== undefined ? cur : fallback;
+}
+
+function extractList(res: any): any[] {
+  if (Array.isArray(res)) return res;
+  if (res && Array.isArray(res.data)) return res.data;
+  if (res && res.data && Array.isArray(res.data.data)) return res.data.data;
+  const d = extractData(res);
+  if (Array.isArray(d)) return d;
+  if (d && Array.isArray(d.items)) return d.items;
+  return [];
+}
+
 export const store = new MelodiStore({
   state: {
     settings: {},
@@ -56,7 +78,10 @@ export const store = new MelodiStore({
       }
       const sites = payload.sites || (Array.isArray(payload) ? payload : []);
       const activeSite = payload.active_site || payload.activeWebSite || 'base';
-      state.websites = sites;
+      state.websites = sites.map((s) => ({
+        ...s,
+        is_active: s.module_name === activeSite,
+      }));
       state.activeWebSite = activeSite;
     },
     SET_AUTH_EXTENSIONS(state, data) {
@@ -126,9 +151,10 @@ export const store = new MelodiStore({
     async fetchSettings({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings');
-        if (res && res.data && res.data.success) {
-          commit('SET_SETTINGS', res.data.data);
-          return res.data.data;
+        const data = extractData(res);
+        if (data) {
+          commit('SET_SETTINGS', data);
+          return data;
         }
       } catch (e) {
         commit('SET_ERROR', e.message || 'Erreur chargement paramètres');
@@ -157,9 +183,8 @@ export const store = new MelodiStore({
     async fetchServices({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/services');
-        if (res && res.data && res.data.success) {
-          commit('SET_SERVICES', res.data.data);
-        }
+        const list = extractList(res);
+        commit('SET_SERVICES', list);
       } catch (e) {
         console.error('Erreur chargement services', e);
       }
@@ -168,8 +193,9 @@ export const store = new MelodiStore({
     async fetchGeoData({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/geo-data');
-        if (res && res.data && res.data.success) {
-          commit('SET_GEO_DATA', res.data.data);
+        const data = extractData(res);
+        if (data) {
+          commit('SET_GEO_DATA', data);
         }
       } catch (e) {
         console.error('Erreur chargement geo-data', e);
@@ -243,12 +269,14 @@ export const store = new MelodiStore({
     async fetchCurrencies({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/currencies');
-        if (res && res.data && res.data.success) {
-          commit('SET_CURRENCIES', {
-            currencies: res.data.data,
-            defaultCurrency: res.data.default_currency,
-          });
-        }
+        const list = extractList(res);
+        const defaultCurr = (res && res.default_currency) ||
+                            (res && res.data && res.data.default_currency) ||
+                            'XAF';
+        commit('SET_CURRENCIES', {
+          currencies: list,
+          defaultCurrency: defaultCurr,
+        });
       } catch (e) {
         console.error('Erreur chargement devises', e);
       }
@@ -310,9 +338,8 @@ export const store = new MelodiStore({
     async fetchRates({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/currencies/rates');
-        if (res && res.data && res.data.success) {
-          commit('SET_RATES', res.data.data);
-        }
+        const list = extractList(res);
+        commit('SET_RATES', list);
       } catch (e) {
         console.error('Erreur chargement taux', e);
       }
@@ -351,9 +378,7 @@ export const store = new MelodiStore({
     async fetchAuthExtensions({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/auth-extensions');
-        if (res && res.data && res.data.success) {
-          commit('SET_AUTH_EXTENSIONS', res.data.data);
-        }
+        commit('SET_AUTH_EXTENSIONS', extractData(res, { filters: [], middlewares: [], extensions: [] }));
       } catch (e) {
         console.error('Erreur chargement extensions auth', e);
       }
@@ -379,9 +404,7 @@ export const store = new MelodiStore({
     async fetchStorageSettings({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/storage');
-        if (res && res.data && res.data.success) {
-          commit('SET_STORAGE_SETTINGS', res.data.data);
-        }
+        commit('SET_STORAGE_SETTINGS', extractData(res, {}));
       } catch (e) {
         console.error('Erreur chargement stockage', e);
       }
@@ -407,9 +430,7 @@ export const store = new MelodiStore({
     async fetchCacheStats({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/cache/stats');
-        if (res && res.data && res.data.success) {
-          commit('SET_CACHE_STATS', res.data.data);
-        }
+        commit('SET_CACHE_STATS', extractData(res, {}));
       } catch (e) {
         console.error('Erreur chargement cache stats', e);
       }
@@ -435,9 +456,7 @@ export const store = new MelodiStore({
     async fetchSmtpAccounts({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/smtp-accounts');
-        if (res && res.data && res.data.success) {
-          commit('SET_SMTP_ACCOUNTS', res.data.data);
-        }
+        commit('SET_SMTP_ACCOUNTS', extractList(res));
       } catch (e) {
         console.error('Erreur chargement comptes SMTP', e);
       }
@@ -496,9 +515,7 @@ export const store = new MelodiStore({
     async fetchTaxes({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/taxes');
-        if (res && res.data && res.data.success) {
-          commit('SET_TAXES_DATA', res.data.data);
-        }
+        commit('SET_TAXES_DATA', extractData(res, { zones: [], taxes: [], rules: [], countries: [] }));
       } catch (e) {
         console.error('Erreur chargement taxes', e);
       }
@@ -591,9 +608,7 @@ export const store = new MelodiStore({
     async fetchProcessManager({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/process-manager');
-        if (res && res.data && res.data.success) {
-          commit('SET_PM_STATUS', res.data.data);
-        }
+        commit('SET_PM_STATUS', extractData(res));
       } catch (e) {
         console.error('Erreur chargement PM', e);
       }
@@ -616,9 +631,7 @@ export const store = new MelodiStore({
     async fetchWebSocket({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/websocket/status');
-        if (res && res.data && res.data.success) {
-          commit('SET_WS_STATUS', res.data.data);
-        }
+        commit('SET_WS_STATUS', extractData(res));
       } catch (e) {
         console.error('Erreur chargement WebSocket', e);
       }
@@ -627,8 +640,9 @@ export const store = new MelodiStore({
     async pingWebSocket({ commit }) {
       try {
         const res = await window.melodi.api.post('/api/base/settings/websocket/test-ping');
-        if (res && res.data && res.data.success) {
-          return res.data.data;
+        const data = extractData(res);
+        if (data) {
+          return data;
         }
       } catch (e) {
         commit('SET_ERROR', e.message || 'Erreur WS Ping');
@@ -639,9 +653,7 @@ export const store = new MelodiStore({
     async fetchLicense({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/license');
-        if (res && res.data && res.data.success) {
-          commit('SET_LICENSE_INFO', res.data.data);
-        }
+        commit('SET_LICENSE_INFO', extractData(res));
       } catch (e) {
         console.error('Erreur chargement licence', e);
       }
@@ -684,9 +696,7 @@ export const store = new MelodiStore({
     async fetchServerMetrics({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/server-metrics');
-        if (res && res.data && res.data.success) {
-          commit('SET_SERVER_METRICS', res.data.data);
-        }
+        commit('SET_SERVER_METRICS', extractData(res));
       } catch (e) {
         console.error('Erreur métriques serveur', e);
       }
@@ -724,10 +734,9 @@ export const store = new MelodiStore({
       try {
         const query = search ? `?search=${encodeURIComponent(search)}` : '';
         const res = await window.melodi.api.get(`/api/base/geo/countries${query}`);
-        if (res && res.data && res.data.data) {
-          commit('SET_GEO_COUNTRIES', res.data.data);
-          return res.data.data;
-        }
+        const list = extractList(res);
+        commit('SET_GEO_COUNTRIES', list);
+        return list;
       } catch (e) {
         console.error('Erreur chargement pays', e);
       }
@@ -773,10 +782,9 @@ export const store = new MelodiStore({
           return [];
         }
         const res = await window.melodi.api.get(`/api/base/geo/countries/${countryId}/regions`);
-        if (res && res.data && res.data.data) {
-          commit('SET_GEO_REGIONS', res.data.data);
-          return res.data.data;
-        }
+        const list = extractList(res);
+        commit('SET_GEO_REGIONS', list);
+        return list;
       } catch (e) {
         console.error('Erreur chargement régions', e);
       }
@@ -826,10 +834,9 @@ export const store = new MelodiStore({
           return [];
         }
         const res = await window.melodi.api.get(`/api/base/geo/regions/${regionId}/cities`);
-        if (res && res.data && res.data.data) {
-          commit('SET_GEO_CITIES', res.data.data);
-          return res.data.data;
-        }
+        const list = extractList(res);
+        commit('SET_GEO_CITIES', list);
+        return list;
       } catch (e) {
         console.error('Erreur chargement villes', e);
       }
@@ -875,10 +882,9 @@ export const store = new MelodiStore({
     async fetchGeoZones({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/geo/zones');
-        if (res && res.data && res.data.data) {
-          commit('SET_GEO_ZONES', res.data.data);
-          return res.data.data;
-        }
+        const list = extractList(res);
+        commit('SET_GEO_ZONES', list);
+        return list;
       } catch (e) {
         console.error('Erreur chargement zones', e);
       }

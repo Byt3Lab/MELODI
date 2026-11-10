@@ -151,14 +151,16 @@
           <div class="col-md-4">
             <label class="form-label fw-bold">{{ t('settings.org_country', 'Pays du siège *') }}</label>
             <select class="ds-input w-100" v-model="form.org_country" required>
-              <option v-for="c in countries" :key="c.country_code" :value="c.country_code">
-                [[ c.name ]] ([[ c.country_code ]])
+              <option value="">{{ t('base.choisir_un_pays', '-- Sélectionner un pays --') }}</option>
+              <option v-for="c in countries" :key="c.country_code || c.code_iso" :value="c.country_code || c.code_iso">
+                [[ c.name ]] ([[ c.country_code || c.code_iso ]])
               </option>
             </select>
           </div>
           <div class="col-md-4">
             <label class="form-label fw-bold">{{ t('settings.org_timezone', 'Fuseau horaire *') }}</label>
             <select class="ds-input w-100" v-model="form.timezone" required>
+              <option value="">{{ t('base.choisir_un_fuseau', '-- Sélectionner un fuseau --') }}</option>
               <option v-for="tz in timezones" :key="tz" :value="tz">
                 [[ tz ]]
               </option>
@@ -167,17 +169,23 @@
           <div class="col-md-4">
             <label class="form-label fw-bold">{{ t('settings.org_currency', 'Devise principale de référence *') }}</label>
             <select class="ds-input w-100 font-monospace" v-model="form.org_currency" required>
+              <option value="">{{ t('base.choisir_une_devise', '-- Sélectionner une devise --') }}</option>
               <option v-for="cur in currencies" :key="cur.code" :value="cur.code">
                 [[ cur.code ]] - [[ cur.name ]] ([[ cur.symbol ]])
               </option>
             </select>
           </div>
           <div class="col-12">
-            <melodi-branch-select
-              label="{{ t('settings.org_main_branch', 'Succursale Principale du Siège') }}"
-              allow-all="false"
-              v-model="form.org_branch_id"
-            ></melodi-branch-select>
+            <label class="form-label fw-bold">{{ t('settings.org_main_branch', 'Succursale Principale du Siège') }}</label>
+            <select class="ds-input w-100" v-model="form.org_branch_id" @change="onBranchChange">
+              <option value="">{{ t('base.choisir_l_agence_representative', '-- Choisir l\'agence représentative du siège --') }}</option>
+              <option v-for="b in branches" :key="b.branch_id || b.id" :value="b.branch_id || b.id">
+                [[ b.name ]] ([[ b.code || b.branch_id || b.id ]])
+              </option>
+            </select>
+            <div class="form-text small opacity-75 mt-1">
+              {{ t('base.toutes_les_informations_nom', 'Toutes les informations (Nom, adresse, devise, email) peuvent être synchronisées automatiquement depuis cette agence.') }}
+            </div>
           </div>
         </div>
 
@@ -202,22 +210,65 @@
           </div>
         </div>
 
-        <!-- Identité Graphique -->
+        <!-- Identité Graphique & Visuelle -->
         <h5 class="fw-bold text-primary mb-3">4. {{ t('settings.org_media_info', 'Identité Visuelle') }}</h5>
-        <div class="row g-3 mb-4">
+        <div class="row g-4 mb-4">
+          <!-- Carte Logo -->
           <div class="col-md-6">
-            <melodi-media-picker
-              label="{{ t('settings.org_logo', 'Logo de l\'Organisation') }}"
-              :is-multi="false"
-              v-model="form.org_logo_id"
-            ></melodi-media-picker>
+            <div class="ds-card p-3 border rounded-3 h-100" style="background-color: var(--ds-color-bg-subtle, #f8fafc);">
+              <label class="form-label fw-bold d-block mb-2">
+                {{ t('settings.org_logo', 'Logo de l\'Organisation') }}
+              </label>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="border rounded p-2 bg-white d-flex align-items-center justify-content-center shadow-sm" style="width: 110px; height: 80px; overflow: hidden;">
+                  <img :src="logoPreview || '/static/base/melodi.png'" alt="Logo Preview" class="img-fluid" style="max-height: 100%; object-fit: contain;" />
+                </div>
+                <div class="d-flex flex-column gap-2">
+                  <label class="ds-btn ds-btn-sm ds-btn-outline-primary mb-0 cursor-pointer d-inline-flex align-items-center gap-1" :class="{ disabled: uploadingLogo }" style="cursor: pointer;">
+                    <span v-if="uploadingLogo" class="spinner-border spinner-border-sm"></span>
+                    <img v-else src="/static_base_icons?name=upload&fill=%230284c7" style="width: 14px; height: 14px;" />
+                    <span>{{ t('base.televerser_un_logo', 'Téléverser un logo') }}</span>
+                    <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="d-none" @change="onLogoSelected" :disabled="uploadingLogo" />
+                  </label>
+                  <button v-if="form.org_logo_url || form.org_logo_id" type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger d-inline-flex align-items-center gap-1" @click="removeLogo">
+                    <img src="/static_base_icons?name=delete&fill=%23dc2626" style="width: 14px; height: 14px;" />
+                    <span>{{ t('base.reinitialiser_logo', 'Réinitialiser') }}</span>
+                  </button>
+                </div>
+              </div>
+              <p class="text-muted small mb-0" style="font-size: 0.78rem;">
+                Format recommandé : PNG ou SVG transparent, dimensions minimales 250×80 px.
+              </p>
+            </div>
           </div>
+
+          <!-- Carte Favicon -->
           <div class="col-md-6">
-            <melodi-media-picker
-              label="{{ t('settings.org_favicon', 'Favicon (Icône de navigation)') }}"
-              :is-multi="false"
-              v-model="form.org_favicon_id"
-            ></melodi-media-picker>
+            <div class="ds-card p-3 border rounded-3 h-100" style="background-color: var(--ds-color-bg-subtle, #f8fafc);">
+              <label class="form-label fw-bold d-block mb-2">
+                {{ t('settings.org_favicon', 'Favicon (Icône de navigation)') }}
+              </label>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="border rounded p-2 bg-white d-flex align-items-center justify-content-center shadow-sm" style="width: 70px; height: 70px; overflow: hidden;">
+                  <img :src="faviconPreview || '/static/base/icon.png'" alt="Favicon Preview" style="width: 36px; height: 36px; object-fit: contain;" />
+                </div>
+                <div class="d-flex flex-column gap-2">
+                  <label class="ds-btn ds-btn-sm ds-btn-outline-primary mb-0 cursor-pointer d-inline-flex align-items-center gap-1" :class="{ disabled: uploadingFavicon }" style="cursor: pointer;">
+                    <span v-if="uploadingFavicon" class="spinner-border spinner-border-sm"></span>
+                    <img v-else src="/static_base_icons?name=upload&fill=%230284c7" style="width: 14px; height: 14px;" />
+                    <span>{{ t('base.televerser_un_favicon', 'Téléverser une icône') }}</span>
+                    <input type="file" accept="image/png,image/x-icon,image/svg+xml,image/webp" class="d-none" @change="onFaviconSelected" :disabled="uploadingFavicon" />
+                  </label>
+                  <button v-if="form.org_favicon_url || form.org_favicon_id" type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger d-inline-flex align-items-center gap-1" @click="removeFavicon">
+                    <img src="/static_base_icons?name=delete&fill=%23dc2626" style="width: 14px; height: 14px;" />
+                    <span>{{ t('base.reinitialiser_favicon', 'Réinitialiser') }}</span>
+                  </button>
+                </div>
+              </div>
+              <p class="text-muted small mb-0" style="font-size: 0.78rem;">
+                Format recommandé : ICO ou PNG carré (32×32 ou 64×64 px).
+              </p>
+            </div>
           </div>
         </div>
 
@@ -273,6 +324,16 @@
             </button>
           </div>
 
+          <a
+            href="/"
+            target="_blank"
+            class="ds-btn ds-btn-outline-primary ds-btn-sm"
+            title="Ouvrir le site public actuellement actif dans un nouvel onglet"
+          >
+            <img src="/static_base_icons?name=open_in_new&fill=%230b5ed7" style="width: 14px; height: 14px;" class="me-1" />
+            {{ t('base.ouvrir_site_public', 'Ouvrir le site public') }}
+          </a>
+
           <button type="button" class="ds-btn ds-btn-outline-secondary ds-btn-sm" @click="refresh">
             <img src="/static_base_icons?name=refresh&fill=%23475569" style="width: 14px; height: 14px;" class="me-1" />
             {{ t('base.actualiser', 'Actualiser') }}
@@ -282,8 +343,8 @@
             type="button"
             class="ds-btn ds-btn-outline-danger ds-btn-sm"
             @click="clearActiveSite"
-            :disabled="switching || activeWebSite === 'base'"
-            title="Réinitialiser pour définir le module base comme site par défaut"
+            :disabled="switching"
+            title="Réinitialiser pour forcer le module base comme site par défaut"
           >
             <img src="/static_base_icons?name=refresh&fill=%23dc2626" style="width: 14px; height: 14px;" class="me-1" />
             {{ t('base.retablir_base_defaut', 'Rétablir base par défaut') }}
@@ -344,14 +405,14 @@
       </div>
 
       <!-- Mode 1 : Tableau des Sites (Parité 100% admin_web_sites.html) -->
-      <div v-if="viewMode === 'table'" class="ds-card overflow-hidden shadow-none border">
+      <div v-show="viewMode === 'table'" class="ds-card overflow-hidden shadow-none border">
         <div class="ds-card-header bg-transparent py-3 border-bottom d-flex justify-content-between align-items-center">
           <h5 class="ds-card-title mb-0 fs-6 fw-bold">
             {{ t('base.liste_des_sites_declares', 'Liste des sites déclarés par les modules') }}
           </h5>
         </div>
         <div class="table-responsive">
-          <table v-if="filteredWebsites.length > 0" class="ds-table table table-hover align-middle mb-0">
+          <table class="ds-table table table-hover align-middle mb-0">
             <thead>
               <tr>
                 <th class="ps-4" style="width: 180px;">{{ t('base.module', 'Module') }}</th>
@@ -372,7 +433,7 @@
                 </td>
                 <td>
                   <span class="fw-semibold">[[ site.title || site.name ]]</span>
-                  <span v-if="site.is_active" class="ds-badge ds-badge-success ms-2">
+                  <span v-show="site.is_active" class="ds-badge ds-badge-success ms-2">
                     {{ t('base.actif', 'Actif') }}
                   </span>
                 </td>
@@ -384,35 +445,37 @@
                   [[ site.description || 'Aucune description fournie.' ]]
                 </td>
                 <td class="pe-4 text-end">
-                  <button
-                    v-if="!site.is_active"
-                    type="button"
-                    class="ds-btn ds-btn-primary ds-btn-sm"
-                    @click="activateSite(site)"
-                    :disabled="switching"
-                    title="Définir ce site comme site web public par défaut"
-                  >
-                    <span v-if="switching && switchingSite === site.module_name" class="spinner-border spinner-border-sm me-1"></span>
-                    <img v-else src="/static_base_icons?name=check_circle&fill=%23ffffff" style="width: 14px; height: 14px;" class="me-1" />
-                    {{ t('base.definir_par_defaut', 'Définir par défaut') }}
-                  </button>
-                  <span v-else class="text-success small fw-semibold d-inline-flex align-items-center">
-                    <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 16px; height: 16px;" class="me-1" />
-                    {{ t('base.site_par_defaut', 'Site par défaut') }}
-                  </span>
+                  <div class="d-inline-flex align-items-center justify-content-end gap-2 flex-wrap">
+                    <button
+                      v-show="!site.is_active"
+                      type="button"
+                      class="ds-btn ds-btn-primary ds-btn-sm"
+                      @click="activateSite(site)"
+                      :disabled="switching"
+                      :title="'Activer ' + (site.title || site.name) + ' comme site web public par défaut'"
+                    >
+                      <span v-show="switching && switchingSite === site.module_name" class="spinner-border spinner-border-sm me-1"></span>
+                      <img v-show="!switching || switchingSite !== site.module_name" src="/static_base_icons?name=check_circle&fill=%23ffffff" style="width: 14px; height: 14px;" class="me-1" />
+                      {{ t('base.activer', 'Activer') }}
+                    </button>
+                    <span v-show="site.is_active" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+                      <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 14px; height: 14px;" />
+                      {{ t('base.actif', 'Actif') }}
+                    </span>
+                  </div>
                 </td>
               </tr>
             </tbody>
           </table>
-          <div v-else class="p-4 text-center">
+          <div v-show="filteredWebsites.length === 0" class="p-4 text-center">
             <p class="text-muted mb-0">{{ t('base.aucun_site_enregistre_dans', 'Aucun site enregistré dans le gestionnaire.') }}</p>
           </div>
         </div>
       </div>
 
       <!-- Mode 2 : Grille de Cartes -->
-      <div v-else-if="viewMode === 'grid'">
-        <div v-if="filteredWebsites.length > 0" class="row g-4">
+      <div v-show="viewMode === 'grid'">
+        <div class="row g-4">
           <div class="col-md-6 col-lg-4" v-for="site in filteredWebsites" :key="site.module_name">
             <div class="ds-site-card p-4 h-100 d-flex flex-column justify-content-between" :class="{ 'is-active-site': site.is_active }">
               <div>
@@ -421,11 +484,11 @@
                     <img src="/static_base_icons?name=web&fill=%230b5ed7" style="width: 24px; height: 24px;" />
                     <h5 class="fw-bold mb-0">[[ site.title || site.name ]]</h5>
                   </div>
-                  <span v-if="site.is_active" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+                  <span v-show="site.is_active" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
                     <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 12px; height: 12px;" />
                     {{ t('base.actif', 'Actif') }}
                   </span>
-                  <span v-else class="ds-badge ds-badge-secondary">{{ t('base.inactif', 'Inactif') }}</span>
+                  <span v-show="!site.is_active" class="ds-badge ds-badge-secondary">{{ t('base.inactif', 'Inactif') }}</span>
                 </div>
 
                 <p class="text-muted small mb-3">[[ site.description || 'Aucune description disponible pour ce site web.' ]]</p>
@@ -446,29 +509,31 @@
                 </div>
               </div>
 
-              <div class="pt-2 border-top d-flex justify-content-between align-items-center">
+              <div class="pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span class="text-muted small">v[[ site.version ]]</span>
-                <button
-                  v-if="!site.is_active"
-                  type="button"
-                  class="ds-btn ds-btn-sm ds-btn-primary"
-                  @click="activateSite(site)"
-                  :disabled="switching"
-                  title="Définir ce site comme site web public par défaut"
-                >
-                  <span v-if="switching && switchingSite === site.module_name" class="spinner-border spinner-border-sm me-1"></span>
-                  <img v-else src="/static_base_icons?name=check_circle&fill=%23ffffff" style="width: 14px; height: 14px;" class="me-1" />
-                  {{ t('base.definir_par_defaut', 'Définir par défaut') }}
-                </button>
-                <span v-else class="text-success fw-bold small d-inline-flex align-items-center">
-                  <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 14px; height: 14px;" class="me-1" />
-                  {{ t('base.site_par_defaut', 'Site par défaut') }}
-                </span>
+                <div class="d-flex align-items-center gap-2">
+                  <button
+                    v-show="!site.is_active"
+                    type="button"
+                    class="ds-btn ds-btn-sm ds-btn-primary"
+                    @click="activateSite(site)"
+                    :disabled="switching"
+                    :title="'Activer ' + (site.title || site.name) + ' comme site web public par défaut'"
+                  >
+                    <span v-show="switching && switchingSite === site.module_name" class="spinner-border spinner-border-sm me-1"></span>
+                    <img v-show="!switching || switchingSite !== site.module_name" src="/static_base_icons?name=check_circle&fill=%23ffffff" style="width: 14px; height: 14px;" class="me-1" />
+                    {{ t('base.activer', 'Activer') }}
+                  </button>
+                  <span v-show="site.is_active" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+                    <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 12px; height: 12px;" />
+                    {{ t('base.actif', 'Actif') }}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
         </div>
-        <div v-else class="p-4 text-center ds-card">
+        <div v-show="filteredWebsites.length === 0" class="p-4 text-center ds-card">
           <p class="text-muted mb-0">{{ t('base.aucun_site_enregistre_dans', 'Aucun site enregistré dans le gestionnaire.') }}</p>
         </div>
       </div>
@@ -1095,18 +1160,18 @@
           <table class="ds-table w-100">
             <thead>
               <tr>
-                <th>Nom de la Région / Département</th>
                 <th style="width: 140px;">Code Régional</th>
+                <th>Nom de la Région / Département</th>
                 <th style="width: 120px;">Statut</th>
                 <th style="width: 120px;" class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="r in regions" :key="r.id">
-                <td class="fw-bold">[[ r.name ]]</td>
                 <td>
-                  <span class="font-monospace text-muted">[[ r.code || '-' ]]</span>
+                  <span class="ds-badge ds-badge-primary font-monospace">[[ r.code || r.id ]]</span>
                 </td>
+                <td class="fw-bold">[[ r.name ]]</td>
                 <td>
                   <span class="ds-badge" :class="r.is_active !== false ? 'ds-badge-success' : 'ds-badge-secondary'">
                     [[ r.is_active !== false ? 'Actif' : 'Inactif' ]]
@@ -1162,6 +1227,7 @@
           <table class="ds-table w-100">
             <thead>
               <tr>
+                <th style="width: 140px;">Code de la Ville</th>
                 <th>Nom de la Ville</th>
                 <th style="width: 140px;">Code Postal</th>
                 <th style="width: 120px;">Statut</th>
@@ -1170,6 +1236,9 @@
             </thead>
             <tbody>
               <tr v-for="c in cities" :key="c.id">
+                <td>
+                  <span class="ds-badge ds-badge-primary font-monospace">[[ c.code || c.id ]]</span>
+                </td>
                 <td class="fw-bold">[[ c.name ]]</td>
                 <td>
                   <span class="font-monospace text-muted">[[ c.postal_code || '-' ]]</span>
@@ -1191,7 +1260,7 @@
                 </td>
               </tr>
               <tr v-if="cities.length === 0">
-                <td colspan="4" class="text-center text-muted py-4">Aucune ville enregistrée pour cette région.</td>
+                <td colspan="5" class="text-center text-muted py-4">Aucune ville enregistrée pour cette région.</td>
               </tr>
             </tbody>
           </table>
@@ -1257,16 +1326,17 @@
     </div>
 
     <!-- MODAL PAYS -->
-    <div v-if="showCountryModal" class="modal-backdrop-custom d-flex align-items-center justify-content-center">
-      <div class="ds-card p-4 shadow-lg" style="max-width: 500px; width: 100%;">
-        <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-          <h5 class="fw-bold mb-0">[[ isEditingCountry ? 'Modifier le Pays' : 'Nouveau Pays ISO' ]]</h5>
-          <button type="button" class="btn-close" @click="showCountryModal = false"></button>
-        </div>
-        <form @submit.prevent="saveCountry">
+    <div v-if="showCountryModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showCountryModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveCountry" class="modal-content ds-card p-4 border shadow">
+          <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+            <h5 class="fw-bold mb-0">[[ isEditingCountry ? 'Modifier le Pays' : 'Nouveau Pays ISO' ]]</h5>
+            <button type="button" class="btn-close" @click="showCountryModal = false"></button>
+          </div>
           <div class="mb-3">
-            <label class="form-label fw-semibold">Code ISO (3 caractères majuscules)</label>
-            <input type="text" class="ds-input w-100 font-monospace text-uppercase" maxlength="3" v-model="countryForm.code_iso" :disabled="isEditingCountry" required placeholder="CMR, FRA, GAB..." />
+            <label class="form-label fw-semibold">Code ISO (2 ou 3 caractères)</label>
+            <input type="text" class="ds-input w-100 font-monospace text-uppercase" maxlength="3" v-model="countryForm.code_iso" :disabled="isEditingCountry" required placeholder="CM, FR, GAB, USA..." />
           </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">Nom Officiel du Pays</label>
@@ -1299,13 +1369,14 @@
     </div>
 
     <!-- MODAL RÉGION -->
-    <div v-if="showRegionModal" class="modal-backdrop-custom d-flex align-items-center justify-content-center">
-      <div class="ds-card p-4 shadow-lg" style="max-width: 500px; width: 100%;">
-        <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-          <h5 class="fw-bold mb-0">[[ isEditingRegion ? 'Modifier la Région' : 'Nouvelle Région' ]]</h5>
-          <button type="button" class="btn-close" @click="showRegionModal = false"></button>
-        </div>
-        <form @submit.prevent="saveRegion">
+    <div v-if="showRegionModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showRegionModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveRegion" class="modal-content ds-card p-4 border shadow">
+          <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+            <h5 class="fw-bold mb-0">[[ isEditingRegion ? 'Modifier la Région' : 'Nouvelle Région' ]]</h5>
+            <button type="button" class="btn-close" @click="showRegionModal = false"></button>
+          </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">Pays Parent</label>
             <select class="ds-input form-select" v-model="regionForm.country_id" required>
@@ -1335,13 +1406,14 @@
     </div>
 
     <!-- MODAL VILLE -->
-    <div v-if="showCityModal" class="modal-backdrop-custom d-flex align-items-center justify-content-center">
-      <div class="ds-card p-4 shadow-lg" style="max-width: 500px; width: 100%;">
-        <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-          <h5 class="fw-bold mb-0">[[ isEditingCity ? 'Modifier la Ville' : 'Nouvelle Ville' ]]</h5>
-          <button type="button" class="btn-close" @click="showCityModal = false"></button>
-        </div>
-        <form @submit.prevent="saveCity">
+    <div v-if="showCityModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showCityModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveCity" class="modal-content ds-card p-4 border shadow">
+          <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+            <h5 class="fw-bold mb-0">[[ isEditingCity ? 'Modifier la Ville' : 'Nouvelle Ville' ]]</h5>
+            <button type="button" class="btn-close" @click="showCityModal = false"></button>
+          </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">Région Parente</label>
             <select class="ds-input form-select" v-model="cityForm.region_id" required>
@@ -1353,6 +1425,10 @@
           <div class="mb-3">
             <label class="form-label fw-semibold">Nom de la Ville</label>
             <input type="text" class="ds-input w-100" v-model="cityForm.name" required placeholder="Douala, Yaoundé, Paris..." />
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Code de la Ville</label>
+            <input type="text" class="ds-input w-100 font-monospace" v-model="cityForm.code" placeholder="DLA, YAO, PAR..." />
           </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">Code Postal</label>
@@ -1371,13 +1447,14 @@
     </div>
 
     <!-- MODAL ZONE -->
-    <div v-if="showZoneModal" class="modal-backdrop-custom d-flex align-items-center justify-content-center">
-      <div class="ds-card p-4 shadow-lg" style="max-width: 600px; width: 100%;">
-        <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-          <h5 class="fw-bold mb-0">[[ isEditingZone ? 'Modifier la Zone Géographique' : 'Nouvelle Zone Géographique' ]]</h5>
-          <button type="button" class="btn-close" @click="showZoneModal = false"></button>
-        </div>
-        <form @submit.prevent="saveZone">
+    <div v-if="showZoneModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showZoneModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <form @submit.prevent="saveZone" class="modal-content ds-card p-4 border shadow">
+          <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+            <h5 class="fw-bold mb-0">[[ isEditingZone ? 'Modifier la Zone Géographique' : 'Nouvelle Zone Géographique' ]]</h5>
+            <button type="button" class="btn-close" @click="showZoneModal = false"></button>
+          </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">Nom de la Zone</label>
             <input type="text" class="ds-input w-100" v-model="zoneForm.name" required placeholder="Zone CEMAC, CEDEAO, Union Européenne..." />
@@ -1641,7 +1718,7 @@
 <template id="tpl-settings-tasks">
   <div class="settings-view">
     <div class="ds-card p-4 shadow-sm mb-4">
-      <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 border-bottom pb-3">
         <div>
           <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
             {{ t('settings.tasks_title', 'Gestionnaire de Tâches Asynchrones & Background') }}
@@ -1650,55 +1727,210 @@
             {{ t('settings.tasks_subtitle', 'Configurez le moteur d\'exécution en arrière-plan pour les exports, imports et calculs lourds.') }}
           </p>
         </div>
+        <div>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 small fw-semibold">
+            Moteur sélectionné : [[ form.tasks_backend === 'taskiq' ? 'Taskiq + Redis' : 'Interne (asyncio)' ]]
+          </span>
+        </div>
       </div>
 
       <form @submit.prevent="save">
         <h5 class="fw-bold text-primary mb-3">Choix du Gestionnaire de Tâches</h5>
         <div class="row g-3 mb-4">
-          <div class="col-md-4">
-            <div class="stat-card d-flex align-items-center gap-3 cursor-pointer" :class="{ 'border-primary bg-light': form.tasks_backend === 'internal' }" @click="form.tasks_backend = 'internal'">
+          <div class="col-md-6">
+            <div class="stat-card d-flex align-items-center gap-3 cursor-pointer p-3 border rounded-3" :class="{ 'border-primary bg-light': form.tasks_backend === 'internal' }" @click="form.tasks_backend = 'internal'">
               <input type="radio" value="internal" v-model="form.tasks_backend" class="form-check-input mt-0" />
               <div>
-                <strong class="d-block">Interne Asyncio</strong>
-                <span class="text-muted small">Intégré au processus MELODI</span>
+                <strong class="d-block text-dark">Interne Asyncio (asyncio.Queue)</strong>
+                <span class="text-muted small">Intégré au processus MELODI, avec repli RAM ou persistance Redis</span>
               </div>
             </div>
           </div>
-          <div class="col-md-4">
-            <div class="stat-card d-flex align-items-center gap-3 cursor-pointer" :class="{ 'border-primary bg-light': form.tasks_backend === 'taskiq' }" @click="form.tasks_backend = 'taskiq'">
+          <div class="col-md-6">
+            <div class="stat-card d-flex align-items-center gap-3 cursor-pointer p-3 border rounded-3" :class="{ 'border-primary bg-light': form.tasks_backend === 'taskiq' }" @click="form.tasks_backend = 'taskiq'">
               <input type="radio" value="taskiq" v-model="form.tasks_backend" class="form-check-input mt-0" />
               <div>
-                <strong class="d-block">Taskiq (Recommandé)</strong>
-                <span class="text-muted small">File distribuée haute cadence</span>
+                <strong class="d-block text-dark">Taskiq + Redis (Distribué)</strong>
+                <span class="text-muted small">Moteur distribué asynchrone haute cadence (remplace l'ancien Celery)</span>
               </div>
             </div>
           </div>
-          <div class="col-md-4">
-            <div class="stat-card d-flex align-items-center gap-3 cursor-pointer" :class="{ 'border-primary bg-light': form.tasks_backend === 'celery' }" @click="form.tasks_backend = 'celery'">
-              <input type="radio" value="celery" v-model="form.tasks_backend" class="form-check-input mt-0" />
+        </div>
+
+        <!-- 1. CONFIGURATION MOTEUR INTERNE (ASYNCIO) -->
+        <div v-if="form.tasks_backend === 'internal'" class="border rounded-3 p-4 bg-light mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 border-bottom pb-3">
+            <div>
+              <h5 class="fw-bold text-dark mb-1">Configuration du Moteur Interne (asyncio)</h5>
+              <p class="text-muted small mb-0">Exécute les tâches directement dans MELODI avec stratégie mémoire RAM ou persistance Redis.</p>
+            </div>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" @click="testInternal" :disabled="testingInternal">
+              <span v-if="testingInternal" class="spinner-border spinner-border-sm me-1"></span>
+              <img v-else src="/static_base_icons?name=sync&fill=%230b5ed7" style="width: 14px; height: 14px;" class="me-1" />
+              Tester la file
+            </button>
+          </div>
+
+          <!-- Diagnostic Test File Interne -->
+          <div v-if="internalTestResult" class="alert mb-4 py-2 px-3 small rounded-2" :class="internalTestResult.success ? 'alert-success' : 'alert-danger'">
+            <div class="d-flex align-items-center justify-content-between">
               <div>
-                <strong class="d-block">Celery Distributed</strong>
-                <span class="text-muted small">Standard historique Python</span>
+                <strong>[[ internalTestResult.success ? 'Succès :' : 'Erreur :' ]]</strong>
+                [[ internalTestResult.message ]]
+                <span v-if="internalTestResult.ping_ms !== undefined" class="text-muted ms-1">([[ internalTestResult.ping_ms ]] ms)</span>
+              </div>
+              <button type="button" class="btn-close btn-close-sm" @click="internalTestResult = null"></button>
+            </div>
+            <div v-if="internalTestResult.success" class="mt-2 pt-2 border-top d-flex flex-wrap gap-2">
+              <span class="badge" :class="internalTestResult.active_queue_type === 'redis' ? 'bg-primary-subtle text-primary border border-primary-subtle' : 'bg-secondary-subtle text-dark border'">
+                Type actif : [[ internalTestResult.active_queue_type === 'redis' ? 'Redis Queue' : 'asyncio.Queue (RAM)' ]]
+              </span>
+              <span class="badge" :class="internalTestResult.redis_available ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle'">
+                Redis : [[ internalTestResult.redis_available ? 'Disponible & Connecté' : 'Non disponible (Repli RAM)' ]]
+              </span>
+              <span class="badge bg-light text-dark border">
+                Tâches en attente : [[ internalTestResult.queued_count !== undefined ? internalTestResult.queued_count : 0 ]]
+              </span>
+              <span class="badge bg-light text-dark border">
+                Workers actifs : [[ internalTestResult.active_workers !== undefined ? internalTestResult.active_workers : form.task_internal_workers ]]
+              </span>
+            </div>
+          </div>
+
+          <!-- Stratégie de file d'attente (auto / memory / redis) -->
+          <label class="form-label text-dark fw-semibold small mb-2">Stratégie de gestion de la file d'attente :</label>
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <div class="stat-card p-3 border rounded-3 cursor-pointer h-100" :class="{ 'border-primary bg-white shadow-sm': form.task_internal_queue_mode === 'auto' }" @click="form.task_internal_queue_mode = 'auto'">
+                <div class="form-check m-0">
+                  <input class="form-check-input" type="radio" value="auto" v-model="form.task_internal_queue_mode" id="mode_auto" />
+                  <label class="form-check-label fw-bold text-dark small" for="mode_auto">Automatique (Recommandé)</label>
+                </div>
+                <div class="text-muted small mt-1" style="font-size: 0.75rem;">
+                  Tente d'utiliser Redis pour la persistance ; repli automatique sur la RAM si indisponible.
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card p-3 border rounded-3 cursor-pointer h-100" :class="{ 'border-primary bg-white shadow-sm': form.task_internal_queue_mode === 'memory' }" @click="form.task_internal_queue_mode = 'memory'">
+                <div class="form-check m-0">
+                  <input class="form-check-input" type="radio" value="memory" v-model="form.task_internal_queue_mode" id="mode_memory" />
+                  <label class="form-check-label fw-bold text-dark small" for="mode_memory">Mémoire RAM pure</label>
+                </div>
+                <div class="text-muted small mt-1" style="font-size: 0.75rem;">
+                  asyncio.Queue native ultra-rapide. Données volatiles réinitialisées au redémarrage.
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card p-3 border rounded-3 cursor-pointer h-100" :class="{ 'border-primary bg-white shadow-sm': form.task_internal_queue_mode === 'redis' }" @click="form.task_internal_queue_mode = 'redis'">
+                <div class="form-check m-0">
+                  <input class="form-check-input" type="radio" value="redis" v-model="form.task_internal_queue_mode" id="mode_redis" />
+                  <label class="form-check-label fw-bold text-dark small" for="mode_redis">File Dédiée Redis</label>
+                </div>
+                <div class="text-muted small mt-1" style="font-size: 0.75rem;">
+                  File FIFO stricte partagée entre instances. Persistance totale et reprise après panne.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nombre de Workers concourants -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label text-dark fw-semibold small">Nombre de Workers concourants (asyncio)</label>
+              <input type="number" class="ds-input w-100" v-model.number="form.task_internal_workers" min="1" max="32" required />
+              <div class="form-text small">Nombre de coroutines traitant la file en parallèle (défaut : 2).</div>
+            </div>
+          </div>
+
+          <!-- Paramètres de connexion Redis (si mode auto ou redis) -->
+          <div v-if="form.task_internal_queue_mode !== 'memory'" class="border-top pt-3">
+            <h6 class="fw-bold text-dark mb-3">Connexion Redis pour la File d'Attente</h6>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label text-muted small fw-semibold">Hôte Redis (Host)</label>
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.task_internal_redis_host" placeholder="localhost" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label text-muted small fw-semibold">Port Redis</label>
+                <input type="number" class="ds-input w-100 font-monospace" v-model.number="form.task_internal_redis_port" placeholder="6379" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label text-muted small fw-semibold">Base Redis (DB)</label>
+                <input type="number" class="ds-input w-100 font-monospace" v-model.number="form.task_internal_redis_db" min="0" max="15" placeholder="0" />
+              </div>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label text-muted small fw-semibold">Mot de passe Redis (optionnel)</label>
+                <input type="password" class="ds-input w-100" v-model="form.task_internal_redis_password" placeholder="••••••••" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label text-muted small fw-semibold">Clé de File d'Attente Redis</label>
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.task_internal_redis_key" placeholder="melodi:tasks:internal_queue" />
               </div>
             </div>
           </div>
         </div>
 
-        <div v-if="form.tasks_backend === 'taskiq'" class="row g-3 mb-4">
-          <div class="col-12">
-            <label class="form-label fw-bold">Broker URL Taskiq *</label>
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.taskiq_broker_url" required />
+        <!-- 2. CONFIGURATION MOTEUR TASKIQ (DISTRIBUÉ) -->
+        <div v-if="form.tasks_backend === 'taskiq'" class="border rounded-3 p-4 bg-light mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 border-bottom pb-3">
+            <div>
+              <h5 class="fw-bold text-dark mb-1">Configuration Taskiq + Redis</h5>
+              <p class="text-muted small mb-0">Paramètres de connexion au broker Redis et aux workers distribués asynchrones Taskiq.</p>
+            </div>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" @click="testTaskiq" :disabled="testingTaskiq">
+              <span v-if="testingTaskiq" class="spinner-border spinner-border-sm me-1"></span>
+              <img v-else src="/static_base_icons?name=sync&fill=%230b5ed7" style="width: 14px; height: 14px;" class="me-1" />
+              Tester la connexion
+            </button>
           </div>
-        </div>
 
-        <div v-if="form.tasks_backend === 'celery'" class="row g-3 mb-4">
-          <div class="col-md-6">
-            <label class="form-label fw-bold">Broker URL Celery *</label>
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.celery_broker_url" required />
+          <!-- Diagnostic Test Taskiq -->
+          <div v-if="taskiqTestResult" class="alert mb-4 py-2 px-3 small rounded-2" :class="taskiqTestResult.success ? 'alert-success' : 'alert-danger'">
+            <div class="d-flex align-items-center justify-content-between">
+              <div>
+                <strong>[[ taskiqTestResult.success ? 'Succès :' : 'Erreur :' ]]</strong>
+                [[ taskiqTestResult.message ]]
+                <span v-if="taskiqTestResult.ping_ms !== undefined" class="text-muted ms-1">([[ taskiqTestResult.ping_ms ]] ms)</span>
+              </div>
+              <button type="button" class="btn-close btn-close-sm" @click="taskiqTestResult = null"></button>
+            </div>
           </div>
-          <div class="col-md-6">
-            <label class="form-label fw-bold">Result Backend Celery *</label>
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.celery_result_backend" required />
+
+          <div class="p-3 bg-white border rounded-3 mb-4">
+            <strong class="d-block text-dark small mb-1">Architecture 100% Asynchrone :</strong>
+            <p class="text-muted small mb-0">
+              Taskiq est le moteur distribué moderne de MELODI ERP (remplaçant Celery). Les tâches sont sérialisées en JSON, envoyées via Redis et exécutées par des workers asynchrones sans blocage de coroutine ni thread sync.
+            </p>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-semibold">Hôte Redis Broker (Host)</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="form.redis_host" placeholder="localhost" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted small fw-semibold">Port Redis</label>
+              <input type="number" class="ds-input w-100 font-monospace" v-model.number="form.redis_port" placeholder="6379" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted small fw-semibold">Base Redis (DB)</label>
+              <input type="number" class="ds-input w-100 font-monospace" v-model.number="form.redis_db" min="0" max="15" placeholder="0" />
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-semibold">Mot de passe Redis (optionnel)</label>
+              <input type="password" class="ds-input w-100" v-model="form.redis_password" placeholder="••••••••" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-semibold">Broker URL Taskiq (surcharge les paramètres Redis)</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="form.taskiq_broker_url" placeholder="redis://127.0.0.1:6379/0" />
+            </div>
           </div>
         </div>
 

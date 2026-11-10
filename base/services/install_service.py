@@ -231,7 +231,7 @@ class InstallService(Service):
                 stmt_c = select(CountryModel).filter_by(name=c_name)
                 c_obj = (await session.execute(stmt_c)).scalar_one_or_none()
                 if not c_obj:
-                    c_obj = CountryModel(name=c_name, code_iso=(self.country + 'X')[:3].upper(), default_currency_code=self.currency)
+                    c_obj = CountryModel(name=c_name, code_iso=self.country.strip().upper(), default_currency_code=self.currency)
                     session.add(c_obj)
                     await session.commit()
                     await session.refresh(c_obj)
@@ -261,6 +261,26 @@ class InstallService(Service):
                     session.add(city_obj)
                     await session.commit()
                     await session.refresh(city_obj)
+
+                # Create default geographic zone
+                from base.models.geo_model import GeographicZoneModel
+                z_name = f"Zone {c_name}"
+                stmt_z = select(GeographicZoneModel).filter_by(name=z_name)
+                z_obj = (await session.execute(stmt_z)).scalar_one_or_none()
+                if not z_obj:
+                    z_obj = GeographicZoneModel(
+                        name=z_name,
+                        description=f"Zone géographique et commerciale principale pour {c_name}."
+                    )
+                    z_obj.countries.append(c_obj)
+                    session.add(z_obj)
+                    await session.commit()
+                    await session.refresh(z_obj)
+                elif c_obj not in z_obj.countries:
+                    z_obj.countries.append(c_obj)
+                    await session.commit()
+                    await session.refresh(z_obj)
+                self.created_zone_id = z_obj.id
                     
             branch_id = gen_id_by_uuid4()
             self.created_branch_id = branch_id
@@ -277,6 +297,7 @@ class InstallService(Service):
                 "zip_code": (self.hq_zip_code or "").strip() or None,
                 "country": c_obj.name,
                 "city_id": city_obj.id,
+                "zone_id": getattr(self, "created_zone_id", None),
                 "currency_code": self.currency,
                 "timezone": self.time_zone,
                 "is_active": True
@@ -291,9 +312,20 @@ class InstallService(Service):
             await setting_repo.set_setting("org_default_language", self.lang)
             await setting_repo.set_setting("lang", self.lang)
             await setting_repo.set_setting("currency", self.currency)
+            await setting_repo.set_setting("org_currency", self.currency)
             await setting_repo.set_setting("org_default_currency", self.currency)
             await setting_repo.set_setting("time_zone", self.time_zone)
+            await setting_repo.set_setting("timezone", self.time_zone)
             await setting_repo.set_setting("country", self.country)
+            await setting_repo.set_setting("org_country", self.country)
+            if self.hq_email:
+                await setting_repo.set_setting("org_email", self.hq_email.strip())
+            if self.hq_phone:
+                await setting_repo.set_setting("org_phone", self.hq_phone.strip())
+            hq_address_parts = [self.hq_street, self.hq_city, self.hq_state, self.hq_zip_code]
+            hq_addr = ", ".join(filter(None, [str(p).strip() for p in hq_address_parts if p]))
+            if hq_addr:
+                await setting_repo.set_setting("org_address", hq_addr)
             await setting_repo.set_setting("site_active", "base")
             await setting_repo.set_setting("task_backend", self.app.config.TASK_BACKEND)
 

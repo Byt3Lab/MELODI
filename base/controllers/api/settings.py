@@ -1,4 +1,5 @@
 import json
+import asyncio
 from core.routing import Request, Response
 from core.routing.decorator import require_permission
 from base.repositories.setting_repository import SettingRepository
@@ -16,34 +17,125 @@ class SettingsAPIController:
     async def get_settings(request: Request, response: Response):
         """
         GET /api/base/settings
-        Retourne l'ensemble des paramètres configurés.
+        Retourne l'ensemble des paramètres configurés avec fallback automatique
+        sur l'agence siège et les données d'installation.
         """
         try:
+            import os
             module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
             repo = SettingRepository(module)
             settings_map = await repo.get_all_settings()
 
+            # Récupération de l'agence siège configurée pour fallback si certains champs manquent
+            org_branch_id = settings_map.get("org_branch_id", "")
+            hq_branch = None
+            if org_branch_id:
+                try:
+                    from base.repositories.branch_repository import BranchRepository
+                    branch_repo = BranchRepository(module)
+                    hq_branch = await branch_repo.get_branch_by_id(org_branch_id)
+                except Exception:
+                    hq_branch = None
+
+            # Fallback legacy infos_org
+            infos_org = {}
+            if hasattr(request.app, "config") and hasattr(request.app.config, "infos_org"):
+                infos_org = request.app.config.infos_org or {}
+            elif "infos_org" in settings_map:
+                try:
+                    infos_org = json.loads(settings_map["infos_org"]) if isinstance(settings_map["infos_org"], str) else (settings_map["infos_org"] or {})
+                except Exception:
+                    infos_org = {}
+
+            org_name = (
+                settings_map.get("org_name")
+                or (hq_branch.name if hq_branch else None)
+                or infos_org.get("name")
+                or "MELODI ERP"
+            )
+            org_country = (
+                settings_map.get("org_country")
+                or settings_map.get("country")
+                or (hq_branch.country if hq_branch else None)
+                or infos_org.get("country")
+                or "CM"
+            )
+            org_currency = (
+                settings_map.get("org_currency")
+                or settings_map.get("currency")
+                or settings_map.get("org_default_currency")
+                or (hq_branch.currency_code if hq_branch else None)
+                or infos_org.get("currency")
+                or "XAF"
+            )
+            timezone = (
+                settings_map.get("timezone")
+                or settings_map.get("time_zone")
+                or (hq_branch.timezone if hq_branch else None)
+                or infos_org.get("timezone")
+                or "Africa/Douala"
+            )
+            org_email = settings_map.get("org_email") or (hq_branch.email if hq_branch else "") or ""
+            org_phone = settings_map.get("org_phone") or (hq_branch.phone if hq_branch else "") or ""
+
+            org_address = settings_map.get("org_address") or ""
+            if not org_address and hq_branch:
+                addr_parts = [hq_branch.street, hq_branch.city, hq_branch.state, hq_branch.zip_code]
+                org_address = ", ".join(filter(None, [p for p in addr_parts if p]))
+
+            # Détection dynamique logo et favicon
+            logo_path = settings_map.get("org_logo_url") or settings_map.get("org_logo_path") or ""
+            if not logo_path:
+                local_logo = os.path.join(request.app.config.PATH_DIR_RACINE, "static", "orgs", "logo.png")
+                if os.path.exists(local_logo):
+                    logo_path = "/static_org_img?name=logo"
+                else:
+                    logo_path = "/static/base/melodi.png"
+
+            favicon_path = settings_map.get("org_favicon_url") or ""
+            if not favicon_path:
+                local_fav = os.path.join(request.app.config.PATH_DIR_RACINE, "static", "orgs", "favicon.png")
+                if os.path.exists(local_fav):
+                    favicon_path = "/static_org_img?name=favicon"
+                else:
+                    favicon_path = "/static/base/icon.png"
+
             # Paramètres par défaut sécurisés
             data = {
-                "org_name": settings_map.get("org_name", "MELODI ERP"),
+                "org_name": org_name,
                 "org_legal_name": settings_map.get("org_legal_name", ""),
-                "org_email": settings_map.get("org_email", ""),
-                "org_phone": settings_map.get("org_phone", ""),
-                "org_address": settings_map.get("org_address", ""),
-                "org_currency": settings_map.get("org_currency", "XAF"),
-                "org_branch_id": settings_map.get("org_branch_id", ""),
+                "org_email": org_email,
+                "org_phone": org_phone,
+                "org_address": org_address,
+                "org_currency": org_currency,
+                "org_branch_id": org_branch_id,
                 "org_tax_number": settings_map.get("org_tax_number", ""),
                 "org_rccm": settings_map.get("org_rccm", ""),
                 "org_capital": settings_map.get("org_capital", ""),
-                "org_country": settings_map.get("org_country", "CM"),
+                "org_country": org_country,
                 "org_website": settings_map.get("org_website", ""),
-                "org_logo_url": settings_map.get("org_logo_url", ""),
-                "org_favicon_url": settings_map.get("org_favicon_url", ""),
-                "timezone": settings_map.get("timezone", "Africa/Douala"),
+                "org_logo_url": logo_path,
+                "org_logo_path": logo_path,
+                "org_logo_id": settings_map.get("org_logo_id", ""),
+                "org_favicon_url": favicon_path,
+                "org_favicon_id": settings_map.get("org_favicon_id", ""),
+                "timezone": timezone,
                 "date_format": settings_map.get("date_format", "DD/MM/YYYY"),
                 "cache_backend": settings_map.get("cache_backend", "memory"),
                 "storage_backend": settings_map.get("storage_backend", "local"),
-                "tasks_backend": settings_map.get("tasks_backend", "internal"),
+                "tasks_backend": settings_map.get("tasks_backend") or settings_map.get("active_task_backend") or settings_map.get("task_backend") or "internal",
+                "task_internal_queue_mode": settings_map.get("task_internal_queue_mode", "auto"),
+                "task_internal_workers": settings_map.get("task_internal_workers", "2"),
+                "task_internal_redis_host": settings_map.get("task_internal_redis_host", "localhost"),
+                "task_internal_redis_port": settings_map.get("task_internal_redis_port", "6379"),
+                "task_internal_redis_password": settings_map.get("task_internal_redis_password", ""),
+                "task_internal_redis_db": settings_map.get("task_internal_redis_db", "0"),
+                "task_internal_redis_key": settings_map.get("task_internal_redis_key", "melodi:tasks:internal_queue"),
+                "redis_host": settings_map.get("redis_host", "localhost"),
+                "redis_port": settings_map.get("redis_port", "6379"),
+                "redis_password": settings_map.get("redis_password", ""),
+                "redis_db": settings_map.get("redis_db", "0"),
+                "taskiq_broker_url": settings_map.get("taskiq_broker_url", "redis://127.0.0.1:6379/0"),
                 "email_backend": settings_map.get("email_backend", "smtp"),
                 "process_manager": settings_map.get("process_manager", "native"),
                 "process_manager_enabled": settings_map.get("process_manager_enabled", "true"),
@@ -90,6 +182,56 @@ class SettingsAPIController:
                     val = str(val)
                 await repo.set_setting(key, val)
 
+            # Synchronisations bidirectionnelles
+            if "org_name" in body:
+                try:
+                    from core.utils import save_config
+                    raw_org = getattr(request.app.config, "infos_org", {}) or {}
+                    raw_org["name"] = str(body["org_name"]).strip()
+                    save_config("infos_org", json.dumps(raw_org, indent=4))
+                    request.app.config.infos_org = raw_org
+                except Exception:
+                    pass
+
+            if "org_country" in body:
+                await repo.set_setting("country", str(body["org_country"]).strip())
+
+            if "org_currency" in body:
+                cur = str(body["org_currency"]).strip().upper()
+                await repo.set_setting("currency", cur)
+                await repo.set_setting("org_default_currency", cur)
+                if hasattr(request.app, "config"):
+                    request.app.config.CURRENCY = cur
+
+            if "timezone" in body:
+                tz = str(body["timezone"]).strip()
+                await repo.set_setting("time_zone", tz)
+                if hasattr(request.app, "config"):
+                    request.app.config.TIME_ZONE = tz
+
+            if "org_logo_url" in body:
+                logo_u = str(body["org_logo_url"])
+                await repo.set_setting("org_logo_path", logo_u)
+                if hasattr(request.app, "default_global_template_context"):
+                    request.app.default_global_template_context["org_logo_path"] = logo_u
+
+            if "org_favicon_url" in body:
+                fav_u = str(body["org_favicon_url"])
+                if hasattr(request.app, "default_global_template_context"):
+                    request.app.default_global_template_context["org_favicon_url"] = fav_u
+
+            # Synchronisation spéciale du moteur de tâches asynchrones
+            if any(k in body for k in ["tasks_backend", "task_backend", "active_task_backend", "task_internal_workers", "task_internal_queue_mode", "taskiq_broker_url"]):
+                try:
+                    chosen_backend = (body.get("tasks_backend") or body.get("active_task_backend") or body.get("task_backend") or "internal").strip().lower()
+                    if chosen_backend == "celery":
+                        chosen_backend = "taskiq"
+                    from base.services.task_service_registry import TaskServiceRegistry
+                    registry = TaskServiceRegistry.get_instance(request.app)
+                    await registry.set_active_service(repo, chosen_backend)
+                except Exception:
+                    pass
+
             # Synchronisation spéciale si num_workers est mis à jour
             if "num_workers" in body:
                 try:
@@ -104,6 +246,95 @@ class SettingsAPIController:
             return response.send_json({"success": True, "message": "Paramètres enregistrés avec succès"})
         except Exception as e:
             return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def upload_logo(request: Request, response: Response):
+        """
+        POST /api/base/settings/upload-logo
+        Téléverse et enregistre le logo officiel de l'organisation.
+        """
+        try:
+            import os
+            import time
+            from quart import request as quart_req
+            from core.utils import join_paths
+
+            files = await quart_req.files
+            logo_file = files.get("file") or files.get("logo")
+            if not logo_file or not logo_file.filename:
+                return response.send_json({"success": False, "error": "Aucun fichier de logo fourni"}, status=400)
+
+            logo_dir = join_paths(request.app.config.PATH_DIR_RACINE, "static", "orgs")
+            os.makedirs(logo_dir, exist_ok=True)
+            logo_dest = join_paths(logo_dir, "logo.png")
+            await logo_file.save(logo_dest)
+
+            v = int(time.time())
+            logo_url = f"/static_org_img?name=logo&v={v}"
+
+            module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
+            repo = SettingRepository(module or request.app)
+            await repo.set_setting("org_logo_url", logo_url)
+            await repo.set_setting("org_logo_path", logo_url)
+
+            if hasattr(request.app, "default_global_template_context"):
+                request.app.default_global_template_context["org_logo_path"] = logo_url
+
+            return response.send_json({
+                "success": True,
+                "message": "Logo enregistré avec succès",
+                "data": {
+                    "url": logo_url,
+                    "media_id": ""
+                }
+            })
+        except Exception as e:
+            return response.send_json({"success": False, "error": f"Erreur téléversement logo: {str(e)}"}, status=500)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def upload_favicon(request: Request, response: Response):
+        """
+        POST /api/base/settings/upload-favicon
+        Téléverse et enregistre le favicon / icône officiel de l'organisation.
+        """
+        try:
+            import os
+            import time
+            from quart import request as quart_req
+            from core.utils import join_paths
+
+            files = await quart_req.files
+            fav_file = files.get("file") or files.get("favicon")
+            if not fav_file or not fav_file.filename:
+                return response.send_json({"success": False, "error": "Aucun fichier d'icône fourni"}, status=400)
+
+            fav_dir = join_paths(request.app.config.PATH_DIR_RACINE, "static", "orgs")
+            os.makedirs(fav_dir, exist_ok=True)
+            fav_dest = join_paths(fav_dir, "favicon.png")
+            await fav_file.save(fav_dest)
+
+            v = int(time.time())
+            fav_url = f"/static_org_img?name=favicon&v={v}"
+
+            module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
+            repo = SettingRepository(module or request.app)
+            await repo.set_setting("org_favicon_url", fav_url)
+
+            if hasattr(request.app, "default_global_template_context"):
+                request.app.default_global_template_context["org_favicon_url"] = fav_url
+
+            return response.send_json({
+                "success": True,
+                "message": "Favicon enregistré avec succès",
+                "data": {
+                    "url": fav_url,
+                    "media_id": ""
+                }
+            })
+        except Exception as e:
+            return response.send_json({"success": False, "error": f"Erreur téléversement favicon: {str(e)}"}, status=500)
 
     @staticmethod
     @require_permission("base.settings:read")
@@ -1012,7 +1243,18 @@ class SettingsAPIController:
                 router = base_mod.router if base_mod else getattr(request.app, "router", None)
                 ws_mgr.register_site("base", router, {"name": "base site web", "title": "site par defaut", "description": "site par defaut"})
 
-            ws_mgr.clear()
+            clear_fn = getattr(ws_mgr, "clear_async", None)
+            if callable(clear_fn) and (asyncio.iscoroutinefunction(clear_fn) or hasattr(clear_fn, "assert_awaited")):
+                await clear_fn()
+            else:
+                res = ws_mgr.clear()
+                if asyncio.iscoroutine(res):
+                    await res
+                from core.utils import save_config_db
+                try:
+                    await save_config_db("site_active", "base", app=request.app)
+                except Exception:
+                    pass
             return response.send_json({
                 "success": True,
                 "message": "Site actif réinitialisé sur 'base'",
@@ -1460,6 +1702,40 @@ class SettingsAPIController:
                         "message": f"Impossible de contacter le service WebSocket sur {target_host}:{target_port} : {exc}",
                         "ping_ms": elapsed_ms
                     })
+
+            elif target_type in ["tasks", "task", "tasks_internal", "taskiq"]:
+                is_docker_env = is_docker(request.app)
+                default_redis_host = "host.docker.internal" if is_docker_env else "localhost"
+                task_backend = (data.get("task_backend") or data.get("tasks_backend") or ("internal" if target_type == "tasks_internal" else "taskiq")).strip().lower()
+                if task_backend == "celery":
+                    task_backend = "taskiq"
+                raw_task_host = (data.get("redis_host") or data.get("task_internal_redis_host") or "").strip()
+                redis_host = default_redis_host if (not raw_task_host or (is_docker_env and raw_task_host == "localhost")) else raw_task_host
+                redis_port = int(data.get("redis_port") or data.get("task_internal_redis_port") or 6379)
+                redis_password = (data.get("redis_password") or data.get("task_internal_redis_password") or "").strip() or None
+                redis_db = int(data.get("redis_db") or data.get("task_internal_redis_db") or 0)
+                queue_mode = (data.get("queue_mode") or data.get("task_internal_queue_mode") or "auto").strip().lower()
+                num_workers = int(data.get("num_workers") or data.get("task_internal_workers") or 2)
+                redis_queue_key = (data.get("redis_queue_key") or data.get("task_internal_redis_key") or "melodi:tasks:internal_queue").strip()
+                broker_url = (data.get("broker_url") or data.get("taskiq_broker_url") or "").strip()
+
+                if hasattr(request.app, "task_manager"):
+                    result = await request.app.task_manager.test_backend(
+                        name=task_backend,
+                        broker_url=broker_url or None,
+                        num_workers=num_workers,
+                        queue_mode=queue_mode,
+                        redis_host=redis_host,
+                        redis_port=redis_port,
+                        redis_password=redis_password,
+                        redis_db=redis_db,
+                        redis_queue_key=redis_queue_key
+                    )
+                    elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+                    result["ping_ms"] = elapsed_ms
+                    return response.send_json(result)
+                else:
+                    return response.send_json({"success": False, "message": "TaskManager non disponible sur l'application."}, status=500)
 
             return response.send_json({"success": False, "message": f"Cible '{target_type}' non supportée."}, status=400)
         except Exception as e:

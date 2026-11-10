@@ -35,10 +35,16 @@ export const store = new MelodiStore({
 
   mutations: {
     SET_MEDIA(state: MediaState, payload: MediaPaginationPayload | MediaItem[]) {
+      const normalize = (item: any) => ({
+        ...item,
+        id: item.id || item.media_id,
+        media_id: item.media_id || item.id,
+      });
       if (Array.isArray(payload)) {
-        state.mediaList = payload;
+        state.mediaList = payload.map(normalize);
       } else if (payload && typeof payload === 'object') {
-        state.mediaList = payload.items || payload.data || [];
+        const raw = payload.items || payload.data || [];
+        state.mediaList = Array.isArray(raw) ? raw.map(normalize) : [];
         state.total = payload.total !== undefined ? payload.total : state.mediaList.length;
         state.page = payload.page || state.page;
         state.perPage = payload.per_page || state.perPage;
@@ -133,8 +139,11 @@ export const store = new MelodiStore({
 
       try {
         const formData = new FormData();
-        for (const file of files) {
-          formData.append('files', file);
+        for (const fileItem of files) {
+          const raw = (fileItem as any).raw || fileItem;
+          const fileName = raw.name || 'file';
+          formData.append('files', raw, fileName);
+          formData.append('file', raw, fileName);
         }
         if (storageBackend) {
           formData.append('storage_backend', storageBackend);
@@ -180,11 +189,15 @@ export const store = new MelodiStore({
       { dispatch, commit }: StoreContext,
       { mediaId, metadata }: { mediaId: string; metadata: MediaUpdatePayload }
     ) {
+      if (!mediaId) return { success: false, error: 'ID de média manquant' };
       commit('SET_ERROR', null);
       try {
-        const res = await (window as any).melodi.api.post(`/api/base/media/${mediaId}/update`, metadata);
+        const res = await (window as any).melodi.api.post(`/api/base/media/${mediaId}/update`, {
+          media_id: mediaId,
+          ...metadata,
+        });
         if (res && res.success) {
-          commit('SET_SUCCESS_MESSAGE', 'Métadonnées mises à jour');
+          commit('SET_SUCCESS_MESSAGE', 'Métadonnées mises à jour avec succès');
           setTimeout(() => commit('SET_SUCCESS_MESSAGE', null), 3000);
           await dispatch('fetchMedia', 1);
           return { success: true };
@@ -199,13 +212,16 @@ export const store = new MelodiStore({
     },
 
     async deleteMedia({ dispatch, commit }: StoreContext, mediaId: string) {
+      if (!mediaId) return { success: false, error: 'ID de média manquant' };
       if (!confirm('Confirmez-vous la suppression de ce média ? Cette action est irréversible.')) {
         return { success: false };
       }
 
       commit('SET_ERROR', null);
       try {
-        const res = await (window as any).melodi.api.post(`/api/base/media/${mediaId}/delete`, {});
+        const res = await (window as any).melodi.api.post(`/api/base/media/${mediaId}/delete`, {
+          media_id: mediaId,
+        });
         if (res && res.success) {
           commit('SET_SUCCESS_MESSAGE', 'Média supprimé avec succès');
           setTimeout(() => commit('SET_SUCCESS_MESSAGE', null), 3000);

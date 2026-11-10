@@ -22,11 +22,11 @@ export const SessionsListView = {
       this.regenerating = true;
       try {
         const res = await window.melodi.api.post('/api/base/sessions/regenerate-secret');
-        if (res && res.data && res.data.success) {
+        if (res && res.success !== false) {
           alert('Clé secrète régénérée avec succès. Redirection...');
           window.location.href = '/admin/login';
         } else {
-          alert((res && res.data && res.data.error) || 'Erreur lors de la régénération');
+          alert((res && res.error) || 'Erreur lors de la régénération');
         }
       } catch (e) {
         alert(e.message || 'Erreur réseau');
