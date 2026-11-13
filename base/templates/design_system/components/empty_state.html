@@ -1,7 +1,7 @@
 {# Design System Component: Empty State #}
 <div class="ds-empty-state {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
   <div class="ds-empty-icon">
-    <img src="/static_base_icons?name={{ icon|default('inbox') }}" style="width: 48px; height: 48px; opacity: 0.45;" alt="">
+    <img src="{{ _url('icons', {'name': icon|default('inbox')}) }}" style="width: 48px; height: 48px; opacity: 0.45;" alt="">
   </div>
   <h4 class="ds-empty-title">{{ title|default('Aucune donnée trouvée') }}</h4>
   <p class="ds-empty-desc">{{ description|default('Il n\'y a actuellement aucun élément à afficher.') }}</p>
@@ -9,14 +9,14 @@
   {% if action_label and action_url %}
   <a href="{{ action_url }}" class="ds-btn ds-btn-primary ds-btn-sm" {{ action_attrs|default('') }}>
     {% if action_icon %}
-    <img src="/static_base_icons?name={{ action_icon }}&fill=white" style="width: 16px; height: 16px;" alt="">
+    <img src="{{ _url('icons', {'name': action_icon, 'fill': 'white'}) }}" style="width: 16px; height: 16px;" alt="">
     {% endif %}
     <span>{{ action_label }}</span>
   </a>
   {% elif action_label %}
   <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" {{ action_attrs|default('') }}>
     {% if action_icon %}
-    <img src="/static_base_icons?name={{ action_icon }}&fill=white" style="width: 16px; height: 16px;" alt="">
+    <img src="{{ _url('icons', {'name': action_icon, 'fill': 'white'}) }}" style="width: 16px; height: 16px;" alt="">
     {% endif %}
     <span>{{ action_label }}</span>
   </button>

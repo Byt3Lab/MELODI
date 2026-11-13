@@ -22,16 +22,18 @@
 
   <title> {{ title }} </title>
 
-  <link rel="shortcut icon" href="{{ org_favicon_url|default(org_logo_path|default('/static/base/icon.png')) }}" type="image/x-icon">
-  <link rel="icon" href="{{ org_favicon_url|default(org_logo_path|default('/static/base/icon.png')) }}">
+  <link rel="shortcut icon" href="{{ org_favicon_url|default(org_logo_path|default(_url('static', {'module': 'base', 'path': 'icon.png'}))) }}" type="image/x-icon">
+  <link rel="icon" href="{{ org_favicon_url|default(org_logo_path|default(_url('static', {'module': 'base', 'path': 'icon.png'}))) }}">
 
-  <script src="/static/base/libs/htmx/htmx.min.js?v={{ app_version }}" defer></script>
+  <script src="{{ _url('static', {'module': 'base', 'path': ['libs', 'htmx', 'htmx.min.js']}) }}" defer></script>
 
-  <link rel="stylesheet" href="/static/base/fonts.css?v={{ app_version }}">
-  <link rel="stylesheet" href="/static/base/base.css?v={{ app_version }}">
-  <script src="/static/base/base.js?v={{ app_version }}" defer></script>
-  <script src="/static/base/utils/api.js?v={{ app_version }}" defer></script>
-  <script src="/static/base/utils/user_permission.js?v={{ app_version }}" defer></script>
+  <link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': 'fonts.css'}) }}">
+  <link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': 'base.css'}) }}">
+  <link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': ['components', 'melodi-filters.css']}) }}">
+  <script src="{{ _url('static', {'module': 'base', 'path': 'base.js'}) }}" defer></script>
+  <script src="{{ _url('static', {'module': 'base', 'path': ['utils', 'url.js']}) }}" defer></script>
+  <script src="{{ _url('static', {'module': 'base', 'path': ['utils', 'api.js']}) }}" defer></script>
+  <script src="{{ _url('static', {'module': 'base', 'path': ['utils', 'user_permission.js']}) }}" defer></script>
 
   {# ── Design System & Dynamic Assets gérés par AssetManager (déduplication automatique) ── #}
   <!-- MELODI_HEAD_STYLES -->
@@ -71,8 +73,9 @@
 
   <script>
     window.melodi = window.melodi || {};
-    window.melodi.components = {};
+    window.melodi.components = window.melodi.components || {};
   </script>
+  <script type="module" src="{{ _url('static', {'module': 'base', 'path': ['components', 'index.js']}) }}"></script>
   <!-- MELODI_COMPONENT_TEMPLATES -->
   <!-- MELODI_BODY_SCRIPTS -->
 </body>

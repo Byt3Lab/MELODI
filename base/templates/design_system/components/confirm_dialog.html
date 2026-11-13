@@ -8,7 +8,7 @@
       </div>
       <div class="ds-modal-body text-center py-4">
         <div class="mb-3">
-          <img src="/static_base_icons?name=warning&fill=orange" alt="" style="width: 44px; height: 44px;">
+          <img src="{{ _url('icons', {'name': 'warning', 'fill': 'orange'}) }}" alt="" style="width: 44px; height: 44px;">
         </div>
         <p class="mb-0 text-muted">{{ message|default(t('common.confirm_message', 'Êtes-vous sûr de vouloir effectuer cette action ? Cette opération peut être irréversible.')) }}</p>
       </div>

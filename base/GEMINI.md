@@ -52,5 +52,11 @@ Le répertoire `/base` constitue le module système fondamental de MELODI. Il g�
    user_payload = json.loads(user_raw) if user_raw else {}
    ```
 
-3. **Mise à jour du Cache RBAC** :
-   Après toute modification de rôle, de permission ou d'affectation d'utilisateur à un rôle, appeler impérativement `await request.module.app.init_rbac_cache()`.
+3. **Mise à jour du Cache RBAC & Extension inter-modules** :
+   - Après toute modification de rôle, de permission ou d'affectation d'utilisateur à un rôle, appeler impérativement `await request.module.app.init_rbac_cache()`.
+   - **Hook actions d'extension exposées par `base`** :
+     - `extend_permissions` : enregistrement de permissions avec codes `title_key` et `description_key`.
+     - `extend_roles` : enregistrement de rôles avec codes `title_key`, `description_key` et permissions associées.
+     - `extend_agency_categories` : enregistrement de catégories d'agences avec codes `title_key`, `description_key` et icône.
+     - `extend_configuration` : action unifiée d'orchestration.
+   - Les modules tiers doivent obligatoirement utiliser `await self.integration_with_module("base", self._integrate_with_base)` pour invoquer ces hook actions.

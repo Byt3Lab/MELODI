@@ -21,6 +21,7 @@ class ModulesWebController:
         """
         content = Component(module_name="base", name="modules_shell")
         content.add_template("spa/modules_shell.html")
+        content.require_css("/static/base/spa/modules/modules.css", priority=20)
         page = Page("Gestion des Modules", admin_layout(content))
         return await response.render_page(page)
 

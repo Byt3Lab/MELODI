@@ -57,9 +57,12 @@ class TestBaseModulesSPA(unittest.IsolatedAsyncioTestCase):
         html = await ModulesWebController.admin_modules(req, res)
         self.assertIn('id="modules-app"', html)
         self.assertIn('/static/base/spa/modules/app.js', html)
+        self.assertIn('/static/base/spa/modules/modules.css', html)
         self.assertIn('id="tpl-modules-installed"', html)
         self.assertIn('id="tpl-modules-marketplace"', html)
         self.assertIn('id="tpl-modules-updates"', html)
+        self.assertIn('modules-view-switcher', html)
+        self.assertIn('modules-toast-container', html)
         self.assertIn('Gestion des Modules', html)
 
 

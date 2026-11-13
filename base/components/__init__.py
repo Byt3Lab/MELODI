@@ -54,6 +54,21 @@ def geo_filter_comp(context=None) -> Component:
     comp.add_template("components/filters/geo_filter.html")
     return comp
 
+def country_filter_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="country_filter", context=context)
+    comp.add_template("components/filters/country_filter.html")
+    return comp
+
+def currency_filter_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="currency_filter", context=context)
+    comp.add_template("components/filters/currency_filter.html")
+    return comp
+
+def language_filter_comp(context=None) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="language_filter", context=context)
+    comp.add_template("components/filters/language_filter.html")
+    return comp
+
 def media_picker_comp(context=None) -> Component:
     comp = Component(module_name=MODULE_NAME, name="media_picker", context=context)
     comp.add_template("components/filters/media_picker.html")
@@ -249,6 +264,91 @@ def render_geo_filter(
         "mode": mode,
         "fetch_url": fetch_url,
         "title": title,
+        "css_class": css_class,
+    })
+
+
+def render_country_filter(
+    selected_country: str = None,
+    selected_countries: list = None,
+    allow_all: bool = True,
+    is_multi: bool = False,
+    param_name: str = "country_id",
+    label: str = "Pays",
+    show_label: bool = True,
+    mode: str = "submit",
+    filter_id: str = None,
+    css_class: str = "",
+) -> Component:
+    """Helper pour instancier le composant filtre pays autonome API-First."""
+    return country_filter_comp({
+        "selected_country": selected_country,
+        "selected_countries": selected_countries or [],
+        "allow_all": allow_all,
+        "is_multi": is_multi,
+        "param_name": param_name,
+        "label": label,
+        "show_label": show_label,
+        "mode": mode,
+        "filter_id": filter_id,
+        "css_class": css_class,
+    })
+
+
+def render_currency_filter(
+    selected_currency: str = None,
+    selected_currencies: list = None,
+    allow_all: bool = True,
+    is_multi: bool = False,
+    param_name: str = "currency_code",
+    label: str = "Devise",
+    show_label: bool = True,
+    mode: str = "submit",
+    filter_id: str = None,
+    css_class: str = "",
+) -> Component:
+    """Helper pour instancier le composant filtre devise autonome API-First."""
+    return currency_filter_comp({
+        "selected_currency": selected_currency,
+        "selected_currencies": selected_currencies or [],
+        "allow_all": allow_all,
+        "is_multi": is_multi,
+        "param_name": param_name,
+        "label": label,
+        "show_label": show_label,
+        "mode": mode,
+        "filter_id": filter_id,
+        "css_class": css_class,
+    })
+
+
+def render_language_filter(
+    selected_language: str = None,
+    selected_languages: list = None,
+    allow_all: bool = True,
+    is_multi: bool = False,
+    param_name: str = "lang",
+    label: str = "Langue",
+    show_label: bool = True,
+    mode: str = "submit",
+    lang_mode: str = "installed",
+    auto_switch: bool = False,
+    filter_id: str = None,
+    css_class: str = "",
+) -> Component:
+    """Helper pour instancier le composant filtre langue autonome API-First."""
+    return language_filter_comp({
+        "selected_language": selected_language,
+        "selected_languages": selected_languages or [],
+        "allow_all": allow_all,
+        "is_multi": is_multi,
+        "param_name": param_name,
+        "label": label,
+        "show_label": show_label,
+        "mode": mode,
+        "lang_mode": lang_mode,
+        "auto_switch": auto_switch,
+        "filter_id": filter_id,
         "css_class": css_class,
     })
 

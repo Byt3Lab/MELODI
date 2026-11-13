@@ -3,6 +3,32 @@ from core.routing.response import Response
 from base.services.module_service import ModuleService
 from core.routing import Request, Response
 from core.utils import is_docker
+from core.utils.url import _url
+
+MODULE_ICONS_MAP = {
+    "melodi_hub": "/static_base_icons?name=hub&fill=4f46e5",
+    "melodi_treasury": "/static_base_icons?name=account_balance&fill=059669",
+    "melodi_mcp": "/static_base_icons?name=smart_toy&fill=0284c7",
+    "melodi_economic": "/static_base_icons?name=trending_up&fill=10b981",
+    "melodi_project": "/static_base_icons?name=view_kanban&fill=8b5cf6",
+    "melodi_assets_management": "/static_base_icons?name=inventory_2&fill=f59e0b",
+    "melodi_pos": "/static_base_icons?name=point_of_sale&fill=06b6d4",
+    "melodi_accounting": "/static_base_icons?name=calculate&fill=3b82f6",
+    "melodi_invoicing": "/static_base_icons?name=receipt_long&fill=10b981",
+    "melodi_wallet": "/static_base_icons?name=account_balance_wallet&fill=6366f1",
+    "melodi_product": "/static_base_icons?name=category&fill=0891b2",
+    "melodi_website": "/static_base_icons?name=language&fill=ec4899",
+    "melodi_automation": "/static_base_icons?name=auto_awesome&fill=f97316",
+    "melodi_chat": "/static_base_icons?name=forum&fill=14b8a6",
+    "melodi_communication": "/static_base_icons?name=campaign&fill=0284c7",
+    "melodi_fastfood": "/static_base_icons?name=fastfood&fill=ea580c",
+    "melodi_restaurant": "/static_base_icons?name=restaurant&fill=e11d48",
+    "suku_school": "/static_base_icons?name=school&fill=7c3aed",
+    "bobo_distribution": "/static_base_icons?name=shopping_cart&fill=059669",
+    "byt3lab": "/static_base_icons?name=business&fill=475569",
+    "example_supplier": "/static_base_icons?name=local_shipping&fill=0891b2",
+    "base": "/static_base_icons?name=extension&fill=4f46e5",
+}
 
 class ModulesAPIController:
     @staticmethod
@@ -18,6 +44,20 @@ class ModulesAPIController:
             version = infos.get("version") or m.get("version", "1.0.0")
             author = infos.get("author") or m.get("author", "")
             is_system = mod_name == "base" or infos.get("type_distribution") == "core" or bool(m.get("is_system", False))
+            
+            raw_icon = infos.get("icon") or m.get("icon")
+            if raw_icon:
+                if str(raw_icon).startswith("http://") or str(raw_icon).startswith("https://") or str(raw_icon).startswith("/"):
+                    icon_url = raw_icon
+                elif str(raw_icon).startswith("name="):
+                    icon_url = f"/static_base_icons?{raw_icon}"
+                else:
+                    icon_url = f"/static_base_icons?name={raw_icon}"
+            elif mod_name in MODULE_ICONS_MAP:
+                icon_url = MODULE_ICONS_MAP[mod_name]
+            else:
+                icon_url = f"/static_base_icons?name=extension&fill=4f46e5"
+
             result.append({
                 "name": mod_name,
                 "is_active": is_active,
@@ -27,6 +67,7 @@ class ModulesAPIController:
                 "version": version,
                 "author": author,
                 "is_system": is_system,
+                "icon": icon_url,
                 "infos": infos,
                 "path": m.get("path"),
             })
@@ -209,7 +250,7 @@ class ModulesAPIController:
                 "rating": 4.9,
                 "downloads": 12450,
                 "description": "Émission des factures d'acompte, avoirs, devis et suivi des paiements.",
-                "icon": "/static_base_icons?name=receipt_long&fill=%230b5ed7",
+                "icon": _url("icons", {"name": "receipt_long", "fill": "#0b5ed7"}),
                 "installed": request.app.module_manager.isInstall("melodi_invoicing"),
                 "download_url": "https://hub.melodi-erp.com/packages/melodi_invoicing.zip"
             },
@@ -224,7 +265,7 @@ class ModulesAPIController:
                 "rating": 4.8,
                 "downloads": 8200,
                 "description": "Gestion des opportunités d'affaires, prospection et entonnoir de vente.",
-                "icon": "/static_base_icons?name=support_agent&fill=%2310b981",
+                "icon": _url("icons", {"name": "support_agent", "fill": "#10b981"}),
                 "installed": request.app.module_manager.isInstall("melodi_crm"),
                 "download_url": "https://hub.melodi-erp.com/packages/melodi_crm.zip"
             },
@@ -239,7 +280,7 @@ class ModulesAPIController:
                 "rating": 4.7,
                 "downloads": 6120,
                 "description": "Gestion multi-dépôts, mouvements d'entrées/sorties et alertes d'inventaire.",
-                "icon": "/static_base_icons?name=inventory_2&fill=%23f59e0b",
+                "icon": _url("icons", {"name": "inventory_2", "fill": "#f59e0b"}),
                 "installed": request.app.module_manager.isInstall("melodi_stock"),
                 "download_url": "https://hub.melodi-erp.com/packages/melodi_stock.zip"
             },
@@ -254,7 +295,7 @@ class ModulesAPIController:
                 "rating": 4.9,
                 "downloads": 9540,
                 "description": "Terminal de caisse tactile ultra-rapide pour vente au comptoir et tickets de caisse.",
-                "icon": "/static_base_icons?name=point_of_sale&fill=%236366f1",
+                "icon": _url("icons", {"name": "point_of_sale", "fill": "#6366f1"}),
                 "installed": request.app.module_manager.isInstall("melodi_pos"),
                 "download_url": "https://hub.melodi-erp.com/packages/melodi_pos.zip"
             },
@@ -269,7 +310,7 @@ class ModulesAPIController:
                 "rating": 4.9,
                 "downloads": 4310,
                 "description": "Plan de salle interactif, commandes à table et écran cuisine KDS.",
-                "icon": "/static_base_icons?name=restaurant&fill=%23ec4899",
+                "icon": _url("icons", {"name": "restaurant", "fill": "#ec4899"}),
                 "installed": request.app.module_manager.isInstall("melodi_restaurant"),
                 "download_url": "https://hub.melodi-erp.com/packages/melodi_restaurant.zip"
             },
@@ -284,7 +325,7 @@ class ModulesAPIController:
                 "rating": 4.8,
                 "downloads": 5740,
                 "description": "Grand livre, balance générale, journaux comptables et bilan OHADA conforme.",
-                "icon": "/static_base_icons?name=account_balance&fill=%2314b8a6",
+                "icon": _url("icons", {"name": "account_balance", "fill": "#14b8a6"}),
                 "installed": request.app.module_manager.isInstall("melodi_accounting"),
                 "download_url": "https://hub.melodi-erp.com/packages/melodi_accounting.zip"
             },
@@ -299,7 +340,7 @@ class ModulesAPIController:
                 "rating": 4.6,
                 "downloads": 3890,
                 "description": "Gestion des contrats, congés, fiches de paie et organigramme.",
-                "icon": "/static_base_icons?name=badge&fill=%238b5cf6",
+                "icon": _url("icons", {"name": "badge", "fill": "#8b5cf6"}),
                 "installed": request.app.module_manager.isInstall("melodi_hr"),
                 "download_url": "https://hub.melodi-erp.com/packages/melodi_hr.zip"
             }

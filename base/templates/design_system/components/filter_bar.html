@@ -5,7 +5,7 @@
     <div class="ds-filter-search flex-grow-1" style="min-width: 220px;">
       <div class="ds-input-icon-wrapper">
         <span class="ds-input-icon">
-          <img src="/static_base_icons?name=search" alt="" style="width: 14px; height: 14px;">
+          <img src="{{ _url('icons', {'name': 'search'}) }}" alt="" style="width: 14px; height: 14px;">
         </span>
         <input type="text"
                name="{{ search_param|default('search') }}"
@@ -23,12 +23,12 @@
     <!-- Actions de soumission / réinitialisation -->
     <div class="d-flex gap-1 ms-auto">
       <button type="submit" class="ds-btn ds-btn-primary ds-btn-sm" title="{{ t('common.filter', 'Filtrer') }}">
-        <img src="/static_base_icons?name=filter_alt&fill=white" alt="" style="width: 14px; height: 14px;">
+        <img src="{{ _url('icons', {'name': 'filter_alt', 'fill': 'white'}) }}" alt="" style="width: 14px; height: 14px;">
         <span>{{ t('common.filter', 'Filtrer') }}</span>
       </button>
       {% if reset_url %}
       <a href="{{ reset_url }}" class="ds-btn ds-btn-secondary ds-btn-sm" title="{{ t('common.reset', 'Réinitialiser') }}">
-        <img src="/static_base_icons?name=clear" alt="" style="width: 14px; height: 14px;">
+        <img src="{{ _url('icons', {'name': 'clear'}) }}" alt="" style="width: 14px; height: 14px;">
       </a>
       {% endif %}
     </div>

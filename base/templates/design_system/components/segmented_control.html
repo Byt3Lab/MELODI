@@ -9,7 +9,7 @@
           {% endif %}
           {{ item.attrs|default('') }}>
     {% if item.icon %}
-    <img src="/static_base_icons?name={{ item.icon }}" alt="" style="width: 15px; height: 15px;">
+    <img src="{{ _url('icons', {'name': item.icon}) }}" alt="" style="width: 15px; height: 15px;">
     {% endif %}
     <span>{{ item.label }}</span>
     {% if item.count is defined and item.count is not none %}

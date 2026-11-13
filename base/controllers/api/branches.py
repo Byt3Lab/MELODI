@@ -171,15 +171,69 @@ class BranchesAPIController:
     async def get_types(request: Request, response: Response):
         """
         GET /api/base/branches/types
-        Renvoie les types / catégories d'agences disponibles.
+        Renvoie les types / catégories d'agences disponibles avec support i18n.
         """
         try:
-            module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
-            types = module.app.get_branch_types()
-            data = [
-                {"slug": t.slug, "name": t.name, "description": getattr(t, "description", "")}
-                for t in types
-            ]
+            from base.utils import resolve_entity_translation
+            module = getattr(request, 'module', None) or (request.app.module_manager.modules.get("base") if hasattr(request, "app") and request.app else None)
+            app = getattr(request, 'app', None) or (module.app if module else None)
+            active_lang = (request.get_session("lang") if hasattr(request, "get_session") else None) or getattr(request, "lang", None) or (getattr(app.config, "LANG", "fr") if app and hasattr(app, "config") else "fr")
+            
+            data = []
+            seen_slugs = set()
+
+            if app and hasattr(app, "db") and hasattr(app.db, "get_session"):
+                try:
+                    from base.models.branch_model import BranchCategoryModel
+                    from core.orm import select
+                    async with app.db.get_session() as session:
+                        stmt = select(BranchCategoryModel).order_by(BranchCategoryModel.name)
+                        res = await session.execute(stmt)
+                        db_cats = res.scalars().all()
+                        for cat in db_cats:
+                            t_key = getattr(cat, "title_key", None)
+                            d_key = getattr(cat, "description_key", None)
+                            mod_name = getattr(cat, "module_name", None)
+                            icon = getattr(cat, "icon", None) or cat.description
+                            translated_name = resolve_entity_translation(app, t_key, default_text=cat.name, module_name=mod_name, lang=active_lang)
+                            translated_desc = resolve_entity_translation(app, d_key, default_text=cat.description or "", module_name=mod_name, lang=active_lang)
+                            data.append({
+                                "slug": cat.slug,
+                                "name": translated_name,
+                                "raw_name": cat.name,
+                                "title_key": t_key,
+                                "description": translated_desc,
+                                "description_key": d_key,
+                                "icon": icon,
+                                "module_name": mod_name
+                            })
+                            seen_slugs.add(cat.slug)
+                except Exception:
+                    pass
+
+            if app and hasattr(app, "get_branch_types"):
+                types = app.get_branch_types()
+                for t in types:
+                    if t.slug in seen_slugs:
+                        continue
+                    t_key = getattr(t, "title_key", None)
+                    d_key = getattr(t, "description_key", None)
+                    mod_name = getattr(t.module, "dirname", None) if getattr(t, "module", None) else None
+                    icon = getattr(t, "icon", None)
+                    translated_name = resolve_entity_translation(app, t_key, default_text=t.name, module_name=mod_name, lang=active_lang)
+                    translated_desc = resolve_entity_translation(app, d_key, default_text=getattr(t, "description", "") or "", module_name=mod_name, lang=active_lang)
+                    data.append({
+                        "slug": t.slug,
+                        "name": translated_name,
+                        "raw_name": t.name,
+                        "title_key": t_key,
+                        "description": translated_desc,
+                        "description_key": d_key,
+                        "icon": icon,
+                        "module_name": mod_name
+                    })
+                    seen_slugs.add(t.slug)
+
             return response.send_json({"success": True, "data": data})
         except Exception as e:
             return response.send_json({"success": False, "error": str(e)}, status=500)

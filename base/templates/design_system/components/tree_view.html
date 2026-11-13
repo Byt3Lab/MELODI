@@ -10,7 +10,7 @@
         <span class="ds-tree-bullet">•</span>
         {% endif %}
         {% if node.icon %}
-        <img src="/static_base_icons?name={{ node.icon }}" alt="" style="width: 14px; height: 14px;">
+        <img src="{{ _url('icons', {'name': node.icon}) }}" alt="" style="width: 14px; height: 14px;">
         {% endif %}
         <span class="ds-tree-label">{{ node.label }}</span>
       </div>
@@ -21,7 +21,7 @@
           <div class="ds-tree-item">
             <span class="ds-tree-bullet">•</span>
             {% if child.icon %}
-            <img src="/static_base_icons?name={{ child.icon }}" alt="" style="width: 14px; height: 14px;">
+            <img src="{{ _url('icons', {'name': child.icon}) }}" alt="" style="width: 14px; height: 14px;">
             {% endif %}
             <span class="ds-tree-label">{{ child.label }}</span>
           </div>

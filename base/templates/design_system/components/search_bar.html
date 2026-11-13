@@ -2,7 +2,7 @@
 <form action="{{ action|default('') }}" method="{{ method|default('GET') }}" class="ds-search-bar {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
   <div class="ds-search-bar-inner">
     <span class="ds-search-icon">
-      <img src="/static_base_icons?name=search" alt="" style="width: 15px; height: 15px;">
+      <img src="{{ _url('icons', {'name': 'search'}) }}" alt="" style="width: 15px; height: 15px;">
     </span>
     <input type="text"
            name="{{ name|default('q') }}"

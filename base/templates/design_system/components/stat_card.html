@@ -17,7 +17,7 @@
 
   {% if icon %}
   <div class="ds-stat-icon-wrapper ds-stat-icon-{{ variant }}">
-    <img src="/static_base_icons?name={{ icon }}" style="width: 22px; height: 22px;" alt="">
+    <img src="{{ _url('icons', {'name': icon}) }}" style="width: 22px; height: 22px;" alt="">
   </div>
   {% endif %}
 </div>

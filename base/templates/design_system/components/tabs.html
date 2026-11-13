@@ -9,7 +9,7 @@
             role="tab"
             onclick="switchDsTab(this)">
       {% if tab.icon %}
-      <img src="/static_base_icons?name={{ tab.icon }}" alt="" style="width: 16px; height: 16px; vertical-align: middle;">
+      <img src="{{ _url('icons', {'name': tab.icon}) }}" alt="" style="width: 16px; height: 16px; vertical-align: middle;">
       {% endif %}
       <span>{{ tab.label }}</span>
       {% if tab.badge %}

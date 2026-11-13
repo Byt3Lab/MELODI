@@ -7,7 +7,7 @@
     {% for file in files|default([]) %}
     <div class="ds-file-preview d-flex align-items-center p-2 rounded border bg-light">
       <div class="ds-file-icon me-2">
-        <img src="/static_base_icons?name=attach_file" alt="" style="width: 20px; height: 20px;">
+        <img src="{{ _url('icons', {'name': 'attach_file'}) }}" alt="" style="width: 20px; height: 20px;">
       </div>
       <div class="ds-file-info flex-grow-1 overflow-hidden">
         <div class="fw-medium small text-truncate">{{ file.name }}</div>
@@ -15,7 +15,7 @@
       </div>
       {% if file.url %}
       <a href="{{ file.url }}" download class="ds-icon-btn ds-icon-btn-ghost ds-icon-btn-sm" title="Télécharger">
-        <img src="/static_base_icons?name=download" alt="" style="width: 14px; height: 14px;">
+        <img src="{{ _url('icons', {'name': 'download'}) }}" alt="" style="width: 14px; height: 14px;">
       </a>
       {% endif %}
     </div>

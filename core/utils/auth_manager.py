@@ -389,19 +389,14 @@ class AuthManager:
                 pass
 
     def _persist_states(self):
-        """Sauvegarde les listes d'identifiants activés/désactivés en arrière-plan."""
+        """Sauvegarde les listes d'identifiants activés/désactivés en base de données."""
         import json
-        from core.utils import save_config, save_config_db, run_background
+        from core.utils import save_config_db, run_background
 
         f_active = list(self._enabled_filter_ids)
         f_dis = list(self._disabled_filter_ids)
         e_active = list(self._enabled_extension_ids)
         e_dis = list(self._disabled_extension_ids)
-
-        save_config("auth_active_filters", json.dumps(f_active))
-        save_config("auth_disabled_filters", json.dumps(f_dis))
-        save_config("auth_active_extensions", json.dumps(e_active))
-        save_config("auth_disabled_extensions", json.dumps(e_dis))
 
         if self.app:
             try:

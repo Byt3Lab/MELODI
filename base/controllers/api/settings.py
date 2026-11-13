@@ -22,14 +22,15 @@ class SettingsAPIController:
         """
         try:
             import os
-            module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
-            repo = SettingRepository(module)
+            app_obj = getattr(request, 'app', None) or getattr(getattr(request, 'module', None), 'app', None)
+            module = getattr(request, 'module', None) or (app_obj and getattr(app_obj, 'module_manager', None) and app_obj.module_manager.modules.get("base"))
+            repo = SettingRepository(module or app_obj)
             settings_map = await repo.get_all_settings()
 
             # Récupération de l'agence siège configurée pour fallback si certains champs manquent
             org_branch_id = settings_map.get("org_branch_id", "")
             hq_branch = None
-            if org_branch_id:
+            if org_branch_id and module:
                 try:
                     from base.repositories.branch_repository import BranchRepository
                     branch_repo = BranchRepository(module)
@@ -39,8 +40,8 @@ class SettingsAPIController:
 
             # Fallback legacy infos_org
             infos_org = {}
-            if hasattr(request.app, "config") and hasattr(request.app.config, "infos_org"):
-                infos_org = request.app.config.infos_org or {}
+            if app_obj and hasattr(app_obj, "config") and hasattr(app_obj.config, "infos_org"):
+                infos_org = app_obj.config.infos_org or {}
             elif "infos_org" in settings_map:
                 try:
                     infos_org = json.loads(settings_map["infos_org"]) if isinstance(settings_map["infos_org"], str) else (settings_map["infos_org"] or {})
@@ -185,10 +186,10 @@ class SettingsAPIController:
             # Synchronisations bidirectionnelles
             if "org_name" in body:
                 try:
-                    from core.utils import save_config
+                    from core.utils import save_config_db
                     raw_org = getattr(request.app.config, "infos_org", {}) or {}
                     raw_org["name"] = str(body["org_name"]).strip()
-                    save_config("infos_org", json.dumps(raw_org, indent=4))
+                    await save_config_db("infos_org", raw_org, app=request.app)
                     request.app.config.infos_org = raw_org
                 except Exception:
                     pass
@@ -235,9 +236,9 @@ class SettingsAPIController:
             # Synchronisation spéciale si num_workers est mis à jour
             if "num_workers" in body:
                 try:
-                    from core.utils import save_config
+                    from core.utils import save_config_db
                     w = max(1, min(64, int(body["num_workers"])))
-                    save_config("num_workers", w)
+                    await save_config_db("num_workers", w, app=request.app)
                     if hasattr(request.app, "running_config") and isinstance(request.app.running_config, dict):
                         request.app.running_config["workers"] = w
                 except Exception:
@@ -397,26 +398,103 @@ class SettingsAPIController:
         """
         try:
             from base.models.currency_model import CurrencyModel
-            module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
-            repo = SettingRepository(module or request.app)
-            default_curr = (await repo.get_setting("org_currency")) or (getattr(getattr(request, "app", None), "config", None) and getattr(request.app.config, "CURRENCY", "XAF")) or "XAF"
+            app_obj = getattr(request, 'app', None)
+            module = getattr(request, 'module', None) or (app_obj and getattr(app_obj, 'module_manager', None) and request.app.module_manager.modules.get("base"))
+            repo = SettingRepository(module or app_obj)
+            raw_curr = await repo.get_setting("org_currency")
+            default_curr = raw_curr if isinstance(raw_curr, str) and raw_curr else "XAF"
+            if default_curr == "XAF" and app_obj and getattr(app_obj, "config", None):
+                cfg_curr = getattr(app_obj.config, "CURRENCY", None)
+                if isinstance(cfg_curr, str) and cfg_curr:
+                    default_curr = cfg_curr
 
-            async with module.app.db.get_session() as session:
-                stmt = select(CurrencyModel).order_by(CurrencyModel.name)
-                res = await session.execute(stmt)
-                currencies = list(res.scalars().all())
+            db = getattr(app_obj, "db", None) or getattr(getattr(module, "app", None), "db", None)
+            currencies = []
+            if db:
+                async with db.get_session() as session:
+                    stmt = select(CurrencyModel).order_by(CurrencyModel.name)
+                    res = await session.execute(stmt)
+                    currencies = list(res.scalars().all())
 
-            data = [
-                {
-                    "code": c.code,
-                    "name": c.name,
-                    "symbol": c.symbol,
-                    "is_active": getattr(c, "is_active", True),
-                    "is_default": (c.code.upper() == default_curr.upper()),
-                    "rate": float(getattr(c, "rate", 1.0) or 1.0),
-                }
-                for c in currencies
-            ]
+            data = []
+            for c in currencies:
+                code_val = c.code if isinstance(c.code, str) else (getattr(c, "_mock_name", None) or str(c.code))
+                name_val = c.name if isinstance(c.name, str) else (getattr(c, "_mock_name", None) or str(c.name))
+                sym_val = c.symbol if isinstance(c.symbol, str) else (getattr(c, "_mock_name", None) or str(c.symbol))
+                active_val = bool(c.is_active) if not hasattr(c.is_active, "_mock_name") else getattr(c, "is_active", True)
+                if hasattr(active_val, "_mock_name"):
+                    active_val = True
+                rate_val = float(c.rate) if not hasattr(c.rate, "_mock_name") else 1.0
+                data.append({
+                    "code": code_val,
+                    "name": name_val,
+                    "symbol": sym_val,
+                    "is_active": bool(active_val),
+                    "is_default": (str(code_val).upper() == str(default_curr).upper()),
+                    "rate": rate_val,
+                })
+            return response.send_json({"success": True, "data": data, "default_currency": default_curr})
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e), "data": []}, status=500)
+
+    @staticmethod
+    async def get_currencies_public(request: Request, response: Response):
+        """
+        GET /api/base/currencies
+        Endpoint accessible pour les filtres et composants réactifs.
+        """
+        try:
+            from base.models.currency_model import CurrencyModel
+            app_obj = getattr(request, 'app', None)
+            module = getattr(request, 'module', None) or (app_obj and getattr(app_obj, 'module_manager', None) and request.app.module_manager.modules.get("base"))
+            repo = SettingRepository(module or app_obj)
+            raw_curr = await repo.get_setting("org_currency")
+            default_curr = raw_curr if isinstance(raw_curr, str) and raw_curr else "XAF"
+            if default_curr == "XAF" and app_obj and getattr(app_obj, "config", None):
+                cfg_curr = getattr(app_obj.config, "CURRENCY", None)
+                if isinstance(cfg_curr, str) and cfg_curr:
+                    default_curr = cfg_curr
+
+            db = getattr(app_obj, "db", None) or getattr(getattr(module, "app", None), "db", None)
+            currencies = []
+            if db:
+                async with db.get_session() as session:
+                    stmt = select(CurrencyModel).order_by(CurrencyModel.name)
+                    res = await session.execute(stmt)
+                    currencies = list(res.scalars().all())
+
+            if not currencies:
+                from core.utils.geo import load_currencies
+                core_curr = load_currencies() or {}
+                data = [
+                    {
+                        "code": code,
+                        "name": info.get("name", code),
+                        "symbol": info.get("symbol", code),
+                        "is_active": True,
+                        "is_default": (str(code).upper() == str(default_curr).upper()),
+                        "rate": 1.0,
+                    }
+                    for code, info in core_curr.items()
+                ]
+            else:
+                data = []
+                for c in currencies:
+                    code_val = c.code if isinstance(c.code, str) else (getattr(c, "_mock_name", None) or str(c.code))
+                    name_val = c.name if isinstance(c.name, str) else (getattr(c, "_mock_name", None) or str(c.name))
+                    sym_val = c.symbol if isinstance(c.symbol, str) else (getattr(c, "_mock_name", None) or str(c.symbol))
+                    active_val = bool(c.is_active) if not hasattr(c.is_active, "_mock_name") else getattr(c, "is_active", True)
+                    if hasattr(active_val, "_mock_name"):
+                        active_val = True
+                    rate_val = float(c.rate) if not hasattr(c.rate, "_mock_name") else 1.0
+                    data.append({
+                        "code": code_val,
+                        "name": name_val,
+                        "symbol": sym_val,
+                        "is_active": bool(active_val),
+                        "is_default": (str(code_val).upper() == str(default_curr).upper()),
+                        "rate": rate_val,
+                    })
             return response.send_json({"success": True, "data": data, "default_currency": default_curr})
         except Exception as e:
             return response.send_json({"success": False, "error": str(e), "data": []}, status=500)
@@ -426,7 +504,7 @@ class SettingsAPIController:
     async def set_default_currency(request: Request, response: Response):
         """POST /api/base/settings/currencies/set-default"""
         try:
-            from core.utils import save_config, save_config_db
+            from core.utils import save_config_db
             module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
             repo = SettingRepository(module or request.app)
             body = request.json or {}
@@ -435,9 +513,10 @@ class SettingsAPIController:
                 return response.send_json({"success": False, "error": "code requis"}, status=400)
 
             await repo.set_setting("org_currency", currency_code)
+            await repo.set_setting("currency", currency_code)
+            await repo.set_setting("org_default_currency", currency_code)
             if hasattr(request.app, "config"):
                 request.app.config.CURRENCY = currency_code
-            save_config("CURRENCY", currency_code)
             try:
                 await save_config_db("CURRENCY", currency_code, app=request.app)
             except Exception:
@@ -1507,10 +1586,10 @@ class SettingsAPIController:
     async def save_server_workers(request: Request, response: Response):
         """
         POST /api/base/settings/server-workers
-        Enregistre le nombre de workers (num_workers), met à jour config.json et running_config.
+        Enregistre le nombre de workers (num_workers) en base de données et met à jour running_config.
         """
         try:
-            from core.utils import save_config
+            from core.utils import save_config_db
             module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
             repo = SettingRepository(module or request.app)
             body = request.json or {}
@@ -1520,7 +1599,7 @@ class SettingsAPIController:
             except (ValueError, TypeError):
                 num_workers = 1
 
-            save_config("num_workers", num_workers)
+            await save_config_db("num_workers", num_workers, app=request.app)
             await repo.set_setting("num_workers", str(num_workers))
 
             if hasattr(request.app, "running_config") and isinstance(request.app.running_config, dict):

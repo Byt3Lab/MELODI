@@ -1,7 +1,7 @@
 {# Design System Component: Language Switcher #}
 <div class="ds-language-switcher ds-dropdown {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
   <button type="button" class="ds-btn ds-btn-ghost ds-btn-sm" onclick="toggleDsDropdown(this)" title="Changer de langue">
-    <img src="/static_base_icons?name=language" alt="" style="width: 15px; height: 15px;">
+    <img src="{{ _url('icons', {'name': 'language'}) }}" alt="" style="width: 15px; height: 15px;">
     <span>{{ current_lang|default('fr')|upper }}</span>
     <span class="ds-dropdown-arrow">▾</span>
   </button>

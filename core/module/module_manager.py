@@ -32,7 +32,7 @@ class ModuleManager:
 
         self.load_list_modules_installs()
         self.load_modules_on()
-        self.check_modules_on()
+        self.check_modules_on(persist=False)
 
     async def run_func_when_module_loaded(self, func: Callable, module_name: str):
         if self.isLoad(module_name):
@@ -57,6 +57,42 @@ class ModuleManager:
             except Exception:
                 pass
         self.modules_on = []
+
+    async def load_modules_on_db(self):
+        from core.utils import get_config_db, save_config_db, get_config, delete_config
+        val = await get_config_db("modules_on", app=self.app, auto_json=True)
+        if isinstance(val, list):
+            self.modules_on = val
+        elif isinstance(val, str) and val.strip():
+            try:
+                parsed = json.loads(val)
+                if isinstance(parsed, list):
+                    self.modules_on = parsed
+            except Exception:
+                self.modules_on = []
+        else:
+            file_val = get_config("modules_on")
+            if file_val:
+                try:
+                    parsed = json.loads(file_val)
+                    if isinstance(parsed, list):
+                        self.modules_on = parsed
+                except Exception:
+                    self.modules_on = []
+                await save_config_db("modules_on", self.modules_on, app=self.app)
+                delete_config("modules_on")
+            else:
+                self.modules_on = []
+
+        self.check_modules_on(persist=False)
+        await self.save_modules_on_db()
+
+    async def save_modules_on_db(self):
+        from core.utils import save_config_db
+        try:
+            await save_config_db("modules_on", self.modules_on, app=self.app)
+        except Exception:
+            pass
             
     def load_list_modules_installs(self):
         if not os.path.isdir(self.PATH_DIR_MODULES):
@@ -98,6 +134,7 @@ class ModuleManager:
         une instance de `Module` (ou d'une sous-classe). Pour chaque module, on
         appelle `module.load()` puis `self.add_module(module)`.
         """
+        await self.load_modules_on_db()
 
         # parcourir les éléments du dossier modules
 
@@ -269,7 +306,7 @@ class ModuleManager:
                 return False
 
         self.modules_on.append(name_module)
-        self.set_file_modules_on()
+        await self.save_modules_on_db()
         return True
 
     async def off_module(self, name_module):
@@ -288,7 +325,7 @@ class ModuleManager:
 
 
         self.modules_on.remove(name_module)
-        self.set_file_modules_on()
+        await self.save_modules_on_db()
 
         # Unregister the module's contributions from the Registry
         if hasattr(self.app, 'registry'):
@@ -346,9 +383,11 @@ class ModuleManager:
         return depends_by
     
     def set_file_modules_on(self):
-        from core.utils import save_config
-        content = json.dumps(self.modules_on, indent=4, ensure_ascii=False)
-        save_config("modules_on", content)
+        from core.utils import save_config_db, run_background
+        try:
+            run_background(save_config_db("modules_on", self.modules_on, app=self.app))
+        except Exception:
+            pass
 
     def add_module(self, module: Module, name_module:str):
         """Enregistre une instance de module dans le registre."""
@@ -438,7 +477,7 @@ class ModuleManager:
 
         return matching_modules
     
-    def check_modules_on(self):
+    def check_modules_on(self, persist: bool = True):
         modules_on = [] 
         
         for module in self.modules_on:
@@ -447,7 +486,8 @@ class ModuleManager:
                 continue
         
         self.modules_on = modules_on
-        self.set_file_modules_on()
+        if persist:
+            self.set_file_modules_on()
 
     def parse_module_name(self, requirement: str) -> dict:
         """

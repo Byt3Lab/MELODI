@@ -41,7 +41,7 @@
     <div class="position-relative {% if icon %}ds-input-has-icon{% endif %}">
       {% if icon %}
       <span class="ds-input-icon-prefix">
-        <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 16px; height: 16px; opacity: 0.55;">
+        <img src="{{ _url('icons', {'name': icon}) }}" alt="" style="width: 16px; height: 16px; opacity: 0.55;">
       </span>
       {% endif %}
       <input type="{{ field_type }}"

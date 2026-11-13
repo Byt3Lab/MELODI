@@ -2,20 +2,21 @@ import os
 import subprocess
 import sys
 
-from core.utils import join_paths, path_exist, read_file, save_config, get_config
+from core.utils import join_paths, path_exist, read_file, get_config
 
 def start_server(host, port, env, plateform, service_name):
     from core import PATH_DIR_RACINE
 
-    num_workers = get_config("num_workers", default=1)
+    num_workers = os.environ.get("MELODI_WORKERS") or get_config("num_workers", default=1)
     base_dir = PATH_DIR_RACINE
     executable = sys.executable
 
-    save_config("env", env)
-    save_config("plateform", plateform)
-    save_config("port", port)
-    save_config("service_name", service_name)
-    save_config("host", host)
+    child_env = os.environ.copy()
+    child_env["MELODI_ENV"] = str(env)
+    child_env["MELODI_PLATFORM"] = str(plateform)
+    child_env["MELODI_PORT"] = str(port)
+    child_env["MELODI_SERVICE_NAME"] = str(service_name)
+    child_env["MELODI_HOST"] = str(host)
     
     def start_on_linux():
         if env == "prod":
@@ -31,6 +32,7 @@ def start_server(host, port, env, plateform, service_name):
                     f"0.0.0.0:{port}",
                 ],
                 cwd=base_dir,
+                env=child_env,
                 check=True,
             )
             return
@@ -43,6 +45,7 @@ def start_server(host, port, env, plateform, service_name):
                     str(port),
                 ],
                 cwd=base_dir,
+                env=child_env,
                 check=True,
             )
 
@@ -53,6 +56,7 @@ def start_server(host, port, env, plateform, service_name):
                 "main.py",
             ],
             cwd=base_dir,
+            env=child_env,
             check=True,
         )
 

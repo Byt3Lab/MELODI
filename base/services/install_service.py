@@ -105,7 +105,12 @@ class InstallService(Service):
                 "hq_street": self.hq_street,
                 "hq_zip_code": self.hq_zip_code,
                 "hq_region_code": self.hq_region_code,
-                "hq_city_code": self.hq_city_code
+                "hq_city_code": self.hq_city_code,
+                "country": (self.country or "CM").strip().upper(),
+                "lang": (self.lang or "fr").strip(),
+                "currency": (self.currency or "XAF").strip().upper(),
+                "time_zone": (self.time_zone or "UTC").strip(),
+                "infos_org": getattr(self.app.config, "infos_org", {})
             }
             save_config("hq_temp", json.dumps(hq_data, indent=4))
         except Exception as e:
@@ -143,13 +148,6 @@ class InstallService(Service):
         self.admin_first_name = admin_data.get('first_name')
         self.admin_last_name = admin_data.get('last_name')
 
-        self.currency = self.app.config.CURRENCY
-        self.time_zone = self.app.config.TIME_ZONE
-        self.lang = self.app.config.LANG
-
-        country_val = get_config("country")
-        self.country = str(country_val).strip() if country_val else "CM"
-
         hq_data = None
         raw_hq = get_config("hq_temp")
         if raw_hq:
@@ -157,6 +155,19 @@ class InstallService(Service):
                 hq_data = json.loads(raw_hq)
             except Exception:
                 hq_data = None
+
+        self.currency = (hq_data.get("currency") if isinstance(hq_data, dict) else None) or self.app.config.CURRENCY or "XAF"
+        self.time_zone = (hq_data.get("time_zone") if isinstance(hq_data, dict) else None) or self.app.config.TIME_ZONE or "UTC"
+        self.lang = (hq_data.get("lang") if isinstance(hq_data, dict) else None) or self.app.config.LANG or "fr"
+
+        country_val = (hq_data.get("country") if isinstance(hq_data, dict) else None) or get_config("country")
+        self.country = str(country_val).strip() if country_val else "CM"
+        self.infos_org = (hq_data.get("infos_org") if isinstance(hq_data, dict) else None) or getattr(self.app.config, "infos_org", {}) or {
+            "name": (hq_data.get("hq_name") if isinstance(hq_data, dict) else None) or "Siège Principal",
+            "country": self.country,
+            "currency": self.currency,
+            "timezone": self.time_zone
+        }
 
         if hq_data:
             self.hq_name = hq_data.get('hq_name', 'Siège Principal')
@@ -328,6 +339,10 @@ class InstallService(Service):
                 await setting_repo.set_setting("org_address", hq_addr)
             await setting_repo.set_setting("site_active", "base")
             await setting_repo.set_setting("task_backend", self.app.config.TASK_BACKEND)
+            await setting_repo.set_setting("infos_org", json.dumps(self.infos_org, indent=4))
+            await setting_repo.set_setting("modules_on", json.dumps([]))
+            if getattr(self.app.config, "REQUIREMENTS_HASH", ""):
+                await setting_repo.set_setting("requirements_hash", self.app.config.REQUIREMENTS_HASH)
 
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de la création des tables: {str(e)}"}, status_code=500)
@@ -354,6 +369,8 @@ class InstallService(Service):
             save_config("install", "finish")
             delete_config("admin_temp")
             delete_config("hq_temp")
+            for obsolete_key in ("country", "lang", "time_zone", "currency", "infos_org"):
+                delete_config(obsolete_key)
             self.app.config.__init__()
             self.app.app_is_installed = True
             self.app.app_is_finish_install = False
@@ -416,14 +433,10 @@ class InstallService(Service):
 
     def _save_app_config(self):
         country = (self.country or 'CM').strip().upper()
-        save_config("country", country)
-
         lang = (self.lang or 'fr').strip()
-        save_config("lang", lang)
         self.app.config.LANG = lang
 
         tz = (self.time_zone or 'UTC').strip()
-        save_config("time_zone", tz)
         self.app.config.TIME_ZONE = tz
 
         prefix = (self.prefix_table or 'ml_').strip().lower()
@@ -433,22 +446,13 @@ class InstallService(Service):
         self.app.config.PREFIX_TABLE = prefix
 
         cur = (self.currency or 'XAF').strip()
-        save_config("currency", cur)
         self.app.config.CURRENCY = cur
 
-        org_data = {}
-        raw_org = get_config("infos_org")
-        if raw_org:
-            try:
-                org_data = json.loads(raw_org)
-            except Exception:
-                org_data = {}
+        org_data = dict(getattr(self.app.config, "infos_org", {}) or {})
         org_data["name"] = self.hq_name.strip()
         org_data["country"] = country
         org_data["currency"] = cur
         org_data["timezone"] = tz
-        org_content = json.dumps(org_data, indent=4)
-        save_config("infos_org", org_content)
         self.app.config.infos_org = org_data
 
         import secrets

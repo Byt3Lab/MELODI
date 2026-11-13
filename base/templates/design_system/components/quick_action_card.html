@@ -1,7 +1,7 @@
 {# Design System Component: Quick Action Card #}
 <a href="{{ href|default('javascript:void(0)') }}" class="ds-quick-action-card text-decoration-none {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
   <div class="ds-quick-action-icon ds-quick-action-icon-{{ variant|default('primary') }}">
-    <img src="/static_base_icons?name={{ icon|default('bolt') }}" alt="" style="width: 22px; height: 22px;">
+    <img src="{{ _url('icons', {'name': icon|default('bolt')}) }}" alt="" style="width: 22px; height: 22px;">
   </div>
   <div class="ds-quick-action-body">
     <div class="ds-quick-action-title">{{ title }}</div>
@@ -9,5 +9,5 @@
     <div class="ds-quick-action-desc">{{ description }}</div>
     {% endif %}
   </div>
-  <img src="/static_base_icons?name=arrow_forward" alt="" class="ds-quick-action-arrow" style="width: 18px; height: 18px; opacity: 0.45;">
+  <img src="{{ _url('icons', {'name': 'arrow_forward'}) }}" alt="" class="ds-quick-action-arrow" style="width: 18px; height: 18px; opacity: 0.45;">
 </a>

@@ -4,7 +4,7 @@
 {% else %}
   {% if fallback_message %}
   <div class="ds-permission-fallback alert alert-warning p-2 small mb-0 {{ css_class|default('') }}">
-    <img src="/static_base_icons?name=lock" alt="" style="width: 14px; height: 14px;" class="me-1">
+    <img src="{{ _url('icons', {'name': 'lock'}) }}" alt="" style="width: 14px; height: 14px;" class="me-1">
     {{ fallback_message }}
   </div>
   {% endif %}

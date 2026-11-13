@@ -148,7 +148,7 @@ class UsersAPIController:
                 return response.send_json({"success": False, "error": "Cet identifiant existe déjà"}, status=400)
 
             user_id = body.get("user_id") or str(uuid.uuid4())
-            from core.utils.hash_password import hash_password
+            from core.utils.password import hash_password
             hashed = hash_password(password)
 
             user_data = {
@@ -214,7 +214,7 @@ class UsersAPIController:
             if "is_sudo" in body:
                 update_data["is_sudo"] = bool(body["is_sudo"])
             if "password" in body and body["password"]:
-                from core.utils.hash_password import hash_password
+                from core.utils.password import hash_password
                 update_data["password"] = hash_password(body["password"])
 
             if update_data:
@@ -295,18 +295,31 @@ class UsersAPIController:
         GET /api/base/roles
         """
         try:
+            from base.utils import resolve_entity_translation
             module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
             role_repo = RoleRepository(module)
             roles = await role_repo.get_all_roles()
+            active_lang = request.get_session("lang") or getattr(request, "lang", None) or getattr(request.app.config, "LANG", "fr")
 
             data = []
             for r in roles:
                 perms = await role_repo.get_role_permissions(r.role_id)
+                mod_name = getattr(r, "module_name", None)
+                t_key = getattr(r, "title_key", None)
+                d_key = getattr(r, "description_key", None)
+                translated_name = resolve_entity_translation(request.app, t_key, default_text=r.name, module_name=mod_name, lang=active_lang)
+                translated_desc = resolve_entity_translation(request.app, d_key, default_text=r.description or "", module_name=mod_name, lang=active_lang)
+
                 data.append({
                     "role_id": r.role_id,
                     "slug": r.slug,
-                    "name": r.name,
-                    "description": r.description or "",
+                    "name": translated_name,
+                    "raw_name": r.name,
+                    "title_key": t_key,
+                    "description": translated_desc,
+                    "description_key": d_key,
+                    "module_name": mod_name,
+                    "is_system": bool(getattr(r, "is_system", False)),
                     "permissions_count": len(perms),
                     "permission_ids": perms
                 })
@@ -375,20 +388,33 @@ class UsersAPIController:
         GET /api/base/permissions
         """
         try:
+            from base.utils import resolve_entity_translation
             module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
             role_repo = RoleRepository(module)
             perms = await role_repo.get_all_permissions()
-            data = [
-                {
+            active_lang = request.get_session("lang") or getattr(request, "lang", None) or getattr(request.app.config, "LANG", "fr")
+
+            data = []
+            for p in perms:
+                t_key = getattr(p, "title_key", None)
+                d_key = getattr(p, "description_key", None)
+                fallback_title = getattr(p, "name", None) or p.description or f"{p.module_name}.{p.resource_name}:{p.action_name}"
+                fallback_desc = p.description or ""
+
+                translated_title = resolve_entity_translation(request.app, t_key, default_text=fallback_title, module_name=p.module_name, lang=active_lang)
+                translated_desc = resolve_entity_translation(request.app, d_key, default_text=fallback_desc, module_name=p.module_name, lang=active_lang)
+
+                data.append({
                     "permission_id": p.permission_id,
                     "code": f"{p.module_name}.{p.resource_name}:{p.action_name}",
-                    "name": getattr(p, "name", None) or p.description or f"{p.module_name}.{p.resource_name}:{p.action_name}",
-                    "description": p.description or "",
+                    "name": translated_title,
+                    "title_key": t_key,
+                    "description": translated_desc,
+                    "description_key": d_key,
                     "module": p.module_name,
                     "resource": p.resource_name,
-                }
-                for p in perms
-            ]
+                })
+
             return response.send_json({"success": True, "data": data})
         except Exception as e:
             return response.send_json({"success": False, "error": str(e), "data": []}, status=500)

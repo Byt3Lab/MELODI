@@ -61,18 +61,30 @@ class BaseEntitiesAPIController:
     @staticmethod
     @require_permission("base.roles:read")
     async def get_roles_api(request: Request, response: Response):
+        from base.utils import resolve_entity_translation
         repo = RoleRepository(request.module)
         search = request.query.get("search")
         roles = await repo.get_all_roles()
+        active_lang = request.get_session("lang") or getattr(request, "lang", None) or getattr(request.app.config, "LANG", "fr")
         result = []
         for r in roles:
-            r_dict = r.to_dict() if hasattr(r, "to_dict") else {
+            t_key = getattr(r, "title_key", None)
+            d_key = getattr(r, "description_key", None)
+            mod_name = getattr(r, "module_name", None)
+            translated_name = resolve_entity_translation(request.app, t_key, default_text=r.name, module_name=mod_name, lang=active_lang)
+            translated_desc = resolve_entity_translation(request.app, d_key, default_text=r.description or "", module_name=mod_name, lang=active_lang)
+
+            r_dict = {
                 "id": r.role_id,
                 "role_id": r.role_id,
                 "code": r.slug,
                 "slug": r.slug,
-                "name": r.name,
-                "description": r.description
+                "name": translated_name,
+                "raw_name": r.name,
+                "title_key": t_key,
+                "description": translated_desc,
+                "description_key": d_key,
+                "module_name": mod_name
             }
             if search:
                 s = search.lower()
@@ -84,16 +96,28 @@ class BaseEntitiesAPIController:
     @staticmethod
     @require_permission("base.roles:read")
     async def get_permissions_api(request: Request, response: Response):
+        from base.utils import resolve_entity_translation
         repo = RoleRepository(request.module)
         search = request.query.get("search")
         permissions = await repo.get_all_permissions()
+        active_lang = request.get_session("lang") or getattr(request, "lang", None) or getattr(request.app.config, "LANG", "fr")
         result = []
         for p in permissions:
-            p_dict = p.to_dict() if hasattr(p, "to_dict") else {
+            t_key = getattr(p, "title_key", None)
+            d_key = getattr(p, "description_key", None)
+            fallback_title = getattr(p, "name", None) or p.description or f"{p.module_name}.{p.resource_name}:{p.action_name}"
+            fallback_desc = p.description or ""
+            translated_title = resolve_entity_translation(request.app, t_key, default_text=fallback_title, module_name=p.module_name, lang=active_lang)
+            translated_desc = resolve_entity_translation(request.app, d_key, default_text=fallback_desc, module_name=p.module_name, lang=active_lang)
+
+            p_dict = {
                 "id": p.permission_id,
                 "permission_id": p.permission_id,
-                "code": p.permission_key if hasattr(p, "permission_key") else f"{p.module_name}.{p.resource_name}:{p.action_name}",
-                "name": f"{p.module_name}.{p.resource_name}:{p.action_name}",
+                "code": p.permission_id if hasattr(p, "permission_id") else f"{p.module_name}.{p.resource_name}:{p.action_name}",
+                "name": translated_title,
+                "title_key": t_key,
+                "description": translated_desc,
+                "description_key": d_key,
                 "module": p.module_name
             }
             if search:

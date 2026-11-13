@@ -1,0 +1,87 @@
+{# Composant Réutilisable Autonome API-First: base/templates/components/filters/country_filter.html #}
+{% set _selected = selected_country or country_id or active_country_id or '' %}
+{% set _selected_multi = selected_countries or active_country_ids or [] %}
+{% set _param = param_name or 'country_id' %}
+{% set _label = label if label is defined else 'Pays' %}
+{% set _show_label = show_label if show_label is defined else True %}
+{% set _allow_all = allow_all if allow_all is defined else True %}
+{% set _is_multi = is_multi if is_multi is defined else False %}
+{% set _mode = mode or 'submit' %}
+{% set _filter_id = filter_id or ('cf_' ~ range(10000, 99999) | random) %}
+
+<div class="melodi-country-filter-component {{ css_class or '' }}"
+     id="{{ _filter_id }}"
+     data-melodi-filter="country"
+     data-mode="{{ _mode }}"
+     data-param="{{ _param }}"
+     data-allow-all="{{ 'true' if _allow_all else 'false' }}"
+     data-is-multi="{{ 'true' if _is_multi else 'false' }}"
+     data-initial-selected="{{ _selected }}"
+     data-initial-multi='{{ _selected_multi | tojson if _selected_multi else "[]" }}'>
+
+  <melodi-country-select
+    :model-value="selectedCountry"
+    :is-multi="{{ 'true' if _is_multi else 'false' }}"
+    :allow-all="{{ 'true' if _allow_all else 'false' }}"
+    :label="'{{ _label }}'"
+    :show-label="{{ 'true' if _show_label else 'false' }}"
+    :searchable="true"
+    @change="onCountryChange"
+    @update:model-value="selectedCountry = $event"
+  ></melodi-country-select>
+
+  <input type="hidden" name="{{ _param }}" :value="isMulti ? JSON.stringify(selectedCountry) : selectedCountry" />
+</div>
+
+<script type="module">
+  import { createApp } from '/static/base/melodiJS/index.js';
+  import { MelodiCountrySelect } from '/static/base/components/melodi-country-select.js';
+
+  (function initCountryFilter() {
+    const el = document.getElementById('{{ _filter_id }}');
+    if (!el || el.__melodi_mounted) return;
+
+    const isMulti = el.dataset.isMulti === 'true';
+    let initialVal = isMulti ? [] : (el.dataset.initialSelected || '');
+    if (isMulti && el.dataset.initialMulti) {
+      try {
+        initialVal = JSON.parse(el.dataset.initialMulti);
+      } catch (e) {
+        initialVal = [];
+      }
+    }
+
+    const app = createApp({
+      delimiters: ['[[', ']]'],
+      components: {
+        'melodi-country-select': MelodiCountrySelect,
+      },
+      data() {
+        return {
+          selectedCountry: initialVal,
+          isMulti: isMulti,
+          mode: el.dataset.mode || 'submit',
+        };
+      },
+      methods: {
+        onCountryChange(val) {
+          this.selectedCountry = val;
+          el.dispatchEvent(new CustomEvent('melodi:country:change', {
+            bubbles: true,
+            detail: { country_id: val, value: val }
+          }));
+
+          if (this.mode === 'submit') {
+            const form = el.closest('form');
+            if (form) {
+              form.submit();
+            }
+          }
+        }
+      }
+    });
+
+    app.mount(el);
+    el.__melodi_mounted = true;
+  })();
+</script>

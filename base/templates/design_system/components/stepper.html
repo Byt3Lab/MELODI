@@ -5,9 +5,9 @@
   <div class="ds-step-item ds-step-{{ status }} is-{{ status }}">
     <div class="ds-step-indicator">
       {% if status == 'completed' %}
-      <img src="/static_base_icons?name=check&fill=white" alt="" style="width: 14px; height: 14px;">
+      <img src="{{ _url('icons', {'name': 'check', 'fill': 'white'}) }}" alt="" style="width: 14px; height: 14px;">
       {% elif step.icon %}
-      <img src="/static_base_icons?name={{ step.icon }}" alt="" style="width: 14px; height: 14px;">
+      <img src="{{ _url('icons', {'name': step.icon}) }}" alt="" style="width: 14px; height: 14px;">
       {% else %}
       <span>{{ loop.index }}</span>
       {% endif %}

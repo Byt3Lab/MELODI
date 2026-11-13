@@ -1,12 +1,12 @@
 {# Design System Component: View Switcher (Table / Grid / List) #}
 <div class="ds-view-switcher ds-btn-group {{ css_class|default('') }}" role="group" {{ extra_attrs|default('') }}>
   <a href="?view=table" class="ds-btn ds-btn-sm {% if current_view == 'table' or not current_view %}ds-btn-primary{% else %}ds-btn-secondary{% endif %}" title="Vue tableau">
-    <img src="/static_base_icons?name=table_chart" alt="" style="width: 14px; height: 14px;">
+    <img src="{{ _url('icons', {'name': 'table_chart'}) }}" alt="" style="width: 14px; height: 14px;">
   </a>
   <a href="?view=grid" class="ds-btn ds-btn-sm {% if current_view == 'grid' %}ds-btn-primary{% else %}ds-btn-secondary{% endif %}" title="Vue grille">
-    <img src="/static_base_icons?name=grid_view" alt="" style="width: 14px; height: 14px;">
+    <img src="{{ _url('icons', {'name': 'grid_view'}) }}" alt="" style="width: 14px; height: 14px;">
   </a>
   <a href="?view=list" class="ds-btn ds-btn-sm {% if current_view == 'list' %}ds-btn-primary{% else %}ds-btn-secondary{% endif %}" title="Vue liste">
-    <img src="/static_base_icons?name=format_list_bulleted" alt="" style="width: 14px; height: 14px;">
+    <img src="{{ _url('icons', {'name': 'format_list_bulleted'}) }}" alt="" style="width: 14px; height: 14px;">
   </a>
 </div>

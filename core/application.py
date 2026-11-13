@@ -271,86 +271,129 @@ class Application:
     async def _migrate_file_configs_to_db(self, repo, settings: dict):
         """
         Migre automatiquement les configurations fonctionnelles existantes
-        du dossier config/ vers la table de configuration DB si absentes.
+        du dossier config/ vers la table de configuration DB si absentes,
+        puis supprime les fichiers .config devenus obsolètes.
         """
-        from core.utils import get_config
+        from core.utils import get_config, delete_config, save_config_db
         migrated_any = False
 
         # 1. Devise
-        if "currency" not in settings and "org_default_currency" not in settings:
-            val = get_config("currency")
-            if val and str(val).strip():
-                cur = str(val).strip().upper()
-                await repo.set_setting("currency", cur)
-                await repo.set_setting("org_default_currency", cur)
+        val_cur = get_config("currency") or get_config("CURRENCY") or settings.get("org_default_currency") or settings.get("org_currency")
+        if val_cur and str(val_cur).strip():
+            cur = str(val_cur).strip().upper()
+            if "currency" not in settings:
+                await save_config_db("currency", cur, app=self)
                 settings["currency"] = cur
+                migrated_any = True
+            if "org_default_currency" not in settings:
+                await save_config_db("org_default_currency", cur, app=self)
                 settings["org_default_currency"] = cur
                 migrated_any = True
+        delete_config("currency")
+        delete_config("CURRENCY")
 
         # 2. Langue
-        if "lang" not in settings and "org_default_language" not in settings:
-            val = get_config("lang")
-            if val and str(val).strip():
-                lang = str(val).strip().lower()
-                await repo.set_setting("lang", lang)
-                await repo.set_setting("org_default_language", lang)
+        val_lang = get_config("lang") or settings.get("org_default_language") or "fr"
+        if val_lang and str(val_lang).strip():
+            lang = str(val_lang).strip().lower()
+            if "lang" not in settings:
+                await save_config_db("lang", lang, app=self)
                 settings["lang"] = lang
+                migrated_any = True
+            if "org_default_language" not in settings:
+                await save_config_db("org_default_language", lang, app=self)
                 settings["org_default_language"] = lang
                 migrated_any = True
+        delete_config("lang")
 
         # 3. Fuseau horaire
-        if "time_zone" not in settings and "org_timezone" not in settings:
-            val = get_config("time_zone")
-            if val and str(val).strip():
-                tz = str(val).strip()
-                await repo.set_setting("time_zone", tz)
+        val_tz = get_config("time_zone") or settings.get("org_timezone") or settings.get("timezone") or "UTC"
+        if val_tz and str(val_tz).strip():
+            tz = str(val_tz).strip()
+            if "time_zone" not in settings:
+                await save_config_db("time_zone", tz, app=self)
                 settings["time_zone"] = tz
                 migrated_any = True
+        delete_config("time_zone")
 
         # 4. Pays
-        if "country" not in settings and "org_country" not in settings:
-            val = get_config("country")
-            if val and str(val).strip():
-                country = str(val).strip().upper()
-                await repo.set_setting("country", country)
+        val_country = get_config("country") or settings.get("org_country") or "CM"
+        if val_country and str(val_country).strip():
+            country = str(val_country).strip().upper()
+            if "country" not in settings:
+                await save_config_db("country", country, app=self)
                 settings["country"] = country
                 migrated_any = True
+        delete_config("country")
 
         # 5. Informations d'organisation
-        if "infos_org" not in settings:
-            val = get_config("infos_org")
-            if val and str(val).strip():
-                await repo.set_setting("infos_org", str(val).strip())
-                settings["infos_org"] = str(val).strip()
+        val_org = get_config("infos_org")
+        if val_org and str(val_org).strip():
+            if "infos_org" not in settings:
+                await save_config_db("infos_org", str(val_org).strip(), app=self)
+                settings["infos_org"] = str(val_org).strip()
                 migrated_any = True
+        delete_config("infos_org")
 
         # 6. Site public actif
-        if "site_active" not in settings:
-            val = get_config("site_active")
-            if val and str(val).strip():
-                site = str(val).strip()
-                await repo.set_setting("site_active", site)
+        val_site = get_config("site_active")
+        if val_site and str(val_site).strip():
+            site = str(val_site).strip()
+            if "site_active" not in settings:
+                await save_config_db("site_active", site, app=self)
                 settings["site_active"] = site
                 migrated_any = True
+        delete_config("site_active")
 
         # 7. Backend de tâches
-        if "task_backend" not in settings and "active_task_backend" not in settings:
-            val = get_config("task_backend")
-            if val and str(val).strip():
-                backend = str(val).strip()
-                await repo.set_setting("task_backend", backend)
-                await repo.set_setting("active_task_backend", backend)
+        val_tb = get_config("task_backend")
+        if val_tb and str(val_tb).strip():
+            backend = str(val_tb).strip()
+            if "task_backend" not in settings and "active_task_backend" not in settings:
+                await save_config_db("task_backend", backend, app=self)
+                await save_config_db("active_task_backend", backend, app=self)
                 settings["task_backend"] = backend
                 settings["active_task_backend"] = backend
                 migrated_any = True
+        delete_config("task_backend")
 
-        # 8. Modules actifs (miroir DB)
-        if "modules_on" not in settings:
-            val = get_config("modules_on")
-            if val and str(val).strip():
-                await repo.set_setting("modules_on", str(val).strip())
-                settings["modules_on"] = str(val).strip()
+        # 8. Modules actifs
+        val_mod = get_config("modules_on")
+        if val_mod and str(val_mod).strip():
+            if "modules_on" not in settings:
+                await save_config_db("modules_on", str(val_mod).strip(), app=self)
+                settings["modules_on"] = str(val_mod).strip()
                 migrated_any = True
+        delete_config("modules_on")
+
+        # 9. Filtres et extensions d'authentification
+        for auth_key in ("auth_active_filters", "auth_disabled_filters", "auth_active_extensions", "auth_disabled_extensions"):
+            val_auth = get_config(auth_key)
+            if val_auth and str(val_auth).strip():
+                if auth_key not in settings:
+                    await save_config_db(auth_key, str(val_auth).strip(), app=self)
+                    settings[auth_key] = str(val_auth).strip()
+                    migrated_any = True
+            delete_config(auth_key)
+
+        # 10. Empreinte requirements_hash
+        val_req = get_config("requirements_hash") or getattr(self.config, "REQUIREMENTS_HASH", "")
+        if val_req and str(val_req).strip():
+            if "requirements_hash" not in settings:
+                await save_config_db("requirements_hash", str(val_req).strip(), app=self)
+                settings["requirements_hash"] = str(val_req).strip()
+                migrated_any = True
+        delete_config("requirements_hash")
+
+        # 11. Paramètres d'exécution serveur (env, host, port, plateform, service_name, num_workers)
+        for srv_key in ("env", "host", "port", "plateform", "service_name", "num_workers"):
+            val_srv = get_config(srv_key)
+            if val_srv is not None and str(val_srv).strip():
+                if srv_key not in settings:
+                    await save_config_db(srv_key, str(val_srv).strip(), app=self)
+                    settings[srv_key] = str(val_srv).strip()
+                    migrated_any = True
+            delete_config(srv_key)
 
         if migrated_any:
             print("[MELODI] Migration des configurations fichiers vers la base de données effectuée avec succès.")
@@ -403,6 +446,9 @@ class Application:
         self.module_manager.add_module(base_module, "base")
         
         await base_module.load()
+
+        # Migrer les fichiers .config restants et synchroniser les paramètres DB avant le chargement des modules
+        await self.inject_org_settings()
 
         # Synchroniser les permissions et les catégories du module de base
         await base_module.sync_permissions()

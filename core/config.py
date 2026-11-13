@@ -62,22 +62,21 @@ class Config:
                 pass
 
     def load_env(self):
-        val = get_config("env")
+        val = os.environ.get("MELODI_ENV") or get_config("env")
         if val is not None and str(val).strip():
             self.ENV = str(val).strip()
         else:
             self.ENV = "dev"
 
     def load_port(self):
-        val = get_config("port")
+        val = os.environ.get("MELODI_PORT") or get_config("port")
         if val is not None and str(val).strip():
             try:
                 self.PORT = int(str(val).strip())
                 return
             except ValueError:
                 pass
-        self.PORT = 5000
-        save_config("port", str(self.PORT))
+        self.PORT = 3000
 
     def load_task_backend(self):
         val = get_config("task_backend")
@@ -91,20 +90,20 @@ class Config:
         self.ensure_config_directories()
         self.ensure_modules_directories()
         self.load_app_version()
-        self.load_db_config()  
-        self.load_time_zone()
-        self.load_infos_org()
+        self.load_db_config()
         self.load_secret_key()
         self.load_jwt_secret_key()
         self.load_prefix_table()
+        self.load_env()
+        self.load_port()
         self.load_currency()
         self.load_lang()
         self.load_time_zone()
-        self.load_port()
+        self.load_infos_org()
         self.load_task_backend()
-        self.generate_requirements_hash()
+        self.REQUIREMENTS_HASH = self.compute_requirements_hash()
 
-    def generate_requirements_hash(self):
+    def compute_requirements_hash(self) -> str:
         try:
             req_path = join_paths(self.PATH_DIR_RACINE, "requirements.txt")
             if path_exist(req_path):
@@ -113,10 +112,10 @@ class Config:
                 with open(req_path, 'rb') as f:
                     for chunk in iter(lambda: f.read(8192), b''):
                         sha256.update(chunk)
-                current_hash = sha256.hexdigest().strip()
-                save_config("requirements_hash", current_hash)
+                return sha256.hexdigest().strip()
         except Exception as e:
-            print(f"[Melodi] Warning: Could not generate requirements_hash: {e}")
+            print(f"[Melodi] Warning: Could not compute requirements_hash: {e}")
+        return ""
 
     def load_prefix_table(self):
         val = get_config("prefix_table")
@@ -211,9 +210,12 @@ class Config:
         return bool(val and str(val).strip() in ("installing", "finish_install"))
 
     def save_infos_org(self, data):
-        content = json.dumps(data, indent=4)
-        save_config("infos_org", content)
+        from core.utils import save_config_db, run_background
         self.infos_org = data
+        try:
+            run_background(save_config_db("infos_org", data))
+        except Exception:
+            pass
 
     def get_db_url(self):
         # Seul PostgreSQL est supporté

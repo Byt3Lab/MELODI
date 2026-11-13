@@ -54,6 +54,8 @@ def _get_jinja_env() -> jinja2.Environment:
                 if path_exist(p):
                     template_dirs.append(p)
         _jinja_env = jinja2.Environment(loader=jinja2.FileSystemLoader(template_dirs))
+        from core.utils.url import _url
+        _jinja_env.globals["_url"] = _url
     return _jinja_env
 
 

@@ -306,8 +306,8 @@ class ModuleService(Service):
             create_dir_if_not_exist(backup_melodi_erp, permissions={"read":True,"write":True,"execute":True})
 
             # Read previous requirements_hash if present
-            from core.utils import get_config, save_config
-            old_req_hash = get_config("requirements_hash")
+            from core.utils import get_config, get_config_db, save_config_db, delete_config
+            old_req_hash = await get_config_db("requirements_hash", app=self.app) or get_config("requirements_hash")
             if old_req_hash:
                 old_req_hash = str(old_req_hash).strip()
             else:
@@ -379,7 +379,8 @@ class ModuleService(Service):
                             except Exception as e:
                                 print(f"[Melodi] Error executing install.py: {e}")
 
-                    save_config("requirements_hash", new_req_hash)
+                    await save_config_db("requirements_hash", new_req_hash, app=self.app)
+                    delete_config("requirements_hash")
 
                 # Post-installation
                 if "base" not in self.app.module_manager.list_modules_installs:

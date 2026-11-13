@@ -429,6 +429,7 @@ from .web_site_manager import WebSiteManager
 from .auth_manager import AuthManager
 from .permissions import check_user_permission
 from .geo import load_countries, get_country, load_timezones, get_timezones_by_country, load_currencies, get_currency, load_languages, get_language
+from .url import _url, UrlRegistry, url_registry, register_scope
 
 __all__ = [
     "read_file",
@@ -478,5 +479,9 @@ __all__ = [
     "load_currencies",
     "get_currency",
     "load_languages",
-    "get_language"
+    "get_language",
+    "_url",
+    "UrlRegistry",
+    "url_registry",
+    "register_scope"
 ]

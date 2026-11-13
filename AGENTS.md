@@ -25,6 +25,7 @@ This document is the single authoritative reference for AI coding agents and dev
    - 8.7 Standard TypeScript et compilation co-localisée compressée
    - 8.8 Standard SCSS et compilation co-localisée compressée (Zéro CSS pur écrit à la main)
    - 8.9 Standard des bibliothèques externes tierces (dossier libs/) et gestion Git / Build
+   - 8.10 Standard universel de formatage des URLs et versioning des assets (`_url`)
 9. Security and context awareness
 10. Application entry and execution
 11. Module entry point pattern
@@ -82,6 +83,7 @@ MELODI follows ten core rules:
 - **Hybrid UI Architecture (Bootstrap Layout & MELODI Design System Styling)**: To combine rapid, intuitive responsive page construction with flawless visual harmony:
   - **Layout & Structure (Bootstrap)**: developers and AI agents are strongly encouraged to use standard Bootstrap grid and flexbox utility classes (`container`, `container-fluid`, `row`, `col-*`, `col-sm-*`, `col-md-*`, `col-lg-*`, `col-xl-*`, `g-*`, `gx-*`, `gy-*`, `d-flex`, `justify-content-*`, `align-items-*`, `flex-wrap`, `gap-*`, `mb-*`, `mt-*`, `p-*`, `w-*`) to easily position, align, and structure pages and dashboards responsively.
   - **Harmonized Styles, Components & Tokens (MELODI Design System)**: all visual components, buttons, inputs, cards, tables, badges, dialogs, and themes MUST systematically use the MELODI Design System (`.ds-card`, `.ds-btn`, `.ds-btn-*`, `.ds-badge`, `.ds-input`, `.ds-table`, `var(--ds-*)`). Using Bootstrap visual component classes (`.btn`, `.card`, `.badge`, `.form-control`) or overriding colors with raw CSS is strictly forbidden. The MELODI Design System guarantees visual harmony, elegance, and seamless dark mode support across all modules.
+- **Mandatory Universal URL Helper & Asset Versioning (`_url`) (§8.10)** : Tout formatage d'URL pour des fichiers statiques (scripts, feuilles de style, images, médias) et des icônes système (`/static_base_icons`) **DOIT OBLIGATOIREMENT utiliser le helper universel `_url(scope, options)`**, disponible de manière rigoureusement identique en Python (`from core.utils import _url`), dans les templates Jinja2 (`{{ _url(...) }}`) et côté frontend client (`window._url(...)`, `window.melodi._url(...)`). L'écriture manuelle d'URLs statiques brutes sans cache-busting ou de chaînes de requête d'icônes avec f-strings/concaténations est formellement proscrite : `_url` garantit le cache-busting automatique par hash de contenu ou version de module (`?v=...`), protège contre le path traversal (`..`) et assure l'encodage strict des paramètres.
 - **Mandatory Frontend & API Verification (End-to-End Testing)**: When developing, modifying, or refactoring frontend code (MelodiJS components, stores, routers, SPA views, HTML templates), developers and AI agents **MUST systematically test and verify the underlying API calls to the backend and the real frontend behavior in the browser** (via automated integration tests, curl/API validation, browser DevTools, or interactive browser sessions). Code must NEVER be considered complete without verifying that API requests return expected payloads without errors (HTTP 200/201, valid JSON schema) and that the UI renders without console errors or hydration bugs.
 
 These rules ensure that modules can be installed, updated, or removed without breaking other parts of the ERP.
@@ -1110,41 +1112,42 @@ Le module `base` expose une route HTTP optimisée (`StaticWebController.static_b
 #### 3. Exemples concrets d'utilisation
 
 ##### Exemple 1 : Dans les gabarits Jinja2 (HTML shell & composants)
+Utilisez obligatoirement le helper universel `{{ _url('icons', {...}) }}` qui prend en charge l'encodage automatique des codes hexadécimaux et la sécurité :
 ```html
 <!-- 1. Icône simple de recherche avec redimensionnement CSS -->
 <div class="d-flex align-items-center">
-    <img src="/static_base_icons?name=search" style="width: 16px; height: 16px;" alt="Recherche" class="me-2">
+    <img src="{{ _url('icons', {'name': 'search'}) }}" style="width: 16px; height: 16px;" alt="Recherche" class="me-2">
     <input type="text" class="ds-input" placeholder="{{ t('common.search', 'Rechercher...') }}">
 </div>
 
 <!-- 2. Boutons d'action avec coloration dynamique fill (blanc pour contraster avec le fond) -->
 <button class="ds-btn ds-btn-primary">
-    <img src="/static_base_icons?name=add&fill=white" style="width: 16px; height: 16px;" class="me-1" alt="Ajouter">
+    <img src="{{ _url('icons', {'name': 'add', 'fill': 'white'}) }}" style="width: 16px; height: 16px;" class="me-1" alt="Ajouter">
     {{ t('common.create', 'Créer') }}
 </button>
 
 <button class="ds-btn ds-btn-danger">
-    <img src="/static_base_icons?name=delete&fill=white" style="width: 16px; height: 16px;" class="me-1" alt="Supprimer">
+    <img src="{{ _url('icons', {'name': 'delete', 'fill': 'white'}) }}" style="width: 16px; height: 16px;" class="me-1" alt="Supprimer">
     {{ t('common.delete', 'Supprimer') }}
 </button>
 
-<!-- 3. Badges de statut avec couleur thématique hexadécimale (%23) -->
+<!-- 3. Badges de statut avec couleur thématique hexadécimale (le # est automatiquement converti en %23) -->
 <span class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
-    <img src="/static_base_icons?name=check_circle&fill=%2310b981" style="width: 14px; height: 14px;" alt="Actif">
+    <img src="{{ _url('icons', {'name': 'check_circle', 'fill': '#10b981'}) }}" style="width: 14px; height: 14px;" alt="Actif">
     {{ t('common.active', 'Opérationnel') }}
 </span>
 ```
 
 ##### Exemple 2 : Dans les composants réactifs MelodiJS (SPAs & vues réactives)
-Dans les gabarits réactifs MelodiJS, utilisez la liaison d'attribut `:src` :
+Dans les gabarits réactifs MelodiJS ou contrôleurs TypeScript, utilisez `window._url` :
 ```html
 <!-- Liste réactive d'actions ou de statuts -->
 <div class="ds-card p-3">
     <h5 class="ds-card-title mb-3">{{ t('orders.status_flow', 'Flux de commande') }}</h5>
     <ul class="list-unstyled mb-0">
         <li v-for="step in orderSteps" :key="step.id" class="d-flex align-items-center gap-2 py-2 border-bottom">
-            <!-- Icône dynamique selon l'état de l'étape -->
-            <img :src="'/static_base_icons?name=' + step.icon + '&fill=' + encodeURIComponent(step.color || 'currentColor')"
+            <!-- Icône dynamique via le helper window._url -->
+            <img :src="_url('icons', { name: step.icon, fill: step.color || 'currentColor' })"
                  style="width: 18px; height: 18px; object-fit: contain;"
                  :alt="step.label">
             <span :class="{'fw-bold': step.is_current}">[[ step.label ]]</span>
@@ -2360,6 +2363,94 @@ Pour maintenir un dépôt Git épuré et un packaging de production déterminist
 3. **Packaging de production (`scripts/build.py`)** :
    - Lors de la génération des archives de distribution (`python scripts/build.py --core` ou `--mod`), **tous les fichiers sources `.ts` et `.scss` de MELODI ERP sont automatiquement exclus** de l'archive (seuls les fichiers `.js` et `.css` compilés sont livrés).
    - Les dossiers de bibliothèques tierces (`libs/`, `lib/`, `melodiJS/`) sont automatiquement détectés et **préservés intacts** dans l'archive sans exclusion de typages ou de sources.
+
+### 8.10 Standard universel de formatage des URLs et versioning des assets (`_url`)
+
+Afin de garantir l'absence totale de cache périmé (*stale cache*), la standardisation du Design System et la protection contre les vulnérabilités de traversée de chemin ou d'injections de requêtes, MELODI impose l'utilisation systématique du helper universel `_url(scope: string, options: dict) -> string`.
+
+Ce helper est disponible de manière rigoureusement identique dans l'ensemble des environnements de développement :
+- **En Python backend** : importable via `from core.utils import _url` ou `from core.utils.url import _url`.
+- **Dans les templates Jinja2** : accessible directement via la variable globale `{{ _url(scope, options) }}` dans tous les templates SSR et les composants PageBuilder (`Page.compile()`).
+- **Côté frontend client** : exposé sur `window._url`, `window.melodi._url`, et importable sous forme de module ES depuis `/static/base/utils/url.js` (`import { _url } from '/static/base/utils/url.js'`).
+
+#### 1. Scope `static` (Fichiers & assets statiques)
+Formatage des URLs d'assets statiques avec résolution du module, normalisation des segments et **versioning automatique par hash de contenu** :
+- **Options supportées** :
+  - `module` (chaîne, obligatoire) : nom du module propriétaire (ex: `'base'`, `'melodi_product'`). Les caractères illégaux (`..`, espaces, délimiteurs de requête) sont strictement rejetés.
+  - `path` (chaîne ou tableau de chaînes, obligatoire) : chemin relatif à `<module>/static/`. Exemple : `'css/app.css'` ou `['spa', 'appearance', 'app.js']`. Toute traversée de répertoire (`..`) est automatiquement neutralisée et rejetée.
+  - `v` ou `version` (chaîne, optionnel) : surcharge manuelle du token de version. Si omis, le système calcule automatiquement le hash SHA-256 tronqué sur 8 caractères du fichier sur disque (avec cache en RAM `@lru_cache` ultra-rapide basé sur le mtime), ou bascule sur la version déclarée dans `infos.json`.
+
+##### Exemples :
+```python
+# En Python :
+from core.utils import _url
+css_url = _url("static", {"module": "base", "path": "design_system/tokens.css"})
+# Résultat -> "/static/base/design_system/tokens.css?v=a1b2c3d4"
+
+# Avec un tableau de segments de chemin :
+script_url = _url("static", {"module": "base", "path": ["spa", "settings", "app.js"]})
+# Résultat -> "/static/base/spa/settings/app.js?v=9f8e7d6c"
+```
+
+```html
+{# Dans un template Jinja2 : #}
+<link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': 'base.css'}) }}">
+<script type="module" src="{{ _url('static', {'module': 'base', 'path': ['spa', 'contacts', 'app.js']}) }}"></script>
+```
+
+```typescript
+// Côté Frontend TypeScript :
+const bannerUrl = window._url("static", { module: "melodi_website", path: ["img", "hero.png"] });
+```
+
+#### 2. Scope `icons` (Icônes système du Design System)
+Formatage des requêtes d'icônes vectorielles SVG vers le contrôleur dynamique `/static_base_icons` :
+- **Options supportées** :
+  - `name` (chaîne, obligatoire) : nom de l'icône dans `base/static/icons/` sans extension `.svg` (ex: `'search'`, `'check_circle'`, `'inventory_2'`).
+  - `fill` ou `color` (chaîne, optionnel) : couleur SVG (nom CSS comme `'white'`, `'red'` ou code hexadécimal comme `'#10b981'`). Le symbole `#` est **automatiquement converti et encodé de manière sécurisée en `%23`** (ex: `%2310b981`) pour prévenir toute injection de paramètres d'URL.
+  - `size` (entier ou chaîne, optionnel) : dimension en pixels (ex: `18` ou `'18px'`).
+  - `raw` (booléen, optionnel) : si `True`, génère l'URL d'accès direct au fichier SVG brut `/static/base/icons/<name>.svg`.
+
+##### Exemples :
+```html
+{# Dans un template Jinja2 : #}
+<img src="{{ _url('icons', {'name': 'search'}) }}" alt="Recherche" style="width: 16px; height: 16px;">
+<img src="{{ _url('icons', {'name': 'add', 'fill': 'white'}) }}" alt="Ajouter" style="width: 14px; height: 14px;">
+<img src="{{ _url('icons', {'name': 'warning', 'fill': '#f59e0b', 'size': 20}) }}" alt="Attention">
+```
+
+```python
+# Dans un service ou contrôleur API Python :
+from core.utils import _url
+service_descriptor = {
+    "name": "Facturation",
+    "icon": _url("icons", {"name": "receipt_long", "fill": "#0b5ed7"}),
+}
+```
+
+```typescript
+// Côté client TypeScript (MelodiJS / SPA) :
+const iconUrl = window._url("icons", { name: step.icon, fill: step.color || "currentColor" });
+```
+
+#### 3. Extensibilité dynamique (`UrlRegistry`)
+Le moteur d'URLs repose sur un registre extensible permettant d'ajouter de nouveaux scopes métiers sans modifier le code source du cœur :
+- **En Python** :
+  ```python
+  from core.utils import register_scope
+  register_scope("media", lambda opts: f"/api/media/{opts['id']}?thumb={opts.get('thumb', False)}")
+  _url("media", {"id": "42", "thumb": True}) # -> "/api/media/42?thumb=True"
+  ```
+- **Côté Frontend TypeScript** :
+  ```typescript
+  window._url.registerScope("avatar", (opts) => `/avatars/${opts.userId}.png`);
+  window._url("avatar", { userId: "user_42" }); // -> "/avatars/user_42.png"
+  ```
+
+#### 4. Règles d'or et interdictions formelles
+- ❌ **Interdiction formelle de coder en dur des URLs statiques sans versioning** : écrire `<script src="/static/base/app.js"></script>` ou `<link href="/static/...css">` sans passer par `_url` est strictement interdit car cela entraîne des corruptions de cache chez les clients lors des mises à jour.
+- ❌ **Interdiction formelle des concaténations manuelles d'icônes** : écrire `f"/static_base_icons?name={icon}&fill={color}"` ou `'/static_base_icons?name=' + name` est strictement prohibé en raison des risques d'oubli de `%23` sur les couleurs et d'injections de paramètres de requête.
+- ✅ **Systématisme `_url`** : Utilisez systématiquement `_url("static", ...)` pour vos scripts/styles/images et `_url("icons", ...)` pour vos icônes Design System.
 
 ## 9. Security and context awareness
 

@@ -9,7 +9,7 @@
     <div class="ds-avatar ds-avatar-md">{{ avatar_text }}</div>
     {% elif icon %}
     <div class="ds-list-tile-icon">
-      <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 18px; height: 18px;">
+      <img src="{{ _url('icons', {'name': icon}) }}" alt="" style="width: 18px; height: 18px;">
     </div>
     {% endif %}
   </div>

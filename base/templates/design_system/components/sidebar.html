@@ -26,7 +26,7 @@
             {{ nav_icon(child, "14px") }}
             <span>{{ child.label | safe }}</span>
             {% if child_has_kids %}
-            <img src="/static_base_icons?name=chevron_right&fill=white" class="ms-auto sub-arrow"
+            <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': 'white'}) }}" class="ms-auto sub-arrow"
                 style="width:12px;height:12px;opacity:0.6;">
             {% endif %}
         </a>
@@ -59,7 +59,7 @@
             aria-controls="{{ l1_id }}">
             {{ nav_icon(item, "18px") }}
             <span>{{ item.label | safe }}</span>
-            <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto collapse-arrow"
+            <img src="{{ _url('icons', {'name': 'expand_more', 'fill': 'white'}) }}" class="ms-auto collapse-arrow"
                 style="width:14px;height:14px;">
         </a>
 
@@ -76,7 +76,7 @@
                         aria-expanded="false" aria-controls="{{ l2_id }}" style="font-size:0.85em;">
                         {{ nav_icon(child, "15px") }}
                         <span>{{ child.label | safe }}</span>
-                        <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto collapse-arrow"
+                        <img src="{{ _url('icons', {'name': 'expand_more', 'fill': 'white'}) }}" class="ms-auto collapse-arrow"
                             style="width:13px;height:13px;">
                     </a>
 

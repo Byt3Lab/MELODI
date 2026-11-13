@@ -19,6 +19,17 @@ class WebSiteManager:
         from core.utils import get_config
         val = get_config("site_active")
         self.site_active = str(val).strip() if val else "base"
+
+    async def load_site_active_db(self):
+        from core.utils import get_config_db, save_config_db, get_config, delete_config
+        val = await get_config_db("site_active", app=self.app)
+        if val is None or not str(val).strip():
+            file_val = get_config("site_active")
+            if file_val and str(file_val).strip():
+                val = str(file_val).strip()
+                await save_config_db("site_active", val, app=self.app)
+                delete_config("site_active")
+        self.site_active = str(val).strip() if val else "base"
     
     def update_public_router(self):
         """
@@ -44,8 +55,7 @@ class WebSiteManager:
     def set_site_active(self, module_name:str):
         if module_name not in self.list_sites:
             raise ValueError(f"Module name {module_name} not found")
-        from core.utils import save_config, save_config_db, run_background
-        save_config("site_active", module_name)
+        from core.utils import save_config_db, run_background
         try:
             run_background(save_config_db("site_active", module_name, app=self.app))
         except Exception:
@@ -57,16 +67,14 @@ class WebSiteManager:
     async def set_site_active_async(self, module_name:str):
         if module_name not in self.list_sites:
             raise ValueError(f"Module name {module_name} not found")
-        from core.utils import save_config, save_config_db
+        from core.utils import save_config_db
         await save_config_db("site_active", module_name, app=self.app)
-        save_config("site_active", module_name)
         
         self.site_active = module_name
         self.update_public_router()
 
     def clear(self):
-        from core.utils import save_config, save_config_db, run_background
-        save_config("site_active", "base")
+        from core.utils import save_config_db, run_background
         try:
             run_background(save_config_db("site_active", "base", app=self.app))
         except Exception:
@@ -75,8 +83,7 @@ class WebSiteManager:
         self.update_public_router()
 
     async def clear_async(self):
-        from core.utils import save_config, save_config_db
-        save_config("site_active", "base")
+        from core.utils import save_config_db
         try:
             await save_config_db("site_active", "base", app=self.app)
         except Exception:

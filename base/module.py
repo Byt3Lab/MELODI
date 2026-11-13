@@ -22,27 +22,27 @@ from base.controllers.api.hub import BaseHubAPIController
 class Base(ApplicationModule):
     def _get_permissions(self):
         return [
-            Permission(self, "users:read", "Consulter les utilisateurs"),
-            Permission(self, "users:create", "Créer des utilisateurs"),
-            Permission(self, "users:update", "Modifier les utilisateurs"),
-            Permission(self, "users:delete", "Supprimer les utilisateurs"),
-            Permission(self, "roles:read", "Consulter les rôles"),
-            Permission(self, "roles:create", "Créer des rôles"),
-            Permission(self, "roles:update", "Modifier les rôles"),
-            Permission(self, "roles:delete", "Supprimer les rôles"),
-            Permission(self, "settings:read", "Consulter les paramètres"),
-            Permission(self, "settings:write", "Modifier les paramètres"),
-            Permission(self, "modules:read", "Consulter les modules"),
-            Permission(self, "modules:write", "Gérer les modules (activer/désactiver/installer)"),
-            Permission(self, "contacts:read", "Consulter les contacts"),
-            Permission(self, "contacts:write", "Gérer les contacts"),
-            Permission(self, "branches:read", "Consulter les agences"),
-            Permission(self, "branches:write", "Gérer les agences"),
-            Permission(self, "media:read", "Consulter la médiathèque"),
-            Permission(self, "media:upload", "Téléverser des médias"),
-            Permission(self, "media:manage", "Gérer et modifier les métadonnées des médias"),
-            Permission(self, "media:download", "Télécharger des médias"),
-            Permission(self, "media:delete", "Supprimer des médias")
+            Permission(self, "users:read", description="Consulter les utilisateurs", title_key="base.perm_users_read_title", description_key="base.perm_users_read_desc"),
+            Permission(self, "users:create", description="Créer des utilisateurs", title_key="base.perm_users_create_title", description_key="base.perm_users_create_desc"),
+            Permission(self, "users:update", description="Modifier les utilisateurs", title_key="base.perm_users_update_title", description_key="base.perm_users_update_desc"),
+            Permission(self, "users:delete", description="Supprimer les utilisateurs", title_key="base.perm_users_delete_title", description_key="base.perm_users_delete_desc"),
+            Permission(self, "roles:read", description="Consulter les rôles", title_key="base.perm_roles_read_title", description_key="base.perm_roles_read_desc"),
+            Permission(self, "roles:create", description="Créer des rôles", title_key="base.perm_roles_create_title", description_key="base.perm_roles_create_desc"),
+            Permission(self, "roles:update", description="Modifier les rôles", title_key="base.perm_roles_update_title", description_key="base.perm_roles_update_desc"),
+            Permission(self, "roles:delete", description="Supprimer les rôles", title_key="base.perm_roles_delete_title", description_key="base.perm_roles_delete_desc"),
+            Permission(self, "settings:read", description="Consulter les paramètres", title_key="base.perm_settings_read_title", description_key="base.perm_settings_read_desc"),
+            Permission(self, "settings:write", description="Modifier les paramètres", title_key="base.perm_settings_write_title", description_key="base.perm_settings_write_desc"),
+            Permission(self, "modules:read", description="Consulter les modules", title_key="base.perm_modules_read_title", description_key="base.perm_modules_read_desc"),
+            Permission(self, "modules:write", description="Gérer les modules (activer/désactiver/installer)", title_key="base.perm_modules_write_title", description_key="base.perm_modules_write_desc"),
+            Permission(self, "contacts:read", description="Consulter les contacts", title_key="base.perm_contacts_read_title", description_key="base.perm_contacts_read_desc"),
+            Permission(self, "contacts:write", description="Gérer les contacts", title_key="base.perm_contacts_write_title", description_key="base.perm_contacts_write_desc"),
+            Permission(self, "branches:read", description="Consulter les agences", title_key="base.perm_branches_read_title", description_key="base.perm_branches_read_desc"),
+            Permission(self, "branches:write", description="Gérer les agences", title_key="base.perm_branches_write_title", description_key="base.perm_branches_write_desc"),
+            Permission(self, "media:read", description="Consulter la médiathèque", title_key="base.perm_media_read_title", description_key="base.perm_media_read_desc"),
+            Permission(self, "media:upload", description="Téléverser des médias", title_key="base.perm_media_upload_title", description_key="base.perm_media_upload_desc"),
+            Permission(self, "media:manage", description="Gérer et modifier les métadonnées des médias", title_key="base.perm_media_manage_title", description_key="base.perm_media_manage_desc"),
+            Permission(self, "media:download", description="Télécharger des médias", title_key="base.perm_media_download_title", description_key="base.perm_media_download_desc"),
+            Permission(self, "media:delete", description="Supprimer des médias", title_key="base.perm_media_delete_title", description_key="base.perm_media_delete_desc")
         ]
 
     def _get_contact_categories(self):
@@ -58,8 +58,8 @@ class Base(ApplicationModule):
 
     def _get_branch_categories(self):
         return [
-            BranchCategory(self, "branch", "Succursale / Agence", icon="bi-building"),
-            BranchCategory(self, "office", "Bureau administratif", icon="bi-briefcase"),
+            BranchCategory(self, "branch", "Succursale / Agence", icon="bi-building", title_key="base.branch_category_branch_title", description_key="base.branch_category_branch_desc"),
+            BranchCategory(self, "office", "Bureau administratif", icon="bi-briefcase", title_key="base.branch_category_office_title", description_key="base.branch_category_office_desc"),
         ]
 
     async def run_dev_migrations(self):
@@ -144,6 +144,20 @@ class Base(ApplicationModule):
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS street_address VARCHAR(255);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS free_text_city VARCHAR(100);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS free_text_state_province VARCHAR(100);"))
+
+                # Add i18n & metadata columns to permissions, roles and branch categories
+                await session.execute(text(f"ALTER TABLE {BaseTables.PERMISSIONS} ADD COLUMN IF NOT EXISTS title_key VARCHAR(255);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.PERMISSIONS} ADD COLUMN IF NOT EXISTS description_key VARCHAR(255);"))
+
+                await session.execute(text(f"ALTER TABLE {BaseTables.ROLES} ADD COLUMN IF NOT EXISTS title_key VARCHAR(255);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.ROLES} ADD COLUMN IF NOT EXISTS description_key VARCHAR(255);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.ROLES} ADD COLUMN IF NOT EXISTS module_name VARCHAR(100);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.ROLES} ADD COLUMN IF NOT EXISTS is_system BOOLEAN DEFAULT FALSE;"))
+
+                await session.execute(text(f"ALTER TABLE {BaseTables.BRANCH_CATEGORIES} ADD COLUMN IF NOT EXISTS title_key VARCHAR(255);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.BRANCH_CATEGORIES} ADD COLUMN IF NOT EXISTS description_key VARCHAR(255);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.BRANCH_CATEGORIES} ADD COLUMN IF NOT EXISTS icon VARCHAR(100);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.BRANCH_CATEGORIES} ADD COLUMN IF NOT EXISTS module_name VARCHAR(100);"))
                 # FK constraints on contacts (ignore if already exists)
                 for col, ref_table in [
                     ("country_id", f"{BaseTables.GEO_COUNTRIES}(code_iso)"),
@@ -407,6 +421,10 @@ class Base(ApplicationModule):
 
     def _register_actions(self):
         """Fonction interne d'initialisation : enregistrement des hooks et actions."""
+        self.add_action("extend_permissions", self.action_extend_permissions)
+        self.add_action("extend_roles", self.action_extend_roles)
+        self.add_action("extend_agency_categories", self.action_extend_agency_categories)
+        self.add_action("extend_branch_categories", self.action_extend_agency_categories)
         self.add_action("extend_configuration", self.extend_configuration)
         self.add_action("get_currencies_and_rates", self.get_currencies_and_rates)
         self.add_action("get_branches", self.get_branches)
@@ -594,8 +612,12 @@ class Base(ApplicationModule):
 
         # Client Languages API Routes (accessible via /api/base/languages)
         self.api_router.add_route("/languages", LanguagesAPIController.get_languages_api, methods=["GET"])
+        self.api_router.add_route("/languages/all", LanguagesAPIController.get_all_world_languages_api, methods=["GET"])
         self.api_router.add_route("/languages/translations", LanguagesAPIController.get_translations_api, methods=["GET"])
         self.api_router.add_route("/languages/switch", LanguagesAPIController.switch_language_api, methods=["POST"])
+
+        # Currencies Public API Route (accessible via /api/base/currencies for filters & selectors)
+        self.api_router.add_route("/currencies", SettingsAPIController.get_currencies_public, methods=["GET"])
 
         # Themes API Routes
         self.api_router.add_route("/themes", ThemesAPIController.get_themes, methods=["GET"])
@@ -730,13 +752,289 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/hub/update-remote-core", BaseHubAPIController.update_remote_core_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/generate-token", BaseHubAPIController.generate_token_api, methods=["POST"])
 
+    async def action_extend_permissions(self, payload: Any):
+        """
+        Action hook pour étendre les permissions du système avec support i18n.
+        Payload attendu: liste de dicts ou dict contenant {"permissions": [...]}.
+        Chaque item :
+        - permission_name (ou name, ou code) : ex "vehicles:read"
+        - module_name : nom du module propriétaire (ex "fleet", optionnel si préfixé)
+        - title_key : clé i18n du titre (ex "fleet.perm_vehicles_read_title")
+        - description_key : clé i18n de la description (ex "fleet.perm_vehicles_read_desc")
+        - title : libellé de secours (optionnel)
+        - description : description de secours (optionnel)
+        """
+        if isinstance(payload, dict) and "permissions" in payload:
+            items = payload["permissions"]
+        elif isinstance(payload, list):
+            items = payload
+        elif isinstance(payload, dict):
+            items = [payload]
+        else:
+            items = []
+
+        if not items:
+            return {"success": True, "count": 0}
+
+        updated = False
+        from collections import namedtuple
+        MockModule = namedtuple('MockModule', ['dirname'])
+
+        for p_data in items:
+            if not isinstance(p_data, dict):
+                continue
+            perm_name = p_data.get("permission_name") or p_data.get("name") or p_data.get("code")
+            mod_name = p_data.get("module_name")
+            title_key = p_data.get("title_key")
+            desc_key = p_data.get("description_key")
+            title = p_data.get("title")
+            description = p_data.get("description")
+
+            if not perm_name:
+                continue
+
+            # Si perm_name contient déjà le point de module (ex: 'fleet.vehicles:read')
+            if "." in perm_name:
+                parts = perm_name.split(".", 1)
+                if not mod_name:
+                    mod_name = parts[0]
+                perm_name = parts[1]
+
+            mod_instance = None
+            if self.app and hasattr(self.app, "module_manager"):
+                if hasattr(self.app.module_manager, "modules") and isinstance(self.app.module_manager.modules, dict):
+                    mod_instance = self.app.module_manager.modules.get(mod_name)
+                elif hasattr(self.app.module_manager, "get_module"):
+                    mod_instance = self.app.module_manager.get_module(mod_name)
+
+            if not mod_instance or not getattr(mod_instance, "dirname", None) or not isinstance(getattr(mod_instance, "dirname", None), str):
+                mod_instance = MockModule(dirname=mod_name or self.dirname)
+
+            perm = Permission(
+                mod_instance,
+                perm_name,
+                description=description,
+                title_key=title_key,
+                description_key=desc_key,
+                title=title
+            )
+
+            # Recherche existant pour mise à jour
+            existing = next((p for p in self.permissions if p.id == perm.id), None)
+            if existing:
+                existing.title_key = title_key or existing.title_key
+                existing.description_key = desc_key or existing.description_key
+                if description:
+                    existing.description = description
+                if title:
+                    existing.title = title
+            else:
+                self.permissions.append(perm)
+            updated = True
+
+        if updated:
+            await self.sync_permissions()
+
+        return {"success": True, "count": len(items)}
+
+    async def action_extend_roles(self, payload: Any):
+        """
+        Action hook pour étendre les rôles métier avec support i18n et permissions associées.
+        Payload attendu: liste de dicts ou dict contenant {"roles": [...]}.
+        Chaque item :
+        - slug : identifiant unique (ex: "fleet_manager")
+        - name : nom convivial de secours (ex: "Gestionnaire de flotte")
+        - title_key : clé i18n du titre (ex: "fleet.role_manager_title")
+        - description_key : clé i18n de la description (ex: "fleet.role_manager_desc")
+        - description : description de secours (optionnel)
+        - module_name : nom du module propriétaire (optionnel)
+        - permissions : liste des IDs de permissions à attribuer par défaut
+        """
+        if isinstance(payload, dict) and "roles" in payload:
+            items = payload["roles"]
+        elif isinstance(payload, list):
+            items = payload
+        elif isinstance(payload, dict):
+            items = [payload]
+        else:
+            items = []
+
+        if not items:
+            return {"success": True, "count": 0}
+
+        import uuid
+        from base.models.role_model import RoleModel, RolePermissionModel
+        from core.orm import select
+
+        async with self.app.db.get_session() as session:
+            for r_data in items:
+                if not isinstance(r_data, dict):
+                    continue
+                slug = (r_data.get("slug") or "").strip().lower()
+                if not slug:
+                    continue
+
+                name = r_data.get("name") or slug
+                title_key = r_data.get("title_key")
+                desc_key = r_data.get("description_key")
+                description = r_data.get("description") or ""
+                mod_name = r_data.get("module_name")
+                perm_ids = r_data.get("permissions") or []
+
+                # Vérifier si le rôle existe déjà
+                stmt = select(RoleModel).filter_by(slug=slug)
+                res = await session.execute(stmt)
+                db_role = res.scalars().first()
+
+                if db_role:
+                    # Mettre à jour les métadonnées et clés de traduction
+                    if name:
+                        db_role.name = name
+                    if title_key:
+                        db_role.title_key = title_key
+                    if desc_key:
+                        db_role.description_key = desc_key
+                    if description:
+                        db_role.description = description
+                    if mod_name:
+                        db_role.module_name = mod_name
+                    role_id = db_role.role_id
+                else:
+                    role_id = str(uuid.uuid4())
+                    db_role = RoleModel(
+                        role_id=role_id,
+                        slug=slug,
+                        name=name,
+                        title_key=title_key,
+                        description_key=desc_key,
+                        description=description,
+                        module_name=mod_name,
+                        is_system=True
+                    )
+                    session.add(db_role)
+
+                # Assigner ou fusionner les permissions
+                if perm_ids:
+                    stmt_perms = select(RolePermissionModel.permission_id).where(RolePermissionModel.role_id == role_id)
+                    res_perms = await session.execute(stmt_perms)
+                    existing_perms = set(res_perms.scalars().all())
+
+                    for pid in perm_ids:
+                        if pid not in existing_perms:
+                            session.add(RolePermissionModel(role_id=role_id, permission_id=pid))
+                            existing_perms.add(pid)
+
+            await session.commit()
+
+        # Rafraîchir le cache RBAC
+        await self.app.init_rbac_cache()
+
+        return {"success": True, "count": len(items)}
+
+    async def action_extend_agency_categories(self, payload: Any):
+        """
+        Action hook pour étendre les types/catégories d'agences avec support i18n.
+        Payload attendu: liste de dicts ou dict contenant {"agency_categories": [...]} ou {"branch_categories": [...]}.
+        Chaque item :
+        - slug : identifiant unique (ex: "garage")
+        - name : libellé convivial de secours (ex: "Garage de maintenance")
+        - title_key : clé i18n du titre (ex: "fleet.agency_category_garage_title")
+        - description_key : clé i18n de la description (ex: "fleet.agency_category_garage_desc")
+        - description : description de secours (optionnel)
+        - icon : classe d'icône (ex: "bi-wrench-adjustable")
+        - module_name : nom du module propriétaire (optionnel)
+        """
+        if isinstance(payload, dict):
+            items = payload.get("agency_categories") or payload.get("branch_categories")
+            if items is None:
+                items = [payload]
+        elif isinstance(payload, list):
+            items = payload
+        else:
+            items = []
+
+        if not items:
+            return {"success": True, "count": 0}
+
+        from collections import namedtuple
+        MockModule = namedtuple('MockModule', ['dirname'])
+
+        for b_data in items:
+            if not isinstance(b_data, dict):
+                continue
+            slug = b_data.get("slug")
+            name = b_data.get("name") or slug
+            icon = b_data.get("icon")
+            title_key = b_data.get("title_key")
+            desc_key = b_data.get("description_key")
+            description = b_data.get("description")
+            mod_name = b_data.get("module_name")
+
+            if not slug:
+                continue
+
+            mod_instance = None
+            if self.app and hasattr(self.app, "module_manager"):
+                if hasattr(self.app.module_manager, "modules") and isinstance(self.app.module_manager.modules, dict):
+                    mod_instance = self.app.module_manager.modules.get(mod_name)
+                elif hasattr(self.app.module_manager, "get_module"):
+                    mod_instance = self.app.module_manager.get_module(mod_name)
+
+            if not mod_instance or not getattr(mod_instance, "dirname", None) or not isinstance(getattr(mod_instance, "dirname", None), str):
+                mod_instance = MockModule(dirname=mod_name or self.dirname)
+
+            category = BranchCategory(
+                mod_instance,
+                slug,
+                name,
+                icon=icon,
+                title_key=title_key,
+                description_key=desc_key,
+                description=description
+            )
+
+            existing = next((b for b in self.branch_categories if b.slug == slug), None)
+            if existing:
+                existing.name = name
+                existing.icon = icon or existing.icon
+                existing.title_key = title_key or existing.title_key
+                existing.description_key = desc_key or existing.description_key
+                if description:
+                    existing.description = description
+            else:
+                self.branch_categories.append(category)
+
+        await self.sync_branch_categories()
+
+        return {"success": True, "count": len(items)}
+
     async def extend_configuration(self, payload: dict):
-        updated_contact_categories = False
-        updated_branch_categories = False
-        updated_permissions = False
-        
+        """
+        Point d'entrée unifié pour l'extension de configuration (permissions, rôles, catégories d'agences et contacts).
+        Délègue aux hook actions spécialisées et synchronise les catégories de contacts.
+        """
+        if not isinstance(payload, dict):
+            return {"success": False, "error": "Payload must be a dictionary"}
+
+        results = {}
+
+        # 1. Extension des permissions
+        if "permissions" in payload:
+            results["permissions"] = await self.action_extend_permissions(payload["permissions"])
+
+        # 2. Extension des rôles
+        if "roles" in payload:
+            results["roles"] = await self.action_extend_roles(payload["roles"])
+
+        # 3. Extension des catégories d'agences
+        if "agency_categories" in payload or "branch_categories" in payload:
+            cats = payload.get("agency_categories") or payload.get("branch_categories")
+            results["agency_categories"] = await self.action_extend_agency_categories(cats)
+
+        # 4. Extension des catégories de contacts
         contact_categories_data = payload.get("contact_categories", [])
         if contact_categories_data:
+            updated_contact_categories = False
             for cat_data in contact_categories_data:
                 slug = cat_data.get("slug")
                 name = cat_data.get("name")
@@ -746,44 +1044,11 @@ class Base(ApplicationModule):
                     if not any(c.slug == slug for c in self.contact_categories):
                         self.contact_categories.append(ContactCategory(self, slug, name, icon=icon, color=color))
                         updated_contact_categories = True
+            if updated_contact_categories:
+                await self.sync_contact_categories()
+            results["contact_categories"] = {"success": True, "count": len(contact_categories_data)}
 
-        branch_categories_data = payload.get("branch_categories", [])
-        if branch_categories_data:
-            for br_data in branch_categories_data:
-                slug = br_data.get("slug")
-                name = br_data.get("name")
-                icon = br_data.get("icon")
-                if slug and name:
-                    if not any(b.slug == slug for b in self.branch_categories):
-                        self.branch_categories.append(BranchCategory(self, slug, name, icon=icon))
-                        updated_branch_categories = True
-
-        permissions_data = payload.get("permissions", [])
-        if permissions_data:
-            for perm_data in permissions_data:
-                permission_name = perm_data.get("permission_name")
-                module_name = perm_data.get("module_name")
-                description = perm_data.get("description")
-                
-                module_instance = self.app.module_manager.get_module(module_name) if module_name else self
-                if not module_instance:
-                    # Fallback to a mock module object with a dirname attribute if not loaded yet
-                    from collections import namedtuple
-                    MockModule = namedtuple('MockModule', ['dirname'])
-                    module_instance = MockModule(dirname=module_name)
-                
-                if permission_name:
-                    perm = Permission(module_instance, permission_name, description)
-                    if not any(p.id == perm.id for p in self.permissions):
-                        self.permissions.append(perm)
-                        updated_permissions = True
-
-        if updated_contact_categories:
-            await self.sync_contact_categories()
-        if updated_branch_categories:
-            await self.sync_branch_categories()
-        if updated_permissions:
-            await self.sync_permissions()
+        return {"success": True, "results": results}
 
     async def get_currencies_and_rates(self, payload: dict):
         """Action pour exposer les devises et taux de change aux autres modules."""
@@ -1618,6 +1883,8 @@ class Base(ApplicationModule):
                 for p in self.permissions:
                     permission_id = p.id
                     description = p.description
+                    title_key = getattr(p, "title_key", None)
+                    description_key = getattr(p, "description_key", None)
                     declared_permission_ids.add(permission_id)
 
                     # Parser l'ID pour extraire la ressource et l'action
@@ -1638,8 +1905,18 @@ class Base(ApplicationModule):
                     if permission_id in db_permissions:
                         # Mettre à jour si nécessaire
                         db_p = db_permissions[permission_id]
-                        if db_p.description != description or not db_p.is_active or db_p.resource_name != resource_name or db_p.action_name != action_name or db_p.module_name != actual_module_name:
+                        if (
+                            db_p.description != description
+                            or db_p.title_key != title_key
+                            or db_p.description_key != description_key
+                            or not db_p.is_active
+                            or db_p.resource_name != resource_name
+                            or db_p.action_name != action_name
+                            or db_p.module_name != actual_module_name
+                        ):
                             db_p.description = description
+                            db_p.title_key = title_key
+                            db_p.description_key = description_key
                             db_p.resource_name = resource_name
                             db_p.action_name = action_name
                             db_p.module_name = actual_module_name
@@ -1651,6 +1928,8 @@ class Base(ApplicationModule):
                             module_name=actual_module_name,
                             resource_name=resource_name,
                             action_name=action_name,
+                            title_key=title_key,
+                            description_key=description_key,
                             description=description,
                             is_active=True
                         )
@@ -1714,21 +1993,44 @@ class Base(ApplicationModule):
                     
                     for b in self.branch_categories:
                         slug = b.slug
+                        title_key = getattr(b, "title_key", None)
+                        description_key = getattr(b, "description_key", None)
+                        icon = getattr(b, "icon", None)
+                        desc_text = getattr(b, "description", None) or icon
+                        b_module = getattr(b.module, "dirname", None) if getattr(b, "module", None) else None
                         if slug in db_branches:
                             db_b = db_branches[slug]
-                            if db_b.name != b.name or db_b.description != b.icon:
+                            if (
+                                db_b.name != b.name
+                                or db_b.title_key != title_key
+                                or db_b.description_key != description_key
+                                or db_b.icon != icon
+                                or db_b.description != desc_text
+                                or (b_module and db_b.module_name != b_module)
+                            ):
                                 db_b.name = b.name
-                                db_b.description = b.icon
+                                db_b.title_key = title_key
+                                db_b.description_key = description_key
+                                db_b.icon = icon
+                                db_b.description = desc_text
+                                if b_module:
+                                    db_b.module_name = b_module
                         else:
                             new_b = BranchCategoryModel(
                                 branch_category_id=str(uuid.uuid4()),
                                 slug=slug,
                                 name=b.name,
-                                description=b.icon
+                                title_key=title_key,
+                                description_key=description_key,
+                                icon=icon,
+                                description=desc_text,
+                                module_name=b_module
                             )
                             session.add(new_b)
                     await session.commit()
                     print(f"Catégories d'agence synchronisées avec succès pour {self.dirname}")
+            except Exception as e:
+                print(f"Erreur lors de la synchronisation des catégories d'agences pour {self.dirname}: {e}")
             except Exception as e:
                 print(f"Erreur lors de la synchronisation des catégories d'agences pour {self.dirname}: {e}")
 
@@ -1850,6 +2152,7 @@ class Base(ApplicationModule):
             admin_layout, layout_comp, layout_admin_comp, header_comp, footer_comp,
             layout_admin_sidebar_comp, layout_admin_header_comp, layout_admin_scripts_comp,
             pagination_comp, branch_filter_comp, geo_filter_comp, media_picker_comp,
+            country_filter_comp, currency_filter_comp, language_filter_comp,
             user_filter_comp, contact_filter_comp, role_filter_comp, permission_filter_comp,
             ds_button, ds_badge, ds_card, ds_stat_card, ds_empty_state, ds_data_table, ds_alert, ds_modal,
             ds_form_field, ds_avatar, ds_spinner, ds_divider, ds_breadcrumb
@@ -1870,6 +2173,12 @@ class Base(ApplicationModule):
             "branch_filter_comp": branch_filter_comp,
             "geo_filter": geo_filter_comp,
             "geo_filter_comp": geo_filter_comp,
+            "country_filter": country_filter_comp,
+            "country_filter_comp": country_filter_comp,
+            "currency_filter": currency_filter_comp,
+            "currency_filter_comp": currency_filter_comp,
+            "language_filter": language_filter_comp,
+            "language_filter_comp": language_filter_comp,
             "media_picker": media_picker_comp,
             "media_picker_comp": media_picker_comp,
             "user_filter": user_filter_comp,

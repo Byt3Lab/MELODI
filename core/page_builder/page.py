@@ -212,15 +212,20 @@ class Page:
                     component_templates.append(f'<template id="{tid}">\n{compiled_tpl}\n</template>')
 
             # 5. Ensure core design system foundation and theme are registered in AssetManager
+            from core.utils.url import _url
             version_param = self.context.get("app_version")
-            version_suffix = f"?v={version_param}" if version_param else ""
-            assets.add_css(f"/static/base/design_system/tokens.css{version_suffix}", priority=0)
-            assets.add_css(f"/static/base/design_system/common.css{version_suffix}", priority=5)
-            assets.add_css(f"{theme_stylesheet}{version_suffix}", priority=8)
-            assets.add_css(f"/static/base/design_system/components.css{version_suffix}", priority=10)
-            assets.add_js(f"/static/base/design_system/common.js{version_suffix}", priority=5)
+            v_opt = {"v": version_param} if version_param else {}
+            assets.add_css(_url("static", {"module": "base", "path": "design_system/tokens.css", **v_opt}), priority=0)
+            assets.add_css(_url("static", {"module": "base", "path": "design_system/common.css", **v_opt}), priority=5)
+            if theme_stylesheet.startswith("/static/base/"):
+                theme_rel = theme_stylesheet.replace("/static/base/", "")
+                assets.add_css(_url("static", {"module": "base", "path": theme_rel, **v_opt}), priority=8)
+            else:
+                assets.add_css(f"{theme_stylesheet}?v={version_param}" if version_param else theme_stylesheet, priority=8)
+            assets.add_css(_url("static", {"module": "base", "path": "design_system/components.css", **v_opt}), priority=10)
+            assets.add_js(_url("static", {"module": "base", "path": "design_system/common.js", **v_opt}), priority=5)
             if user_permission_tag:
-                assets.add_js(f"/static/base/utils/user_permission.js{version_suffix}", priority=4)
+                assets.add_js(_url("static", {"module": "base", "path": "utils/user_permission.js", **v_opt}), priority=4)
 
             # 6. Render root component hierarchy passing current context
             # (All {{ ds_*() }} calls inside child templates execute here and merge their assets into `assets`)
@@ -289,8 +294,10 @@ class Page:
             return ""
         mock_registry = type("MockRegistry", (), {"get_zone": lambda self, *a, **kw: []})()
         from core.utils.translation import interpolate
+        from core.utils.url import _url
         safe_context = {
             **_get_ds_helpers(),
+            "_url": _url,
             "redirect": lambda *args, **kwargs: "",
             "registry": mock_registry,
             "current_user": None,

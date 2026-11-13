@@ -715,76 +715,107 @@ Pour vous aider à démarrer, voici trois exemples concrets de modules illustran
 
 ---
 
-## 10. Extension de la Configuration du Module Base
+## 10. Extension des Permissions, Rôles et Catégories d'Agences via Hook Actions & i18n
 
-Le module `base` expose une action enregistrée nommée `extend_configuration` qui permet aux modules tiers d'étendre dynamiquement ses paramètres (catégories de contacts, catégories d'agences/branches, et permissions) lors du chargement de l'application.
+Le module `base` expose des actions enregistrées (`extend_permissions`, `extend_roles`, `extend_agency_categories` ainsi que l'action unifiée `extend_configuration`) qui permettent aux modules tiers d'étendre dynamiquement les permissions, les rôles métier et les catégories d'agences lors du chargement de l'application.
 
-### Le Mécanisme `extend_configuration`
+> **Règle d'or i18n & modularité** : Toutes les entités étendues doivent impérativement déclarer leurs codes de traduction (`title_key`, `description_key`). Tout appel inter-module doit obligatoirement être encapsulé dans la méthode sécurisée `await self.integration_with_module("base", self._integrate_with_base)` (§12.4 de AGENTS.md).
 
-Pour étendre les paramètres du module `base`, votre module doit invoquer l'action `extend_configuration` à l'aide de la méthode `execute_action` depuis sa fonction asynchrone `load()` :
+### Les Hook Actions Exposées par le Module `base`
 
-```python
-await self.execute_action("base", "extend_configuration", payload)
-```
+1. **`extend_permissions`** : Enregistre ou met à jour des permissions système.
+   * `permission_name` ou `name` (str, requis) : Nom de l'habilitation (ex: `vehicles:read`).
+   * `title_key` (str, requis) : Code de traduction i18n du titre/nom (ex: `fleet.perm_vehicles_read_title`).
+   * `description_key` (str, requis) : Code de traduction i18n de la description (ex: `fleet.perm_vehicles_read_desc`).
+   * `module_name` (str, optionnel) : Module propriétaire (par défaut le dirname du module appelant).
+   * `title` (str, optionnel) : Libellé de repli si la traduction est introuvable.
+   * `description` (str, optionnel) : Description de repli.
 
-Le dictionnaire `payload` peut contenir les trois clés facultatives suivantes :
+2. **`extend_roles`** : Enregistre ou met à jour des rôles métier préconfigurés et assigne leurs permissions.
+   * `slug` (str, requis) : Identifiant unique du rôle (ex: `fleet_manager`).
+   * `title_key` (str, requis) : Code de traduction i18n du titre du rôle (ex: `fleet.role_fleet_manager_title`).
+   * `description_key` (str, requis) : Code de traduction i18n de la description (ex: `fleet.role_fleet_manager_desc`).
+   * `permissions` (list[str], optionnel) : Liste des IDs de permissions associées par défaut (ex: `["fleet.vehicles:read", "fleet.vehicles:write"]`).
+   * `name` (str, optionnel) : Nom de repli.
+   * `description` (str, optionnel) : Description de repli.
 
-1.  **`contact_categories`** : Une liste de dictionnaires pour définir de nouvelles catégories de contacts :
-    *   `slug` (str, requis) : L'identifiant unique de la catégorie.
-    *   `name` (str, requis) : Le nom d'affichage convivial.
-    *   `icon` (str, facultatif) : La classe d'icône Bootstrap (ex: `bi-person-badge`).
-    *   `color` (str, facultatif) : La couleur CSS/thème du badge (ex: `primary`, `success`, `warning`).
+3. **`extend_agency_categories`** (alias `extend_branch_categories`) : Enregistre des types/catégories d'agences/succursales supplémentaires.
+   * `slug` (str, requis) : Identifiant unique de la catégorie d'agence (ex: `garage`).
+   * `title_key` (str, requis) : Code de traduction i18n du titre (ex: `fleet.branch_category_garage_title`).
+   * `description_key` (str, requis) : Code de traduction i18n de la description (ex: `fleet.branch_category_garage_desc`).
+   * `icon` (str, optionnel) : Classe d'icône ou identifiant d'icône (ex: `bi-wrench-adjustable`).
+   * `name` (str, optionnel) : Nom d'affichage de repli.
+   * `description` (str, optionnel) : Description de repli.
 
-2.  **`branch_categories`** : Une liste de dictionnaires pour enregistrer des types/catégories d'agences supplémentaires :
-    *   `slug` (str, requis) : L'identifiant unique.
-    *   `name` (str, requis) : Le nom d'affichage convivial.
-    *   `icon` (str, facultatif) : La classe d'icône (ex: `bi-wrench`).
+4. **`extend_configuration`** : Action unifiée combinant l'extension simultanée de `permissions`, `roles`, `agency_categories` et `contact_categories`.
 
-3.  **`permissions`** : Une liste de dictionnaires pour insérer ou mettre à jour des permissions système :
-    *   `permission_name` (str, requis) : Nom de l'habilitation (ex: `vehicles:read`). Elle sera combinée avec le nom du module sous le format `<nom_module>.<permission_name>`.
-    *   `module_name` (str, requis) : Le module propriétaire de la permission (généralement `self.dirname`).
-    *   `description` (str, requis) : Explication du rôle de la permission.
+### Exemple de Code Recommandé
 
-### Exemple de Code
-
-Voici un exemple concret d'un module de logistique (`fleet`) qui ajoute une catégorie de contact "Chauffeur", une catégorie d'agence "Garage", et une permission d'accès :
+Voici l'implémentation standardisée d'un module de logistique (`fleet`) qui étend ses permissions, ses rôles métier et ses types d'agences :
 
 ```python
 from core.module import ApplicationModule
 
 class FleetModule(ApplicationModule):
     async def load(self):
-        # Définition de l'extension de configuration
-        payload = {
-            "contact_categories": [
-                {
-                    "slug": "chauffeur",
-                    "name": "Chauffeur Livreur",
-                    "icon": "bi-person-badge",
-                    "color": "primary"
-                }
-            ],
-            "branch_categories": [
-                {
-                    "slug": "garage",
-                    "name": "Garage de maintenance",
-                    "icon": "bi-wrench-adjustable"
-                }
-            ],
-            "permissions": [
-                {
-                    "module_name": self.dirname,
-                    "permission_name": "vehicles:read",
-                    "description": "Consulter les véhicules de la flotte"
-                }
-            ]
-        }
+        # 1. Enregistrement de l'intégration sécurisée avec le module base
+        await self.integration_with_module("base", self._integrate_with_base)
 
-        # Appel de l'action d'extension exposée par le module base
+    async def _integrate_with_base(self):
+        """Déclaration des permissions, rôles et catégories d'agences avec clés i18n."""
+        
+        # 1. Extension des permissions
         await self.execute_action(
             target_module="base",
-            action_name="extend_configuration",
-            payload=payload
+            action_name="extend_permissions",
+            payload=[
+                {
+                    "permission_name": "vehicles:read",
+                    "title_key": "fleet.perm_vehicles_read_title",
+                    "description_key": "fleet.perm_vehicles_read_desc",
+                    "title": "Consulter les véhicules",
+                    "description": "Consulter la liste et les détails des véhicules"
+                },
+                {
+                    "permission_name": "vehicles:write",
+                    "title_key": "fleet.perm_vehicles_write_title",
+                    "description_key": "fleet.perm_vehicles_write_desc",
+                    "title": "Gérer les véhicules",
+                    "description": "Créer, modifier et supprimer des véhicules"
+                }
+            ]
+        )
+
+        # 2. Extension des rôles métier
+        await self.execute_action(
+            target_module="base",
+            action_name="extend_roles",
+            payload=[
+                {
+                    "slug": "fleet_manager",
+                    "title_key": "fleet.role_fleet_manager_title",
+                    "description_key": "fleet.role_fleet_manager_desc",
+                    "name": "Gestionnaire de flotte",
+                    "description": "Responsable du parc automobile et des affectations",
+                    "permissions": ["fleet.vehicles:read", "fleet.vehicles:write"]
+                }
+            ]
+        )
+
+        # 3. Extension des catégories d'agences
+        await self.execute_action(
+            target_module="base",
+            action_name="extend_agency_categories",
+            payload=[
+                {
+                    "slug": "garage",
+                    "title_key": "fleet.branch_category_garage_title",
+                    "description_key": "fleet.branch_category_garage_desc",
+                    "name": "Garage de maintenance",
+                    "description": "Atelier dédié aux réparations mécaniques",
+                    "icon": "bi-wrench-adjustable"
+                }
+            ]
         )
 
 module = FleetModule(name="fleet", router_name="fleet_router")

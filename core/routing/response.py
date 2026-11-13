@@ -128,6 +128,9 @@ class Response:
         self.global_template_context["t"] = t_helper
         self.global_template_context["_"] = gettext_helper
 
+        from core.utils.url import _url
+        self.global_template_context["_url"] = _url
+
         # Inject base user context dynamically
         if self.module and self.module.app:
             base_mod = self.module.app.module_manager.modules.get("base")

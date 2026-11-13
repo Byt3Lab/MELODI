@@ -18,10 +18,46 @@ class IntegrationInfo(TypedDict):
     integration_is_done: bool
 
 class Permission:
-    def __init__(self, module:Module, permission_name: str, description:str|None=None):
+    def __init__(
+        self,
+        module: Module,
+        permission_name: str,
+        description: str | None = None,
+        title_key: str | None = None,
+        description_key: str | None = None,
+        title: str | None = None
+    ):
         self.module = module
-        self.id = f"{module.dirname}.{permission_name}"
-        self.description = description if description is not None else "Permission" + self.id
+        self.name = permission_name
+        self.id = f"{module.dirname}.{permission_name}" if getattr(module, "dirname", None) else permission_name
+        self.title_key = title_key
+        self.description_key = description_key
+        self.title = title or permission_name
+        self.description = description if description is not None else ("Permission " + self.id)
+
+class RoleDefinition:
+    def __init__(
+        self,
+        module: Module,
+        slug: str,
+        name: str | None = None,
+        description: str | None = None,
+        title_key: str | None = None,
+        description_key: str | None = None,
+        permissions: list[str] | None = None,
+        is_system: bool = False
+    ):
+        self.module = module
+        self.slug = slug
+        self.name = name or slug
+        self.description = description or ""
+        self.title_key = title_key
+        self.description_key = description_key
+        self.permissions = permissions or []
+        self.is_system = is_system
+
+# Alias pour flexibilité
+Role = RoleDefinition
 
 class ContactCategory:
     def __init__(self, module: Module, slug: str, name: str, icon: str | None = None, color: str | None = None):
@@ -32,11 +68,23 @@ class ContactCategory:
         self.color = color or "secondary"
 
 class BranchCategory:
-    def __init__(self, module: Module, slug: str, name: str, icon: str | None = None):
+    def __init__(
+        self,
+        module: Module,
+        slug: str,
+        name: str,
+        icon: str | None = None,
+        title_key: str | None = None,
+        description_key: str | None = None,
+        description: str | None = None
+    ):
         self.module = module
         self.slug = slug
         self.name = name
         self.icon = icon
+        self.title_key = title_key
+        self.description_key = description_key
+        self.description = description or ""
 
 class Module:
     def __init__(self, name:str, type_module:str, router_name:str):

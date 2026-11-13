@@ -1,3 +1,5 @@
+<link rel="stylesheet" href="/static/base/spa/modules/modules.css">
+
 <div class="container-fluid py-3">
   <!-- Ancrage racine de la SPA Modules & Marketplace MelodiJS -->
   <div id="modules-app">
@@ -27,112 +29,291 @@
 <!-- Templates serveur pré-traduits via Jinja2 pour MelodiJS                 -->
 <!-- ======================================================================= -->
 
-<!-- 1. VUE MODULES INSTALLÉS AVEC ACTIONS GROUPÉES -->
+<!-- 1. VUE MODULES INSTALLÉS AVEC MODE CARTE / LISTE & ACTIONS EN TEMPS RÉEL -->
 <template id="tpl-modules-installed">
   <div class="modules-installed-view">
+    <!-- Système de notifications / Toasts d'action en temps réel -->
+    <div class="modules-toast-container">
+      <div
+        v-for="toast in toasts"
+        :key="toast.id"
+        class="modules-toast"
+        :class="'toast-' + toast.type"
+      >
+        <div class="toast-icon">
+          <span v-if="toast.type === 'success'">✅</span>
+          <span v-else-if="toast.type === 'danger'">❌</span>
+          <span v-else-if="toast.type === 'warning'">⚠️</span>
+          <span v-else>ℹ️</span>
+        </div>
+        <div class="toast-body">
+          <div class="toast-title">[[ toast.title ]]</div>
+          <div class="toast-msg">[[ toast.message ]]</div>
+        </div>
+        <button type="button" class="toast-close-btn" @click="removeToast(toast.id)">&times;</button>
+      </div>
+    </div>
+
+    <!-- En-tête de page -->
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
-        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('modules.title', 'Modules & Extensions') }}</h2>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h2 class="h4 fw-bold mb-0" style="color: var(--ds-color-text, #0f172a);">{{ t('modules.title', 'Modules & Extensions') }}</h2>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+            [[ modules.length ]] {{ t('modules.installed_count', 'modules installés') }}
+          </span>
+        </div>
         <p class="text-muted small mb-0">{{ t('modules.subtitle', 'Gérez les modules métiers installés, leur activation et les mises à jour logicielles.') }}</p>
       </div>
-      <div class="d-flex gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button
+          type="button"
+          class="ds-btn ds-btn-outline-secondary"
+          :disabled="refreshing || loading"
+          @click="refreshList"
+          title="{{ t('modules.refresh', 'Rafraîchir la liste') }}"
+        >
+          <span v-if="refreshing" class="spinner-border spinner-border-sm me-1"></span>
+          <img v-else src="/static_base_icons?name=refresh" alt="" style="width: 14px; height: 14px;" class="me-1" />
+          <span class="d-none d-sm-inline">{{ t('modules.refresh', 'Rafraîchir') }}</span>
+        </button>
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToUpdates">
-          {{ t('modules.updates_btn', 'Vérifier les Mises à Jour') }}
+          <img src="/static_base_icons?name=sync" alt="" style="width: 14px; height: 14px;" class="me-1" />
+          <span>{{ t('modules.updates_btn', 'Vérifier les Mises à Jour') }}</span>
         </button>
         <button type="button" class="ds-btn ds-btn-primary" @click="goToMarketplace">
-          + {{ t('modules.install_btn', 'Installer un Module') }}
+          <img src="/static_base_icons?name=add" alt="" style="width: 14px; height: 14px; filter: brightness(0) invert(1);" class="me-1" />
+          <span>{{ t('modules.install_btn', 'Installer un Module') }}</span>
         </button>
       </div>
     </div>
 
-    <!-- Alertes -->
-    <div v-if="successMessage" class="ds-alert ds-alert-success mb-3 d-flex justify-content-between align-items-center">
-      <span>[[ successMessage ]]</span>
-      <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_SUCCESS_MESSAGE', null)"></button>
-    </div>
-    <div v-if="error" class="ds-alert ds-alert-danger mb-3 d-flex justify-content-between align-items-center">
-      <span>[[ error ]]</span>
-      <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_ERROR', null)"></button>
-    </div>
-
-    <!-- Filtres & Barre d'Actions Groupées -->
-    <div class="ds-card p-3 mb-4">
+    <!-- Filtres, Recherche & Sélecteur de Vue (Grille vs Liste) -->
+    <div class="ds-card p-3 mb-4 shadow-sm">
       <div class="row g-3 align-items-center">
-        <div class="col-md-5">
-          <input
-            type="search"
-            class="ds-input w-100"
-            :placeholder="'{{ t('modules.search_placeholder', 'Rechercher un module par nom, slug, auteur...') }}'"
-            v-model="searchQuery"
-          />
+        <!-- Champ de recherche -->
+        <div class="col-12 col-md-5">
+          <div class="position-relative">
+            <input
+              type="search"
+              class="ds-input w-100 ps-4"
+              :placeholder="'{{ t('modules.search_placeholder', 'Rechercher un module par nom, slug, auteur...') }}'"
+              v-model="searchQuery"
+            />
+            <span class="position-absolute top-50 start-0 translate-middle-y ms-2 text-muted" style="pointer-events: none;">
+              🔍
+            </span>
+          </div>
         </div>
-        <div class="col-md-3">
+
+        <!-- Filtre de statut -->
+        <div class="col-12 col-sm-6 col-md-3">
           <select class="ds-input w-100" v-model="filterStatus">
-            <option value="">{{ t('modules.all_statuses', 'Tous les statuts') }}</option>
-            <option value="active">{{ t('modules.active', 'Actifs') }}</option>
-            <option value="inactive">{{ t('modules.inactive', 'Inactifs') }}</option>
+            <option value="">{{ t('modules.all_statuses', 'Tous les statuts') }} ([[ modules.length ]])</option>
+            <option value="active">{{ t('modules.active', 'Actifs') }} ([[ activeCount ]])</option>
+            <option value="inactive">{{ t('modules.inactive', 'Inactifs') }} ([[ inactiveCount ]])</option>
           </select>
         </div>
-        <div class="col-md-4 text-end">
-          <span class="badge bg-secondary">[[ filteredModules.length ]] {{ t('modules.count_label', 'module(s)') }}</span>
+
+        <!-- Sélecteur de Mode d'Affichage (Grille / Liste) & Compteurs -->
+        <div class="col-12 col-sm-6 col-md-4 d-flex justify-content-between justify-content-md-end align-items-center gap-3">
+          <span class="badge bg-light text-dark border d-none d-sm-inline-block">
+            [[ filteredModules.length ]] / [[ modules.length ]] {{ t('modules.count_label', 'module(s)') }}
+          </span>
+
+          <div class="modules-view-switcher" role="group" aria-label="Mode d'affichage">
+            <button
+              type="button"
+              class="view-btn"
+              :class="{ active: viewMode === 'card' }"
+              @click="setViewMode('card')"
+              title="{{ t('modules.view_mode_card', 'Vue Cartes') }}"
+            >
+              <img src="/static_base_icons?name=grid_view" alt="" style="width: 14px; height: 14px;" />
+              <span>{{ t('modules.view_grid', 'Grille') }}</span>
+            </button>
+            <button
+              type="button"
+              class="view-btn"
+              :class="{ active: viewMode === 'list' }"
+              @click="setViewMode('list')"
+              title="{{ t('modules.view_mode_list', 'Vue Liste') }}"
+            >
+              <img src="/static_base_icons?name=view_list" alt="" style="width: 14px; height: 14px;" />
+              <span>{{ t('modules.view_table', 'Liste') }}</span>
+            </button>
+          </div>
         </div>
       </div>
 
       <!-- Barre d'actions groupées si éléments sélectionnés -->
-      <div v-if="selectedModules.length > 0" class="alert alert-info py-2 px-3 mt-3 mb-0 d-flex justify-content-between align-items-center">
-        <span class="small fw-semibold">[[ selectedModules.length ]] module(s) sélectionné(s)</span>
+      <div v-if="selectedModules.length > 0" class="alert alert-info py-2 px-3 mt-3 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2 border shadow-sm">
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-primary">[[ selectedModules.length ]]</span>
+          <span class="small fw-semibold">module(s) sélectionné(s) pour traitement groupé</span>
+          <span v-if="bulkProcessing" class="badge bg-warning text-dark">
+            <span class="spinner-border spinner-border-sm me-1" style="width: 12px; height: 12px;"></span>
+            Traitement en cours...
+          </span>
+        </div>
         <div class="btn-group btn-group-sm">
-          <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-success" :disabled="bulkProcessing" @click="executeBulk('enable')">Activer</button>
-          <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-warning" :disabled="bulkProcessing" @click="executeBulk('disable')">Désactiver</button>
-          <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" :disabled="bulkProcessing" @click="executeBulk('remove')">Désinstaller</button>
+          <button
+            type="button"
+            class="ds-btn ds-btn-sm ds-btn-outline-success"
+            :disabled="bulkProcessing || isAnyActionInProgress"
+            @click="executeBulk('enable')"
+          >
+            <span v-if="bulkProcessing && bulkActionType === 'enable'">
+              <span class="spinner-border spinner-border-sm me-1"></span> {{ t('modules.activating', 'Activation...') }}
+            </span>
+            <span v-else>{{ t('modules.enable', 'Activer') }}</span>
+          </button>
+          <button
+            type="button"
+            class="ds-btn ds-btn-sm ds-btn-outline-warning"
+            :disabled="bulkProcessing || isAnyActionInProgress"
+            @click="executeBulk('disable')"
+          >
+            <span v-if="bulkProcessing && bulkActionType === 'disable'">
+              <span class="spinner-border spinner-border-sm me-1"></span> {{ t('modules.deactivating', 'Désactivation...') }}
+            </span>
+            <span v-else>{{ t('modules.disable', 'Désactiver') }}</span>
+          </button>
+          <button
+            type="button"
+            class="ds-btn ds-btn-sm ds-btn-outline-danger"
+            :disabled="bulkProcessing || isAnyActionInProgress"
+            @click="executeBulk('remove')"
+          >
+            <span v-if="bulkProcessing && bulkActionType === 'remove'">
+              <span class="spinner-border spinner-border-sm me-1"></span> {{ t('modules.uninstalling', 'Désinstallation...') }}
+            </span>
+            <span v-else>{{ t('modules.uninstall', 'Désinstaller') }}</span>
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- Grille des modules installés -->
-    <div class="row g-3">
-      <div class="col-12 mb-2 d-flex align-items-center gap-2">
+    <!-- Barre de contrôle de sélection globale -->
+    <div class="d-flex align-items-center justify-content-between mb-3 px-1">
+      <div class="form-check d-flex align-items-center gap-2 m-0">
         <input type="checkbox" id="selectAllMod" class="form-check-input" :checked="allSelected" @change="toggleSelectAll" />
-        <label for="selectAllMod" class="small fw-semibold text-muted">Tout sélectionner pour actions groupées</label>
+        <label for="selectAllMod" class="form-check-label small fw-semibold text-muted user-select-none">
+          {{ t('modules.select_all', 'Tout sélectionner pour actions groupées') }}
+        </label>
       </div>
+      <div v-if="isAnyActionInProgress" class="badge bg-warning-subtle text-warning-emphasis py-1 px-2 border">
+        <span class="spinner-border spinner-border-sm me-1" style="width: 12px; height: 12px;"></span>
+        <span>Une opération système est en cours d'exécution...</span>
+      </div>
+    </div>
 
+    <!-- ================================================================= -->
+    <!-- MODE 1 : AFFICHAGE EN GRILLE DE CARTES (Card View)                -->
+    <!-- ================================================================= -->
+    <div v-if="viewMode === 'card'" class="row g-3">
       <div v-for="m in filteredModules" :key="m.name || m.slug" class="col-md-6 col-lg-4">
-        <div class="ds-card p-3 h-100 d-flex flex-column justify-content-between shadow-sm position-relative">
+        <div
+          class="ds-module-card p-3 h-100 d-flex flex-column justify-content-between position-relative shadow-sm"
+          :class="{
+            'module-active': m.is_active,
+            'module-inactive': !m.is_active,
+            'module-processing': activeActions[m.name],
+          }"
+        >
+          <!-- Checkbox de sélection -->
           <div class="position-absolute top-0 end-0 p-3" v-if="!m.is_system">
-            <input type="checkbox" class="form-check-input" :value="m.name" v-model="selectedModules" />
+            <input
+              type="checkbox"
+              class="form-check-input"
+              :value="m.name"
+              v-model="selectedModules"
+              :disabled="isBusy(m.name)"
+            />
           </div>
+
           <div>
-            <div class="d-flex align-items-center gap-2 mb-2 pe-4">
-              <h5 class="fw-bold mb-0">[[ m.display_name || m.name ]]</h5>
-              <span v-if="m.is_active" class="badge bg-success">{{ t('modules.active', 'Actif') }}</span>
-              <span v-else class="badge bg-secondary">{{ t('modules.inactive', 'Inactif') }}</span>
+            <!-- En-tête de la carte : Icône unique du module + Titre + Badges -->
+            <div class="d-flex align-items-start gap-3 mb-2 pe-4">
+              <div class="module-icon-wrap" :class="{ 'active-icon': m.is_active }">
+                <img
+                  :src="getModuleIcon(m)"
+                  alt=""
+                  style="width: 26px; height: 26px; object-fit: contain;"
+                  onerror="this.onerror=null; this.src='/static_base_icons?name=extension&fill=4f46e5';"
+                />
+              </div>
+              <div class="flex-grow-1 overflow-hidden">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <h5 class="fw-bold mb-0 text-truncate" :title="m.display_name || m.name" style="color: var(--ds-color-text, #0f172a);">
+                    [[ m.display_name || m.name ]]
+                  </h5>
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-1">
+                  <!-- Indicateur d'action en cours sur ce module -->
+                  <span v-if="activeActions[m.name]" class="badge bg-warning text-dark">
+                    <span class="spinner-border spinner-border-sm me-1" style="width: 10px; height: 10px;"></span>
+                    [[ actionLabel(m.name) ]]
+                  </span>
+                  <!-- Badge normal de statut -->
+                  <span v-else-if="m.is_active" class="badge bg-success">{{ t('modules.active', 'Actif') }}</span>
+                  <span v-else class="badge bg-secondary">{{ t('modules.inactive', 'Inactif') }}</span>
+
+                  <span v-if="m.is_system" class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{ t('modules.system', 'Système') }}</span>
+                </div>
+              </div>
             </div>
-            <p class="text-muted small mb-2" style="min-height: 40px;">[[ m.description || 'Module d\'extension MELODI.' ]]</p>
-            <div class="small text-muted mb-2 d-flex flex-wrap gap-1">
+
+            <!-- Description -->
+            <p class="module-desc text-muted small mb-3">
+              [[ m.description || 'Module d\'extension MELODI.' ]]
+            </p>
+
+            <!-- Métadonnées : Version, Auteur, Slug -->
+            <div class="small text-muted mb-3 d-flex flex-wrap align-items-center gap-2">
               <span class="badge bg-light text-dark border font-monospace">v[[ m.version || '1.0.0' ]]</span>
-              <span v-if="m.is_system" class="badge bg-info-subtle text-info-emphasis">{{ t('modules.system', 'Système') }}</span>
-              <button type="button" class="badge bg-light text-primary border-0 text-decoration-underline" @click="openDetails(m)">Détails</button>
+              <span v-if="m.author" class="text-muted small">Par [[ m.author ]]</span>
             </div>
           </div>
-          <div class="pt-3 border-top d-flex justify-content-between align-items-center">
-            <span class="small text-muted font-monospace">@[[ m.name ]]</span>
-            <div class="btn-group btn-group-sm">
+
+          <!-- Pied de carte : Actions directement visibles -->
+          <div class="pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+            <span class="small text-muted font-monospace text-truncate" style="max-width: 110px;">@[[ m.name ]]</span>
+            <div class="d-flex align-items-center gap-1">
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="openDetails(m)">
+                {{ t('modules.details', 'Détails') }}
+              </button>
               <button
                 v-if="!m.is_system"
                 type="button"
                 class="ds-btn ds-btn-sm"
                 :class="m.is_active ? 'ds-btn-outline-warning' : 'ds-btn-outline-success'"
+                :disabled="isBusy(m.name)"
                 @click="toggleModule(m)"
               >
-                [[ m.is_active ? '{{ t('modules.disable', 'Désactiver') }}' : '{{ t('modules.enable', 'Activer') }}' ]]
+                <!-- Spinner en cours d'action -->
+                <span v-if="activeActions[m.name] === 'activating' || activeActions[m.name] === 'deactivating'">
+                  <span class="spinner-border spinner-border-sm me-1" style="width: 12px; height: 12px;"></span>
+                  [[ actionLabel(m.name) ]]
+                </span>
+                <span v-else>
+                  [[ m.is_active ? '{{ t('modules.disable', 'Désactiver') }}' : '{{ t('modules.enable', 'Activer') }}' ]]
+                </span>
               </button>
               <button
                 v-if="!m.is_system && !m.is_active"
                 type="button"
                 class="ds-btn ds-btn-sm ds-btn-outline-danger"
+                :disabled="isBusy(m.name)"
                 @click="deleteModule(m)"
               >
-                {{ t('modules.uninstall', 'Désinstaller') }}
+                <span v-if="activeActions[m.name] === 'uninstalling'">
+                  <span class="spinner-border spinner-border-sm me-1" style="width: 12px; height: 12px;"></span>
+                  {{ t('modules.uninstalling', 'Suppression...') }}
+                </span>
+                <span v-else>
+                  {{ t('modules.uninstall', 'Désinstaller') }}
+                </span>
               </button>
             </div>
           </div>
@@ -140,14 +321,171 @@
       </div>
     </div>
 
-    <!-- Modal Détails du Module -->
+    <!-- ================================================================= -->
+    <!-- MODE 2 : AFFICHAGE EN TABLEAU / LISTE (List View)                 -->
+    <!-- ================================================================= -->
+    <div v-if="viewMode === 'list'" class="ds-card modules-list-card p-0 shadow-sm mb-4">
+      <div class="table-responsive">
+        <table class="ds-table table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 44px;" class="text-center">
+                <input type="checkbox" id="selectAllModList" class="form-check-input" :checked="allSelected" @change="toggleSelectAll" />
+              </th>
+              <th style="min-width: 220px;">{{ t('modules.col_name', 'Module') }}</th>
+              <th style="min-width: 260px;">{{ t('modules.col_description', 'Description') }}</th>
+              <th style="width: 100px;">{{ t('modules.col_version', 'Version') }}</th>
+              <th style="width: 130px;">{{ t('modules.col_author', 'Auteur') }}</th>
+              <th style="width: 140px;" class="text-center">{{ t('modules.col_status', 'Statut') }}</th>
+              <th style="min-width: 210px;" class="text-end">{{ t('modules.col_actions', 'Actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="m in filteredModules"
+              :key="m.name || m.slug"
+              :class="{
+                'table-active': selectedModules.includes(m.name),
+                'row-processing': activeActions[m.name],
+              }"
+            >
+              <!-- Checkbox -->
+              <td class="text-center">
+                <input
+                  v-if="!m.is_system"
+                  type="checkbox"
+                  class="form-check-input"
+                  :value="m.name"
+                  v-model="selectedModules"
+                  :disabled="isBusy(m.name)"
+                />
+              </td>
+
+              <!-- Nom & Identifiant & Icône dédiée -->
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div
+                    class="d-flex align-items-center justify-content-center rounded p-1 border flex-shrink-0"
+                    :class="m.is_active ? 'bg-success-subtle' : 'bg-light'"
+                    style="width: 36px; height: 36px;"
+                  >
+                    <img
+                      :src="getModuleIcon(m)"
+                      alt=""
+                      style="width: 24px; height: 24px; object-fit: contain;"
+                      onerror="this.onerror=null; this.src='/static_base_icons?name=extension&fill=4f46e5';"
+                    />
+                  </div>
+                  <div>
+                    <div class="fw-bold d-flex align-items-center gap-1">
+                      <span>[[ m.display_name || m.name ]]</span>
+                      <span v-if="m.is_system" class="badge bg-info-subtle text-info-emphasis border border-info-subtle" style="font-size: 0.65rem;">Système</span>
+                    </div>
+                    <span class="text-muted small font-monospace">@[[ m.name ]]</span>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Description -->
+              <td>
+                <div class="small text-muted" style="max-width: 320px; white-space: normal; line-height: 1.4;">
+                  [[ m.description || 'Module d\'extension MELODI.' ]]
+                </div>
+              </td>
+
+              <!-- Version -->
+              <td>
+                <span class="badge bg-light text-dark border font-monospace">v[[ m.version || '1.0.0' ]]</span>
+              </td>
+
+              <!-- Auteur -->
+              <td>
+                <span class="small text-muted">[[ m.author || 'MELODI' ]]</span>
+              </td>
+
+              <!-- Statut & Spinner d'action en cours -->
+              <td class="text-center">
+                <div v-if="activeActions[m.name]" class="badge bg-warning text-dark">
+                  <span class="spinner-border spinner-border-sm me-1" style="width: 12px; height: 12px;"></span>
+                  <span>[[ actionLabel(m.name) ]]</span>
+                </div>
+                <span v-else-if="m.is_active" class="badge bg-success">{{ t('modules.active', 'Actif') }}</span>
+                <span v-else class="badge bg-secondary">{{ t('modules.inactive', 'Inactif') }}</span>
+              </td>
+
+              <!-- Actions directement accessibles -->
+              <td class="text-end">
+                <div class="d-flex align-items-center justify-content-end gap-1">
+                  <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="openDetails(m)">
+                    {{ t('modules.details', 'Détails') }}
+                  </button>
+                  <button
+                    v-if="!m.is_system"
+                    type="button"
+                    class="ds-btn ds-btn-sm"
+                    :class="m.is_active ? 'ds-btn-outline-warning' : 'ds-btn-outline-success'"
+                    :disabled="isBusy(m.name)"
+                    @click="toggleModule(m)"
+                  >
+                    <span v-if="activeActions[m.name] === 'activating' || activeActions[m.name] === 'deactivating'">
+                      <span class="spinner-border spinner-border-sm me-1" style="width: 12px; height: 12px;"></span>
+                      [[ actionLabel(m.name) ]]
+                    </span>
+                    <span v-else>
+                      [[ m.is_active ? '{{ t('modules.disable', 'Désactiver') }}' : '{{ t('modules.enable', 'Activer') }}' ]]
+                    </span>
+                  </button>
+                  <button
+                    v-if="!m.is_system && !m.is_active"
+                    type="button"
+                    class="ds-btn ds-btn-sm ds-btn-outline-danger"
+                    :disabled="isBusy(m.name)"
+                    @click="deleteModule(m)"
+                  >
+                    <span v-if="activeActions[m.name] === 'uninstalling'">
+                      <span class="spinner-border spinner-border-sm me-1" style="width: 12px; height: 12px;"></span>
+                      {{ t('modules.uninstalling', 'Suppression...') }}
+                    </span>
+                    <span v-else>
+                      {{ t('modules.uninstall', 'Désinstaller') }}
+                    </span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- État vide si aucun module trouvé -->
+    <div v-if="filteredModules.length === 0" class="ds-card p-5 text-center shadow-sm my-3">
+      <div style="font-size: 2.5rem;" class="mb-2">🔍</div>
+      <h5 class="fw-bold">{{ t('modules.no_modules_found', 'Aucun module trouvé correspondant à vos critères.') }}</h5>
+      <p class="text-muted small">Essayez de modifier votre mot-clé de recherche ou réinitialisez les filtres.</p>
+      <div>
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" @click="searchQuery = ''; filterStatus = ''">
+          Réinitialiser la recherche
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Fiche Technique / Détails du Module (Affiché UNIQUEMENT au clic sur Détails) -->
     <div v-if="showDetailsModal && selectedModuleDetail" class="modal-backdrop fade show" style="z-index: 1050;"></div>
     <div v-if="showDetailsModal && selectedModuleDetail" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
       <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content ds-card p-4 border shadow">
+        <div class="modal-content ds-card p-4 border shadow-lg">
           <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-            <h5 class="fw-bold m-0">Fiche Technique : [[ selectedModuleDetail.display_name || selectedModuleDetail.name ]]</h5>
-            <button type="button" class="btn-close" @click="showDetailsModal = false"></button>
+            <div class="d-flex align-items-center gap-2">
+              <img
+                :src="getModuleIcon(selectedModuleDetail)"
+                alt=""
+                style="width: 26px; height: 26px; object-fit: contain;"
+                onerror="this.onerror=null; this.src='/static_base_icons?name=extension&fill=4f46e5';"
+              />
+              <h5 class="fw-bold m-0">Fiche Technique : [[ selectedModuleDetail ? (selectedModuleDetail.display_name || selectedModuleDetail.name) : '' ]]</h5>
+            </div>
+            <button type="button" class="btn-close" @click="closeDetails"></button>
           </div>
           <div class="row g-3">
             <div class="col-md-6">
@@ -160,7 +498,9 @@
             </div>
             <div class="col-12">
               <strong>Description :</strong>
-              <div class="text-muted">[[ selectedModuleDetail.description || 'Module d\'extension MELODI.' ]]</div>
+              <div class="text-muted bg-light p-3 rounded border">
+                [[ selectedModuleDetail.description || 'Module d\'extension MELODI.' ]]
+              </div>
             </div>
             <div class="col-md-6">
               <strong>Auteur :</strong>
@@ -169,13 +509,51 @@
             <div class="col-md-6">
               <strong>Statut :</strong>
               <div>
-                <span v-if="selectedModuleDetail.is_active" class="badge bg-success">Actif & Opérationnel</span>
+                <span v-if="activeActions[selectedModuleDetail.name]" class="badge bg-warning text-dark">
+                  <span class="spinner-border spinner-border-sm me-1" style="width: 10px; height: 10px;"></span>
+                  [[ actionLabel(selectedModuleDetail.name) ]]
+                </span>
+                <span v-else-if="selectedModuleDetail.is_active" class="badge bg-success">Actif & Opérationnel</span>
                 <span v-else class="badge bg-secondary">Inactif</span>
+                <span v-if="selectedModuleDetail.is_system" class="badge bg-info-subtle text-info-emphasis ms-1">Système</span>
               </div>
             </div>
           </div>
-          <div class="d-flex justify-content-end mt-4 pt-3 border-top">
-            <button type="button" class="ds-btn ds-btn-sm ds-btn-secondary" @click="showDetailsModal = false">Fermer</button>
+
+          <!-- Actions directes depuis la modale -->
+          <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+            <div>
+              <button
+                v-if="!selectedModuleDetail.is_system"
+                type="button"
+                class="ds-btn ds-btn-sm me-2"
+                :class="selectedModuleDetail.is_active ? 'ds-btn-outline-warning' : 'ds-btn-outline-success'"
+                :disabled="isBusy(selectedModuleDetail.name)"
+                @click="toggleModule(selectedModuleDetail)"
+              >
+                <span v-if="activeActions[selectedModuleDetail.name] === 'activating' || activeActions[selectedModuleDetail.name] === 'deactivating'">
+                  <span class="spinner-border spinner-border-sm me-1"></span> [[ actionLabel(selectedModuleDetail.name) ]]
+                </span>
+                <span v-else>
+                  [[ selectedModuleDetail.is_active ? 'Désactiver le module' : 'Activer le module' ]]
+                </span>
+              </button>
+              <button
+                v-if="!selectedModuleDetail.is_system && !selectedModuleDetail.is_active"
+                type="button"
+                class="ds-btn ds-btn-sm ds-btn-outline-danger"
+                :disabled="isBusy(selectedModuleDetail.name)"
+                @click="deleteModule(selectedModuleDetail)"
+              >
+                <span v-if="activeActions[selectedModuleDetail.name] === 'uninstalling'">
+                  <span class="spinner-border spinner-border-sm me-1"></span> Suppression...
+                </span>
+                <span v-else>
+                  Désinstaller
+                </span>
+              </button>
+            </div>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-secondary" @click="closeDetails">Fermer</button>
           </div>
         </div>
       </div>
@@ -186,14 +564,37 @@
 <!-- 2. VUE INSTALLATION & MAGASIN HUB EN LIGNE -->
 <template id="tpl-modules-marketplace">
   <div class="modules-marketplace-view">
+    <!-- Système de notifications / Toasts -->
+    <div class="modules-toast-container">
+      <div
+        v-for="toast in toasts"
+        :key="toast.id"
+        class="modules-toast"
+        :class="'toast-' + toast.type"
+      >
+        <div class="toast-icon">
+          <span v-if="toast.type === 'success'">✅</span>
+          <span v-else-if="toast.type === 'danger'">❌</span>
+          <span v-else-if="toast.type === 'warning'">⚠️</span>
+          <span v-else>ℹ️</span>
+        </div>
+        <div class="toast-body">
+          <div class="toast-title">[[ toast.title ]]</div>
+          <div class="toast-msg">[[ toast.message ]]</div>
+        </div>
+        <button type="button" class="toast-close-btn" @click="removeToast(toast.id)">&times;</button>
+      </div>
+    </div>
+
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
         <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('modules.install_title', 'Installer une Extension') }}</h2>
         <p class="text-muted small mb-0">Découvrez les modules certifiés sur Melodi Hub ou installez un package ZIP manuellement.</p>
       </div>
       <div>
-        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
-          {{ t('modules.back', 'Retour') }}
+        <button type="button" class="ds-btn ds-btn-outline-secondary d-inline-flex align-items-center gap-1" @click="goBack">
+          <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;" />
+          <span>{{ t('modules.back', 'Retour aux Modules') }}</span>
         </button>
       </div>
     </div>
@@ -215,7 +616,7 @@
     <!-- 2.A : MAGASIN MELODI HUB EN LIGNE -->
     <div v-if="activeTab === 'hub'">
       <!-- Barre de recherche et catégories -->
-      <div class="ds-card p-3 mb-4">
+      <div class="ds-card p-3 mb-4 shadow-sm">
         <div class="row g-3 align-items-center mb-3">
           <div class="col-md-8">
             <input type="search" class="ds-input w-100" placeholder="Rechercher une extension dans le catalogue Hub..." v-model="searchQuery" />
@@ -247,7 +648,7 @@
           <div class="ds-card p-3 h-100 d-flex flex-column justify-content-between shadow-sm">
             <div>
               <div class="d-flex align-items-start gap-3 mb-2">
-                <img :src="m.icon" alt="" style="width: 38px; height: 38px; border-radius: 8px;" class="p-1 border bg-light">
+                <img :src="m.icon" alt="" style="width: 38px; height: 38px; border-radius: 8px; object-fit: contain;" class="p-1 border bg-light">
                 <div class="flex-grow-1">
                   <h6 class="fw-bold mb-0">[[ m.name ]]</h6>
                   <div class="small text-muted">Par [[ m.author ]]</div>
@@ -270,7 +671,9 @@
                 :disabled="installingSlug === m.slug"
                 @click="installRemote(m)"
               >
-                <span v-if="installingSlug === m.slug">Installation...</span>
+                <span v-if="installingSlug === m.slug">
+                  <span class="spinner-border spinner-border-sm me-1"></span> Installation...
+                </span>
                 <span v-else>1-Clic Installer</span>
               </button>
               <span v-else class="badge bg-success">Déjà installé</span>
@@ -281,7 +684,7 @@
     </div>
 
     <!-- 2.B : INSTALLATION MANUELLE ARCHIVE ZIP -->
-    <div v-else-if="activeTab === 'upload'" class="ds-card p-4">
+    <div v-else-if="activeTab === 'upload'" class="ds-card p-4 shadow-sm">
       <h5 class="fw-bold mb-3">{{ t('modules.upload_heading', 'Téléverser une archive de module (.zip)') }}</h5>
       <p class="text-muted small mb-4">{{ t('modules.upload_desc', 'Sélectionnez le package ZIP contenant infos.json et les composants du module.') }}</p>
 
@@ -295,7 +698,7 @@
         style="cursor: pointer;"
         @click="$refs.fileInput.click()"
       >
-        <div style="font-size: 2rem;">📦</div>
+        <div style="font-size: 2.5rem;">📦</div>
         <div class="fw-semibold mt-2">Glissez et déposez l'archive ZIP ici</div>
         <div class="small text-muted">ou cliquez pour parcourir vos fichiers</div>
         <div v-if="selectedFile" class="mt-3 badge bg-primary font-monospace py-2 px-3">
@@ -321,7 +724,9 @@
 
         <div class="d-flex justify-content-end mt-4 pt-3 border-top">
           <button type="submit" class="ds-btn ds-btn-primary" :disabled="uploading || !selectedFile">
-            <span v-if="uploading">Installation en cours...</span>
+            <span v-if="uploading">
+              <span class="spinner-border spinner-border-sm me-1"></span> Installation en cours...
+            </span>
             <span v-else>Installer le module</span>
           </button>
         </div>
@@ -333,25 +738,48 @@
 <!-- 3. VUE MISES À JOUR CŒUR & MODULES -->
 <template id="tpl-modules-updates">
   <div class="modules-updates-view">
+    <!-- Système de notifications / Toasts -->
+    <div class="modules-toast-container">
+      <div
+        v-for="toast in toasts"
+        :key="toast.id"
+        class="modules-toast"
+        :class="'toast-' + toast.type"
+      >
+        <div class="toast-icon">
+          <span v-if="toast.type === 'success'">✅</span>
+          <span v-else-if="toast.type === 'danger'">❌</span>
+          <span v-else-if="toast.type === 'warning'">⚠️</span>
+          <span v-else>ℹ️</span>
+        </div>
+        <div class="toast-body">
+          <div class="toast-title">[[ toast.title ]]</div>
+          <div class="toast-msg">[[ toast.message ]]</div>
+        </div>
+        <button type="button" class="toast-close-btn" @click="removeToast(toast.id)">&times;</button>
+      </div>
+    </div>
+
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
         <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">Mises à Jour Logicielles</h2>
         <p class="text-muted small mb-0">Contrôlez les nouvelles versions du Cœur MELODI et des modules installés.</p>
       </div>
       <div>
-        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
-          Retour aux Modules
+        <button type="button" class="ds-btn ds-btn-outline-secondary d-inline-flex align-items-center gap-1" @click="goBack">
+          <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;" />
+          <span>Retour aux Modules</span>
         </button>
       </div>
     </div>
 
     <!-- État du cœur MELODI -->
-    <div class="ds-card p-4 mb-4">
+    <div class="ds-card p-4 mb-4 shadow-sm">
       <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
         <h5 class="fw-bold m-0">MELODI ERP Core Platform</h5>
         <span class="badge bg-success">Version Stable à Jour</span>
       </div>
-      <div class="row g-3">
+      <div class="row g-3 align-items-center">
         <div class="col-md-4">
           <div class="text-muted small">Version Installée</div>
           <div class="fw-bold font-monospace">[[ coreInfo.current_version ]]</div>
@@ -362,7 +790,9 @@
         </div>
         <div class="col-md-4 text-end">
           <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" :disabled="checking" @click="checkUpdates">
-            <span v-if="checking">Vérification...</span>
+            <span v-if="checking">
+              <span class="spinner-border spinner-border-sm me-1"></span> Vérification...
+            </span>
             <span v-else>🔄 Vérifier maintenant</span>
           </button>
         </div>
@@ -370,7 +800,7 @@
     </div>
 
     <!-- Mises à jour des modules métiers -->
-    <div class="ds-card p-4">
+    <div class="ds-card p-4 shadow-sm">
       <h5 class="fw-bold mb-3 border-bottom pb-2">Mises à Jour des Modules Métiers</h5>
       <div v-if="modulesUpdates.length === 0" class="text-center py-4 text-muted">
         <div style="font-size: 2rem;">✅</div>
@@ -393,7 +823,17 @@
               <td class="font-monospace">[[ up.current ]]</td>
               <td class="font-monospace fw-bold text-success">[[ up.latest ]]</td>
               <td class="text-end">
-                <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" :disabled="updating" @click="runUpdate(up.module)">Mettre à jour</button>
+                <button
+                  type="button"
+                  class="ds-btn ds-btn-sm ds-btn-primary"
+                  :disabled="updatingTarget === up.module"
+                  @click="runUpdate(up.module)"
+                >
+                  <span v-if="updatingTarget === up.module">
+                    <span class="spinner-border spinner-border-sm me-1"></span> Mise à jour...
+                  </span>
+                  <span v-else>Mettre à jour</span>
+                </button>
               </td>
             </tr>
           </tbody>

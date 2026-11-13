@@ -17,8 +17,11 @@ class TestBaseSettingsSPA(unittest.IsolatedAsyncioTestCase):
     async def test_01_get_settings_api(self):
         """Vérifie l'endpoint /api/base/settings."""
         req = MagicMock(spec=Request)
+        req.app = self.app
         req.module = self.module
         req.type_request = "api"
+        req.get_session = MagicMock(return_value={"is_sudo": True})
+        req.data_context = {}
 
         res = MagicMock(spec=Response)
         res.send_json = MagicMock(side_effect=lambda data, status=200: (data, status))

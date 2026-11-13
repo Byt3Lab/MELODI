@@ -7,7 +7,7 @@
     <div class="ds-page-header-title-box">
       {% if icon %}
       <div class="ds-page-header-icon">
-        <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 24px; height: 24px;">
+        <img src="{{ _url('icons', {'name': icon}) }}" alt="" style="width: 24px; height: 24px;">
       </div>
       {% endif %}
       <div>
