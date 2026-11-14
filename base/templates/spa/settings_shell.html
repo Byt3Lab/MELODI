@@ -2499,10 +2499,10 @@
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 border-bottom pb-3">
         <div>
           <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
-            {{ t('settings.hub_title', 'MELODI Hub & Licence ERP') }}
+            {{ t('settings.hub_title', 'MELODI Hub & Distribution') }}
           </h4>
           <p class="text-muted small mb-0">
-            {{ t('settings.hub_subtitle', 'Connectez votre instance au réseau de distribution sécurisé MELODI Hub et validez votre licence commerciale.') }}
+            {{ t('settings.hub_subtitle', 'Connectez votre instance au réseau de distribution MELODI Hub pour recevoir les mises à jour et installer les modules de l\'écosystème.') }}
           </p>
         </div>
         <div class="d-flex gap-2">
@@ -2516,25 +2516,25 @@
       <div class="row g-4 mb-4">
         <div class="col-md-6">
           <div class="stat-card h-100">
-            <span class="text-muted small d-block mb-1">Statut de la Licence</span>
+            <span class="text-muted small d-block mb-1">Statut de l'Instance & Écosystème</span>
             <div class="d-flex align-items-center gap-2 mb-3">
               <span class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
                 <img src="/static_base_icons?name=verified&fill=%2316a34a" style="width: 14px; height: 14px;" />
-                [[ (licenseInfo && licenseInfo.status) || 'Licence Communautaire Active' ]]
+                [[ (licenseInfo && licenseInfo.status) || 'Édition Communautaire Active' ]]
               </span>
             </div>
-            <div class="small text-muted mb-2">Titulaire : <strong class="text-dark">[[ (licenseInfo && licenseInfo.holder) || 'Instance Locale MELODI' ]]</strong></div>
-            <div class="small text-muted">Validité : <strong class="text-dark">[[ (licenseInfo && licenseInfo.valid_until) || 'Illimitée (Open-Source)' ]]</strong></div>
+            <div class="small text-muted mb-2">Organisation : <strong class="text-dark">[[ (licenseInfo && licenseInfo.holder) || 'Instance Locale MELODI' ]]</strong></div>
+            <div class="small text-muted">Écosystème : <strong class="text-dark">Modules Libres & Souveraineté Éditeurs</strong></div>
           </div>
         </div>
         <div class="col-md-6">
           <div class="stat-card h-100">
-            <span class="text-muted small d-block mb-1">Activer une Clé Commerciale</span>
+            <span class="text-muted small d-block mb-1">Clé d'Instance / Partenaire</span>
             <form @submit.prevent="activateLicense" class="d-flex gap-2 mt-2">
               <input type="text" class="ds-input flex-grow-1 font-monospace" v-model="licenseKeyInput" placeholder="MELODI-XXXX-XXXX-XXXX" required />
               <button type="submit" class="ds-btn ds-btn-primary" :disabled="activating">
                 <span v-if="activating" class="spinner-border spinner-border-sm me-1"></span>
-                Activer
+                Enregistrer
               </button>
             </form>
           </div>

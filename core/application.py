@@ -15,6 +15,7 @@ from core.db.migration import Migration
 from core.prefix_table import PrefixTable
 from core.page_builder import ComponentRegistry
 from core.tasks import TaskManager
+from core.entitlement import EntitlementManager
 
 class Application:
     _instance = None
@@ -61,6 +62,7 @@ class Application:
 
         self.website_manager = WebSiteManager(app=self)
         self.auth_manager = AuthManager(app=self)
+        self.entitlement_manager = EntitlementManager(app=self)
 
         self.hook_manager = HookManager()
         self.timer_manager = TimerManager()

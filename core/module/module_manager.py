@@ -369,6 +369,14 @@ class ModuleManager:
         if isinstance(depends, dict):
             depends = depends.get("modules", [])
         return depends if isinstance(depends, list) else []
+
+    def get_module_commercial_infos(self, name_module: str) -> dict:
+        """
+        Retourne la configuration commerciale déclarée dans infos.json,
+        ou un dictionnaire par défaut {'enabled': False, 'model': 'free'}.
+        """
+        infos = self.get_module_infos(name_module) or {}
+        return infos.get("commercial", {"enabled": False, "model": "free"})
     
     def get_depends_by(self, name_module):
         depends_by = []

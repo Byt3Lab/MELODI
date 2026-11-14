@@ -54,3 +54,12 @@ class ApplicationModule(Module):
             return _render
         else:
             return None
+
+    def register_entitlement_provider(self, provider: Any):
+        """
+        Enregistre le fournisseur de droits commerciaux pour ce module.
+        Permet au module de gérer ses propres offres, fonctionnalités premium
+        et accès organisations de manière autonome.
+        """
+        if hasattr(self.app, "entitlement_manager") and self.app.entitlement_manager:
+            self.app.entitlement_manager.register_provider(self.dirname, provider)

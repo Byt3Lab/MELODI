@@ -48,7 +48,8 @@ class AdminWebController:
         cache_mode = getattr(request.app.config, "MODE_CACHE", "local")
         currency = getattr(request.app.config, "CURRENCY", "XAF")
 
-        license_category = str(settings.get("license_category", "free")).upper()
+        system_edition = str(settings.get("system_edition") or getattr(request.app.config, "EDITION", "COMMUNITY")).upper()
+        license_category = str(settings.get("license_category") or system_edition).upper()
         license_status = settings.get("license_status", "active")
 
         stats = {
@@ -65,6 +66,7 @@ class AdminWebController:
             "storage_type": storage_type,
             "cache_mode": cache_mode,
             "currency": currency,
+            "system_edition": system_edition,
             "license_category": license_category,
             "license_status": license_status,
             "org_name": request.app.default_global_template_context.get("org_name", "MELODI ERP")

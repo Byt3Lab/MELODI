@@ -2329,7 +2329,7 @@ class Base(ApplicationModule):
                 ]},
                 {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write", "children": [
                     {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
-                    {"label": "Licence ERP", "icon": "name=key&fill=white", "url": "/admin/base/settings#/hub", "required_permission": "base.settings:write"},
+                    {"label": "MELODI Hub & Distribution", "icon": "name=cloud_download&fill=white", "url": "/admin/base/settings#/hub", "required_permission": "base.settings:write"},
                     {"label": "Organisation", "icon": "name=business&fill=white", "url": "/admin/base/settings#/organization", "required_permission": "base.settings:write"},
                     {"label": "Sites Web", "icon": "name=web&fill=white", "url": "/admin/base/settings#/websites", "required_permission": "base.settings:write"},
                     {"label": "Sécurité & Auth", "icon": "name=security&fill=white", "url": "/admin/base/settings#/auth-extensions", "required_permission": "base.settings:write"},

@@ -633,13 +633,12 @@ class HubClientService(Service):
 
     async def is_module_authorized(self, module_slug: str) -> bool:
         """
-        Checks whether a module is authorized based on local offline license status.
-        Core/base system modules are always authorized.
+        Dans l'architecture ouverte de MELODI, MELODI Core et Base n'imposent
+        aucune licence centralisée pour bloquer l'utilisation d'un module.
+        Chaque module gère souverainement ses propres droits commerciaux via ModuleEntitlementProvider.
+        Cette méthode retourne donc toujours True.
         """
-        if module_slug in ["base", "core", "auth", "admin"]:
-            return True
-        authorized = await self.get_offline_authorized_modules()
-        return module_slug in authorized
+        return True
 
 
     async def search_languages(self, module_slug: str | None = None, lang_code: str | None = None) -> list[dict]:
