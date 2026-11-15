@@ -292,7 +292,7 @@
             db_config: { provider: 'postgresql', host: defaultDbHost, port: '5432', user: '', password: '', name: '' },
             admin_user: { username: '', email: '', password: '', first_name: '', last_name: '' },
             installation_status: '',
-            app_config: { lang: 'fr', currency: 'XAF', time_zone: 'UTC', prefix_table: 'ml_' }
+            app_config: { lang: 'fr', time_zone: 'UTC', prefix_table: 'ml_' }
         };
 
         if (state.db_config && (!state.db_config.host || state.db_config.host === 'localhost') && defaultDbHost === 'host.docker.internal') {

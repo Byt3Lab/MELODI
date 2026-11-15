@@ -32,7 +32,7 @@ Le répertoire `/base` constitue le module système fondamental de MELODI. Il g�
 - **Règle** : Ne jamais exécuter de requêtes SQL unitaires dans les boucles de rendu HTML pour obtenir les URLs des fichiers.
 
 ### 4. Installateur & Configuration (`base/services/install_service.py`)
-- Gère la séquence d'installation initiale épurée au strict nécessaire : initialisation de la base de données PostgreSQL, création des tables de base (`BaseModel`), création du compte super-administrateur, écriture des paramètres système essentiels (`org_name`, `lang`, `currency`, `timezone`, `secret_key`), et verrouillage de l'installation (`install.lock`).
+- Gère la séquence d'installation initiale épurée au strict nécessaire : initialisation de la base de données PostgreSQL, création des tables de base (`BaseModel`), création du compte super-administrateur, écriture des paramètres système essentiels (`org_name`, `lang`, `timezone`, `secret_key`), et verrouillage de l'installation (`install.lock`).
 
 ---
 

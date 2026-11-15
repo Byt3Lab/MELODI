@@ -355,6 +355,7 @@ var MelodiRouter = /** @class */ (function () {
         this._ignoreNextHashChange = false;
         this.routes = options.routes || [];
         this.mode = options.mode || 'hash'; // Default to hash mode
+        this.base = this._normalizeBase(options.base);
         this.progress = new NavigationProgress(options.progress);
         this.scrollBehavior = options.scrollBehavior !== undefined ? options.scrollBehavior : 'top';
         this.currentRoute = null;
@@ -366,6 +367,14 @@ var MelodiRouter = /** @class */ (function () {
         this.matched = null;
         this.setMatched = null;
     }
+    MelodiRouter.prototype._normalizeBase = function (base) {
+        if (!base)
+            return '';
+        var b = base.trim().replace(/\/+$/, '');
+        if (!b)
+            return '';
+        return b.startsWith('/') ? b : '/' + b;
+    };
     MelodiRouter.prototype.beforeEach = function (hook) {
         this.beforeEachHook = hook;
     };
@@ -480,7 +489,17 @@ var MelodiRouter = /** @class */ (function () {
     };
     MelodiRouter.prototype._getCurrentPath = function () {
         if (this.mode === 'history') {
-            return window.location.pathname || '/';
+            var pathname = (typeof window !== 'undefined' && window.location && window.location.pathname) || '/';
+            if (this.base) {
+                if (pathname === this.base) {
+                    return '/';
+                }
+                if (pathname.startsWith(this.base + '/')) {
+                    var sliced = pathname.slice(this.base.length);
+                    return sliced.startsWith('/') ? sliced : '/' + sliced;
+                }
+            }
+            return pathname || '/';
         }
         var hash = window.location.hash.slice(1);
         return hash.split('?')[0] || '/';
@@ -532,11 +551,13 @@ var MelodiRouter = /** @class */ (function () {
         if (historyAction === 'pop' || typeof window === 'undefined')
             return;
         if (this.mode === 'history') {
+            var targetPath = rawUrl.startsWith('/') ? rawUrl : '/' + rawUrl;
+            var fullUrl = (this.base || '') + targetPath;
             if (historyAction === 'replace') {
-                window.history.replaceState({}, '', rawUrl);
+                window.history.replaceState({}, '', fullUrl);
             }
             else {
-                window.history.pushState({}, '', rawUrl);
+                window.history.pushState({}, '', fullUrl);
             }
         }
         else {
@@ -949,7 +970,9 @@ var MelodiRouter = /** @class */ (function () {
             computed: {
                 href: function () {
                     if (router.mode === 'history') {
-                        return this.to;
+                        var rawTo = this.to || '';
+                        var toPath = rawTo.startsWith('/') ? rawTo : '/' + rawTo;
+                        return (router.base || '') + toPath;
                     }
                     return '#' + this.to;
                 }

@@ -42,7 +42,7 @@ class InstallService(Service):
         # 4. Extract application parameters
         self.country = app_config.get('country', 'CM')
         self.lang = app_config.get('lang', 'fr')
-        self.currency = app_config.get('currency', 'XAF')
+        self.currency = app_config.get('currency') or getattr(self.app.config, "CURRENCY", None) or ""
         self.time_zone = app_config.get('time_zone', 'UTC')
         self.prefix_table = app_config.get('prefix_table', 'ml_')
 
@@ -212,9 +212,10 @@ class InstallService(Service):
             await setting_repo.set_setting("org_name", org_name.strip())
             await setting_repo.set_setting("org_default_language", self.lang)
             await setting_repo.set_setting("lang", self.lang)
-            await setting_repo.set_setting("currency", self.currency)
-            await setting_repo.set_setting("org_currency", self.currency)
-            await setting_repo.set_setting("org_default_currency", self.currency)
+            if self.currency:
+                await setting_repo.set_setting("currency", self.currency)
+                await setting_repo.set_setting("org_currency", self.currency)
+                await setting_repo.set_setting("org_default_currency", self.currency)
             await setting_repo.set_setting("time_zone", self.time_zone)
             await setting_repo.set_setting("timezone", self.time_zone)
             await setting_repo.set_setting("country", self.country)
@@ -260,7 +261,7 @@ class InstallService(Service):
     def validate_form_data(self, data: dict) -> bool:
         required_db_fields = ['provider', 'user', 'password', 'host', 'port', 'name']
         required_admin_fields = ['username', 'email', 'password', 'first_name', 'last_name']
-        required_cloud_fields = ['country', 'lang', 'currency', 'time_zone', 'prefix_table']
+        required_cloud_fields = ['country', 'lang', 'time_zone', 'prefix_table']
 
         db_config = data.get('db_config', {})
         admin_user = data.get('admin_user', {})
@@ -321,13 +322,15 @@ class InstallService(Service):
         save_config("prefix_table", prefix)
         self.app.config.PREFIX_TABLE = prefix
 
-        cur = (self.currency or 'XAF').strip()
-        self.app.config.CURRENCY = cur
+        cur = (self.currency or '').strip()
+        if cur:
+            self.app.config.CURRENCY = cur
 
         org_data = dict(getattr(self.app.config, "infos_org", {}) or {})
         org_data["name"] = self.hq_name.strip()
         org_data["country"] = country
-        org_data["currency"] = cur
+        if cur:
+            org_data["currency"] = cur
         org_data["timezone"] = tz
         self.app.config.infos_org = org_data
 

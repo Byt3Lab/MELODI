@@ -32,6 +32,7 @@ export type ScrollBehaviorHandler = (to: string, from: string | null, savedPosit
 export interface RouterOptions {
     routes: RouteDef[];
     mode?: 'hash' | 'history';
+    base?: string;
     progress?: boolean | ProgressOptions;
     scrollBehavior?: boolean | 'top' | ScrollBehaviorHandler;
 }
@@ -77,6 +78,7 @@ export declare class NavigationProgress {
 export declare class MelodiRouter implements Plugin {
     routes: RouteDef[];
     mode: 'hash' | 'history';
+    base: string;
     progress: NavigationProgress;
     scrollBehavior: boolean | 'top' | ScrollBehaviorHandler;
     currentRoute: any;
@@ -101,6 +103,7 @@ export declare class MelodiRouter implements Plugin {
     private _hashchangeListener;
     private _ignoreNextHashChange;
     constructor(options: RouterOptions);
+    private _normalizeBase;
     beforeEach(hook: NavigationBeforeGuard): void;
     afterEach(hook: NavigationAfterHook): () => void;
     on(event: NavigationEventName, handler: NavigationEventHandler): () => void;
