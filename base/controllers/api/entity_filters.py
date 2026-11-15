@@ -1,7 +1,7 @@
 from core.routing import Request, Response
 from core.routing.decorator import require_permission
 from base.repositories.user_repository import UserRepository
-from base.repositories.contact_repository import ContactRepository
+from modules.melodi_contacts.repositories.contact_repository import ContactRepository
 from base.repositories.role_repository import RoleRepository
 
 

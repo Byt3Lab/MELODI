@@ -81,9 +81,14 @@ def require_entitlement(feature: str, module_name: str | None = None):
             # Déterminer le nom du module
             target_module = module_name
             if not target_module:
-                if hasattr(request, "module") and request.module and hasattr(request.module, "dirname"):
-                    target_module = request.module.dirname
-                elif hasattr(request, "module_name"):
+                if hasattr(request, "module") and request.module:
+                    dirname = getattr(request.module, "dirname", None)
+                    name = getattr(request.module, "name", None)
+                    if isinstance(dirname, str) and dirname:
+                        target_module = dirname
+                    elif isinstance(name, str) and name:
+                        target_module = name
+                elif hasattr(request, "module_name") and isinstance(request.module_name, str):
                     target_module = request.module_name
 
             if not target_module:
@@ -98,11 +103,14 @@ def require_entitlement(feature: str, module_name: str | None = None):
                 return await func(request, response, *args, **kwargs)
 
             # Récupérer l'organisation active
+            headers = getattr(request, "headers", {}) or {}
+            query = getattr(request, "query", {}) or {}
+            data_context = getattr(request, "data_context", {}) or {}
             org_id = (
-                request.headers.get("X-Organization-Id")
-                or request.query.get("org_id")
+                (headers.get("X-Organization-Id") if hasattr(headers, "get") else None)
+                or (query.get("org_id") if hasattr(query, "get") else None)
                 or user.get("organization_id")
-                or request.data_context.get("active_organization_id")
+                or (data_context.get("active_organization_id") if hasattr(data_context, "get") else None)
                 or "default"
             )
 

@@ -1,64 +1,102 @@
-import os
-import subprocess
+#!/usr/bin/env python3
+"""
+MELODI ERP - Gestionnaire Centralisé de Dépendances Modules (Vendor)
+Lit les déclarations 'depends_python' dans infos.json et les requirements.txt des modules,
+et les synchronise dans le dossier central /vendor/ ou /vendor/isolated/<module>/.
+"""
+from __future__ import annotations
+
+import argparse
+import json
 import sys
 from pathlib import Path
 
-def join_paths(*paths: str) -> str:
-    return os.path.join(*paths)
+# Ajouter la racine du projet au sys.path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-def path_exist(*paths: str):
-    return os.path.exists(*paths)
+from core.module.vendor_manager import CentralVendorManager
 
-def create_dir(path_dir, parents=True, exist_ok=True):
-    Path(path_dir).mkdir(parents, exist_ok)
 
-def install_module_dependencies():
-    """
-    Parcourt tous les modules et installe leurs dépendances dans un dossier 'vendor' local.
-    """
-    # Chemin racine du projet
-    BASE_DIR = Path(__file__).parent.parent.resolve()
-    MODULES_DIR = BASE_DIR / "modules"
+def main():
+    parser = argparse.ArgumentParser(description="Synchronisation et gestion des dépendances modules (Vendor)")
+    parser.add_argument("--status", action="store_true", help="Afficher l'état du magasin vendor et des modules")
+    parser.add_argument("--clean", action="store_true", help="Nettoyer les paquets orphelins (utilisés par aucun module)")
+    parser.add_argument("--module", type=str, default=None, help="Synchroniser un module spécifique uniquement")
+    parser.add_argument("--no-install", action="store_true", help="Analyser uniquement sans installer avec pip")
+    args = parser.parse_args()
 
-    if not MODULES_DIR.exists():
-        print(f"❌ Le dossier modules n'existe pas : {MODULES_DIR}")
+    vendor_mgr = CentralVendorManager.get_instance(PROJECT_ROOT)
+    vendor_mgr.init_environment()
+
+    if args.clean:
+        print("🧹 Nettoyage des paquets orphelins dans /vendor/...")
+        removed = vendor_mgr.clean_orphans()
+        if removed:
+            print(f"✅ Paquets supprimés : {', '.join(removed)}")
+        else:
+            print("✨ Aucun paquet orphelin à supprimer.")
         return
 
-    print(f"🔍 Recherche de modules dans : {MODULES_DIR}")
+    if args.status:
+        st = vendor_mgr.get_status()
+        print("\n📊 ÉTAT DU MAGASIN VENDOR CENTRALISÉ")
+        print(f"Emplacement partagé : {st['vendor_path']}")
+        print(f"Emplacement isolé   : {st['isolated_path']}")
+        print("\n📦 Paquets Partagés (/vendor/) :")
+        if not st["shared_packages"]:
+            print("  (aucun paquet)")
+        for pkg, data in st["shared_packages"].items():
+            used = ", ".join(data.get("used_by", [])) or "aucun (orphelin)"
+            print(f"  • {pkg:<20} v{data.get('version', '?'):<10} -> Utilisé par : {used}")
 
-    # Parcourir les dossiers dans modules/
-    for module_path in MODULES_DIR.iterdir():
-        if not module_path.is_dir() or module_path.name.startswith(".") or module_path.name.startswith("_"):
+        print("\n🔒 Paquets Isolés (/vendor/isolated/) :")
+        if not st["isolated_modules"]:
+            print("  (aucun conflit isolé)")
+        for mod, pkgs in st["isolated_modules"].items():
+            print(f"  • Module [{mod}] :")
+            for p, v in pkgs.items():
+                print(f"      - {p} (version: {v})")
+        print("")
+        return
+
+    modules_dir = PROJECT_ROOT / "modules"
+    if not modules_dir.is_dir():
+        print(f"❌ Le dossier modules n'existe pas : {modules_dir}")
+        return
+
+    print("🚀 Démarrage de la synchronisation des dépendances des modules...")
+
+    target_modules = [args.module] if args.module else [
+        p.name for p in modules_dir.iterdir()
+        if p.is_dir() and not p.name.startswith((".", "_"))
+    ]
+
+    auto_install = not args.no_install
+
+    for mod_name in target_modules:
+        mod_path = modules_dir / mod_name
+        if not mod_path.is_dir():
+            print(f"⚠️  Module introuvable : {mod_name}")
             continue
 
-        requirements_file = join_paths(module_path, "requirements.txt")
-        vendor_dir = join_paths(module_path, "vendor")
+        deps = vendor_mgr.parse_module_dependencies(mod_path)
+        if not deps:
+            continue
 
+        print(f"📦 Module '{mod_name}' : {len(deps)} dépendance(s) détectée(s) : {', '.join(deps)}")
+        res = vendor_mgr.resolve_module_dependencies(mod_name, mod_path, auto_install=auto_install)
+        for r in res.get("resolved", []):
+            mode = "🟢 Partagé" if "shared" in r["mode"] else "🟡"
+            print(f"   [{mode}] {r['name']} v{r.get('version', '?')}")
+        for iso in res.get("isolated", []):
+            print(f"   [🔒 Isolé] {iso['name']} v{iso.get('version', '?')} -> Conflit résolu en isolation")
+        for err in res.get("errors", []):
+            print(f"   [❌ Erreur] {err['dep']} : {err['error']}")
 
-        if path_exist(requirements_file):
-            print(f"📦 Module '{module_path.name}' : requirements.txt trouvé.")
-            
-            # Créer le dossier vendor s'il n'existe pas
-            if not path_exist(vendor_dir):
-                create_dir(vendor_dir)
-                print(f"   - Dossier 'vendor' créé.")
+    print("👋 Synchronisation terminée.")
 
-            print(f"   - Installation des dépendances...")
-            
-            try:
-                # Commande pip install -r requirements.txt -t vendor
-                subprocess.check_call([
-                    sys.executable, "-m", "pip", "install", 
-                    "-r", str(requirements_file), 
-                    "-t", str(vendor_dir)
-                ])
-                print(f"✅ Module '{module_path.name}' : Dépendances installées avec succès.")
-            except subprocess.CalledProcessError as e:
-                print(f"❌ Module '{module_path.name}' : Erreur lors de l'installation ({e})")
-        else:
-            print(f"ℹ️  Module '{module_path.name}' : Pas de requirements.txt (ignoré).")
 
 if __name__ == "__main__":
-    print("🚀 Démarrage de l'installation des dépendances des modules...")
-    install_module_dependencies()
-    print("👋 Terminé.")
+    main()

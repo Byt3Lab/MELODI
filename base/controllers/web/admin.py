@@ -12,8 +12,8 @@ class AdminWebController:
     @staticmethod
     async def admin_dashboard(request: Request, response: Response):
         from base.repositories.user_repository import UserRepository
-        from base.repositories.contact_repository import ContactRepository
-        from base.repositories.branch_repository import BranchRepository
+        from modules.melodi_contacts.repositories.contact_repository import ContactRepository
+        from modules.melodi_branches.repositories.branch_repository import BranchRepository
         from base.repositories.setting_repository import SettingRepository
 
         base_mod = request.app.module_manager.get_module("base")
@@ -102,7 +102,7 @@ class AdminWebController:
         import json
         from base.repositories.user_repository import UserRepository
         from base.repositories.role_repository import RoleRepository
-        from base.repositories.branch_repository import BranchRepository
+        from modules.melodi_branches.repositories.branch_repository import BranchRepository
 
         user_raw = request.get_session("user_payload")
         if not user_raw:

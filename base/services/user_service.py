@@ -44,7 +44,7 @@ class UserService(Service):
                 has_branch_read = "base.branches:read" in user_perms or "base.branches:*" in user_perms
 
                 async with self.app.db.get_session() as session:
-                    from base.models.branch_model import UserBranchModel, BranchModel
+                    from modules.melodi_branches.models.branch_model import UserBranchModel, BranchModel
                     if user.is_sudo or has_branch_read:
                         stmt = select(BranchModel)
                         res = await session.execute(stmt)

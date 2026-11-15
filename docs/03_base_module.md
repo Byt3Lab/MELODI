@@ -1,6 +1,6 @@
 # 🏢 Chapitre 3 : Le Module Base
 
-> **Objectif d'apprentissage :** Explorer le rôle central du module `base/` dans MELODI ERP : comprendre l'architecture du modèle de sécurité (utilisateurs, rôles, permissions), la gestion unifiée des contacts et de la structure de l'entreprise (agences, zones fiscales, devises), les registres de services applicatifs et le client du Hub MELODI.
+> **Objectif d'apprentissage :** Explorer le rôle central du module `base/` dans MELODI ERP : comprendre l'architecture du modèle de sécurité (utilisateurs, rôles, permissions), la gestion des paramètres système, les registres de services applicatifs, le client du Hub MELODI et l'intégration modulaire avec les domaines spécialisés découplés (contacts, agences, fiscalité, devises).
 
 ---
 
@@ -9,21 +9,30 @@
 Une erreur fréquente en génie logiciel consiste à placer les tables utilisateurs et les écrans d'administration directement dans le moteur central (`core/`).
 
 Dans MELODI, la frontière est nette :
-- Le **`core/`** est un framework technique réutilisable (gestionnaire de requêtes, cycle de vie, gestionnaire de base de données).
-- Le **`base/`** est le **premier module métier** de l'ERP. C'est lui qui fournit le schéma relationnel fondateur de l'entreprise :
-  - *Qui a le droit d'accéder au système ?* (Utilisateurs & Permissions).
-  - *Avec qui l'entreprise interagit-elle ?* (Contacts universels : clients, fournisseurs, partenaires).
-  - *Où l'entreprise opère-t-elle ?* (Agences, pays, devises, fiscalité).
+- Le **`core/`** est un framework technique réutilisable (gestionnaire de requêtes, cycle de vie, gestionnaire de base de données, vendor manager).
+- Le **`base/`** est le **socle applicatif et système** de l'ERP. C'est lui qui fournit le schéma relationnel fondateur :
+  - *Qui a le droit d'accéder au système ?* (Utilisateurs & Permissions RBAC).
+  - *Quels paramètres généraux régissent la plateforme ?* (Nom d'organisation, devise de référence, langue par défaut, fuseau horaire).
   - *Quels services transverses sont configurés ?* (SMTP, Stockage de fichiers, Thèmes visuels, Langues).
+  - *Comment étendre la plateforme ?* (Client du Hub MELODI, installation et activation de modules).
+
+Les domaines métiers spécifiques (Contacts, Agences, Devises, Taxes, Géographie) ont été rigoureusement extraits de `base/` dans leurs propres modules indépendants respectifs (`melodi_contacts`, `melodi_branches`, `melodi_currency`, `melodi_taxation`, `melodi_geo`).
 
 ```mermaid
 graph TD
     subgraph Base ["Module Base (base/)"]
         AuthSec["Sécurité & Identité<br/>(UserModel, RoleModel, PermissionModel)"]
-        Org["Structure Entreprise<br/>(BranchModel, CurrencyModel, TaxModel)"]
-        Contacts["Répertoire Universel<br/>(ContactModel & Catégories)"]
+        Settings["Paramètres & Configuration<br/>(SettingModel, SMTP)"]
         Media["Médiathèque Globale<br/>(MediaModel & Résolveurs)"]
         Registries["Registres de Services<br/>(Stockage, Mail, Thèmes, Langues, Hub)"]
+    end
+
+    subgraph DecoupledModules ["Domaines Découplés (modules/*)"]
+        Contacts["melodi_contacts (Contacts & Carnet)"]
+        Branches["melodi_branches (Multi-Agences)"]
+        Currency["melodi_currency (Devises & Taux)"]
+        Taxation["melodi_taxation (Taxes & Règles)"]
+        Geo["melodi_geo (Pays, Régions, Villes)"]
     end
 
     subgraph BusinessModules ["Modules Métiers (modules/*)"]
@@ -32,9 +41,10 @@ graph TD
         Stock["melodi_retail"]
     end
 
+    DecoupledModules -->|Se rattache logiquement à| AuthSec
     BusinessModules -->|Se rattache à| Contacts
     BusinessModules -->|Est soumis à| AuthSec
-    BusinessModules -->|Opère au sein d'une| Org
+    BusinessModules -->|Opère au sein d'une| Branches
     BusinessModules -->|Consomme| Registries
 ```
 
@@ -92,15 +102,15 @@ Ces permissions sont identifiées sous la forme `nom_module.nom_permission` (ex:
 
 ---
 
-## 3. Les Contacts Universels (`ContactModel`)
+## 3. Le Répertoire des Contacts Découplé (`melodi_contacts`)
 
 Dans un ERP d'entreprise, une même personne ou société peut être successivement un **prospect**, un **client**, puis un **fournisseur**, voire un **partenaire**. Créer des tables séparées `clients` et `suppliers` dans chaque module produit des duplications de données incohérentes.
 
-MELODI résout ce problème avec l'entité unifiée `base_contacts` ([base/models/contact_model.py](file:///home/gomsugaetant/Documents/byt3lab/projets/MELODI/base/models/contact_model.py)) :
+Cette responsabilité est confiée au module indépendant **`melodi_contacts`** (`modules/melodi_contacts/models/contact_model.py`) :
 
 ```python
 class ContactModel(Base):
-    __tablename__ = BaseTables.CONTACTS
+    __tablename__ = ContactTables.CONTACTS
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(255), nullable=False)
@@ -111,24 +121,24 @@ class ContactModel(Base):
     city_id = Column(Integer)
 ```
 
-### Comment les modules métiers s'y rattachent-ils ?
-Un module métier (ex: facturation, flotte, paie) stocke simplement l'identifiant logique `contact_id` :
+### Comment les modules métiers et `base` s'y rattachent-ils ?
+Un module métier (ex: facturation, flotte, paie) ou le module `base` (pour les informations d'un utilisateur) stocke simplement l'identifiant logique `contact_id` :
 
 ```python
 # Dans un module métier (ex: fleet_vehicles)
-driver_id = Column(Integer, nullable=True) # Stocke l'ID d'un contact de Base
+driver_id = Column(Integer, nullable=True) # Stocke l'ID logique d'un contact
 ```
-> **Rappel architectural :** Pas de contrainte physique `FOREIGN KEY (driver_id) REFERENCES base_contacts(id)`. Le couplage est purement logique et respecté par le code métier.
+> **Rappel architectural :** Pas de contrainte physique `FOREIGN KEY (driver_id) REFERENCES base_contacts(id)`. Le couplage est purement logique et respecté par le code métier et les hooks.
 
 ---
 
-## 4. Structure Multi-Agences & Géographie
+## 4. Domaines Découplés : Agences, Devises, Fiscalité & Géographie
 
-Le module Base modélise l'organisation juridique et géographique de l'entreprise :
-- **Agences (`BranchModel`)** : Les succursales, entrepôts ou bureaux régionaux de la société. Chaque agence est rattachée à une devise par défaut (`currency_code`) et à une zone fiscale (`tax_zone_id`).
-- **Devises (`CurrencyModel`) & Taux de Change (`ExchangeRateModel`)** : Gestion native des conversions monétaires multi-devises.
-- **Référentiel Géographique (`CountryModel`, `RegionModel`, `CityModel`)** : Gestion normalisée des pays, subdivisions et villes mondiales.
-- **Règles Fiscales (`TaxZoneModel`, `TaxModel`, `TaxRuleModel`)** : Calcul automatisé des taxes (TVA, prélèvements) selon la localisation de la vente.
+Afin de préserver la légèreté de `base/` et de simplifier le processus d'installation, les briques suivantes sont fournies sous forme de modules autonomes :
+- **Agences (`melodi_branches`)** : Gestion des succursales, entrepôts, bureaux régionaux et filiales avec leurs configurations locales.
+- **Devises (`melodi_currency`)** : Gestion des monnaies, des devises par défaut et des cours/taux de change (`ExchangeRateModel`).
+- **Fiscalité (`melodi_taxation`)** : Gestion des zones fiscales (`TaxZoneModel`), taxes (`TaxModel`) et règles de calcul automatisées (`TaxRuleModel`).
+- **Référentiel Géographique (`melodi_geo`)** : Données géographiques normalisées des pays (`CountryModel`), régions administratives (`RegionModel`) et villes (`CityModel`).
 
 ---
 

@@ -53,10 +53,11 @@ MELODI is a modular, extensible, and web-oriented ERP built in Python. The platf
 
 The project is designed around strong modularity and explicit boundaries:
 
-- `core/`: framework engine and platform internals. Avoid editing unless absolutely necessary and explicitly requested.
-- `base/`: default system module for authentication, admin layout, and configuration.
+- `core/`: framework engine and platform internals (routing, database access, event bus, hook manager, vendor dependency management). Avoid editing unless absolutely necessary and explicitly requested. Core does not host high-level business services (such as websocket servers or background process supervisors); these are hot-pluggable modules.
+- `base/`: default system module for authentication, users, roles, permissions, admin layout, media library, and module lifecycle management. Specific business domains previously in base have been extracted into focused, decoupled modules (`melodi_contacts`, `melodi_branches`, `melodi_currency`, `melodi_taxation`, `melodi_geo`, `melodi_ws`, `melodi_pm`).
   - ⚠️ **`base/static/melodiJS/` (STRICTEMENT EN LECTURE SEULE)** : ce dossier héberge le projet MelodiJS géré comme une bibliothèque/projet distinct et indépendant. **Il est formellement interdit de modifier, renommer ou altérer les fichiers dans `base/static/melodiJS/`**. Toute modification locale crée des incohérences, des régressions et des conflits majeurs avec le projet amont.
-- `modules/`: target directory for business modules.
+- `modules/`: target directory for business and infrastructure modules.
+- `vendor/`: centralized Python dependency store managed dynamically by `CentralVendorManager` (shared libraries, conflict isolates in `vendor/isolated/<module>/`, and registry in `vendor/manifest.json`). Ignored by Git.
 - `config/`: runtime configuration and environment files.
 - `storage/`: generated uploads, logs, cache, backups, and temporary data.
 
@@ -538,7 +539,7 @@ At minimum, each module should contain:
 - `langs/` with language packs for at least `fr` (French) and `en` (English)
 - optional `repositories/` and `services/` for logic separation
 
-## 6. Module metadata and dependencies
+## 6. Module metadata, dependencies, and Central Vendor Management
 
 Each module must declare metadata in `infos.json`:
 
@@ -550,24 +551,55 @@ Each module must declare metadata in `infos.json`:
   "description": "Gestion des portefeuilles numériques.",
   "depends": [
     "base",
-    "currency"
+    "melodi_currency"
+  ],
+  "depends_python": [
+    "stripe>=10.0.0,<11.0.0",
+    "cryptography>=41.0.0"
   ]
 }
 ```
 
-Module dependencies serve to guarantee:
+### 6.1 Inter-module dependencies (`depends`)
 
+Module dependencies serve to guarantee:
 - loading order,
 - required functionality availability,
 - installation consistency.
 
-Dependencies do not allow direct imports across business modules. Communication must continue to pass through hooks only.
+Dependencies do not allow direct imports across business modules. Communication must continue to pass through hooks only (`await self.integration_with_module(...)`).
 
 Rules:
-
-- declare dependencies as a list of module names,
+- declare dependencies as a list of module names (`"depends": ["base", "melodi_currency"]`),
 - the module manager loads dependencies before the current module,
 - installation fails if a required dependency is missing.
+
+### 6.2 Python third-party dependencies and Central Vendor Management (`depends_python`)
+
+MELODI uses a **centralized, hybrid vendor dependency management architecture** (`CentralVendorManager` in `core/module/vendor_manager.py`) to manage third-party Python packages declared in `"depends_python"`:
+
+1. **Format in `infos.json`**:
+   Declared as a clean list of PEP-508 requirement strings:
+   ```json
+   "depends_python": ["stripe>=10.0,<11.0", "redis>=5.0"]
+   ```
+
+2. **Central `/vendor/` Store (Ignored by Git)**:
+   - Root: `/vendor/` (ignored by Git in `.gitignore`).
+   - Shared packages: installed directly into `/vendor/` so compatible packages are shared and deduped across modules.
+   - Conflict isolation: when two modules require incompatible versions of the same package, the conflicting module is automatically isolated in `/vendor/isolated/<module_name>/`.
+   - Registry Manifest: `/vendor/manifest.json` tracks all installed packages, their versions, and consumer modules.
+
+3. **Runtime Scoped Importer (`ScopedVendorImporter`)**:
+   - Registered at the head of `sys.meta_path`.
+   - When a module executes, the importer dynamically inspects the call stack to identify the calling module and resolves packages from its private `/vendor/isolated/<module>/` directory before falling back to shared `/vendor/`.
+
+4. **Lifecycle & CLI Pilot**:
+   - Automatically invoked during module installation (`ModuleService.install_module`) and loaded before module startup (`ModuleManager.load_module`).
+   - CLI management script: `python scripts/install_module_dependencies.py`
+     - `--status`: displays full vendor inventory, shared packages, and isolated modules.
+     - `--module <name>`: resolves and installs dependencies for a specific module.
+     - `--clean`: purges orphaned packages that are no longer referenced by any active module.
 
 ## 7. Database conventions, table prefixes, and mandatory element naming
 

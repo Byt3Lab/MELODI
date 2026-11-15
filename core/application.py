@@ -9,8 +9,7 @@ from core.db import DataBase
 from core.config import Config
 from core.file_management import Storage
 from core.cache import Cache
-from core.websocket import WebSocketManager
-from core.email import EmailManager
+from core.module.vendor_manager import CentralVendorManager
 from core.db.migration import Migration
 from core.prefix_table import PrefixTable
 from core.page_builder import ComponentRegistry
@@ -68,10 +67,11 @@ class Application:
         self.timer_manager = TimerManager()
         self.module_manager = ModuleManager(app=self)
         self.middleware_manager = MiddlewareManager()
-        self.websocket_manager = WebSocketManager(app=self)
-        self.email_manager = EmailManager(self)
+        self.vendor_manager = CentralVendorManager.get_instance(self.config.PATH_DIR_RACINE)
+        self.vendor_manager.init_environment()
         from core.mail import MailService
         self.mail_service = MailService(app=self)
+        self.email_manager = self.mail_service
         self.registry = Registry(app=self)
         self.storage = Storage(app=self)
         self.task_manager = TaskManager(active_backend_name=self.config.TASK_BACKEND, app=self)
@@ -99,8 +99,6 @@ class Application:
 
         self.server.before_serving(self.build)
         self.server.before_serving(self.inject_org_settings)
-        self.server.before_serving(self.websocket_manager.start)
-        self.server.after_serving(self.websocket_manager.stop)
 
     def restart(self):
         import scripts.stop
@@ -125,9 +123,7 @@ class Application:
         try:
             base_module = self.module_manager.modules.get("base")
             from base.repositories.setting_repository import SettingRepository
-            from base.repositories.branch_repository import BranchRepository
             repo = SettingRepository(base_module or self)
-            branch_repo = BranchRepository(base_module or self)
             
             settings = await repo.get_all_settings()
 
@@ -220,11 +216,7 @@ class Application:
             elif settings.get("org_logo_url"):
                 favicon_url = settings.get("org_logo_url")
             
-            org_branch_id = settings.get("org_branch_id")
-            if org_branch_id:
-                branch = await branch_repo.get_branch_by_id(org_branch_id)
-                if branch:
-                    org_name = branch.name
+            org_name = settings.get("org_name", "MELODI")
 
             org_theme = settings.get("org_theme", "melodi")
             if base_module:
@@ -674,16 +666,19 @@ class Application:
                 final_user_permissions = {u_id: list(perms) for u_id, perms in user_permissions.items()}
                 self.cache.set("user_permissions", final_user_permissions)
 
-                # 5. Charger le cache des agences de l'utilisateur (user_id -> list of branch_ids)
-                from base.models.branch_model import UserBranchModel
+                # 5. Charger le cache des agences de l'utilisateur si le module branches est présent
                 user_branches = {}
-                stmt = select(UserBranchModel)
-                res = await session.execute(stmt)
-                user_branches_list = list(res.scalars().all())
-                for ub in user_branches_list:
-                    if ub.user_id not in user_branches:
-                        user_branches[ub.user_id] = []
-                    user_branches[ub.user_id].append(ub.branch_id)
+                try:
+                    from modules.melodi_branches.models.branch_model import UserBranchModel
+                    stmt = select(UserBranchModel)
+                    res = await session.execute(stmt)
+                    user_branches_list = list(res.scalars().all())
+                    for ub in user_branches_list:
+                        if ub.user_id not in user_branches:
+                            user_branches[ub.user_id] = []
+                        user_branches[ub.user_id].append(ub.branch_id)
+                except Exception:
+                    pass
                 self.cache.set("user_branches", user_branches)
 
                 # 6. Charger le cache des rôles de l'utilisateur (user_id -> list of role slugs)

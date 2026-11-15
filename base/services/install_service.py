@@ -206,120 +206,10 @@ class InstallService(Service):
             
             await self._create_all_base_tables()
 
-            # Seed default currency
-            if self.currency:
-                from core.utils.geo import get_currency
-                from base.models.currency_model import CurrencyModel
-                from sqlalchemy import select
-                
-                currency_info = get_currency(self.currency)
-                currency_name = currency_info.get("name", self.currency) if currency_info else self.currency
-                currency_symbol = currency_info.get("symbol", self.currency) if currency_info else self.currency
-                
-                async with self.app.db.get_session() as session:
-                    stmt = select(CurrencyModel).filter_by(code=self.currency)
-                    res = await session.execute(stmt)
-                    if not res.scalar():
-                        new_currency = CurrencyModel(
-                            code=self.currency,
-                            name=currency_name,
-                            symbol=currency_symbol
-                        )
-                        session.add(new_currency)
-                        await session.commit()
-
-            # Create HQ branch & settings
-            from base.repositories.branch_repository import BranchRepository
             from base.repositories.setting_repository import SettingRepository
-            from core.utils.generate import gen_id_by_uuid4
-            from base.models.geo_model import CountryModel, RegionModel, CityModel
-            
-            async with self.app.db.get_session() as session:
-                from core.utils.geo import get_country as get_std_country
-                std_c = get_std_country(self.country)
-                c_name = std_c.get("name", self.country) if std_c else self.country
-                
-                stmt_c = select(CountryModel).filter_by(name=c_name)
-                c_obj = (await session.execute(stmt_c)).scalar_one_or_none()
-                if not c_obj:
-                    c_obj = CountryModel(name=c_name, code_iso=self.country.strip().upper(), default_currency_code=self.currency)
-                    session.add(c_obj)
-                    await session.commit()
-                    await session.refresh(c_obj)
-                
-                r_name = (self.hq_state or "Région Principale").strip()
-                stmt_r = select(RegionModel).filter_by(country_id=c_obj.code_iso, name=r_name)
-                r_obj = (await session.execute(stmt_r)).scalar_one_or_none()
-                if not r_obj:
-                    if self.hq_region_code:
-                        r_id = self.hq_region_code.lower().strip()
-                    else:
-                        r_id = c_name.lower().replace(' ', '_') + '_' + r_name.lower().replace(' ', '_')
-                    r_obj = RegionModel(id=r_id, country_id=c_obj.code_iso, name=r_name)
-                    session.add(r_obj)
-                    await session.commit()
-                    await session.refresh(r_obj)
-                
-                city_name = (self.hq_city or "Ville Principale").strip()
-                stmt_city = select(CityModel).filter_by(region_id=r_obj.id, name=city_name)
-                city_obj = (await session.execute(stmt_city)).scalar_one_or_none()
-                if not city_obj:
-                    if self.hq_city_code:
-                        city_unique_id = f"{self.hq_city_code.lower().strip()}"
-                    else:
-                        city_unique_id = f"{r_obj.id}_{city_name.lower().replace(' ', '_')}"
-                    city_obj = CityModel(id=city_unique_id, region_id=r_obj.id, name=city_name, postal_code=self.hq_zip_code)
-                    session.add(city_obj)
-                    await session.commit()
-                    await session.refresh(city_obj)
-
-                # Create default geographic zone
-                from base.models.geo_model import GeographicZoneModel
-                z_name = f"Zone {c_name}"
-                stmt_z = select(GeographicZoneModel).filter_by(name=z_name)
-                z_obj = (await session.execute(stmt_z)).scalar_one_or_none()
-                if not z_obj:
-                    z_obj = GeographicZoneModel(
-                        name=z_name,
-                        description=f"Zone géographique et commerciale principale pour {c_name}."
-                    )
-                    z_obj.countries.append(c_obj)
-                    session.add(z_obj)
-                    await session.commit()
-                    await session.refresh(z_obj)
-                elif c_obj not in z_obj.countries:
-                    z_obj.countries.append(c_obj)
-                    await session.commit()
-                    await session.refresh(z_obj)
-                self.created_zone_id = z_obj.id
-                    
-            branch_id = gen_id_by_uuid4()
-            self.created_branch_id = branch_id
-            
-            branch_data = {
-                "branch_id": branch_id,
-                "code": self.hq_code.strip().upper(),
-                "name": self.hq_name.strip(),
-                "city": city_obj.name,
-                "state": r_obj.name,
-                "street": (self.hq_street or "").strip(),
-                "email": (self.hq_email or "").strip() or None,
-                "phone": (self.hq_phone or "").strip() or None,
-                "zip_code": (self.hq_zip_code or "").strip() or None,
-                "country": c_obj.name,
-                "city_id": city_obj.id,
-                "zone_id": getattr(self, "created_zone_id", None),
-                "currency_code": self.currency,
-                "timezone": self.time_zone,
-                "is_active": True
-            }
-            
-            branch_repo = BranchRepository(self.module)
-            await branch_repo.create_branch(branch_data, ["branch"])
-            
             setting_repo = SettingRepository(self.module)
-            await setting_repo.set_setting("org_branch_id", branch_id)
-            await setting_repo.set_setting("org_name", self.hq_name.strip())
+            org_name = (hq_data.get('hq_name') if isinstance(hq_data, dict) else None) or self.hq_name or "Organisation"
+            await setting_repo.set_setting("org_name", org_name.strip())
             await setting_repo.set_setting("org_default_language", self.lang)
             await setting_repo.set_setting("lang", self.lang)
             await setting_repo.set_setting("currency", self.currency)
@@ -333,10 +223,6 @@ class InstallService(Service):
                 await setting_repo.set_setting("org_email", self.hq_email.strip())
             if self.hq_phone:
                 await setting_repo.set_setting("org_phone", self.hq_phone.strip())
-            hq_address_parts = [self.hq_street, self.hq_city, self.hq_state, self.hq_zip_code]
-            hq_addr = ", ".join(filter(None, [str(p).strip() for p in hq_address_parts if p]))
-            if hq_addr:
-                await setting_repo.set_setting("org_address", hq_addr)
             await setting_repo.set_setting("site_active", "base")
             await setting_repo.set_setting("task_backend", self.app.config.TASK_BACKEND)
             await setting_repo.set_setting("infos_org", json.dumps(self.infos_org, indent=4))
@@ -344,23 +230,13 @@ class InstallService(Service):
             if getattr(self.app.config, "REQUIREMENTS_HASH", ""):
                 await setting_repo.set_setting("requirements_hash", self.app.config.REQUIREMENTS_HASH)
 
+
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de la création des tables: {str(e)}"}, status_code=500)
 
         # 3. Create Admin User
         try:
             await self._create_admin_user()
-            
-            if hasattr(self, 'created_branch_id') and hasattr(self, 'admin_user_id'):
-                from base.models.branch_model import UserBranchModel
-                async with self.app.db.get_session() as session:
-                    user_branch = UserBranchModel(
-                        user_id=self.admin_user_id,
-                        branch_id=self.created_branch_id,
-                        is_default=True
-                    )
-                    session.add(user_branch)
-                    await session.commit()
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de la création de l'administrateur: {str(e)}"}, status_code=500)
 

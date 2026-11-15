@@ -4,8 +4,8 @@ from core.routing import Request, Response
 from core.routing.decorator import require_permission
 from base.repositories.user_repository import UserRepository
 from base.repositories.role_repository import RoleRepository
-from base.repositories.branch_repository import BranchRepository
-from base.repositories.contact_repository import ContactRepository
+from modules.melodi_branches.repositories.branch_repository import BranchRepository
+from modules.melodi_contacts.repositories.contact_repository import ContactRepository
 
 
 class UsersAPIController:

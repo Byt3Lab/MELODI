@@ -158,6 +158,12 @@ class ModuleManager:
 
         module_name_space = f"modules.{name_module}.module"
 
+        if hasattr(self.app, "vendor_manager") and self.app.vendor_manager:
+            try:
+                self.app.vendor_manager.resolve_module_dependencies(name_module, Path(path_dir_to_current_module), auto_install=False)
+            except Exception:
+                pass
+
         try:
             mod = self._load_module_from_path(module_name_space, path_file_to_current_module_py)
         except Exception as e:

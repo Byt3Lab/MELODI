@@ -24,6 +24,9 @@ class ModuleService(Service):
         try:
             shutil.rmtree(target_dir)
 
+            if hasattr(self.app, "vendor_manager") and self.app.vendor_manager:
+                self.app.vendor_manager.unregister_module(module_name)
+
             self.app.migration.remove_tracking_migration_for_module(module_name)
             
             if module_name in self.app.module_manager.list_modules_installs:
@@ -152,6 +155,13 @@ class ModuleService(Service):
                 
                 # Installation / Move to target folder
                 shutil.move(module_source_dir, target_dir)
+
+                # Résolution automatique des dépendances vendorisées (CentralVendorManager)
+                if hasattr(self.app, "vendor_manager") and self.app.vendor_manager:
+                    try:
+                        self.app.vendor_manager.resolve_module_dependencies(module_name, Path(target_dir), auto_install=True)
+                    except Exception as ve:
+                        print(f"Notice: Erreur résolution vendor pour {module_name}: {ve}")
 
                 # migration de la base de donnes (appel asynchrone attendu)
                 await self.app.migration._run_migrations_for_module(module_name, target_dir)

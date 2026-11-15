@@ -259,21 +259,21 @@ Sur la page de détail d'un module du Hub (`/melodi_hub/module/<slug>`) :
 
 ## 7. 🔄 Guide de migration depuis l'ancien système
 
-### 7.1 Ce qui a été supprimé ou déprécié
+### 7.1 Ce qui a été supprimé ou nettoyé (Zéro rétrocompatibilité requise)
 
-| Ancien mécanisme | Nouveau statut | Justification |
+| Ancien mécanisme | Statut | Justification |
 |---|---|---|
-| Blocage centralisé par `HubLicenseModel` | **Supprimé** | Aucune instance ne reçoit plus `has_license: False`. Toutes les instances bénéficient de l'accès Community complet. |
-| Dépendance obligatoire de Hub à `melodi_wallet` | **Supprimée** | Le Hub est une infrastructure de distribution pure ; les modules de paiement/wallet ne sont plus requis pour faire fonctionner le Hub. |
-| Dépendance obligatoire de Hub à `melodi_product` | **Supprimée** | Le Hub gère ses métadonnées de modules de manière autonome sans coupler le catalogue physique d'un ERP. |
+| Modèles `HubLicenseModel`, `HubLicenseOrderModel`, `HubLicenseModuleSubscriptionModel` | **Supprimés** | Purge complète des tables obsolètes de licences centrales (`melodi_hub_licenses`, `melodi_hub_license_orders`, `melodi_hub_license_modules`). |
+| Contrôleurs API et Web de licences Hub (`/v1/license/*`, `/licenses`, etc.) | **Supprimés** | Suppression totale des routes d'achat, de commande, de vérification et d'assignation de licence centralisée. |
+| Dépendance obligatoire de Hub à `melodi_wallet` et `melodi_product` | **Supprimée** | Le Hub est une infrastructure de distribution pure ; les modules de paiement/wallet/product ne sont plus couplés. |
 | `base.is_module_authorized` bloquant | **Neutre** | Renvoie toujours `True` afin de ne jamais empêcher l'exécution d'un module installé par l'administrateur. |
 | Badges "LICENCE FREE / EXPIRED" dans l'UI Base | **Remplacés** | Remplacés par l'indicateur d'édition standard "ÉDITION COMMUNITY / ACTIVE". |
 
 ### 7.2 Ce qui est conservé
 
-- Les tables existantes `melodi_hub_licenses` et `melodi_hub_license_subscriptions` sont conservées pour préserver l'historique des déploiements passés et garantir la rétrocompatibilité des API existantes.
 - Le format d'archive ZIP et la signature sha256 des modules sont inchangés.
-- Les fonctionnalités de synchronisation des mises à jour (`/v1/sync/push`, `/v1/sync/pull`) continuent de fonctionner à l'identique.
+- Les fonctionnalités de synchronisation et de vérification des versions et des mises à jour (`/v1/updates/check`, `/v1/sync/push`, `/v1/sync/pull`) continuent de fonctionner à l'identique.
+- La gestion des éditeurs, des organisations, des releases et des catégories du Hub.
 
 ### 7.3 Ce qui a été ajouté
 

@@ -1,24 +1,36 @@
 from core.db import Repository
 from base.models import UserModel
 from core.orm import select, func, or_
-from sqlalchemy.orm import joinedload
 
 class UserRepository(Repository):
-    async def get_all_users(self, filter:None|dict=None, limit: int = 30, offset: int = 0, count: bool = False):
+    async def _attach_contacts(self, session, users: list[UserModel]) -> None:
+        contact_ids = [u.contact_id for u in users if u.contact_id]
+        if not contact_ids:
+            return
+        try:
+            from modules.melodi_contacts.models.contact_model import ContactModel
+            from sqlalchemy.orm import joinedload
+            stmt = select(ContactModel).where(ContactModel.contact_id.in_(contact_ids)).options(joinedload(ContactModel.companies))
+            res = await session.execute(stmt)
+            contacts_map = {c.contact_id: c for c in res.unique().scalars().all()}
+            for u in users:
+                if u.contact_id in contacts_map:
+                    u.contact = contacts_map[u.contact_id]
+        except Exception:
+            pass
+
+    async def get_all_users(self, filter: None | dict = None, limit: int = 30, offset: int = 0, count: bool = False):
         async with self.get_session() as session:
             if count:
                 stmt = select(func.count()).select_from(UserModel)
                 result = await session.execute(stmt)
                 return result.scalar()
             
-            from base.models.contact_model import ContactModel
-            stmt = select(UserModel).options(joinedload(UserModel.contact).joinedload(ContactModel.companies))
-            if filter:
-                pass  # Implement filtering logic here
-            
-            stmt = stmt.limit(limit).offset(offset)
+            stmt = select(UserModel).limit(limit).offset(offset)
             result = await session.execute(stmt)
-            return list(result.unique().scalars().all())
+            users = list(result.unique().scalars().all())
+            await self._attach_contacts(session, users)
+            return users
 
     async def create_user(self, user_data: dict):
         async with self.get_session() as session:
@@ -43,18 +55,21 @@ class UserRepository(Repository):
                 
             # Création automatique du contact si des infos sont fournies
             if not contact_id and (email or first_name or last_name):
-                from base.models.contact_model import ContactModel
-                from core.utils.generate import gen_id_by_uuid4
-                contact_id = gen_id_by_uuid4(prefix="contact_")
-                contact = ContactModel(
-                    contact_id=contact_id,
-                    is_person=True,  # C'est un individu humain
-                    first_name=first_name,
-                    last_name=last_name,
-                    email=email
-                )
-                session.add(contact)
-                await session.flush()
+                try:
+                    from modules.melodi_contacts.models.contact_model import ContactModel
+                    from core.utils.generate import gen_id_by_uuid4
+                    contact_id = gen_id_by_uuid4(prefix="contact_")
+                    contact = ContactModel(
+                        contact_id=contact_id,
+                        is_person=True,  # C'est un individu humain
+                        first_name=first_name,
+                        last_name=last_name,
+                        email=email
+                    )
+                    session.add(contact)
+                    await session.flush()
+                except Exception:
+                    pass
                 
             user_data["contact_id"] = contact_id
             
@@ -65,47 +80,63 @@ class UserRepository(Repository):
     
     async def get_user_by_username(self, username: str):
         async with self.get_session() as session:
-            from base.models.contact_model import ContactModel
-            stmt = select(UserModel).filter_by(username=username).options(joinedload(UserModel.contact).joinedload(ContactModel.companies))
+            stmt = select(UserModel).filter_by(username=username)
             result = await session.execute(stmt)
-            return result.unique().scalars().first()
+            user = result.scalars().first()
+            if user:
+                await self._attach_contacts(session, [user])
+            return user
         
     async def get_user_by_email(self, email: str):
-        from base.models.contact_model import ContactModel
         async with self.get_session() as session:
-            from base.models.contact_model import ContactModel
-            stmt = select(UserModel).join(UserModel.contact).filter(ContactModel.email == email).options(joinedload(UserModel.contact).joinedload(ContactModel.companies))
-            result = await session.execute(stmt)
-            return result.unique().scalars().first()
+            try:
+                from modules.melodi_contacts.models.contact_model import ContactModel
+                stmt_c = select(ContactModel).filter_by(email=email)
+                res_c = await session.execute(stmt_c)
+                contact = res_c.scalars().first()
+                if contact:
+                    stmt = select(UserModel).filter_by(contact_id=contact.contact_id)
+                    user = (await session.execute(stmt)).scalars().first()
+                    if user:
+                        user.contact = contact
+                        return user
+            except Exception:
+                pass
+            return None
 
     async def get_users_by_email(self, email: str, verified_only: bool = False):
-        from base.models.contact_model import ContactModel
         async with self.get_session() as session:
-            stmt = select(UserModel).join(UserModel.contact).filter(ContactModel.email == email)
-            if verified_only:
-                stmt = stmt.filter(ContactModel.is_email_verified == True)
-            stmt = stmt.options(joinedload(UserModel.contact))
-            result = await session.execute(stmt)
-            return list(result.unique().scalars().all())
+            try:
+                from modules.melodi_contacts.models.contact_model import ContactModel
+                stmt_c = select(ContactModel).filter_by(email=email)
+                if verified_only:
+                    stmt_c = stmt_c.filter(ContactModel.is_email_verified == True)
+                contacts = list((await session.execute(stmt_c)).scalars().all())
+                if not contacts:
+                    return []
+                contacts_map = {c.contact_id: c for c in contacts}
+                stmt = select(UserModel).where(UserModel.contact_id.in_(list(contacts_map.keys())))
+                users = list((await session.execute(stmt)).scalars().all())
+                for u in users:
+                    u.contact = contacts_map.get(u.contact_id)
+                return users
+            except Exception:
+                return []
     
     async def get_user_by_id(self, user_id: str):
         async with self.get_session() as session:
-            from base.models.contact_model import ContactModel
-            stmt = select(UserModel).filter_by(user_id=user_id).options(joinedload(UserModel.contact).joinedload(ContactModel.companies))
+            stmt = select(UserModel).filter_by(user_id=user_id)
             result = await session.execute(stmt)
-            return result.unique().scalars().first()
+            user = result.scalars().first()
+            if user:
+                await self._attach_contacts(session, [user])
+            return user
 
     async def get_user_by_username_or_email(self, username: str):
-        from base.models.contact_model import ContactModel
-        async with self.get_session() as session:
-            stmt = select(UserModel).outerjoin(UserModel.contact).where(
-                or_(
-                    UserModel.username == username,
-                    ContactModel.email == username
-                )
-            ).options(joinedload(UserModel.contact).joinedload(ContactModel.companies))
-            result = await session.execute(stmt)
-            return result.unique().scalars().first()
+        user = await self.get_user_by_username(username)
+        if not user:
+            user = await self.get_user_by_email(username)
+        return user
             
     async def delete_user(self, user_id: str):
         async with self.get_session() as session:
@@ -114,7 +145,6 @@ class UserRepository(Repository):
             user = result.scalars().first()
             
             if user:
-                # Supprimer d'abord les dépendances (rôles et agences liés)
                 from base.config import BaseTables
                 from sqlalchemy import text
                 await session.execute(text(f"DELETE FROM {BaseTables.USER_BRANCHES} WHERE user_id = :user_id"), {"user_id": user_id})
@@ -152,21 +182,33 @@ class UserRepository(Repository):
     async def set_user_sudo(self, user_id: str, is_sudo: bool):
         return await self.update_user(user_id, {"is_sudo": is_sudo})
     
-    async def count_users(self, filter:None|dict=None):
+    async def count_users(self, filter: None | dict = None):
         return await self.get_all_users(filter=filter, count=True)
     
     async def search_users(self, query: str, limit: int = 30, offset: int = 0):
-        from base.models.contact_model import ContactModel
         async with self.get_session() as session:
-            stmt = select(UserModel).outerjoin(UserModel.contact).filter(
-                (UserModel.username.ilike(f"%{query}%")) |
-                (ContactModel.email.ilike(f"%{query}%")) |
-                (ContactModel.first_name.ilike(f"%{query}%")) |
-                (ContactModel.last_name.ilike(f"%{query}%"))
-            ).options(joinedload(UserModel.contact).joinedload(ContactModel.companies)).limit(limit).offset(offset)
-            
-            result = await session.execute(stmt)
-            return list(result.unique().scalars().all())
+            stmt = select(UserModel).filter(UserModel.username.ilike(f"%{query}%")).limit(limit).offset(offset)
+            users = list((await session.execute(stmt)).scalars().all())
+            try:
+                from modules.melodi_contacts.models.contact_model import ContactModel
+                stmt_c = select(ContactModel).filter(
+                    (ContactModel.email.ilike(f"%{query}%")) |
+                    (ContactModel.first_name.ilike(f"%{query}%")) |
+                    (ContactModel.last_name.ilike(f"%{query}%"))
+                ).limit(limit)
+                matched_contacts = list((await session.execute(stmt_c)).scalars().all())
+                c_ids = [c.contact_id for c in matched_contacts]
+                if c_ids:
+                    existing_ids = {u.user_id for u in users}
+                    stmt_u = select(UserModel).where(UserModel.contact_id.in_(c_ids))
+                    more_users = list((await session.execute(stmt_u)).scalars().all())
+                    for mu in more_users:
+                        if mu.user_id not in existing_ids:
+                            users.append(mu)
+            except Exception:
+                pass
+            await self._attach_contacts(session, users)
+            return users[:limit]
         
     async def user_sudo_exists(self):
         async with self.get_session() as session:

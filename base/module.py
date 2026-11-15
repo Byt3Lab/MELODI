@@ -1,6 +1,6 @@
 from __future__ import annotations
 from typing import Any
-from core.module import ApplicationModule, Permission, ContactCategory, BranchCategory
+from core.module import ApplicationModule, Permission
 from core.routing import Router, AdminRouter, Request, Response
 from core.utils import join_paths, path_exist
 import json
@@ -9,13 +9,12 @@ import json
 from base.controllers.web import (
     HomeWebController, AuthWebController, AdminWebController,
     SettingsWebController, ModulesWebController, StaticWebController,
-    ContactsWebController, BranchesWebController,
     MediaWebController, DesignSystemWebController,
     LanguagesWebController, ThemesWebController
 )
 
 from base.controllers.api import (
-    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController, MediaAPIController, BaseEntitiesAPIController, LanguagesAPIController, ContactsAPIController, UsersAPIController, SettingsAPIController, ThemesAPIController
+    AuthAPIController, ModulesAPIController, SystemAPIController, MediaAPIController, BaseEntitiesAPIController, LanguagesAPIController, UsersAPIController, SettingsAPIController, ThemesAPIController
 )
 from base.controllers.api.hub import BaseHubAPIController
 
@@ -34,10 +33,6 @@ class Base(ApplicationModule):
             Permission(self, "settings:write", description="Modifier les paramètres", title_key="base.perm_settings_write_title", description_key="base.perm_settings_write_desc"),
             Permission(self, "modules:read", description="Consulter les modules", title_key="base.perm_modules_read_title", description_key="base.perm_modules_read_desc"),
             Permission(self, "modules:write", description="Gérer les modules (activer/désactiver/installer)", title_key="base.perm_modules_write_title", description_key="base.perm_modules_write_desc"),
-            Permission(self, "contacts:read", description="Consulter les contacts", title_key="base.perm_contacts_read_title", description_key="base.perm_contacts_read_desc"),
-            Permission(self, "contacts:write", description="Gérer les contacts", title_key="base.perm_contacts_write_title", description_key="base.perm_contacts_write_desc"),
-            Permission(self, "branches:read", description="Consulter les agences", title_key="base.perm_branches_read_title", description_key="base.perm_branches_read_desc"),
-            Permission(self, "branches:write", description="Gérer les agences", title_key="base.perm_branches_write_title", description_key="base.perm_branches_write_desc"),
             Permission(self, "media:read", description="Consulter la médiathèque", title_key="base.perm_media_read_title", description_key="base.perm_media_read_desc"),
             Permission(self, "media:upload", description="Téléverser des médias", title_key="base.perm_media_upload_title", description_key="base.perm_media_upload_desc"),
             Permission(self, "media:manage", description="Gérer et modifier les métadonnées des médias", title_key="base.perm_media_manage_title", description_key="base.perm_media_manage_desc"),
@@ -45,107 +40,24 @@ class Base(ApplicationModule):
             Permission(self, "media:delete", description="Supprimer des médias", title_key="base.perm_media_delete_title", description_key="base.perm_media_delete_desc")
         ]
 
-    def _get_contact_categories(self):
-        return [
-            ContactCategory(self, "client", "Client", icon="bi-person-check", color="success"),
-            ContactCategory(self, "fournisseur", "Fournisseur", icon="bi-truck", color="warning"),
-            ContactCategory(self, "prospect", "Prospect", icon="bi-funnel", color="info"),
-            ContactCategory(self, "partenaire", "Partenaire", icon="bi-briefcase", color="primary"),
-            ContactCategory(self, "user", "Utilisateur du système", icon="bi-shield-lock", color="dark"),
-            ContactCategory(self, "sous_traitant", "Sous-traitant", icon="bi-person-gear", color="warning"),
-            ContactCategory(self, "investisseur", "Investisseur", icon="bi-cash-coin", color="primary")
-        ]
-
-    def _get_branch_categories(self):
-        return [
-            BranchCategory(self, "branch", "Succursale / Agence", icon="bi-building", title_key="base.branch_category_branch_title", description_key="base.branch_category_branch_desc"),
-            BranchCategory(self, "office", "Bureau administratif", icon="bi-briefcase", title_key="base.branch_category_office_title", description_key="base.branch_category_office_desc"),
-        ]
-
     async def run_dev_migrations(self):
         """
-        Exécute la création des tables et les migrations de schéma de développement (ALTER TABLE).
-        En production, la migration se fait via notre système de migration mis en place.
+        Exécute la création des tables et les migrations de schéma de développement (ALTER TABLE) pour le module base.
         """
-        # Ensure new DB tables are created
         from base.models.smtp_model import SmtpAccountModel
-        from base.models.currency_model import CurrencyModel, ExchangeRateModel
-        from base.models import TaxZoneModel, TaxModel, TaxRuleModel, SettingModel, MediaModel
-        from base.models.geo_model import CountryModel, RegionModel, CityModel, GeographicZoneModel, geo_zone_country_rel_table
-        from core.orm import select, func
-        await self.app.db.create_all([SmtpAccountModel, CurrencyModel, ExchangeRateModel, TaxZoneModel, TaxModel, TaxRuleModel, SettingModel, MediaModel])
-        # Create geographic tables (idempotent — checkfirst=True par défaut dans create_all)
-        await self.app.db.create_all([CountryModel, RegionModel, CityModel, GeographicZoneModel])
+        from base.models import SettingModel, MediaModel
+        await self.app.db.create_all([SmtpAccountModel, SettingModel, MediaModel])
 
-        # Run schema migrations/alter table for existing tables
         from sqlalchemy import text
         from base.config import BaseTables
         async with self.app.db.get_session() as session:
             try:
-                # Add columns to branches
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS currency_code VARCHAR(3) DEFAULT 'XAF';"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS timezone VARCHAR(50) DEFAULT 'Africa/Douala';"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS tax_zone_id VARCHAR(100);"))
-                # Add foreign key constraint to currency_code if not already added
-                try:
-                    async with session.begin_nested():
-                        await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD CONSTRAINT fk_branch_currency FOREIGN KEY (currency_code) REFERENCES {BaseTables.CURRENCIES}(code);"))
-                except Exception:
-                    pass # Ignore if constraint already exists
-
-                # Add foreign key constraint to tax_zone_id if not already added
-                try:
-                    async with session.begin_nested():
-                        await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD CONSTRAINT fk_branch_tax_zone FOREIGN KEY (tax_zone_id) REFERENCES {BaseTables.TAX_ZONES}(tax_zone_id);"))
-                except Exception:
-                    pass # Ignore if constraint already exists
-
-                # Add geo columns to branches (nullable — backward compat)
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS city_id INTEGER;"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS zone_id INTEGER;"))
-                try:
-                    async with session.begin_nested():
-                        await session.execute(text(
-                            f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} "
-                            f"ADD CONSTRAINT fk_branch_city_id FOREIGN KEY (city_id) "
-                            f"REFERENCES {BaseTables.GEO_CITIES}(id) ON DELETE SET NULL;"
-                        ))
-                except Exception:
-                    pass
-                try:
-                    async with session.begin_nested():
-                        await session.execute(text(
-                            f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} "
-                            f"ADD CONSTRAINT fk_branch_zone_id FOREIGN KEY (zone_id) "
-                            f"REFERENCES {BaseTables.GEO_ZONES}(id) ON DELETE SET NULL;"
-                        ))
-                except Exception:
-                    pass
-
                 # Add columns to users
                 await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS signature_data TEXT;"))
-                
-                # Add columns to contacts
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS date_of_birth DATE;"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS url_profil_icon VARCHAR(255);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS notes VARCHAR(1000);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS website VARCHAR(255);"))
 
-                # Add media columns to company branches
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS images_media_ids JSON;"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS video_media_id VARCHAR(100);"))
-
-                # Add geo columns to contacts (nullable — structure hybride)
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS country_id VARCHAR(3);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS region_id VARCHAR(100);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS city_id VARCHAR(100);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS street_address VARCHAR(255);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS free_text_city VARCHAR(100);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS free_text_state_province VARCHAR(100);"))
-
-                # Add i18n & metadata columns to permissions, roles and branch categories
+                # Add i18n & metadata columns to permissions and roles
                 await session.execute(text(f"ALTER TABLE {BaseTables.PERMISSIONS} ADD COLUMN IF NOT EXISTS title_key VARCHAR(255);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.PERMISSIONS} ADD COLUMN IF NOT EXISTS description_key VARCHAR(255);"))
 
@@ -154,29 +66,9 @@ class Base(ApplicationModule):
                 await session.execute(text(f"ALTER TABLE {BaseTables.ROLES} ADD COLUMN IF NOT EXISTS module_name VARCHAR(100);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.ROLES} ADD COLUMN IF NOT EXISTS is_system BOOLEAN DEFAULT FALSE;"))
 
-                await session.execute(text(f"ALTER TABLE {BaseTables.BRANCH_CATEGORIES} ADD COLUMN IF NOT EXISTS title_key VARCHAR(255);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.BRANCH_CATEGORIES} ADD COLUMN IF NOT EXISTS description_key VARCHAR(255);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.BRANCH_CATEGORIES} ADD COLUMN IF NOT EXISTS icon VARCHAR(100);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.BRANCH_CATEGORIES} ADD COLUMN IF NOT EXISTS module_name VARCHAR(100);"))
-                # FK constraints on contacts (ignore if already exists)
-                for col, ref_table in [
-                    ("country_id", f"{BaseTables.GEO_COUNTRIES}(code_iso)"),
-                    ("region_id",  f"{BaseTables.GEO_REGIONS}(id)"),
-                    ("city_id",    f"{BaseTables.GEO_CITIES}(id)"),
-                ]:
-                    try:
-                        async with session.begin_nested():
-                            await session.execute(text(
-                                f"ALTER TABLE {BaseTables.CONTACTS} "
-                                f"ADD CONSTRAINT fk_contact_{col} FOREIGN KEY ({col}) "
-                                f"REFERENCES {ref_table} ON DELETE SET NULL;"
-                            ))
-                    except Exception:
-                        pass
-
                 await session.commit()
             except Exception as e:
-                print("Error executing migrations and population in base module load:", e)
+                print("Error executing migrations in base module load:", e)
 
     async def ensure_instance_uuid(self):
         """
@@ -195,85 +87,28 @@ class Base(ApplicationModule):
         except Exception as e:
             print("Error generating instance UUID in base module:", e)
 
-    async def ensure_default_geo_zone_and_currency(self):
-        """
-        S'assure qu'au moins une zone géographique existe et qu'elle est liée aux pays et agences,
-        et garantit la présence de la devise par défaut du système.
-        """
-        try:
-            from base.models.geo_model import CountryModel, GeographicZoneModel
-            from base.models.branch_model import BranchModel
-            from base.repositories.setting_repository import SettingRepository
-            from sqlalchemy import select, update
-
-            # 1. Zone géographique par défaut
-            async with self.app.db.get_session() as session:
-                stmt_any_zone = select(GeographicZoneModel)
-                has_zone = (await session.execute(stmt_any_zone)).scalars().first()
-                if not has_zone:
-                    stmt_countries = select(CountryModel)
-                    countries = (await session.execute(stmt_countries)).scalars().all()
-                    if countries:
-                        primary_c = countries[0]
-                        z_name = f"Zone {primary_c.name}"
-                        default_zone = GeographicZoneModel(
-                            name=z_name,
-                            description=f"Zone géographique et commerciale principale pour {primary_c.name}."
-                        )
-                        for c in countries:
-                            default_zone.countries.append(c)
-                        session.add(default_zone)
-                        await session.commit()
-                        await session.refresh(default_zone)
-
-                        # Mettre à jour les agences sans zone_id
-                        await session.execute(
-                            update(BranchModel).where(BranchModel.zone_id.is_(None)).values(zone_id=default_zone.id)
-                        )
-                        await session.commit()
-                        print(f"[MELODI Base] Zone géographique par défaut '{z_name}' initialisée avec succès.")
-
-            # 2. Paramètre org_currency
-            repo_settings = SettingRepository(self)
-            current_org_curr = await repo_settings.get_setting("org_currency")
-            if not current_org_curr:
-                fallback_curr = (await repo_settings.get_setting("currency")) or (await repo_settings.get_setting("org_default_currency")) or getattr(self.app.config, "CURRENCY", "XAF") or "XAF"
-                await repo_settings.set_setting("org_currency", fallback_curr)
-        except Exception as e:
-            print("[MELODI Base] Erreur initialisation zone géographique et devise par défaut:", e)
-
     async def load(self):
-        # En mode développement, on lance les migrations locales de développement.
-        # En production, la migration se fait via notre système de migration mis en place.
         if self.app.server.app.debug:
             await self.run_dev_migrations()
 
         await self.ensure_instance_uuid()
-        await self.ensure_default_geo_zone_and_currency()
 
         self.init_load()
 
         self.permissions = self._get_permissions()
-        self.contact_categories = self._get_contact_categories()
-        self.branch_categories = self._get_branch_categories()
         
         self._register_actions()
         self._register_default_storage_services()
         self._register_default_email_services()
         self._register_default_cache_services()
-        self._register_default_websocket_services()
-        self._register_default_process_manager_services()
         self._register_default_task_services()
         self._register_public_routes()
         self._register_admin_routes()
         self._register_api_routes()
         
-        # 4. Register Root-level Admin Web Routes (/admin/login, /admin/logout etc)
         self.register_special_routes()
-        
         self.register_webSite(infos={"name": "base site web", "title": "site par defaut", "description": "site par defaut"})
 
-        # Enregistrement des outils auprès de melodi_mcp (Zone de contribution + Intégration dynamique)
         for tool_dict in self._get_mcp_tools_definitions():
             self.register_contribution("mcp_tools", tool_dict)
         await self.integration_with_module("melodi_mcp", self._register_mcp_tools)
@@ -368,34 +203,6 @@ class Base(ApplicationModule):
             backend_type="file"
         )
 
-    def _register_default_websocket_services(self):
-        """Enregistre le service WebSocket natif du système MELODI."""
-        from base.services.websocket_service_registry import WebSocketServiceRegistry
-        registry = WebSocketServiceRegistry.get_instance(self.app)
-        registry.register_service(
-            id="native",
-            name="Serveur WebSocket Natif",
-            description="Serveur WebSocket interne haute performance (melodi_websocket) pour les notifications et flux temps réel.",
-            icon="lan",
-            config_url="/admin/base/settings/websocket/native",
-            module="base",
-            backend_type="native"
-        )
-
-    def _register_default_process_manager_services(self):
-        """Enregistre le superviseur Process Manager natif du système MELODI."""
-        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
-        registry = ProcessManagerServiceRegistry.get_instance(self.app)
-        registry.register_service(
-            id="native",
-            name="Superviseur Natif Autonome",
-            description="Gestionnaire de processus superviseur natif MELODI pour le contrôle de cycle de vie et le rechargement à chaud.",
-            icon="developer_board",
-            config_url="/admin/base/settings/process-manager/native",
-            module="base",
-            backend_type="native"
-        )
-
     def _register_default_task_services(self):
         """Enregistre les moteurs de tâches natifs du système MELODI."""
         from base.services.task_service_registry import TaskServiceRegistry
@@ -423,11 +230,7 @@ class Base(ApplicationModule):
         """Fonction interne d'initialisation : enregistrement des hooks et actions."""
         self.add_action("extend_permissions", self.action_extend_permissions)
         self.add_action("extend_roles", self.action_extend_roles)
-        self.add_action("extend_agency_categories", self.action_extend_agency_categories)
-        self.add_action("extend_branch_categories", self.action_extend_agency_categories)
         self.add_action("extend_configuration", self.extend_configuration)
-        self.add_action("get_currencies_and_rates", self.get_currencies_and_rates)
-        self.add_action("get_branches", self.get_branches)
         self.add_action("get_media_info", self.action_get_media_info)
         self.add_action("get_media_url", self.action_get_media_url)
         self.add_action("resolve_media_batch", self.action_resolve_media_batch)
@@ -444,24 +247,11 @@ class Base(ApplicationModule):
         self.add_action("unregister_cache_service", self.action_unregister_cache_service)
         self.add_action("get_cache_services", self.action_get_cache_services)
         self.add_action("get_active_cache_service", self.action_get_active_cache_service)
-        self.add_action("register_websocket_service", self.action_register_websocket_service)
-        self.add_action("unregister_websocket_service", self.action_unregister_websocket_service)
-        self.add_action("get_websocket_services", self.action_get_websocket_services)
-        self.add_action("get_active_websocket_service", self.action_get_active_websocket_service)
-        self.add_action("register_process_manager_service", self.action_register_process_manager_service)
-        self.add_action("unregister_process_manager_service", self.action_unregister_process_manager_service)
-        self.add_action("get_process_manager_services", self.action_get_process_manager_services)
-        self.add_action("get_active_process_manager_service", self.action_get_active_process_manager_service)
         self.add_action("register_task_service", self.action_register_task_service)
         self.add_action("unregister_task_service", self.action_unregister_task_service)
         self.add_action("get_task_services", self.action_get_task_services)
         self.add_action("get_active_task_service", self.action_get_active_task_service)
-        self.add_action("list_contacts", self.action_list_contacts)
-        self.add_action("get_contact", self.action_get_contact)
-        self.add_action("create_contact", self.action_create_contact)
-        self.add_action("update_contact", self.action_update_contact)
         self.add_action("list_users", self.action_list_users)
-        self.add_action("list_branches", self.get_branches)
 
     def _register_public_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes web publiques."""
@@ -470,14 +260,11 @@ class Base(ApplicationModule):
 
     def _register_admin_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes d'administration SPA (§8.6)."""
-        # Tableaux de bord
         self.admin_router.add_route("/", AdminWebController.admin_dashboard, methods=["GET"])
         self.admin_router.add_route("/base", AdminWebController.base_dashboard, methods=["GET"])
         self.admin_router.add_route("/profile", AdminWebController.profile, methods=["GET", "POST"])
 
-        # Les 6 Single Page Applications (SPAs) MelodiJS du module base
-        self.admin_router.add_route("/contacts", ContactsWebController.admin_contacts, methods=["GET"])
-        self.admin_router.add_route("/branches", BranchesWebController.admin_branches, methods=["GET"])
+        # SPAs MelodiJS du module base
         self.admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
         self.admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
@@ -500,38 +287,10 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/settings/web_sites_clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
         self.admin_router.add_route("/settings/web-sites/clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
 
-  
     def _register_api_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes API."""
-        # 3. Register Admin API Routes (mounted under /api/base)
-
         self.api_router.add_route("/login", AuthAPIController.login_api, methods=["GET", "POST"])
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
-
-        self.api_router.add_route("/branches", BranchesAPIController.get_branches, methods=["GET"])
-        self.api_router.add_route("/branches", BranchesAPIController.create_branch, methods=["POST"])
-        self.api_router.add_route("/branches", BranchesAPIController.update_branch, methods=["PUT"])
-        self.api_router.add_route("/branches", BranchesAPIController.delete_branch, methods=["DELETE"])
-        self.api_router.add_route("/branches/detail", BranchesAPIController.get_branch_detail, methods=["GET"])
-        self.api_router.add_route("/branches/types", BranchesAPIController.get_types, methods=["GET"])
-        self.api_router.add_route("/branches/toggle", BranchesAPIController.toggle_branch, methods=["POST"])
-        self.api_router.add_route("/branches/users", BranchesAPIController.assign_user, methods=["POST"])
-        self.api_router.add_route("/branches/users", BranchesAPIController.remove_user, methods=["DELETE"])
-        self.api_router.add_route("/branches/switch", BranchesAPIController.switch_branch, methods=["POST"])
-
-        # Geo API — filtres en cascade & CRUD
-        self.api_router.add_route("/geo/countries", GeoAPIController.countries, methods=["GET"])
-        self.api_router.add_route("/geo/countries", GeoAPIController.save_country, methods=["POST"])
-        self.api_router.add_route("/geo/countries", GeoAPIController.delete_country, methods=["DELETE"])
-        self.api_router.add_route("/geo/countries/<country_id>/regions", GeoAPIController.regions, methods=["GET"])
-        self.api_router.add_route("/geo/regions", GeoAPIController.save_region, methods=["POST"])
-        self.api_router.add_route("/geo/regions", GeoAPIController.delete_region, methods=["DELETE"])
-        self.api_router.add_route("/geo/regions/<region_id>/cities", GeoAPIController.cities, methods=["GET"])
-        self.api_router.add_route("/geo/cities", GeoAPIController.save_city, methods=["POST"])
-        self.api_router.add_route("/geo/cities", GeoAPIController.delete_city, methods=["DELETE"])
-        self.api_router.add_route("/geo/zones", GeoAPIController.zones, methods=["GET"])
-        self.api_router.add_route("/geo/zones", GeoAPIController.save_zone, methods=["POST"])
-        self.api_router.add_route("/geo/zones", GeoAPIController.delete_zone, methods=["DELETE"])
 
         self.api_router.add_route("/users", UsersAPIController.get_users, methods=["GET"])
         self.api_router.add_route("/users", UsersAPIController.create_user, methods=["POST"])
@@ -551,28 +310,13 @@ class Base(ApplicationModule):
         self.api_router.add_route("/settings/upload-logo", SettingsAPIController.upload_logo, methods=["POST"])
         self.api_router.add_route("/settings/upload-favicon", SettingsAPIController.upload_favicon, methods=["POST"])
         self.api_router.add_route("/settings/services", SettingsAPIController.get_services_status, methods=["GET"])
-        self.api_router.add_route("/settings/currencies", SettingsAPIController.get_currencies, methods=["GET"])
-        self.api_router.add_route("/settings/currencies", SettingsAPIController.save_currency, methods=["POST"])
-        self.api_router.add_route("/settings/currencies", SettingsAPIController.delete_currency, methods=["DELETE"])
-        self.api_router.add_route("/settings/taxes", SettingsAPIController.get_taxes, methods=["GET"])
-        self.api_router.add_route("/settings/taxes", SettingsAPIController.save_tax, methods=["POST"])
-        self.api_router.add_route("/settings/taxes", SettingsAPIController.delete_tax, methods=["DELETE"])
-        self.api_router.add_route("/settings/tax-zones", SettingsAPIController.save_tax_zone, methods=["POST"])
-        self.api_router.add_route("/settings/tax-zones", SettingsAPIController.delete_tax_zone, methods=["DELETE"])
-        self.api_router.add_route("/settings/tax-rules", SettingsAPIController.save_tax_rule, methods=["POST"])
-        self.api_router.add_route("/settings/tax-rules", SettingsAPIController.delete_tax_rule, methods=["DELETE"])
         self.api_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
         self.api_router.add_route("/settings/cache/stats", SettingsAPIController.get_cache_stats, methods=["GET"])
         self.api_router.add_route("/settings/email/test", SettingsAPIController.test_email, methods=["POST"])
-        self.api_router.add_route("/settings/currencies/rates", SettingsAPIController.get_exchange_rates, methods=["GET"])
-        self.api_router.add_route("/settings/currencies/rates", SettingsAPIController.save_exchange_rate, methods=["POST"])
-        self.api_router.add_route("/settings/currencies/rates", SettingsAPIController.delete_exchange_rate, methods=["DELETE"])
-        self.api_router.add_route("/settings/currencies/set-default", SettingsAPIController.set_default_currency, methods=["POST"])
         self.api_router.add_route("/settings/web-sites", SettingsAPIController.get_web_sites, methods=["GET"])
         self.api_router.add_route("/settings/web-sites/set-active", SettingsAPIController.set_active_web_site, methods=["POST"])
         self.api_router.add_route("/settings/web-sites/set-default", SettingsAPIController.set_active_web_site, methods=["POST"])
         self.api_router.add_route("/settings/web-sites/clear", SettingsAPIController.clear_active_web_site, methods=["POST"])
-        self.api_router.add_route("/settings/geo-data", SettingsAPIController.get_geo_data, methods=["GET"])
         self.api_router.add_route("/settings/smtp-accounts", SettingsAPIController.get_smtp_accounts, methods=["GET"])
         self.api_router.add_route("/settings/smtp-accounts", SettingsAPIController.save_smtp_account, methods=["POST"])
         self.api_router.add_route("/settings/smtp-accounts/delete", SettingsAPIController.delete_smtp_account, methods=["POST", "DELETE"])
@@ -582,22 +326,11 @@ class Base(ApplicationModule):
         self.api_router.add_route("/settings/license", SettingsAPIController.get_license, methods=["GET"])
         self.api_router.add_route("/settings/license/activate", SettingsAPIController.activate_license, methods=["POST"])
         self.api_router.add_route("/settings/hub/sync", SettingsAPIController.sync_hub, methods=["POST"])
-        self.api_router.add_route("/settings/process-manager", SettingsAPIController.get_process_manager_status, methods=["GET"])
-        self.api_router.add_route("/settings/process-manager/reload", SettingsAPIController.reload_process_manager, methods=["POST"])
-        self.api_router.add_route("/settings/websocket/status", SettingsAPIController.get_websocket_status, methods=["GET"])
-        self.api_router.add_route("/settings/websocket/test-ping", SettingsAPIController.test_websocket_ping, methods=["POST"])
         self.api_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
         self.api_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
         self.api_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
         self.api_router.add_route("/settings/server-workers", SettingsAPIController.save_server_workers, methods=["POST"])
 
-        self.api_router.add_route("/contacts", ContactsAPIController.get_contacts, methods=["GET"])
-        self.api_router.add_route("/contacts", ContactsAPIController.create_contact, methods=["POST"])
-        self.api_router.add_route("/contacts", ContactsAPIController.update_contact, methods=["PUT"])
-        self.api_router.add_route("/contacts", ContactsAPIController.delete_contact, methods=["DELETE"])
-        self.api_router.add_route("/contacts/detail", ContactsAPIController.get_contact_detail, methods=["GET"])
-        self.api_router.add_route("/contacts/categories", ContactsAPIController.get_categories, methods=["GET"])
-        self.api_router.add_route("/contacts/options", ContactsAPIController.get_form_options, methods=["GET"])
         self.api_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
         self.api_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
 
@@ -616,25 +349,11 @@ class Base(ApplicationModule):
         self.api_router.add_route("/languages/translations", LanguagesAPIController.get_translations_api, methods=["GET"])
         self.api_router.add_route("/languages/switch", LanguagesAPIController.switch_language_api, methods=["POST"])
 
-        # Currencies Public API Route (accessible via /api/base/currencies for filters & selectors)
-        self.api_router.add_route("/currencies", SettingsAPIController.get_currencies_public, methods=["GET"])
-
         # Themes API Routes
         self.api_router.add_route("/themes", ThemesAPIController.get_themes, methods=["GET"])
         self.api_router.add_route("/themes", ThemesAPIController.save_theme, methods=["POST"])
         self.api_router.add_route("/themes/set-org", ThemesAPIController.set_org_theme, methods=["POST"])
         self.api_router.add_route("/themes/delete", ThemesAPIController.delete_theme, methods=["DELETE", "POST"])
-
-        self.api_admin_router.add_route("/branches", BranchesAPIController.get_branches, methods=["GET"])
-        self.api_admin_router.add_route("/branches", BranchesAPIController.create_branch, methods=["POST"])
-        self.api_admin_router.add_route("/branches", BranchesAPIController.update_branch, methods=["PUT"])
-        self.api_admin_router.add_route("/branches", BranchesAPIController.delete_branch, methods=["DELETE"])
-        self.api_admin_router.add_route("/branches/detail", BranchesAPIController.get_branch_detail, methods=["GET"])
-        self.api_admin_router.add_route("/branches/types", BranchesAPIController.get_types, methods=["GET"])
-        self.api_admin_router.add_route("/branches/toggle", BranchesAPIController.toggle_branch, methods=["POST"])
-        self.api_admin_router.add_route("/branches/users", BranchesAPIController.assign_user, methods=["POST"])
-        self.api_admin_router.add_route("/branches/users", BranchesAPIController.remove_user, methods=["DELETE"])
-        self.api_admin_router.add_route("/branches/switch", BranchesAPIController.switch_branch, methods=["POST"])
 
         self.api_admin_router.add_route("/users", UsersAPIController.get_users, methods=["GET"])
         self.api_admin_router.add_route("/users", UsersAPIController.create_user, methods=["POST"])
@@ -652,28 +371,13 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/settings", SettingsAPIController.get_settings, methods=["GET"])
         self.api_admin_router.add_route("/settings", SettingsAPIController.save_settings, methods=["POST"])
         self.api_admin_router.add_route("/settings/services", SettingsAPIController.get_services_status, methods=["GET"])
-        self.api_admin_router.add_route("/settings/currencies", SettingsAPIController.get_currencies, methods=["GET"])
-        self.api_admin_router.add_route("/settings/currencies", SettingsAPIController.save_currency, methods=["POST"])
-        self.api_admin_router.add_route("/settings/currencies", SettingsAPIController.delete_currency, methods=["DELETE"])
-        self.api_admin_router.add_route("/settings/taxes", SettingsAPIController.get_taxes, methods=["GET"])
-        self.api_admin_router.add_route("/settings/taxes", SettingsAPIController.save_tax, methods=["POST"])
-        self.api_admin_router.add_route("/settings/taxes", SettingsAPIController.delete_tax, methods=["DELETE"])
-        self.api_admin_router.add_route("/settings/tax-zones", SettingsAPIController.save_tax_zone, methods=["POST"])
-        self.api_admin_router.add_route("/settings/tax-zones", SettingsAPIController.delete_tax_zone, methods=["DELETE"])
-        self.api_admin_router.add_route("/settings/tax-rules", SettingsAPIController.save_tax_rule, methods=["POST"])
-        self.api_admin_router.add_route("/settings/tax-rules", SettingsAPIController.delete_tax_rule, methods=["DELETE"])
         self.api_admin_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
         self.api_admin_router.add_route("/settings/cache/stats", SettingsAPIController.get_cache_stats, methods=["GET"])
         self.api_admin_router.add_route("/settings/email/test", SettingsAPIController.test_email, methods=["POST"])
-        self.api_admin_router.add_route("/settings/currencies/rates", SettingsAPIController.get_exchange_rates, methods=["GET"])
-        self.api_admin_router.add_route("/settings/currencies/rates", SettingsAPIController.save_exchange_rate, methods=["POST"])
-        self.api_admin_router.add_route("/settings/currencies/rates", SettingsAPIController.delete_exchange_rate, methods=["DELETE"])
-        self.api_admin_router.add_route("/settings/currencies/set-default", SettingsAPIController.set_default_currency, methods=["POST"])
         self.api_admin_router.add_route("/settings/web-sites", SettingsAPIController.get_web_sites, methods=["GET"])
         self.api_admin_router.add_route("/settings/web-sites/set-active", SettingsAPIController.set_active_web_site, methods=["POST"])
         self.api_admin_router.add_route("/settings/web-sites/set-default", SettingsAPIController.set_active_web_site, methods=["POST"])
         self.api_admin_router.add_route("/settings/web-sites/clear", SettingsAPIController.clear_active_web_site, methods=["POST"])
-        self.api_admin_router.add_route("/settings/geo-data", SettingsAPIController.get_geo_data, methods=["GET"])
         self.api_admin_router.add_route("/settings/upload-logo", SettingsAPIController.upload_logo, methods=["POST"])
         self.api_admin_router.add_route("/settings/upload-favicon", SettingsAPIController.upload_favicon, methods=["POST"])
         self.api_admin_router.add_route("/settings/smtp-accounts", SettingsAPIController.get_smtp_accounts, methods=["GET"])
@@ -685,26 +389,15 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/settings/license", SettingsAPIController.get_license, methods=["GET"])
         self.api_admin_router.add_route("/settings/license/activate", SettingsAPIController.activate_license, methods=["POST"])
         self.api_admin_router.add_route("/settings/hub/sync", SettingsAPIController.sync_hub, methods=["POST"])
-        self.api_admin_router.add_route("/settings/process-manager", SettingsAPIController.get_process_manager_status, methods=["GET"])
-        self.api_admin_router.add_route("/settings/process-manager/reload", SettingsAPIController.reload_process_manager, methods=["POST"])
-        self.api_admin_router.add_route("/settings/websocket/status", SettingsAPIController.get_websocket_status, methods=["GET"])
-        self.api_admin_router.add_route("/settings/websocket/test-ping", SettingsAPIController.test_websocket_ping, methods=["POST"])
         self.api_admin_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
         self.api_admin_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
         self.api_admin_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
         self.api_admin_router.add_route("/settings/server-workers", SettingsAPIController.save_server_workers, methods=["POST"])
 
-        self.api_admin_router.add_route("/contacts", ContactsAPIController.get_contacts, methods=["GET"])
-        self.api_admin_router.add_route("/contacts", ContactsAPIController.create_contact, methods=["POST"])
-        self.api_admin_router.add_route("/contacts", ContactsAPIController.update_contact, methods=["PUT"])
-        self.api_admin_router.add_route("/contacts", ContactsAPIController.delete_contact, methods=["DELETE"])
-        self.api_admin_router.add_route("/contacts/detail", ContactsAPIController.get_contact_detail, methods=["GET"])
-        self.api_admin_router.add_route("/contacts/categories", ContactsAPIController.get_categories, methods=["GET"])
-        self.api_admin_router.add_route("/contacts/options", ContactsAPIController.get_form_options, methods=["GET"])
         self.api_admin_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
         self.api_admin_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
 
-        # Media API Routes (accessible via /api/base/media)
+        # Media API Routes
         self.api_router.add_route("/media", MediaAPIController.list_media_api, methods=["GET"])
         self.api_router.add_route("/media/storage-services", MediaAPIController.list_storage_services_api, methods=["GET"])
         self.api_router.add_route("/media/<media_id>", MediaAPIController.get_media_api, methods=["GET"])
@@ -748,9 +441,6 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/hub/module-details", BaseHubAPIController.get_module_details_api, methods=["GET"])
         self.api_admin_router.add_route("/hub/report-bug", BaseHubAPIController.report_bug_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/submit-testimonial", BaseHubAPIController.submit_testimonial_api, methods=["POST"])
-        self.api_admin_router.add_route("/hub/install-remote-module", BaseHubAPIController.install_remote_module_api, methods=["POST"])
-        self.api_admin_router.add_route("/hub/update-remote-core", BaseHubAPIController.update_remote_core_api, methods=["POST"])
-        self.api_admin_router.add_route("/hub/generate-token", BaseHubAPIController.generate_token_api, methods=["POST"])
 
     async def action_extend_permissions(self, payload: Any):
         """
@@ -931,273 +621,17 @@ class Base(ApplicationModule):
 
         return {"success": True, "count": len(items)}
 
-    async def action_extend_agency_categories(self, payload: Any):
-        """
-        Action hook pour étendre les types/catégories d'agences avec support i18n.
-        Payload attendu: liste de dicts ou dict contenant {"agency_categories": [...]} ou {"branch_categories": [...]}.
-        Chaque item :
-        - slug : identifiant unique (ex: "garage")
-        - name : libellé convivial de secours (ex: "Garage de maintenance")
-        - title_key : clé i18n du titre (ex: "fleet.agency_category_garage_title")
-        - description_key : clé i18n de la description (ex: "fleet.agency_category_garage_desc")
-        - description : description de secours (optionnel)
-        - icon : classe d'icône (ex: "bi-wrench-adjustable")
-        - module_name : nom du module propriétaire (optionnel)
-        """
-        if isinstance(payload, dict):
-            items = payload.get("agency_categories") or payload.get("branch_categories")
-            if items is None:
-                items = [payload]
-        elif isinstance(payload, list):
-            items = payload
-        else:
-            items = []
-
-        if not items:
-            return {"success": True, "count": 0}
-
-        from collections import namedtuple
-        MockModule = namedtuple('MockModule', ['dirname'])
-
-        for b_data in items:
-            if not isinstance(b_data, dict):
-                continue
-            slug = b_data.get("slug")
-            name = b_data.get("name") or slug
-            icon = b_data.get("icon")
-            title_key = b_data.get("title_key")
-            desc_key = b_data.get("description_key")
-            description = b_data.get("description")
-            mod_name = b_data.get("module_name")
-
-            if not slug:
-                continue
-
-            mod_instance = None
-            if self.app and hasattr(self.app, "module_manager"):
-                if hasattr(self.app.module_manager, "modules") and isinstance(self.app.module_manager.modules, dict):
-                    mod_instance = self.app.module_manager.modules.get(mod_name)
-                elif hasattr(self.app.module_manager, "get_module"):
-                    mod_instance = self.app.module_manager.get_module(mod_name)
-
-            if not mod_instance or not getattr(mod_instance, "dirname", None) or not isinstance(getattr(mod_instance, "dirname", None), str):
-                mod_instance = MockModule(dirname=mod_name or self.dirname)
-
-            category = BranchCategory(
-                mod_instance,
-                slug,
-                name,
-                icon=icon,
-                title_key=title_key,
-                description_key=desc_key,
-                description=description
-            )
-
-            existing = next((b for b in self.branch_categories if b.slug == slug), None)
-            if existing:
-                existing.name = name
-                existing.icon = icon or existing.icon
-                existing.title_key = title_key or existing.title_key
-                existing.description_key = desc_key or existing.description_key
-                if description:
-                    existing.description = description
-            else:
-                self.branch_categories.append(category)
-
-        await self.sync_branch_categories()
-
-        return {"success": True, "count": len(items)}
-
     async def extend_configuration(self, payload: dict):
-        """
-        Point d'entrée unifié pour l'extension de configuration (permissions, rôles, catégories d'agences et contacts).
-        Délègue aux hook actions spécialisées et synchronise les catégories de contacts.
-        """
+        """Point d'entrée unifié pour l'extension de configuration (permissions, rôles)."""
         if not isinstance(payload, dict):
             return {"success": False, "error": "Payload must be a dictionary"}
 
         results = {}
-
-        # 1. Extension des permissions
         if "permissions" in payload:
             results["permissions"] = await self.action_extend_permissions(payload["permissions"])
-
-        # 2. Extension des rôles
         if "roles" in payload:
             results["roles"] = await self.action_extend_roles(payload["roles"])
-
-        # 3. Extension des catégories d'agences
-        if "agency_categories" in payload or "branch_categories" in payload:
-            cats = payload.get("agency_categories") or payload.get("branch_categories")
-            results["agency_categories"] = await self.action_extend_agency_categories(cats)
-
-        # 4. Extension des catégories de contacts
-        contact_categories_data = payload.get("contact_categories", [])
-        if contact_categories_data:
-            updated_contact_categories = False
-            for cat_data in contact_categories_data:
-                slug = cat_data.get("slug")
-                name = cat_data.get("name")
-                icon = cat_data.get("icon")
-                color = cat_data.get("color")
-                if slug and name:
-                    if not any(c.slug == slug for c in self.contact_categories):
-                        self.contact_categories.append(ContactCategory(self, slug, name, icon=icon, color=color))
-                        updated_contact_categories = True
-            if updated_contact_categories:
-                await self.sync_contact_categories()
-            results["contact_categories"] = {"success": True, "count": len(contact_categories_data)}
-
         return {"success": True, "results": results}
-
-    async def get_currencies_and_rates(self, payload: dict):
-        """Action pour exposer les devises et taux de change aux autres modules."""
-        from base.models.currency_model import CurrencyModel, ExchangeRateModel
-        from core.orm import select
-        async with self.app.db.get_session() as session:
-            currencies = list((await session.execute(select(CurrencyModel))).scalars().all())
-            rates_list = list((await session.execute(select(ExchangeRateModel))).scalars().all())
-            
-            currencies_data = [{"code": c.code, "symbol": c.symbol, "name": c.name} for c in currencies]
-            rates_data = {}
-            for r in rates_list:
-                if r.from_currency not in rates_data:
-                    rates_data[r.from_currency] = {}
-                rates_data[r.from_currency][r.to_currency] = float(r.rate)
-                
-            return {
-                "currencies": currencies_data,
-                "rates": rates_data,
-                "local_currency": getattr(self.app.config, "CURRENCY", "XAF")
-            }
-
-    async def get_branches(self, payload: dict):
-        """Action pour exposer la liste des agences aux autres modules."""
-        from base.models.branch_model import BranchModel
-        from core.orm import select
-        async with self.app.db.get_session() as session:
-            branches = list((await session.execute(select(BranchModel))).scalars().all())
-            return [{"branch_id": b.branch_id, "name": b.name, "code": getattr(b, 'code', None)} for b in branches]
-
-    async def action_list_contacts(self, payload: dict) -> dict:
-        """Action hook pour rechercher et lister les contacts."""
-        from base.repositories.contact_repository import ContactRepository
-        repo = ContactRepository(self)
-        contacts = await repo.get_all_contacts()
-
-        query = (payload.get("search") or payload.get("query") or "").lower().strip()
-        c_type = payload.get("type")
-        limit = int(payload.get("limit", 20))
-        offset = int(payload.get("offset", 0))
-
-        results = []
-        for c in contacts:
-            name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
-            email = c.email or ""
-            phone = c.phone or ""
-
-            if c_type == "person" and not c.is_person:
-                continue
-            if c_type == "company" and c.is_person:
-                continue
-
-            if query:
-                match = (query in name.lower() or query in email.lower() or query in phone.lower())
-                if not match:
-                    continue
-
-            results.append({
-                "contact_id": c.contact_id,
-                "name": name,
-                "is_person": bool(c.is_person),
-                "email": email,
-                "phone": phone,
-                "company_name": c.company_name or "",
-                "job_position": c.job_position or "",
-            })
-
-        paginated = results[offset : offset + limit]
-        return {
-            "status": "success",
-            "total": len(results),
-            "contacts": paginated,
-        }
-
-    async def action_get_contact(self, payload: dict) -> dict:
-        """Action hook pour consulter une fiche contact détaillée."""
-        contact_id = payload.get("contact_id")
-        if not contact_id:
-            return {"status": "error", "message": "contact_id obligatoire."}
-
-        from base.repositories.contact_repository import ContactRepository
-        repo = ContactRepository(self)
-        c = await repo.get_contact_by_id(contact_id)
-        if not c:
-            return {"status": "error", "message": f"Contact '{contact_id}' introuvable."}
-
-        name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
-        addresses = [{"label": a.label, "street": a.street, "city": a.city, "country": a.country} for a in (c.addresses or [])]
-        channels = [{"type": ch.type, "value": ch.value} for ch in (c.channels or [])]
-
-        return {
-            "status": "success",
-            "contact": {
-                "contact_id": c.contact_id,
-                "name": name,
-                "first_name": c.first_name or "",
-                "last_name": c.last_name or "",
-                "company_name": c.company_name or "",
-                "is_person": bool(c.is_person),
-                "email": c.email or "",
-                "phone": c.phone or "",
-                "job_position": c.job_position or "",
-                "addresses": addresses,
-                "channels": channels,
-            }
-        }
-
-    async def action_create_contact(self, payload: dict) -> dict:
-        """Action hook pour créer un contact."""
-        from base.repositories.contact_repository import ContactRepository
-        repo = ContactRepository(self)
-        contact_data = {
-            "type": payload.get("type", "person"),
-            "name": payload.get("name"),
-            "email": payload.get("email"),
-            "phone": payload.get("phone"),
-            "company_name": payload.get("company_name"),
-            "job_position": payload.get("job_position"),
-        }
-        contact_data = {k: v for k, v in contact_data.items() if v is not None}
-        c = await repo.create_contact(contact_data)
-        name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
-        return {
-            "status": "success",
-            "contact_id": c.contact_id,
-            "name": name,
-            "message": f"Contact '{name}' créé avec succès."
-        }
-
-    async def action_update_contact(self, payload: dict) -> dict:
-        """Action hook pour modifier un contact existant."""
-        contact_id = payload.get("contact_id")
-        if not contact_id:
-            return {"status": "error", "message": "contact_id obligatoire."}
-
-        from base.repositories.contact_repository import ContactRepository
-        repo = ContactRepository(self)
-        update_data = {k: v for k, v in payload.items() if k not in ("contact_id", "_context")}
-        c = await repo.update_contact(contact_id, update_data)
-        if not c:
-            return {"status": "error", "message": f"Contact '{contact_id}' introuvable."}
-
-        name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
-        return {
-            "status": "success",
-            "contact_id": c.contact_id,
-            "name": name,
-            "message": f"Contact '{name}' mis à jour avec succès."
-        }
 
     async def action_list_users(self, payload: dict) -> dict:
         """Action hook pour lister et rechercher des utilisateurs."""
@@ -1235,165 +669,8 @@ class Base(ApplicationModule):
         }
 
     def _get_mcp_tools_definitions(self) -> list[dict[str, Any]]:
-        """Définit les outils MCP exposés par le module base (CRM, annuaire, agences)."""
+        """Définit les outils MCP exposés par le module base."""
         return [
-            {
-                "name": "base_list_contacts",
-                "description": (
-                    "Recherche et liste les contacts de l'ERP (clients, fournisseurs, partenaires) "
-                    "avec filtres optionnels par mot-clé et type (personne physique ou entreprise)."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "crm",
-                "read_only": True,
-                "destructive": False,
-                "required_permissions": ["contacts:read"],
-                "handler": "base:list_contacts",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "query": {
-                            "type": "string",
-                            "description": "Terme recherché dans le nom, prénom, raison sociale, email ou téléphone."
-                        },
-                        "type": {
-                            "type": "string",
-                            "enum": ["person", "company"],
-                            "description": "Filtre par type de contact ('person' pour individu, 'company' pour société)."
-                        },
-                        "limit": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 100,
-                            "default": 20,
-                            "description": "Nombre maximum de résultats retournés."
-                        },
-                        "offset": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "default": 0,
-                            "description": "Indice de départ pour pagination."
-                        }
-                    },
-                    "additionalProperties": False
-                }
-            },
-            {
-                "name": "base_get_contact",
-                "description": (
-                    "Consulte la fiche détaillée d'un contact ERP via son ID (nom, emails, téléphones, adresses, entreprise)."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "crm",
-                "read_only": True,
-                "destructive": False,
-                "required_permissions": ["contacts:read"],
-                "handler": "base:get_contact",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "contact_id": {
-                            "type": "string",
-                            "description": "Identifiant unique du contact (ex: 'cont-01')."
-                        }
-                    },
-                    "required": ["contact_id"],
-                    "additionalProperties": False
-                }
-            },
-            {
-                "name": "base_create_contact",
-                "description": (
-                    "Crée une nouvelle fiche contact (personne ou entreprise) dans le carnet d'adresses / CRM de MELODI ERP."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "crm",
-                "read_only": False,
-                "destructive": False,
-                "required_permissions": ["contacts:write"],
-                "handler": "base:create_contact",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "minLength": 2,
-                            "description": "Nom complet du contact ou raison sociale de l'entreprise."
-                        },
-                        "type": {
-                            "type": "string",
-                            "enum": ["person", "company"],
-                            "default": "person",
-                            "description": "Nature du contact ('person' ou 'company')."
-                        },
-                        "email": {
-                            "type": "string",
-                            "description": "Adresse email de contact."
-                        },
-                        "phone": {
-                            "type": "string",
-                            "description": "Numéro de téléphone principal."
-                        },
-                        "company_name": {
-                            "type": "string",
-                            "description": "Nom de l'entreprise (si personne employée)."
-                        },
-                        "job_position": {
-                            "type": "string",
-                            "description": "Fonction ou poste occupé."
-                        }
-                    },
-                    "required": ["name"],
-                    "additionalProperties": False
-                }
-            },
-            {
-                "name": "base_update_contact",
-                "description": (
-                    "Met à jour les informations d'un contact existant (nom, coordonnées, poste)."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "crm",
-                "read_only": False,
-                "destructive": False,
-                "required_permissions": ["contacts:write"],
-                "handler": "base:update_contact",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "contact_id": {
-                            "type": "string",
-                            "description": "Identifiant unique du contact à modifier."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Nouveau nom complet ou raison sociale."
-                        },
-                        "email": {
-                            "type": "string",
-                            "description": "Nouvelle adresse email."
-                        },
-                        "phone": {
-                            "type": "string",
-                            "description": "Nouveau numéro de téléphone."
-                        },
-                        "company_name": {
-                            "type": "string",
-                            "description": "Nouvelle entreprise de rattachement."
-                        },
-                        "job_position": {
-                            "type": "string",
-                            "description": "Nouveau poste / fonction."
-                        }
-                    },
-                    "required": ["contact_id"],
-                    "additionalProperties": False
-                }
-            },
             {
                 "name": "base_list_users",
                 "description": (
@@ -1427,42 +704,6 @@ class Base(ApplicationModule):
                             "description": "Pagination offset."
                         }
                     },
-                    "additionalProperties": False
-                }
-            },
-            {
-                "name": "base_list_branches",
-                "description": (
-                    "Liste toutes les succursales / agences de l'organisation configurées dans MELODI ERP."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "general",
-                "read_only": True,
-                "destructive": False,
-                "required_permissions": ["branches:read"],
-                "handler": "base:get_branches",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {},
-                    "additionalProperties": False
-                }
-            },
-            {
-                "name": "base_get_currencies_and_rates",
-                "description": (
-                    "Consulte les devises actives configurées dans l'ERP, la devise locale et la grille des taux de change."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "general",
-                "read_only": True,
-                "destructive": False,
-                "required_permissions": ["settings:read"],
-                "handler": "base:get_currencies_and_rates",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {},
                     "additionalProperties": False
                 }
             }
@@ -1719,102 +960,6 @@ class Base(ApplicationModule):
         return desc.to_dict() if desc else None
 
     # --- WebSocket Service Actions ---
-    async def action_register_websocket_service(self, payload: dict):
-        """Action hook pour enregistrer un service WebSocket depuis un module tiers ou base."""
-        from base.services.websocket_service_registry import WebSocketServiceRegistry
-        registry = WebSocketServiceRegistry.get_instance(self.app)
-        desc = registry.register_service(
-            id=payload.get("id") or payload.get("service_id"),
-            name=payload.get("name", "Serveur WebSocket personnalisé"),
-            description=payload.get("description", ""),
-            icon=payload.get("icon", "lan"),
-            config_url=payload.get("config_url", "/admin/base/settings/websocket"),
-            module=payload.get("module", "custom"),
-            backend_type=payload.get("backend_type", "custom_module"),
-            extra=payload.get("extra")
-        )
-        res = desc.to_dict()
-        res["success"] = True
-        return res
-
-    async def action_unregister_websocket_service(self, payload: dict):
-        """Action hook pour désenregistrer un service WebSocket."""
-        from base.services.websocket_service_registry import WebSocketServiceRegistry
-        service_id = payload.get("id") or payload.get("service_id")
-        if not service_id:
-            return {"success": False, "error": "L'identifiant du service ('id') est requis."}
-        registry = WebSocketServiceRegistry.get_instance(self.app)
-        removed = registry.unregister_service(service_id)
-        return {"success": removed, "id": service_id}
-
-    async def action_get_websocket_services(self, payload: dict = None):
-        """Action hook pour récupérer la liste de tous les services WebSocket avec leur état actif exclusif."""
-        from base.services.websocket_service_registry import WebSocketServiceRegistry
-        from base.repositories.setting_repository import SettingRepository
-        repo = SettingRepository(self)
-        registry = WebSocketServiceRegistry.get_instance(self.app)
-        services = await registry.list_services_enriched(repo)
-        return [s.to_dict() for s in services]
-
-    async def action_get_active_websocket_service(self, payload: dict = None):
-        """Action hook pour récupérer l'unique service WebSocket actif."""
-        from base.services.websocket_service_registry import WebSocketServiceRegistry
-        from base.repositories.setting_repository import SettingRepository
-        repo = SettingRepository(self)
-        registry = WebSocketServiceRegistry.get_instance(self.app)
-        active_id = await registry.get_active_service_id(repo)
-        desc = registry.get_service(active_id)
-        return desc.to_dict() if desc else None
-
-    # --- Process Manager Service Actions ---
-    async def action_register_process_manager_service(self, payload: dict):
-        """Action hook pour enregistrer un superviseur Process Manager depuis un module tiers ou base."""
-        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
-        registry = ProcessManagerServiceRegistry.get_instance(self.app)
-        desc = registry.register_service(
-            id=payload.get("id") or payload.get("service_id"),
-            name=payload.get("name", "Superviseur Process Manager personnalisé"),
-            description=payload.get("description", ""),
-            icon=payload.get("icon", "developer_board"),
-            config_url=payload.get("config_url", "/admin/base/settings/process-manager"),
-            module=payload.get("module", "custom"),
-            backend_type=payload.get("backend_type", "custom_module"),
-            extra=payload.get("extra")
-        )
-        res = desc.to_dict()
-        res["success"] = True
-        return res
-
-    async def action_unregister_process_manager_service(self, payload: dict):
-        """Action hook pour désenregistrer un superviseur Process Manager."""
-        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
-        service_id = payload.get("id") or payload.get("service_id")
-        if not service_id:
-            return {"success": False, "error": "L'identifiant du service ('id') est requis."}
-        registry = ProcessManagerServiceRegistry.get_instance(self.app)
-        removed = registry.unregister_service(service_id)
-        return {"success": removed, "id": service_id}
-
-    async def action_get_process_manager_services(self, payload: dict = None):
-        """Action hook pour récupérer la liste des superviseurs Process Manager avec leur état actif exclusif."""
-        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
-        from base.repositories.setting_repository import SettingRepository
-        repo = SettingRepository(self)
-        registry = ProcessManagerServiceRegistry.get_instance(self.app)
-        services = await registry.list_services_enriched(repo)
-        return [s.to_dict() for s in services]
-
-    async def action_get_active_process_manager_service(self, payload: dict = None):
-        """Action hook pour récupérer l'unique superviseur Process Manager actif."""
-        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
-        from base.repositories.setting_repository import SettingRepository
-        repo = SettingRepository(self)
-        registry = ProcessManagerServiceRegistry.get_instance(self.app)
-        active_id = await registry.get_active_service_id(repo)
-        desc = registry.get_service(active_id)
-        return desc.to_dict() if desc else None
-
-    # --- Task Engine Actions ---
     async def action_register_task_service(self, payload: dict):
         """Action hook pour enregistrer un moteur de tâches depuis un module tiers ou base."""
         from base.services.task_service_registry import TaskServiceRegistry
@@ -1945,95 +1090,6 @@ class Base(ApplicationModule):
         except Exception as e:
             print(f"Erreur lors de la synchronisation des permissions pour {self.dirname}: {e}")
 
-    async def sync_contact_categories(self):
-        """Synchronise les catégories de contacts déclarées avec la base de données."""
-        import uuid
-        if self.contact_categories:
-            from base.models.contact_model import ContactCategoryModel
-            from core.orm import select
-            
-            try:
-                async with self.app.db.get_session() as session:
-                    stmt = select(ContactCategoryModel)
-                    result = await session.execute(stmt)
-                    db_cats = {c.slug: c for c in result.scalars().all()}
-                    
-                    for c in self.contact_categories:
-                        slug = c.slug
-                        if slug in db_cats:
-                            db_c = db_cats[slug]
-                            if db_c.name != c.name or db_c.color != c.color:
-                                db_c.name = c.name
-                                db_c.color = c.color
-                        else:
-                            new_c = ContactCategoryModel(
-                                category_id=str(uuid.uuid4()),
-                                slug=slug,
-                                name=c.name,
-                                color=c.color
-                            )
-                            session.add(new_c)
-                    await session.commit()
-                    print(f"Catégories de contact synchronisées avec succès pour {self.dirname}")
-            except Exception as e:
-                print(f"Erreur lors de la synchronisation des catégories de contact pour {self.dirname}: {e}")
-
-    async def sync_branch_categories(self):
-        """Synchronise les catégories d'agences déclarées avec la base de données."""
-        import uuid
-        if self.branch_categories:
-            from base.models.branch_model import BranchCategoryModel
-            from core.orm import select
-            
-            try:
-                async with self.app.db.get_session() as session:
-                    stmt = select(BranchCategoryModel)
-                    result = await session.execute(stmt)
-                    db_branches = {b.slug: b for b in result.scalars().all()}
-                    
-                    for b in self.branch_categories:
-                        slug = b.slug
-                        title_key = getattr(b, "title_key", None)
-                        description_key = getattr(b, "description_key", None)
-                        icon = getattr(b, "icon", None)
-                        desc_text = getattr(b, "description", None) or icon
-                        b_module = getattr(b.module, "dirname", None) if getattr(b, "module", None) else None
-                        if slug in db_branches:
-                            db_b = db_branches[slug]
-                            if (
-                                db_b.name != b.name
-                                or db_b.title_key != title_key
-                                or db_b.description_key != description_key
-                                or db_b.icon != icon
-                                or db_b.description != desc_text
-                                or (b_module and db_b.module_name != b_module)
-                            ):
-                                db_b.name = b.name
-                                db_b.title_key = title_key
-                                db_b.description_key = description_key
-                                db_b.icon = icon
-                                db_b.description = desc_text
-                                if b_module:
-                                    db_b.module_name = b_module
-                        else:
-                            new_b = BranchCategoryModel(
-                                branch_category_id=str(uuid.uuid4()),
-                                slug=slug,
-                                name=b.name,
-                                title_key=title_key,
-                                description_key=description_key,
-                                icon=icon,
-                                description=desc_text,
-                                module_name=b_module
-                            )
-                            session.add(new_b)
-                    await session.commit()
-                    print(f"Catégories d'agence synchronisées avec succès pour {self.dirname}")
-            except Exception as e:
-                print(f"Erreur lors de la synchronisation des catégories d'agences pour {self.dirname}: {e}")
-            except Exception as e:
-                print(f"Erreur lors de la synchronisation des catégories d'agences pour {self.dirname}: {e}")
-
     async def load_installer(self):
         self.init_load()
 
@@ -2106,8 +1162,6 @@ class Base(ApplicationModule):
         special_admin_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
         special_admin_router.add_route("/update", ModulesWebController.update, methods=["GET"])
         special_admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
-        special_admin_router.add_route("/contacts", ContactsWebController.admin_contacts, methods=["GET"])
-        special_admin_router.add_route("/branches", BranchesWebController.admin_branches, methods=["GET"])
         special_admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
         special_admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
         special_admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
@@ -2145,7 +1199,6 @@ class Base(ApplicationModule):
         self.add_404_not_found()
         self.add_widgets()
         self.add_navigation()
-        self.add_ws_function()
         self.add_middlewares()
 
         from .components import (
@@ -2316,11 +1369,6 @@ class Base(ApplicationModule):
                     {"label": "Sessions actives", "icon": "name=devices&fill=white", "url": "/admin/base/users#/sessions", "required_permission": "base.users:read"},
                     {"label": "Logs d'activité", "icon": "name=history&fill=white", "url": "/admin/base/users#/logs", "required_permission": "base.users:read"},
                 ]},
-                {"label": "Contacts", "icon": "name=contact_page&fill=white", "url": "/admin/base/contacts", "required_permission": "base.contacts:read"},
-                {"label": "Agences", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches", "required_permission": "base.branches:read", "children": [
-                    {"label": "Succursales", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches", "required_permission": "base.branches:read"},
-                    {"label": "Référentiel Géo", "icon": "name=public&fill=white", "url": "/admin/base/settings#/geo", "required_permission": "base.branches:read"},
-                ]},
                 {"label": "Médiathèque", "icon": "name=perm_media&fill=white", "url": "/admin/base/media", "required_permission": "base.media:read"},
                 {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin", "children": [
                     {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin"},
@@ -2334,14 +1382,9 @@ class Base(ApplicationModule):
                     {"label": "Sites Web", "icon": "name=web&fill=white", "url": "/admin/base/settings#/websites", "required_permission": "base.settings:write"},
                     {"label": "Sécurité & Auth", "icon": "name=security&fill=white", "url": "/admin/base/settings#/auth-extensions", "required_permission": "base.settings:write"},
                     {"label": "Serveurs SMTP", "icon": "name=mail&fill=white", "url": "/admin/base/settings#/email", "required_permission": "base.settings:write"},
-                    {"label": "Devises & Taux", "icon": "name=payments&fill=white", "url": "/admin/base/settings#/currencies", "required_permission": "base.settings:write"},
-                    {"label": "Taxes & Fiscalité", "icon": "name=receipt_long&fill=white", "url": "/admin/base/settings#/taxes", "required_permission": "base.settings:write"},
-                    {"label": "Géographie", "icon": "name=public&fill=white", "url": "/admin/base/settings#/geo", "required_permission": "base.settings:write"},
                     {"label": "Stockage", "icon": "name=inventory_2&fill=white", "url": "/admin/base/settings#/storage", "required_permission": "base.settings:write"},
                     {"label": "Performances & Cache", "icon": "name=speed&fill=white", "url": "/admin/base/settings#/cache", "required_permission": "base.settings:write"},
                     {"label": "Tâches planifiées", "icon": "name=schedule&fill=white", "url": "/admin/base/settings#/tasks", "required_permission": "base.settings:write"},
-                    {"label": "Serveur WebSocket", "icon": "name=sync_alt&fill=white", "url": "/admin/base/settings#/websocket", "required_permission": "base.settings:write"},
-                    {"label": "Superviseur Process", "icon": "name=terminal&fill=white", "url": "/admin/base/settings#/process-manager", "required_permission": "base.settings:write"},
                     {"label": "Serveur ASGI & Workers", "icon": "name=dns&fill=white", "url": "/admin/base/settings#/server", "required_permission": "base.settings:write"},
                     {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:write"},
                     {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/appearance#/languages", "required_permission": "base.settings:write"},
@@ -2364,25 +1407,6 @@ class Base(ApplicationModule):
             ]
         )
 
-    def add_ws_function(self):
-        @self.register_ws_function()
-        async def ping(params, client):
-            import asyncio
-            await asyncio.sleep(2)
-            await self.app.websocket_manager.broadcast(f"Ping received from client {client.id}")
-            await asyncio.sleep(2)
-            await self.app.websocket_manager.send_to(client.id, f"Direct response to client {client.id}")
-            return {"message": "pong", "received": params}
-
-        @self.register_ws_function("base.ping")
-        async def base_ping(params, client):
-            import asyncio
-            await asyncio.sleep(2)
-            await self.app.websocket_manager.broadcast(f"Ping received from client {client.id}")
-            await asyncio.sleep(2)
-            await self.app.websocket_manager.send_to(client.id, f"Direct response to client {client.id}")
-            return {"message": "pong", "received": params}
-        
     def add_middlewares(self):
         from base.middlewares import auth_required_middleware, jwt_auth_middleware
 

@@ -272,3 +272,7 @@ modules/**/static/**/*.css
 !base/static/melodiJS/**
 !scripts/*.js
 
+# Centralized vendor directory for python dependencies
+vendor/
+
+

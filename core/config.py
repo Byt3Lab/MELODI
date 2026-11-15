@@ -21,6 +21,8 @@ def _get_base_app_version():
 class Config:
     APP_VERSION = _get_base_app_version()
     PATH_DIR_RACINE = PATH_DIR_RACINE
+    PATH_DIR_BASE = PATH_DIR_RACINE
+    PATH_DIR_VENDOR = join_paths(PATH_DIR_RACINE, "vendor")
     PATH_DIR_CONFIG = PATH_DIR_CONFIG
     PATH_DIR_CORE = PATH_DIR_CORE
     PATH_DIR_BASE_MODULE = PATH_DIR_BASE_MODULE

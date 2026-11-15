@@ -18,10 +18,12 @@ flowchart TD
     D --> E["05. Communication Inter-Modules<br/><i>(Découplage strict, Jointures logiques sans FK)</i>"]
     E --> F["06. Sous-Systèmes Avancés<br/><i>(Tâches async, Mail, Storage, WebSockets)</i>"]
     F --> G["07. Référence Complète de l'API Core<br/><i>(Classes, Méthodes, Signatures, Exemples)</i>"]
+    G --> H["08. Dépendances & Vendor<br/><i>(CentralVendorManager, /vendor/, depends_python)</i>"]
     
     style A fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
     style D fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
     style G fill:#fff3e0,stroke:#f57c00,stroke-width:2px;
+    style H fill:#f3e5f5,stroke:#8e24aa,stroke-width:2px;
 ```
 
 ---
@@ -35,8 +37,9 @@ flowchart TD
 | **03** | [Le Module Base](03_base_module.md) | Analyse du socle opérationnel : Utilisateurs, Rôles, Permissions, Contacts universels, Agences géographiques, et Registres de services. |
 | **04** | [Guide de Création de Module (Tutoriel Pas-à-Pas)](04_module_creation_guide.md) | Tutoriel fil rouge guidé pour concevoir un module complet de gestion de flotte automobile (*MELODI Fleet*) : Modèles, Services, API REST, UI Jinja2, et I18n. |
 | **05** | [Communication Inter-Modules & Découplage](05_inter_module_communication.md) | La règle d'or architecturale : Pourquoi aucune clé étrangère physique n'est requise entre modules, relations logiques et interception de cycle de vie par hooks. |
-| **06** | [Sous-Systèmes d'Infrastructure](06_subsystems_reference.md) | Fonctionnement des tâches de fond (`tasks`), de l'envoi d'emails transactionnels (`mail`), du stockage hybride de fichiers (`file_management`) et des WebSockets temps réel. |
+| **06** | [Sous-Systèmes d'Infrastructure](06_subsystems_reference.md) | Fonctionnement des tâches de fond (`tasks`), de l'envoi d'emails transactionnels (`mail`), du stockage hybride de fichiers (`file_management`) et des services découplés (`melodi_ws`, `melodi_pm`). |
 | **07** | [Référence Complète de l'API Core](07_core_api_reference.md) | Dictionnaire technique exhaustif : chaque classe, gestionnaire et méthode avec son rôle en ingénierie logicielle, sa signature exacte et un snippet d'exemple. |
+| **08** | [Gestion des Dépendances & Vendor](08_dependency_and_vendor_management.md) | Gestion centralisée des dépendances Python par module via `CentralVendorManager`, dossier `/vendor/`, isolation automatique des conflits et métadonnées `depends_python`. |
 
 ---
 

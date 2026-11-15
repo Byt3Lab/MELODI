@@ -10,7 +10,7 @@ Le répertoire `core/` contient le moteur de l'application MELODI ERP. Il fourni
 ## 1. Composants et Abstractions Principales
 
 ### `Application` (`core/application.py`)
-- **Rôle** : Chef d'orchestre de l'application ERP. Il détient les instances globales : `config`, `db`, `module_manager`, `admin_router`, `api_router`, `public_router`, `hook_manager`, `storage`, `websocket_manager`, `email_manager`, `cache`, `component_registry`.
+- **Rôle** : Chef d'orchestre de l'application ERP. Il détient les instances globales : `config`, `db`, `module_manager`, `admin_router`, `api_router`, `public_router`, `hook_manager`, `storage`, `mail_service`, `task_manager`, `cache`, `component_registry` et orchestre l'environnement de dépendances via `CentralVendorManager`.
 - **Méthodes clés** :
   - `build()` : Initialise et charge le module `base` puis l'ensemble des modules applicatifs.
   - `init_rbac_cache()` : Charge les rôles, permissions et agences dans `self.cache`.
