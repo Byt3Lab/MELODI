@@ -29,19 +29,11 @@ export const store = new MelodiStore({
     services: [],
     currencies: [],
     defaultCurrency: 'XAF',
-    rates: [],
-    websites: [],
-    activeWebSite: 'base',
     authExtensions: { filters: [], middlewares: [], extensions: [] },
     storageSettings: { default_backend: 'local', active_backends: [], all_backends: [], local_path: './storage' },
     cacheStats: { driver: 'memory', keys_count: 0, hit_ratio: 0, memory_usage_mb: 0, status: 'actif' },
     geoData: { countries: [], timezones: [], timezones_by_country: {} },
-    geoCountries: [],
-    geoRegions: [],
-    geoCities: [],
-    geoZones: [],
     smtpAccounts: [],
-    taxesData: { zones: [], taxes: [], rules: [], countries: [] },
     pmStatus: null,
     wsStatus: null,
     serverMetrics: null,
@@ -67,23 +59,6 @@ export const store = new MelodiStore({
         state.defaultCurrency = defaultCurrency;
       }
     },
-    SET_RATES(state, data) {
-      state.rates = data || [];
-    },
-    SET_WEBSITES(state, payload) {
-      if (!payload) {
-        state.websites = [];
-        state.activeWebSite = 'base';
-        return;
-      }
-      const sites = payload.sites || (Array.isArray(payload) ? payload : []);
-      const activeSite = payload.active_site || payload.activeWebSite || 'base';
-      state.websites = sites.map((s) => ({
-        ...s,
-        is_active: s.module_name === activeSite,
-      }));
-      state.activeWebSite = activeSite;
-    },
     SET_AUTH_EXTENSIONS(state, data) {
       state.authExtensions = data || { filters: [], middlewares: [], extensions: [] };
     },
@@ -96,23 +71,8 @@ export const store = new MelodiStore({
     SET_GEO_DATA(state, data) {
       state.geoData = data || { countries: [], timezones: [], timezones_by_country: {} };
     },
-    SET_GEO_COUNTRIES(state, data) {
-      state.geoCountries = data || [];
-    },
-    SET_GEO_REGIONS(state, data) {
-      state.geoRegions = data || [];
-    },
-    SET_GEO_CITIES(state, data) {
-      state.geoCities = data || [];
-    },
-    SET_GEO_ZONES(state, data) {
-      state.geoZones = data || [];
-    },
     SET_SMTP_ACCOUNTS(state, data) {
       state.smtpAccounts = data || [];
-    },
-    SET_TAXES_DATA(state, data) {
-      state.taxesData = data || { zones: [], taxes: [], rules: [], countries: [] };
     },
     SET_PM_STATUS(state, data) {
       state.pmStatus = data;
@@ -129,8 +89,8 @@ export const store = new MelodiStore({
     SET_LOADING(state, val) {
       state.loading = !!val;
     },
-    SET_ERROR(state, err) {
-      state.error = err;
+    SET_ERROR(state, msg) {
+      state.error = msg;
     },
     SET_SUCCESS_MESSAGE(state, msg) {
       state.successMessage = msg;
@@ -144,7 +104,6 @@ export const store = new MelodiStore({
         dispatch('fetchServices'),
         dispatch('fetchCurrencies'),
         dispatch('fetchGeoData'),
-        dispatch('fetchWebSites'),
       ]);
     },
 
@@ -156,7 +115,7 @@ export const store = new MelodiStore({
           commit('SET_SETTINGS', data);
           return data;
         }
-      } catch (e) {
+      } catch (e: any) {
         commit('SET_ERROR', e.message || 'Erreur chargement paramètres');
       }
       return null;
@@ -174,7 +133,7 @@ export const store = new MelodiStore({
           commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur lors de la sauvegarde');
           return false;
         }
-      } catch (e) {
+      } catch (e: any) {
         commit('SET_ERROR', e.message || 'Erreur réseau');
         return false;
       }
@@ -198,77 +157,18 @@ export const store = new MelodiStore({
           commit('SET_GEO_DATA', data);
         }
       } catch (e) {
-        console.error('Erreur chargement geo-data', e);
-      }
-    },
-
-    async fetchWebSites({ commit }) {
-      try {
-        const res = await window.melodi.api.get('/api/base/settings/web-sites');
-        const payload = (res && res.data && (res.data.sites || Array.isArray(res.data)))
-          ? res.data
-          : (res && (res.sites || Array.isArray(res)))
-            ? res
-            : (res && res.data)
-              ? res.data
-              : null;
-        if (payload) {
-          commit('SET_WEBSITES', payload);
-        }
-      } catch (e) {
-        console.error('Erreur chargement web-sites', e);
-      }
-    },
-
-    async setActiveWebSite({ commit, dispatch }, moduleName) {
-      commit('SET_ERROR', null);
-      try {
-        const res = await window.melodi.api.post('/api/base/settings/web-sites/set-active', { module_name: moduleName });
-        const success = (res && res.success !== false) || (res && res.data && res.data.success !== false);
-        if (success) {
-          const msg = (res && res.message) || (res && res.data && res.data.message) || `Site web par défaut défini sur '${moduleName}'`;
-          commit('SET_SUCCESS_MESSAGE', msg);
-          await dispatch('fetchWebSites');
-          return true;
-        } else {
-          const err = (res && res.error) || (res && res.data && res.data.error) || 'Erreur définition site par défaut';
-          commit('SET_ERROR', typeof err === 'string' ? err : (err.message || 'Erreur définition site par défaut'));
-          return false;
-        }
-      } catch (e: any) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
-        return false;
-      }
-    },
-
-    async setDefaultWebSite({ dispatch }, moduleName) {
-      return dispatch('setActiveWebSite', moduleName);
-    },
-
-    async clearActiveWebSite({ commit, dispatch }) {
-      commit('SET_ERROR', null);
-      try {
-        const res = await window.melodi.api.post('/api/base/settings/web-sites/clear', {});
-        const success = (res && res.success !== false) || (res && res.data && res.data.success !== false);
-        if (success) {
-          const msg = (res && res.message) || (res && res.data && res.data.message) || 'Site réinitialisé sur le portail par défaut';
-          commit('SET_SUCCESS_MESSAGE', msg);
-          await dispatch('fetchWebSites');
-          return true;
-        } else {
-          const err = (res && res.error) || (res && res.data && res.data.error) || 'Erreur réinitialisation site';
-          commit('SET_ERROR', typeof err === 'string' ? err : (err.message || 'Erreur réinitialisation site'));
-          return false;
-        }
-      } catch (e: any) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
-        return false;
+        // Optionnel si le module melodi_geo est actif ou absent
       }
     },
 
     async fetchCurrencies({ commit }) {
       try {
-        const res = await window.melodi.api.get('/api/base/settings/currencies');
+        let res = null;
+        try {
+          res = await window.melodi.api.get('/api/base/currencies');
+        } catch {
+          res = await window.melodi.api.get('/api/base/settings/currencies');
+        }
         const list = extractList(res);
         const defaultCurr = (res && res.default_currency) ||
                             (res && res.data && res.data.default_currency) ||
@@ -278,124 +178,37 @@ export const store = new MelodiStore({
           defaultCurrency: defaultCurr,
         });
       } catch (e) {
-        console.error('Erreur chargement devises', e);
-      }
-    },
-
-    async setDefaultCurrency({ commit, dispatch }, currencyCode) {
-      commit('SET_ERROR', null);
-      try {
-        const res = await window.melodi.api.post('/api/base/settings/currencies/set-default', { code: currencyCode });
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || `Devise par défaut définie sur ${currencyCode}`);
-          dispatch('fetchCurrencies');
-          dispatch('fetchSettings');
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur changement devise par défaut');
-          return false;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
-        return false;
-      }
-    },
-
-    async saveCurrency({ commit, dispatch }, form) {
-      try {
-        const res = await window.melodi.api.post('/api/base/settings/currencies', form);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Devise enregistrée');
-          dispatch('fetchCurrencies');
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur enregistrement devise');
-          return false;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
-        return false;
-      }
-    },
-
-    async deleteCurrency({ commit, dispatch }, code) {
-      try {
-        const res = await window.melodi.api.delete(`/api/base/settings/currencies?code=${code}`);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', 'Devise supprimée');
-          dispatch('fetchCurrencies');
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur suppression devise');
-          return false;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
-        return false;
-      }
-    },
-
-    async fetchRates({ commit }) {
-      try {
-        const res = await window.melodi.api.get('/api/base/settings/currencies/rates');
-        const list = extractList(res);
-        commit('SET_RATES', list);
-      } catch (e) {
-        console.error('Erreur chargement taux', e);
-      }
-    },
-
-    async saveRate({ commit, dispatch }, form) {
-      try {
-        const res = await window.melodi.api.post('/api/base/settings/currencies/rates', form);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', 'Taux de change enregistré');
-          dispatch('fetchRates');
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur enregistrement taux');
-          return false;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
-        return false;
-      }
-    },
-
-    async deleteRate({ commit, dispatch }, fromCurr, toCurr) {
-      try {
-        const res = await window.melodi.api.delete(`/api/base/settings/currencies/rates?from_currency=${fromCurr}&to_currency=${toCurr}`);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', 'Taux de change supprimé');
-          dispatch('fetchRates');
-          return true;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur suppression');
+        // Fallback sans bloquer
       }
     },
 
     async fetchAuthExtensions({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/auth-extensions');
-        commit('SET_AUTH_EXTENSIONS', extractData(res, { filters: [], middlewares: [], extensions: [] }));
+        const data = extractData(res, { filters: [], middlewares: [], extensions: [] });
+        commit('SET_AUTH_EXTENSIONS', data);
       } catch (e) {
-        console.error('Erreur chargement extensions auth', e);
+        console.error('Erreur auth extensions', e);
       }
     },
 
-    async toggleAuthExtension({ commit, dispatch }, { id, type, enabled }) {
+    async toggleAuthExtension({ commit, dispatch }, { type, name, enable }) {
+      commit('SET_ERROR', null);
       try {
-        const res = await window.melodi.api.post('/api/base/settings/auth-extensions/toggle', { id, type, enabled });
+        const res = await window.melodi.api.post('/api/base/settings/auth-extensions/toggle', {
+          type,
+          name,
+          enable,
+        });
         if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Statut mis à jour');
+          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Extension mise à jour');
           dispatch('fetchAuthExtensions');
           return true;
         } else {
           commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur mise à jour');
           return false;
         }
-      } catch (e) {
+      } catch (e: any) {
         commit('SET_ERROR', e.message || 'Erreur réseau');
         return false;
       }
@@ -404,24 +217,26 @@ export const store = new MelodiStore({
     async fetchStorageSettings({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/storage');
-        commit('SET_STORAGE_SETTINGS', extractData(res, {}));
+        const data = extractData(res);
+        commit('SET_STORAGE_SETTINGS', data);
       } catch (e) {
-        console.error('Erreur chargement stockage', e);
+        console.error('Erreur stockage', e);
       }
     },
 
-    async saveStorageSettings({ commit, dispatch }, data) {
+    async saveStorageSettings({ commit, dispatch }, form) {
+      commit('SET_ERROR', null);
       try {
-        const res = await window.melodi.api.post('/api/base/settings/storage', data);
+        const res = await window.melodi.api.post('/api/base/settings/storage', form);
         if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Paramètres de stockage enregistrés');
+          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Configuration stockage enregistrée');
           dispatch('fetchStorageSettings');
           return true;
         } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur enregistrement stockage');
+          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur sauvegarde stockage');
           return false;
         }
-      } catch (e) {
+      } catch (e: any) {
         commit('SET_ERROR', e.message || 'Erreur réseau');
         return false;
       }
@@ -430,222 +245,106 @@ export const store = new MelodiStore({
     async fetchCacheStats({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/cache/stats');
-        commit('SET_CACHE_STATS', extractData(res, {}));
+        const data = extractData(res);
+        commit('SET_CACHE_STATS', data);
       } catch (e) {
-        console.error('Erreur chargement cache stats', e);
+        console.error('Erreur cache', e);
       }
     },
 
     async clearCache({ commit, dispatch }) {
       try {
-        const res = await window.melodi.api.post('/api/base/settings/cache/clear');
+        const res = await window.melodi.api.post('/api/base/settings/cache/clear', {});
         if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Cache système purgé');
+          commit('SET_SUCCESS_MESSAGE', 'Cache vidé avec succès !');
           dispatch('fetchCacheStats');
           return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur purge cache');
-          return false;
         }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
-        return false;
+      } catch (e: any) {
+        commit('SET_ERROR', e.message || 'Erreur lors du vidage du cache');
       }
+      return false;
     },
 
     async fetchSmtpAccounts({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/smtp-accounts');
-        commit('SET_SMTP_ACCOUNTS', extractList(res));
+        const list = extractList(res);
+        commit('SET_SMTP_ACCOUNTS', list);
       } catch (e) {
         console.error('Erreur chargement comptes SMTP', e);
       }
     },
 
-    async saveSmtpAccount({ commit, dispatch }, form) {
+    async saveSmtpAccount({ commit, dispatch }, account) {
+      commit('SET_ERROR', null);
       try {
-        const res = await window.melodi.api.post('/api/base/settings/smtp-accounts', form);
+        const res = await window.melodi.api.post('/api/base/settings/smtp-accounts', account);
         if (res && res.data && res.data.success) {
           commit('SET_SUCCESS_MESSAGE', res.data.message || 'Compte SMTP enregistré');
           dispatch('fetchSmtpAccounts');
           return true;
         } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur enregistrement SMTP');
+          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur enregistrement');
           return false;
         }
-      } catch (e) {
+      } catch (e: any) {
         commit('SET_ERROR', e.message || 'Erreur réseau');
         return false;
       }
     },
 
-    async deleteSmtpAccount({ commit, dispatch }, smtpId) {
+    async deleteSmtpAccount({ commit, dispatch }, accountId) {
       try {
-        const res = await window.melodi.api.post('/api/base/settings/smtp-accounts/delete', { smtp_id: smtpId });
+        const res = await window.melodi.api.post('/api/base/settings/smtp-accounts/delete', { id: accountId });
         if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Compte SMTP supprimé');
+          commit('SET_SUCCESS_MESSAGE', 'Compte SMTP supprimé');
           dispatch('fetchSmtpAccounts');
           return true;
         } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur suppression SMTP');
+          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur suppression');
           return false;
         }
-      } catch (e) {
+      } catch (e: any) {
         commit('SET_ERROR', e.message || 'Erreur réseau');
         return false;
       }
     },
 
-    async sendTestEmail({ commit }, email) {
+    async testEmail({ commit }, payload) {
       try {
-        const res = await window.melodi.api.post('/api/base/settings/email/test', { email });
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || `Email envoyé à ${email}`);
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Échec envoi email test');
-          return false;
-        }
-      } catch (e) {
+        const res = await window.melodi.api.post('/api/base/settings/email/test', payload);
+        return res && res.data ? res.data : { success: false, message: 'Réponse vide' };
+      } catch (e: any) {
         commit('SET_ERROR', e.message || 'Erreur envoi email test');
         return false;
       }
     },
 
-    async fetchTaxes({ commit }) {
-      try {
-        const res = await window.melodi.api.get('/api/base/settings/taxes');
-        commit('SET_TAXES_DATA', extractData(res, { zones: [], taxes: [], rules: [], countries: [] }));
-      } catch (e) {
-        console.error('Erreur chargement taxes', e);
-      }
-    },
-
-    async saveTax({ commit, dispatch }, form) {
-      try {
-        const res = await window.melodi.api.post('/api/base/settings/taxes', form);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Taxe enregistrée');
-          dispatch('fetchTaxes');
-          return true;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur enregistrement taxe');
-      }
-      return false;
-    },
-
-    async deleteTax({ commit, dispatch }, taxId) {
-      try {
-        const res = await window.melodi.api.delete(`/api/base/settings/taxes?tax_id=${taxId}`);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', 'Taxe supprimée');
-          dispatch('fetchTaxes');
-          return true;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur suppression taxe');
-      }
-      return false;
-    },
-
-    async saveTaxZone({ commit, dispatch }, form) {
-      try {
-        const res = await window.melodi.api.post('/api/base/settings/tax-zones', form);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Zone fiscale enregistrée');
-          dispatch('fetchTaxes');
-          return true;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur enregistrement zone fiscale');
-      }
-      return false;
-    },
-
-    async deleteTaxZone({ commit, dispatch }, taxZoneId) {
-      try {
-        const res = await window.melodi.api.delete(`/api/base/settings/tax-zones?tax_zone_id=${taxZoneId}`);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', 'Zone fiscale supprimée');
-          dispatch('fetchTaxes');
-          return true;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur suppression zone');
-      }
-      return false;
-    },
-
-    async saveTaxRule({ commit, dispatch }, form) {
-      try {
-        const res = await window.melodi.api.post('/api/base/settings/tax-rules', form);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Règle fiscale enregistrée');
-          dispatch('fetchTaxes');
-          return true;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur enregistrement règle');
-      }
-      return false;
-    },
-
-    async deleteTaxRule({ commit, dispatch }, taxRuleId) {
-      try {
-        const res = await window.melodi.api.delete(`/api/base/settings/tax-rules?tax_rule_id=${taxRuleId}`);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', 'Règle fiscale supprimée');
-          dispatch('fetchTaxes');
-          return true;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur suppression règle');
-      }
-      return false;
-    },
-
     async fetchProcessManager({ commit }) {
       try {
-        const res = await window.melodi.api.get('/api/base/settings/process-manager');
-        commit('SET_PM_STATUS', extractData(res));
+        const res = await window.melodi.api.post('/api/base/settings/test-connection', {
+          target: 'process_manager',
+        });
+        const data = res && res.data ? res.data : res;
+        commit('SET_PM_STATUS', data);
+        return data;
       } catch (e) {
-        console.error('Erreur chargement PM', e);
+        commit('SET_PM_STATUS', { success: false, message: 'Injoignable' });
       }
-    },
-
-    async reloadProcessManager({ commit, dispatch }) {
-      try {
-        const res = await window.melodi.api.post('/api/base/settings/process-manager/reload');
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Superviseur rechargé');
-          dispatch('fetchProcessManager');
-          return true;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur rechargement PM');
-      }
-      return false;
+      return null;
     },
 
     async fetchWebSocket({ commit }) {
       try {
-        const res = await window.melodi.api.get('/api/base/settings/websocket/status');
-        commit('SET_WS_STATUS', extractData(res));
+        const res = await window.melodi.api.post('/api/base/settings/test-connection', {
+          target: 'websocket',
+        });
+        const data = res && res.data ? res.data : res;
+        commit('SET_WS_STATUS', data);
+        return data;
       } catch (e) {
-        console.error('Erreur chargement WebSocket', e);
-      }
-    },
-
-    async pingWebSocket({ commit }) {
-      try {
-        const res = await window.melodi.api.post('/api/base/settings/websocket/test-ping');
-        const data = extractData(res);
-        if (data) {
-          return data;
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur WS Ping');
+        commit('SET_WS_STATUS', { success: false, message: 'Injoignable' });
       }
       return null;
     },
@@ -653,42 +352,49 @@ export const store = new MelodiStore({
     async fetchLicense({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/license');
-        commit('SET_LICENSE_INFO', extractData(res));
+        const data = extractData(res);
+        commit('SET_LICENSE_INFO', data);
+        return data;
       } catch (e) {
-        console.error('Erreur chargement licence', e);
+        console.error('Erreur licence', e);
       }
+      return null;
     },
 
     async activateLicense({ commit, dispatch }, licenseKey) {
+      commit('SET_ERROR', null);
       try {
-        const res = await window.melodi.api.post('/api/base/settings/license/activate', { license_key: licenseKey });
+        const res = await window.melodi.api.post('/api/base/settings/license/activate', {
+          license_key: licenseKey,
+        });
         if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Licence activée avec succès');
+          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Licence activée avec succès !');
           dispatch('fetchLicense');
           return true;
         } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Échec activation licence');
+          commit('SET_ERROR', (res && res.data && res.data.error) || 'Clé de licence invalide');
           return false;
         }
-      } catch (e) {
+      } catch (e: any) {
         commit('SET_ERROR', e.message || 'Erreur activation');
         return false;
       }
     },
 
     async syncHub({ commit, dispatch }) {
+      commit('SET_ERROR', null);
       try {
-        const res = await window.melodi.api.post('/api/base/settings/hub/sync');
+        const res = await window.melodi.api.post('/api/base/settings/hub/sync', {});
         if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Synchronisation avec le Hub MELODI réussie');
+          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Synchronisation avec le Hub réussie !');
           dispatch('fetchLicense');
           return true;
         } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur synchronisation hub');
+          commit('SET_ERROR', (res && res.data && res.data.error) || 'Échec de synchronisation avec le Hub');
           return false;
         }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
+      } catch (e: any) {
+        commit('SET_ERROR', e.message || 'Erreur de connexion au Hub');
         return false;
       }
     },
@@ -696,232 +402,42 @@ export const store = new MelodiStore({
     async fetchServerMetrics({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/settings/server-metrics');
-        commit('SET_SERVER_METRICS', extractData(res));
+        const data = extractData(res);
+        commit('SET_SERVER_METRICS', data);
+        return data;
       } catch (e) {
         console.error('Erreur métriques serveur', e);
       }
+      return null;
     },
 
-    async saveServerWorkers({ commit, dispatch }, workers) {
+    async saveServerWorkers({ commit, dispatch }, numWorkers) {
+      commit('SET_ERROR', null);
       try {
-        const res = await window.melodi.api.post('/api/base/settings/server-workers', { num_workers: workers });
+        const res = await window.melodi.api.post('/api/base/settings/server-workers', {
+          num_workers: numWorkers,
+        });
         if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Workers enregistrés');
-          dispatch('fetchServerMetrics');
+          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Configuration des workers enregistrée');
           dispatch('fetchSettings');
           return true;
         } else {
           commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur enregistrement workers');
+          return false;
         }
-      } catch (e) {
+      } catch (e: any) {
         commit('SET_ERROR', e.message || 'Erreur réseau');
+        return false;
       }
-      return false;
     },
 
     async testConnection({ commit }, payload) {
       try {
         const res = await window.melodi.api.post('/api/base/settings/test-connection', payload);
         return res && res.data ? res.data : { success: false, message: 'Réponse vide' };
-      } catch (e) {
+      } catch (e: any) {
         return { success: false, message: e.message || 'Erreur lors du test de connexion' };
       }
     },
-
-    // ─── Geo Actions ──────────────────────────────────────────────────────────
-
-    async fetchGeoCountries({ commit }, search = '') {
-      try {
-        const query = search ? `?search=${encodeURIComponent(search)}` : '';
-        const res = await window.melodi.api.get(`/api/base/geo/countries${query}`);
-        const list = extractList(res);
-        commit('SET_GEO_COUNTRIES', list);
-        return list;
-      } catch (e) {
-        console.error('Erreur chargement pays', e);
-      }
-      return [];
-    },
-
-    async saveGeoCountry({ commit, dispatch }, form) {
-      try {
-        const res = await window.melodi.api.post('/api/base/geo/countries', form);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Pays enregistré');
-          dispatch('fetchGeoCountries');
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur enregistrement pays');
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
-      }
-      return false;
-    },
-
-    async deleteGeoCountry({ commit, dispatch }, codeIso) {
-      try {
-        const res = await window.melodi.api.delete(`/api/base/geo/countries?country_id=${codeIso}`);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', 'Pays supprimé');
-          dispatch('fetchGeoCountries');
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur suppression pays');
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur suppression pays');
-      }
-      return false;
-    },
-
-    async fetchGeoRegions({ commit }, countryId) {
-      try {
-        if (!countryId) {
-          commit('SET_GEO_REGIONS', []);
-          return [];
-        }
-        const res = await window.melodi.api.get(`/api/base/geo/countries/${countryId}/regions`);
-        const list = extractList(res);
-        commit('SET_GEO_REGIONS', list);
-        return list;
-      } catch (e) {
-        console.error('Erreur chargement régions', e);
-      }
-      return [];
-    },
-
-    async saveGeoRegion({ commit, dispatch }, form) {
-      try {
-        const res = await window.melodi.api.post('/api/base/geo/regions', form);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Région enregistrée');
-          if (form.country_id) {
-            dispatch('fetchGeoRegions', form.country_id);
-          }
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur enregistrement région');
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
-      }
-      return false;
-    },
-
-    async deleteGeoRegion({ commit, dispatch }, { regionId, countryId }) {
-      try {
-        const res = await window.melodi.api.delete(`/api/base/geo/regions?region_id=${regionId}`);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', 'Région supprimée');
-          if (countryId) {
-            dispatch('fetchGeoRegions', countryId);
-          }
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur suppression région');
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur suppression région');
-      }
-      return false;
-    },
-
-    async fetchGeoCities({ commit }, regionId) {
-      try {
-        if (!regionId) {
-          commit('SET_GEO_CITIES', []);
-          return [];
-        }
-        const res = await window.melodi.api.get(`/api/base/geo/regions/${regionId}/cities`);
-        const list = extractList(res);
-        commit('SET_GEO_CITIES', list);
-        return list;
-      } catch (e) {
-        console.error('Erreur chargement villes', e);
-      }
-      return [];
-    },
-
-    async saveGeoCity({ commit, dispatch }, form) {
-      try {
-        const res = await window.melodi.api.post('/api/base/geo/cities', form);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Ville enregistrée');
-          if (form.region_id) {
-            dispatch('fetchGeoCities', form.region_id);
-          }
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur enregistrement ville');
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
-      }
-      return false;
-    },
-
-    async deleteGeoCity({ commit, dispatch }, { cityId, regionId }) {
-      try {
-        const res = await window.melodi.api.delete(`/api/base/geo/cities?city_id=${cityId}`);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', 'Ville supprimée');
-          if (regionId) {
-            dispatch('fetchGeoCities', regionId);
-          }
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur suppression ville');
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur suppression ville');
-      }
-      return false;
-    },
-
-    async fetchGeoZones({ commit }) {
-      try {
-        const res = await window.melodi.api.get('/api/base/geo/zones');
-        const list = extractList(res);
-        commit('SET_GEO_ZONES', list);
-        return list;
-      } catch (e) {
-        console.error('Erreur chargement zones', e);
-      }
-      return [];
-    },
-
-    async saveGeoZone({ commit, dispatch }, form) {
-      try {
-        const res = await window.melodi.api.post('/api/base/geo/zones', form);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', res.data.message || 'Zone géographique enregistrée');
-          dispatch('fetchGeoZones');
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur enregistrement zone');
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur réseau');
-      }
-      return false;
-    },
-
-    async deleteGeoZone({ commit, dispatch }, zoneId) {
-      try {
-        const res = await window.melodi.api.delete(`/api/base/geo/zones?zone_id=${zoneId}`);
-        if (res && res.data && res.data.success) {
-          commit('SET_SUCCESS_MESSAGE', 'Zone supprimée');
-          dispatch('fetchGeoZones');
-          return true;
-        } else {
-          commit('SET_ERROR', (res && res.data && res.data.error) || 'Erreur suppression zone');
-        }
-      } catch (e) {
-        commit('SET_ERROR', e.message || 'Erreur suppression zone');
-      }
-      return false;
-    },
-
   },
 });

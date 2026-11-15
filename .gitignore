@@ -31,6 +31,7 @@ learn.py
 todo.md
 static/
 !base/static/
+!base/static/spa/modules/
 models.txt
 
 # Distribution / packaging

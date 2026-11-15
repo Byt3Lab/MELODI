@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import builtins
 import json
 import logging
 import os
@@ -18,56 +19,121 @@ from packaging.version import Version
 logger = logging.getLogger("core.vendor_manager")
 
 
-class ScopedVendorImporter(MetaPathFinder):
+class ScopedVendorImporter:
     """
-    Hook d'import contextuel (sys.meta_path).
+    Hook d'import contextuel (builtins.__import__).
     Lorsqu'un module est isolé dans /vendor/isolated/<module_name>/,
-    tous les imports exécutés depuis 'modules/<module_name>/' pour ce paquet
-    sont automatiquement résolus dans son dossier privé.
+    tous les imports exécutés depuis 'modules/<module_name>/' ou depuis
+    ses sous-dépendances privées sont automatiquement résolus dans son dossier privé,
+    même si une autre version du paquet est déjà présente dans sys.modules.
     """
 
     def __init__(self, vendor_manager: "CentralVendorManager"):
         self.vendor_manager = vendor_manager
+        self.orig_import = builtins.__import__
+        self._installed = False
+        self._in_scoped_import = False
+        self._isolated_cache: dict[str, dict[str, Any]] = {}
 
-    def find_spec(self, fullname: str, path: Any = None, target: Any = None):
-        isolated_map = self.vendor_manager.get_isolated_map()
-        if not isolated_map:
-            return None
+    def install(self) -> None:
+        """Active l'intercepteur d'import contextuel."""
+        if not self._installed:
+            builtins.__import__ = self._scoped_import
+            self._installed = True
 
-        # Identifier le module appelant depuis la pile d'exécution
-        top_name = fullname.split(".")[0]
-        caller_module_name = self._detect_caller_module()
-        if not caller_module_name:
-            return None
+    def _scoped_import(self, name, globals=None, locals=None, fromlist=(), level=0):
+        if self._in_scoped_import:
+            return self.orig_import(name, globals, locals, fromlist, level)
 
-        isolated_pkgs = isolated_map.get(caller_module_name, {})
-        if top_name not in isolated_pkgs:
-            return None
+        iso_map = self.vendor_manager.get_isolated_map()
+        if not iso_map:
+            return self.orig_import(name, globals, locals, fromlist, level)
 
-        # Le paquet est isolé pour ce module spécifique
-        isolated_dir = self.vendor_manager.isolated_dir / caller_module_name
-        if not isolated_dir.is_dir():
-            return None
+        self._in_scoped_import = True
+        try:
+            caller = self._detect_caller_module()
+            if caller and caller in iso_map:
+                iso_dir = os.path.join(str(self.vendor_manager.isolated_dir), caller)
+                if os.path.isdir(iso_dir):
+                    top_name = name.split(".")[0]
+                    clean_name = top_name.lower().replace("-", "_")
 
-        # Déléguer la recherche à PathFinder sur le chemin privé
-        search_paths = [str(isolated_dir)]
-        if path:
-            search_paths = list(path) + search_paths
-        return PathFinder.find_spec(fullname, search_paths, target)
+                    # Vérifier si ce package de premier niveau appartient au dossier isolé
+                    pkg_isolated = (
+                        os.path.isdir(os.path.join(iso_dir, top_name))
+                        or os.path.isfile(os.path.join(iso_dir, f"{top_name}.py"))
+                        or os.path.isdir(os.path.join(iso_dir, clean_name))
+                        or os.path.isfile(os.path.join(iso_dir, f"{clean_name}.py"))
+                    )
+
+                    if not pkg_isolated:
+                        for iso_pkg in iso_map[caller]:
+                            if iso_pkg == clean_name or iso_pkg == top_name.lower():
+                                pkg_isolated = True
+                                break
+
+                    if pkg_isolated:
+                        # Sauvegarder les modules partagés existants pour ce package et ses sous-modules
+                        saved = {k: v for k, v in list(sys.modules.items()) if k == top_name or k.startswith(f"{top_name}.")}
+                        for k in saved:
+                            del sys.modules[k]
+
+                        sys.path.insert(0, iso_dir)
+                        try:
+                            # Réinjecter les sous-modules isolés déjà instanciés pour ce caller
+                            for k, v in self._isolated_cache.get(caller, {}).items():
+                                sys.modules[k] = v
+
+                            mod = self.orig_import(name, globals, locals, fromlist, level)
+
+                            # Mettre en cache les instances isolées créées
+                            caller_cache = self._isolated_cache.setdefault(caller, {})
+                            for k, v in list(sys.modules.items()):
+                                if k == top_name or k.startswith(f"{top_name}."):
+                                    caller_cache[k] = v
+
+                            return mod
+                        finally:
+                            if iso_dir in sys.path:
+                                sys.path.remove(iso_dir)
+                            # Supprimer les modules isolés de sys.modules
+                            for k in list(sys.modules.keys()):
+                                if k == top_name or k.startswith(f"{top_name}."):
+                                    del sys.modules[k]
+                            # Restaurer les modules partagés dans sys.modules
+                            for k, v in saved.items():
+                                sys.modules[k] = v
+
+            return self.orig_import(name, globals, locals, fromlist, level)
+        finally:
+            self._in_scoped_import = False
 
     def _detect_caller_module(self) -> str | None:
-        """Détecte si l'appel d'import courant provient de modules/<nom_module>/..."""
-        frame = sys._getframe(2)
+        """Détecte si l'appel d'import courant provient de modules/<nom_module>/ ou vendor/isolated/<nom_module>/..."""
+        try:
+            frame = sys._getframe(2)
+        except (ValueError, AttributeError):
+            return None
+
         while frame:
-            filename = frame.f_code.co_filename
-            if "modules" in filename:
-                norm = os.path.normpath(filename)
-                parts = norm.split(os.sep)
-                if "modules" in parts:
-                    idx = parts.index("modules")
-                    if idx + 1 < len(parts):
-                        return parts[idx + 1]
-            frame = frame.f_back
+            code = getattr(frame, "f_code", None)
+            if code:
+                filename = code.co_filename
+                if filename == "<string>":
+                    f_globals = getattr(frame, "f_globals", {})
+                    filename = f_globals.get("__file__") or filename
+                if filename and isinstance(filename, str):
+                    norm = os.path.normpath(filename)
+                    parts = norm.split(os.sep)
+                    if "modules" in parts:
+                        idx = parts.index("modules")
+                        if idx + 1 < len(parts):
+                            return parts[idx + 1]
+                    if "isolated" in parts and "vendor" in parts:
+                        idx = parts.index("isolated")
+                        if idx + 1 < len(parts):
+                            return parts[idx + 1]
+            frame = getattr(frame, "f_back", None)
         return None
 
 
@@ -108,11 +174,24 @@ class CentralVendorManager:
 
         if not self._importer:
             self._importer = ScopedVendorImporter(self)
-            if self._importer not in sys.meta_path:
-                sys.meta_path.insert(0, self._importer)
+            self._importer.install()
 
         if not self.manifest_file.is_file():
             self._save_manifest({"packages": {}, "isolated": {}})
+
+    def get_vendor_package_version(self, pkg_name: str) -> str | None:
+        """Retourne la version d'un paquet présent dans /vendor/ (direct ou sous-dépendance)."""
+        clean_name = pkg_name.lower().replace("-", "_")
+        manifest = self.load_manifest()
+        packages = manifest.get("packages", {})
+        if clean_name in packages and packages[clean_name].get("version"):
+            return packages[clean_name]["version"]
+        if self.vendor_dir.is_dir():
+            for dist in self.vendor_dir.glob("*.dist-info"):
+                parts = dist.stem.split("-")
+                if len(parts) >= 2 and parts[0].lower().replace("-", "_") == clean_name:
+                    return parts[1]
+        return None
 
     def load_manifest(self) -> dict[str, Any]:
         """Charge le manifest JSON."""
@@ -187,20 +266,26 @@ class CentralVendorManager:
                 results["errors"].append({"dep": dep_str, "error": str(e)})
                 continue
 
-            # Cas 1 : Le paquet est déjà présent dans le vendor partagé
-            if pkg_name in packages:
-                existing = packages[pkg_name]
-                installed_version_str = existing.get("version", "0.0.0")
+            # Cas 1 : Le paquet est déjà présent dans le vendor partagé (direct ou sous-dépendance)
+            installed_version_str = self.get_vendor_package_version(pkg_name)
+            if installed_version_str is not None:
                 installed_version = Version(installed_version_str)
 
                 # Vérifier si la version installée satisfait la contrainte
                 if req.specifier.contains(installed_version):
-                    if module_name not in existing.get("used_by", []):
-                        existing.setdefault("used_by", []).append(module_name)
+                    if pkg_name in packages:
+                        if module_name not in packages[pkg_name].get("used_by", []):
+                            packages[pkg_name].setdefault("used_by", []).append(module_name)
+                    else:
+                        packages[pkg_name] = {
+                            "version": installed_version_str,
+                            "raw_req": dep_str,
+                            "used_by": [module_name]
+                        }
                     results["resolved"].append({"name": pkg_name, "version": installed_version_str, "mode": "shared"})
                     continue
 
-                # Incompatibilité : isolation pour ce module
+                # Incompatibilité : isolation automatique pour ce module
                 logger.warning(
                     "Conflit de dépendance pour '%s': %s exige '%s', mais la version partagée est %s. BASCULE EN ISOLATION.",
                     pkg_name, module_name, dep_str, installed_version_str
@@ -255,21 +340,209 @@ class CentralVendorManager:
         if clean_orphans:
             self.clean_orphans()
 
+    def _build_vendor_dependency_graph(self) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+        """
+        Analyse les métadonnées (*.dist-info/METADATA) de tous les paquets dans /vendor/
+        pour construire le graphe orienté des dépendances internes :
+        - direct_reqs : paquet -> ensemble des paquets qu'il requiert (Requires-Dist)
+        - reverse_graph : paquet -> ensemble des paquets qui le requièrent (parents)
+        """
+        direct_reqs: dict[str, set[str]] = {}
+        reverse_graph: dict[str, set[str]] = {}
+
+        if not self.vendor_dir.is_dir():
+            return direct_reqs, reverse_graph
+
+        for dist in self.vendor_dir.glob("*.dist-info"):
+            meta = dist / "METADATA"
+            parts = dist.stem.split("-")
+            pkg_name = parts[0].lower().replace("-", "_")
+            req_set = set()
+
+            if meta.is_file():
+                try:
+                    with open(meta, "r", encoding="utf-8", errors="ignore") as f:
+                        for line in f:
+                            if line.startswith("Requires-Dist:"):
+                                raw = line[len("Requires-Dist:"):].strip()
+                                try:
+                                    req = Requirement(raw)
+                                    # Ignorer les dépendances optionnelles de dev/docs/test
+                                    if req.marker and "extra" in str(req.marker):
+                                        continue
+                                    clean_dep = req.name.lower().replace("-", "_")
+                                    req_set.add(clean_dep)
+                                except Exception:
+                                    pass
+                except Exception as e:
+                    logger.debug("Erreur lecture METADATA pour %s : %s", dist.name, e)
+
+            direct_reqs[pkg_name] = req_set
+
+        for parent, children in direct_reqs.items():
+            for child in children:
+                reverse_graph.setdefault(child, set()).add(parent)
+
+        return direct_reqs, reverse_graph
+
+    def get_all_parent_packages(self, pkg_name: str, reverse_graph: dict[str, set[str]] | None = None) -> list[str]:
+        """
+        Calcule la clôture transitive de tous les paquets Python qui requièrent
+        directement ou indirectement ce paquet (ex: fonttools est requis par fpdf2).
+        """
+        clean_name = pkg_name.lower().replace("-", "_")
+        if reverse_graph is None:
+            _, reverse_graph = self._build_vendor_dependency_graph()
+
+        parents: set[str] = set()
+        queue = list(reverse_graph.get(clean_name, set()))
+        while queue:
+            p = queue.pop(0)
+            if p not in parents:
+                parents.add(p)
+                for ancestor in reverse_graph.get(p, set()):
+                    if ancestor not in parents:
+                        queue.append(ancestor)
+
+        return sorted(list(parents))
+
+    def get_modules_using_package(self, pkg_name: str, _visited: set[str] | None = None) -> list[str]:
+        """
+        Retourne la liste de tous les modules qui utilisent ou déclarent ce paquet Python,
+        directement ou transitivement (via un paquet parent requis).
+        """
+        clean_name = pkg_name.lower().replace("-", "_")
+        if _visited is None:
+            _visited = set()
+        if clean_name in _visited:
+            return []
+        _visited.add(clean_name)
+
+        modules_using: set[str] = set()
+
+        # 1. Modules déclarant ce paquet dans le manifest
+        manifest = self.load_manifest()
+        packages = manifest.get("packages", {})
+        if clean_name in packages:
+            for m in packages[clean_name].get("used_by", []):
+                modules_using.add(m)
+
+        # 2. Scanner les modules dans modules/ et base/ pour dépendance directe
+        isolated_map = manifest.get("isolated", {})
+        for base_folder in [self.base_dir / "modules", self.base_dir]:
+            if base_folder.is_dir():
+                for m_dir in base_folder.iterdir():
+                    if m_dir.is_dir():
+                        if base_folder == self.base_dir and m_dir.name != "base":
+                            continue
+                        # Si le module utilise une version isolée de ce paquet, il n'utilise pas la version partagée
+                        if clean_name in isolated_map.get(m_dir.name, {}):
+                            continue
+                        deps = self.parse_module_dependencies(m_dir)
+                        for dep_str in deps:
+                            try:
+                                req = Requirement(dep_str)
+                                if req.name.lower().replace("-", "_") == clean_name:
+                                    modules_using.add(m_dir.name)
+                            except Exception:
+                                if clean_name in dep_str.lower():
+                                    modules_using.add(m_dir.name)
+
+        # 3. Résolution transitive : si ce paquet est requis par un paquet parent P (ex: fpdf2)
+        # alors tous les modules utilisant P utilisent transitivement ce paquet !
+        _, reverse_graph = self._build_vendor_dependency_graph()
+        parent_pkgs = self.get_all_parent_packages(clean_name, reverse_graph)
+        for parent_pkg in parent_pkgs:
+            for m in self.get_modules_using_package(parent_pkg, _visited.copy()):
+                modules_using.add(m)
+
+        return sorted(list(modules_using))
+
+    def _delete_vendor_package_files(self, pkg_name: str) -> bool:
+        """Supprime tous les dossiers et fichiers d'un paquet dans /vendor/."""
+        clean_name = pkg_name.lower().replace("-", "_")
+        found = False
+
+        if not self.vendor_dir.is_dir():
+            return False
+
+        # 1. Dossiers de packages
+        for item in self.vendor_dir.iterdir():
+            if item.is_dir() and not item.name.endswith(".dist-info") and not item.name.endswith(".egg-info"):
+                if item.name.lower().replace("-", "_") == clean_name:
+                    shutil.rmtree(item, ignore_errors=True)
+                    found = True
+            elif item.is_file() and item.name.endswith(".py"):
+                stem = item.stem.lower().replace("-", "_")
+                if stem == clean_name:
+                    item.unlink(missing_ok=True)
+                    found = True
+
+        # 2. Métadonnées dist-info et egg-info
+        for dist in self.vendor_dir.glob("*"):
+            if dist.is_dir() and (dist.name.endswith(".dist-info") or dist.name.endswith(".egg-info")):
+                parts = dist.name.split("-")
+                dist_pkg = parts[0].lower().replace("-", "_")
+                if dist_pkg == clean_name:
+                    shutil.rmtree(dist, ignore_errors=True)
+                    found = True
+
+        return found
+
+    def uninstall_package(self, package_name: str, force: bool = False) -> tuple[bool, str]:
+        """
+        Désinstalle une bibliothèque Python du vendor si aucun module ne l'utilise
+        et qu'aucun autre paquet ne la requiert comme sous-dépendance (ou si force=True).
+        """
+        clean_name = package_name.lower().replace("-", "_")
+        used_by = self.get_modules_using_package(clean_name)
+        parents = self.get_all_parent_packages(clean_name)
+
+        if not force:
+            if len(parents) > 0:
+                parents_str = ", ".join(f"'{p}'" for p in parents)
+                modules_str = f" (requis pour {', '.join('@' + m for m in used_by)})" if used_by else ""
+                return False, f"Impossible de désinstaller '{package_name}' car c'est une sous-dépendance obligatoire de {parents_str}{modules_str}."
+
+            if len(used_by) > 0:
+                modules_str = ", ".join(f"@{m}" for m in used_by)
+                return False, f"Impossible de désinstaller '{package_name}' car il est actuellement utilisé par : {modules_str}."
+
+        deleted = self._delete_vendor_package_files(clean_name)
+
+        manifest = self.load_manifest()
+        packages = manifest.get("packages", {})
+        if clean_name in packages:
+            del packages[clean_name]
+            self._save_manifest(manifest)
+
+        # Nettoyage si présent dans isolated
+        isolated = manifest.get("isolated", {})
+        for mod, pkgs in list(isolated.items()):
+            if clean_name in pkgs:
+                del pkgs[clean_name]
+                if not pkgs:
+                    del isolated[mod]
+                self._save_manifest(manifest)
+
+        logger.info("Bibliothèque '%s' désinstallée du vendor.", clean_name)
+        return True, f"Bibliothèque Python '{clean_name}' désinstallée avec succès."
+
     def clean_orphans(self) -> list[str]:
-        """Supprime du vendor partagé les paquets qui ne sont plus utilisés par aucun module."""
+        """
+        Supprime du vendor partagé les paquets qui ne sont plus utilisés par aucun module
+        et qui ne sont les sous-dépendances d'aucun paquet actif.
+        """
         manifest = self.load_manifest()
         packages = manifest.get("packages", {})
         removed: list[str] = []
 
-        to_delete = [name for name, data in packages.items() if not data.get("used_by")]
+        to_delete = [
+            name for name in list(packages.keys())
+            if len(self.get_modules_using_package(name)) == 0 and len(self.get_all_parent_packages(name)) == 0
+        ]
         for pkg_name in to_delete:
-            pkg_dir = self.vendor_dir / pkg_name
-            if pkg_dir.is_dir():
-                shutil.rmtree(pkg_dir, ignore_errors=True)
-            # Supprimer les .dist-info associés
-            for dist in self.vendor_dir.glob(f"{pkg_name}-*.dist-info"):
-                if dist.is_dir():
-                    shutil.rmtree(dist, ignore_errors=True)
+            self._delete_vendor_package_files(pkg_name)
             del packages[pkg_name]
             removed.append(pkg_name)
 
@@ -364,10 +637,10 @@ class CentralVendorManager:
                 location = "isolated"
                 installed_version = isolated_version
                 is_isolated = True
-            # Cas 2 : Paquet présent dans le vendor partagé
-            elif pkg_name in packages:
+            # Cas 2 : Paquet présent dans le vendor partagé (direct ou sous-dépendance)
+            elif (vendor_ver := self.get_vendor_package_version(pkg_name)) is not None:
                 location = "shared"
-                installed_version = packages[pkg_name].get("version")
+                installed_version = vendor_ver
                 is_isolated = False
             # Cas 3 : Paquet présent dans l'environnement Python d'exécution (venv/système)
             else:
@@ -412,11 +685,7 @@ class CentralVendorManager:
                 conflict_details = "Bibliothèque non installée."
 
             # Liste des modules consommateurs
-            used_by = []
-            if pkg_name in packages:
-                used_by = list(packages[pkg_name].get("used_by", []))
-            elif is_installed and location == "system":
-                used_by = ["system"]
+            used_by = self.get_modules_using_package(pkg_name)
 
             results.append({
                 "raw": dep_str,
@@ -551,15 +820,57 @@ class CentralVendorManager:
         manifest = self.load_manifest()
         packages = manifest.get("packages", {})
         isolated = manifest.get("isolated", {})
-        orphans = [name for name, data in packages.items() if not data.get("used_by")]
+
+        _, reverse_graph = self._build_vendor_dependency_graph()
+        all_packages: dict[str, Any] = {}
+
+        # 1. Charger depuis le manifest
+        for name, data in packages.items():
+            clean_name = name.lower().replace("-", "_")
+            used_by = self.get_modules_using_package(clean_name)
+            parent_pkgs = self.get_all_parent_packages(clean_name, reverse_graph)
+            is_transitive = len(parent_pkgs) > 0
+            all_packages[clean_name] = {
+                "version": data.get("version", "unknown"),
+                "raw_req": data.get("raw_req", clean_name),
+                "used_by": used_by,
+                "required_by_packages": parent_pkgs,
+                "is_transitive": is_transitive,
+                "can_uninstall": len(used_by) == 0 and not is_transitive,
+            }
+
+        # 2. Scanner les paquets physiques dans /vendor/ via *.dist-info
+        if self.vendor_dir.is_dir():
+            for dist in self.vendor_dir.glob("*.dist-info"):
+                parts = dist.stem.split("-")
+                if len(parts) >= 2:
+                    clean_name = parts[0].lower().replace("-", "_")
+                    version = parts[1]
+                    if clean_name not in all_packages:
+                        used_by = self.get_modules_using_package(clean_name)
+                        parent_pkgs = self.get_all_parent_packages(clean_name, reverse_graph)
+                        is_transitive = len(parent_pkgs) > 0
+                        all_packages[clean_name] = {
+                            "version": version,
+                            "raw_req": clean_name,
+                            "used_by": used_by,
+                            "required_by_packages": parent_pkgs,
+                            "is_transitive": is_transitive,
+                            "can_uninstall": len(used_by) == 0 and not is_transitive,
+                        }
+
+        orphans = [
+            name for name, data in all_packages.items()
+            if not data.get("used_by") and not data.get("required_by_packages")
+        ]
 
         return {
             "vendor_path": str(self.vendor_dir),
             "isolated_path": str(self.isolated_dir),
-            "shared_packages": packages,
+            "shared_packages": all_packages,
             "isolated_modules": isolated,
             "orphans": orphans,
-            "total_shared": len(packages),
+            "total_shared": len(all_packages),
             "total_isolated": sum(len(pkgs) for pkgs in isolated.values()),
             "total_orphans": len(orphans),
         }

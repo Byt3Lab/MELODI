@@ -73,6 +73,13 @@ MELODI ERP s'adapte à la complexité exacte de chaque écran sans imposer un mo
 - **Passerelle de Paiement unifiée** : Gestion multi-devises et multiples processeurs de règlement.
 - **WebSockets Temps Réel** : Notifications instantanées et synchronisation multi-terminaux en direct.
 
+### 9. Gestion Centralisée & Hybride des Dépendances Python (`CentralVendorManager`)
+- **Isolation Hermétique sans Pollution Système** : Toutes les bibliothèques tierces déclarées par les modules (`depends_python` dans `infos.json`) sont hébergées dans `/vendor/`, laissant l'environnement hôte intact.
+- **Stratégie Hybride « Mutualisation par Défaut & Isolation sur Conflit »** : Les versions compatibles sont dédupliquées dans `/vendor/` pour économiser disque et RAM. En cas d'incompatibilité de version entre deux modules, la version conflictuelle est automatiquement isolée dans `/vendor/isolated/<module>/`.
+- **Exécution Multi-Versions Simultanée (`ScopedVendorImporter`)** : Deux versions incompatibles d'une même bibliothèque (ex: Pillow 13.0.0 et Pillow 10.4.0) peuvent s'exécuter côte à côte dans le **même processus Python**, grâce à l'interception contextuelle des imports et au swap de namespace dans `sys.modules`.
+- **Résolution Transitive Intelligente & Zéro Faux Orphelin** : Construction automatique du graphe de dépendances par analyse des métadonnées PEP-566 (`Requires-Dist`), protégeant les sous-dépendances requises par des bibliothèques parentes.
+- **Supervision Complète** : Interface d'administration SPA dédiée (`#vendor`), API REST de statut (`/api/base/modules/vendor/status`) et outil CLI (`scripts/install_module_dependencies.py`).
+
 ---
 
 ## 🏆 Pourquoi MELODI ERP est un Framework Mature pour les Applications Complexes & Son Écosystème
@@ -86,6 +93,7 @@ MELODI ERP ne se limite pas à un simple back-office CRUD : il offre les fondati
 4. **Fiabilité industrielle TypeScript & SCSS** : Le typage statique obligatoire (`.ts` $\rightarrow$ `.js` minifié) et les feuilles de style structurées (`.scss` $\rightarrow$ `.css` minifié avec tokens `var(--ds-*)`) éliminent les erreurs de runtime et garantissent un support natif du **Dark Mode** et des thèmes d'organisation.
 5. **Omnicanalité native (Web, Mobile, IoT & IA)** : Chaque service métier étant exposé via `APIRouter` (`/api/<module>/...`) avec authentification hybride Session/JWT, vos modules sont immédiatement exploitables par des applications mobiles Flutter/iOS/Android, des terminaux de paiement ou des agents IA.
 6. **Écosystème IA natif (`melodi_mcp`)** : MELODI intègre nativement le protocole **Model Context Protocol (MCP)** avec clés d'API dédiées et journaux d'audit, permettant aux assistants IA d'interagir de manière sécurisée et contrôlée avec les outils et données de l'ERP.
+7. **Résilience Absolue des Dépendances & Zéro Conflit** : Deux modules métiers peuvent requérir des versions incompatibles d'un même paquet Python sans risque de panne. Le système résout les dépendances transitives, isole les versions divergentes à chaud et permet leur cohabitation simultanée dans le même processus Python.
 
 ### 2. Un Écosystème Riche et Interconnecté de Modules Métiers
 
@@ -210,14 +218,17 @@ MELODI/
 ├── modules/                     # Répertoire d'accueil des modules métiers indépendants
 │   ├── melodi_accounting/       # Comptabilité
 │   ├── melodi_automation/       # Automatisation de flux et workflows
+│   ├── melodi_barcode/          # Codes-barres (exemple d'isolation d'incompatibilité Python)
 │   ├── melodi_hub/              # Synchronisation et gestion de licences Hub
 │   ├── melodi_invoicing/        # Facturation et devis
 │   ├── melodi_payment/          # Passerelle de paiement
+│   ├── melodi_pdf/              # Moteur PDF (exemple de dépendances vendor mutualisées)
 │   ├── melodi_product/          # Gestion de catalogue et stocks
 │   ├── melodi_retail/           # Point de vente / Vente au détail
 │   ├── melodi_treasury/         # Trésorerie d'entreprise
 │   ├── melodi_wallet/           # Portefeuilles électroniques
 │   └── melodi_website/          # CMS et sites web publics
+├── vendor/                      # Magasin centralisé des paquets Python (mutualisés et isolés, hors Git)
 ├── config/                      # Configurations d'environnement et activation des modules
 ├── docs/                        # Documentation détaillée pour développeurs
 └── tests/                       # Suite de tests automatisés (Pytest / AnyIO)
@@ -230,14 +241,17 @@ MELODI/
 Pour créer un nouveau module métier dans le respect des standards de MELODI :
 
 1. Créez le dossier `modules/mon_module/`.
-2. Ajoutez `infos.json` avec métadonnées et dépendances :
+2. Ajoutez `infos.json` avec métadonnées, dépendances inter-modules et bibliothèques Python tierces :
 ```json
 {
   "version": "1.0.0",
   "name": "mon_module",
   "title": "Mon Module Métier",
   "description": "Description du module.",
-  "depends": ["base"]
+  "depends": ["base"],
+  "depends_python": [
+    "qrcode>=7.4.2"
+  ]
 }
 ```
 3. Créez vos packs de langue dans `modules/mon_module/langs/` :
@@ -260,6 +274,7 @@ PYTHONPATH=. venv/bin/pytest tests/test_design_system.py tests/test_language_sys
 
 ## 📚 Documentation Complémentaire
 
+- 📦 [Gestion Centralisée & Hybride des Dépendances Vendor](docs/08_dependency_and_vendor_management.md)
 - 🔌 [Guide Technique de l'Architecture API-First & Multi-Clients](docs/api_first_architecture.md)
 - 🎨 [Documentation Technique du Design System](docs/design_system.md)
 - 🌍 [Guide Technique de l'Internationalisation (i18n)](docs/internationalization.md)

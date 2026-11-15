@@ -40,23 +40,23 @@ class InstallService(Service):
         self.admin_last_name = admin_user.get('last_name')
 
         # 4. Extract application parameters
-        self.country = app_config.get('country', 'CM')
-        self.lang = app_config.get('lang', 'fr')
-        self.currency = app_config.get('currency') or getattr(self.app.config, "CURRENCY", None) or ""
-        self.time_zone = app_config.get('time_zone', 'UTC')
-        self.prefix_table = app_config.get('prefix_table', 'ml_')
+        self.country = app_config.get('country') or 'CM'
+        self.lang = app_config.get('lang') or 'fr'
+        self.currency = app_config.get('currency') or getattr(self.app.config, "CURRENCY", None) or "XAF"
+        self.time_zone = app_config.get('time_zone') or 'UTC'
+        self.prefix_table = app_config.get('prefix_table') or 'ml_'
 
-        # 5. Extract Headquarters branch info
-        self.hq_name = app_config.get('hq_name', 'Siège Principal')
-        self.hq_code = app_config.get('hq_code', 'SIEGE')
-        self.hq_email = app_config.get('hq_email')
-        self.hq_phone = app_config.get('hq_phone')
-        self.hq_city = app_config.get('hq_city')
-        self.hq_state = app_config.get('hq_region') or app_config.get('hq_state')
-        self.hq_street = app_config.get('hq_street')
-        self.hq_zip_code = app_config.get('hq_zip_code')
-        self.hq_region_code = app_config.get('hq_region_code')
-        self.hq_city_code = app_config.get('hq_city_code')
+        # 5. Extract Headquarters branch info with safe defaults
+        self.hq_name = app_config.get('hq_name') or 'Siège Principal'
+        self.hq_code = app_config.get('hq_code') or 'SIEGE'
+        self.hq_email = app_config.get('hq_email') or self.admin_email
+        self.hq_phone = app_config.get('hq_phone') or '+237 000 000 000'
+        self.hq_city = app_config.get('hq_city') or 'Douala'
+        self.hq_state = app_config.get('hq_region') or app_config.get('hq_state') or 'Littoral'
+        self.hq_street = app_config.get('hq_street') or 'Siège Social'
+        self.hq_zip_code = app_config.get('hq_zip_code') or '0000'
+        self.hq_region_code = app_config.get('hq_region_code') or 'LT'
+        self.hq_city_code = app_config.get('hq_city_code') or 'DLA'
 
         # 6. Test DB connection
         import asyncpg
@@ -261,7 +261,7 @@ class InstallService(Service):
     def validate_form_data(self, data: dict) -> bool:
         required_db_fields = ['provider', 'user', 'password', 'host', 'port', 'name']
         required_admin_fields = ['username', 'email', 'password', 'first_name', 'last_name']
-        required_cloud_fields = ['country', 'lang', 'time_zone', 'prefix_table']
+        required_cloud_fields = ['lang', 'time_zone']
 
         db_config = data.get('db_config', {})
         admin_user = data.get('admin_user', {})
@@ -286,6 +286,11 @@ class InstallService(Service):
             return False
         
         if app_config:
+            if not app_config.get('country'):
+                app_config['country'] = 'CM'
+            if not app_config.get('prefix_table'):
+                app_config['prefix_table'] = 'ml_'
+
             for field in required_cloud_fields:
                 if field not in app_config or not app_config[field]:
                     return False

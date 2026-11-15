@@ -2,17 +2,13 @@
 import { MelodiRouter } from '/static/base/melodiJS/index.js';
 import { GeneralSettingsView } from './views/GeneralSettingsView.js';
 import { OrgSettingsView } from './views/OrgSettingsView.js';
-import { WebSitesSettingsView } from './views/WebSitesSettingsView.js';
 import { AuthExtensionsSettingsView } from './views/AuthExtensionsSettingsView.js';
 import { ServicesSettingsView } from './views/ServicesSettingsView.js';
 import { StorageSettingsView } from './views/StorageSettingsView.js';
 import { CacheSettingsView } from './views/CacheSettingsView.js';
 import { TasksSettingsView } from './views/TasksSettingsView.js';
 import { EmailSettingsView } from './views/EmailSettingsView.js';
-import { CurrenciesSettingsView } from './views/CurrenciesSettingsView.js';
-import { TaxesSettingsView } from './views/TaxesSettingsView.js';
 import { HubSettingsView } from './views/HubSettingsView.js';
-import { GeoSettingsView } from './views/GeoSettingsView.js';
 
 export const router = new MelodiRouter({
   mode: 'hash',
@@ -31,11 +27,6 @@ export const router = new MelodiRouter({
       path: '/organization',
       name: 'settings-organization',
       component: OrgSettingsView,
-    },
-    {
-      path: '/websites',
-      name: 'settings-websites',
-      component: WebSitesSettingsView,
     },
     {
       path: '/auth-extensions',
@@ -81,21 +72,6 @@ export const router = new MelodiRouter({
       path: '/email',
       name: 'settings-email',
       component: EmailSettingsView,
-    },
-    {
-      path: '/currencies',
-      name: 'settings-currencies',
-      component: CurrenciesSettingsView,
-    },
-    {
-      path: '/taxes',
-      name: 'settings-taxes',
-      component: TaxesSettingsView,
-    },
-    {
-      path: '/geo',
-      name: 'settings-geo',
-      component: GeoSettingsView,
     },
     {
       path: '/hub',

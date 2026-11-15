@@ -13,41 +13,50 @@ async def test_vendor_fpdf2_integration():
     Test d'intégration démontrant que le gestionnaire CentralVendorManager
     charge bien la bibliothèque tierce fpdf2 depuis le magasin partagé /vendor/.
     """
-    app = Application()
-    await app.build()
+    from core.utils import save_config, delete_config, get_config
+    prev_install = get_config("install")
+    save_config("install", "finish")
+    try:
+        app = Application()
+        await app.build()
 
-    # 1. Vérifier que le module melodi_pdf est bien chargé
-    assert "melodi_pdf" in app.module_manager.modules, "melodi_pdf doit être chargé"
-    mod = app.module_manager.modules["melodi_pdf"]
+        # 1. Vérifier que le module melodi_pdf est bien chargé
+        assert "melodi_pdf" in app.module_manager.modules, "melodi_pdf doit être chargé"
+        mod = app.module_manager.modules["melodi_pdf"]
 
-    # 2. Vérifier l'état du magasin vendor
-    cvm = CentralVendorManager.get_instance(app.config.PATH_DIR_RACINE)
-    manifest = cvm.load_manifest()
-    assert "packages" in manifest
-    assert "fpdf2" in manifest["packages"], "fpdf2 doit être référencé dans le manifest vendor"
-    assert "melodi_pdf" in manifest["packages"]["fpdf2"]["used_by"]
+        # 2. Vérifier l'état du magasin vendor
+        cvm = CentralVendorManager.get_instance(app.config.PATH_DIR_RACINE)
+        manifest = cvm.load_manifest()
+        assert "packages" in manifest
+        assert "fpdf2" in manifest["packages"], "fpdf2 doit être référencé dans le manifest vendor"
+        assert "melodi_pdf" in manifest["packages"]["fpdf2"]["used_by"]
 
-    # 3. Vérifier que le service charge bien fpdf2 depuis /vendor/
-    service = PdfService(mod)
-    vendor_info = service.get_vendor_info()
-    assert vendor_info["library"] == "fpdf2"
-    assert vendor_info["loaded_from_vendor"] is True, "fpdf2 doit être chargé depuis /vendor/"
-    assert "/vendor/" in vendor_info["file_path"]
-    assert vendor_info["isolation_mode"] == "shared"
+        # 3. Vérifier que le service charge bien fpdf2 depuis /vendor/
+        service = PdfService(mod)
+        vendor_info = service.get_vendor_info()
+        assert vendor_info["library"] == "fpdf2"
+        assert vendor_info["loaded_from_vendor"] is True, "fpdf2 doit être chargé depuis /vendor/"
+        assert "/vendor/" in vendor_info["file_path"]
+        assert vendor_info["isolation_mode"] == "shared"
 
-    # 4. Générer un PDF via le service
-    doc = await service.generate_pdf(
-        title="Rapport d'Audit Test Automatisé",
-        subtitle="Vérification de la pile Vendor",
-        content="Contenu textuel généré automatiquement pour les tests unitaires.",
-        author="Pytest Suite",
-        orientation="P",
-        badge_status="CERTIFIÉ",
-    )
+        # 4. Générer un PDF via le service
+        doc = await service.generate_pdf(
+            title="Rapport d'Audit Test Automatisé",
+            subtitle="Vérification de la pile Vendor",
+            content="Contenu textuel généré automatiquement pour les tests unitaires.",
+            author="Pytest Suite",
+            orientation="P",
+            badge_status="CERTIFIÉ",
+        )
 
-    assert doc["id"] is not None
-    assert doc["file_path"] is not None
-    assert os.path.isfile(doc["file_path"]), "Le fichier PDF doit exister sur le disque"
+        assert doc["id"] is not None
+        assert doc["file_path"] is not None
+        assert os.path.isfile(doc["file_path"]), "Le fichier PDF doit exister sur le disque"
+    finally:
+        if prev_install is not None:
+            save_config("install", prev_install)
+        else:
+            delete_config("install")
     assert doc["file_size"] > 0
     assert doc["page_count"] >= 1
 

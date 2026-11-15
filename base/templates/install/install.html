@@ -175,6 +175,44 @@
         margin: 0;
     }
 
+    .tz-select {
+        background: var(--mw-surface-card);
+        color: #f8fafc;
+        border: 1px solid var(--mw-border);
+        border-radius: var(--mw-radius-md);
+        padding: 0.85rem 1rem;
+        width: 100%;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        background-size: 16px;
+    }
+
+    .tz-select:focus {
+        border-color: var(--mw-primary);
+        box-shadow: 0 0 16px rgba(59, 130, 246, 0.25);
+        outline: none;
+    }
+
+    .tz-select option {
+        background: #0f172a;
+        color: #f8fafc;
+    }
+
+    .tz-hint {
+        font-size: 0.78rem;
+        color: var(--mw-text-muted);
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
     .actions {
         display: flex;
         justify-content: space-between;
@@ -236,7 +274,7 @@
                 <img src="{{ org_logo_path|default('/static/base/icon.png') }}" alt="MELODI ERP">
             </div>
             <h1 class="install-title">{{ t('base.bienvenue_dans_melodi_erp', 'Bienvenue dans MELODI ERP') }}</h1>
-            <p class="install-subtitle">{{ t('base.selection_de_la_langue', 'Choisissez votre langue pour initialiser et configurer l\'ERP') }}</p>
+            <p class="install-subtitle">{{ t('base.selection_de_la_langue_et_fuseau', 'Choisissez votre langue et votre fuseau horaire avant de commencer l\'installation') }}</p>
         </div>
 
         <div class="install-body">
@@ -260,6 +298,29 @@
                         </div>
                     </div>
                     <input type="hidden" id="selected_lang" value="fr">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="selected_timezone">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px;">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        {{ t('base.fuseau_horaire_installation', 'Fuseau horaire du système') }}
+                    </label>
+                    <select id="selected_timezone" class="tz-select">
+                        <option value="Africa/Douala">Africa/Douala</option>
+                        <option value="Europe/Paris">Europe/Paris</option>
+                        <option value="UTC">UTC</option>
+                    </select>
+                    <div class="tz-hint">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="16" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                        <span>{{ t('base.fuseau_horaire_aide', 'Détecté automatiquement selon votre navigateur. Vous pouvez le modifier si nécessaire.') }}</span>
+                    </div>
                 </div>
 
                 <div class="actions">
@@ -300,7 +361,61 @@
         }
 
         const selectedLangInput = document.getElementById('selected_lang');
+        const tzSelect = document.getElementById('selected_timezone');
         const container = document.getElementById('lang-cards-container');
+
+        // Browser timezone detection
+        let detectedTz = 'Africa/Douala';
+        try {
+            detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Douala';
+        } catch(e) {
+            detectedTz = 'Africa/Douala';
+        }
+
+        if (!state.app_config) state.app_config = {};
+        if (!state.app_config.time_zone) {
+            state.app_config.time_zone = detectedTz;
+        }
+
+        function populateTimezones(timezonesMap) {
+            const allTzs = new Set();
+            if (typeof Intl !== 'undefined' && typeof Intl.supportedValuesOf === 'function') {
+                try {
+                    Intl.supportedValuesOf('timeZone').forEach(tz => allTzs.add(tz));
+                } catch(e) {}
+            }
+            if (timezonesMap) {
+                Object.values(timezonesMap).forEach(list => {
+                    if (Array.isArray(list)) {
+                        list.forEach(tz => allTzs.add(tz));
+                    }
+                });
+            }
+            allTzs.add('Africa/Douala');
+            allTzs.add('Europe/Paris');
+            allTzs.add('UTC');
+            if (detectedTz) allTzs.add(detectedTz);
+
+            const activeTz = state.app_config.time_zone || detectedTz;
+            allTzs.add(activeTz);
+
+            const sorted = Array.from(allTzs).sort();
+            tzSelect.innerHTML = '';
+            sorted.forEach(tz => {
+                const opt = document.createElement('option');
+                opt.value = tz;
+                opt.textContent = tz;
+                if (tz === activeTz) opt.selected = true;
+                tzSelect.appendChild(opt);
+            });
+        }
+
+        populateTimezones(null);
+
+        tzSelect.addEventListener('change', () => {
+            state.app_config.time_zone = tzSelect.value;
+            sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+        });
 
         function setupCardsListener() {
             const cards = container.querySelectorAll('.lang-card');
@@ -339,6 +454,9 @@
                         sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
                     }
                 }
+                if (data.timezones) {
+                    populateTimezones(data.timezones);
+                }
                 if (data.languages && data.languages.length > 0) {
                     container.innerHTML = '';
                     data.languages.forEach(l => {
@@ -365,6 +483,7 @@
         form.addEventListener('submit', (e) => {
             e.preventDefault();
             state.app_config.lang = selectedLangInput.value;
+            state.app_config.time_zone = tzSelect.value;
             sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
             window.location.href = '/install/step1';
         });

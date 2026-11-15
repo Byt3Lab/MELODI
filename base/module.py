@@ -336,6 +336,7 @@ class Base(ApplicationModule):
         self.api_router.add_route("/modules/vendor/isolate", ModulesAPIController.vendor_isolate_api, methods=["POST"])
         self.api_router.add_route("/modules/vendor/unisolate", ModulesAPIController.vendor_unisolate_api, methods=["POST"])
         self.api_router.add_route("/modules/vendor/clean-orphans", ModulesAPIController.vendor_clean_orphans_api, methods=["POST"])
+        self.api_router.add_route("/modules/vendor/uninstall", ModulesAPIController.vendor_uninstall_api, methods=["POST"])
         self.api_router.add_route("/modules/vendor/install", ModulesAPIController.vendor_install_api, methods=["POST"])
         self.api_router.add_route("/on-module", ModulesAPIController.on_module_api, methods=["GET", "POST"])
         self.api_router.add_route("/off-module", ModulesAPIController.off_module_api, methods=["GET", "POST"])
@@ -402,6 +403,7 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/modules/vendor/isolate", ModulesAPIController.vendor_isolate_api, methods=["POST"])
         self.api_admin_router.add_route("/modules/vendor/unisolate", ModulesAPIController.vendor_unisolate_api, methods=["POST"])
         self.api_admin_router.add_route("/modules/vendor/clean-orphans", ModulesAPIController.vendor_clean_orphans_api, methods=["POST"])
+        self.api_admin_router.add_route("/modules/vendor/uninstall", ModulesAPIController.vendor_uninstall_api, methods=["POST"])
         self.api_admin_router.add_route("/modules/vendor/install", ModulesAPIController.vendor_install_api, methods=["POST"])
         self.api_admin_router.add_route("/install-module", ModulesAPIController.upload_module_to_install, methods=["POST"])
         self.api_admin_router.add_route("/update-module", ModulesAPIController.upload_module_to_update, methods=["POST"])
@@ -1342,7 +1344,6 @@ class Base(ApplicationModule):
                     {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
                     {"label": "MELODI Hub & Distribution", "icon": "name=cloud_download&fill=white", "url": "/admin/base/settings#/hub", "required_permission": "base.settings:write"},
                     {"label": "Organisation", "icon": "name=business&fill=white", "url": "/admin/base/settings#/organization", "required_permission": "base.settings:write"},
-                    {"label": "Sites Web", "icon": "name=web&fill=white", "url": "/admin/base/settings#/websites", "required_permission": "base.settings:write"},
                     {"label": "Sécurité & Auth", "icon": "name=security&fill=white", "url": "/admin/base/settings#/auth-extensions", "required_permission": "base.settings:write"},
                     {"label": "Serveurs SMTP", "icon": "name=mail&fill=white", "url": "/admin/base/settings#/email", "required_permission": "base.settings:write"},
                     {"label": "Stockage", "icon": "name=inventory_2&fill=white", "url": "/admin/base/settings#/storage", "required_permission": "base.settings:write"},
@@ -1351,7 +1352,6 @@ class Base(ApplicationModule):
                     {"label": "Serveur ASGI & Workers", "icon": "name=dns&fill=white", "url": "/admin/base/settings#/server", "required_permission": "base.settings:write"},
                     {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:write"},
                     {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/appearance#/languages", "required_permission": "base.settings:write"},
-                    {"label": "Serveur Hub MELODI", "icon": "name=cloud_sync&fill=white", "url": "/admin/base/settings#/hub", "required_permission": "base.settings:write"},
                 ]},
                 {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update", "required_role": "admin"}
             ]

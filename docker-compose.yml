@@ -18,8 +18,10 @@ services:
       - melodi_storage:/app/storage
       - melodi_modules:/app/modules
       - melodi_config:/app/config
+      - melodi_vendor:/app/vendor
 
 volumes:
   melodi_storage:
   melodi_modules:
   melodi_config:
+  melodi_vendor:

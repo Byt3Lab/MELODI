@@ -461,30 +461,15 @@ class AuthWebController:
         if progress < 2 or not db_verified:
             return response.redirect("/install/step2")
         response.set_session("install_progress", 3)
-        page = Page("melodi installation - étape 3", layout_comp().add(install_step_3_page_comp()))
+        from core.utils import get_restart_instructions
+        lang = getattr(request.app.config, "LANG", "fr")
+        context = get_restart_instructions(request.app, target_mode="finish_install", lang=lang)
+        page = Page("melodi installation - étape 3", layout_comp().add(install_step_3_page_comp(**context)))
         return await response.render_page(page)
 
     @staticmethod
     async def install_step4(request: Request, response: Response):
-        is_installed = request.app.config.is_installed() and getattr(request.app, "app_is_installed", True)
-        is_finish_install = request.app.config.is_finish_install()
-        booted_mode = getattr(request.app, "booted_mode", "installer")
-        progress = response.session.get("install_progress", -1)
-        db_verified = response.session.get("db_verified")
-
-        if is_installed and booted_mode != "normal":
-            return await response.render_page(AuthWebController._render_restart_required(request, "normal"))
-        if is_installed:
-            return response.redirect("/")
-        if is_finish_install and booted_mode != "finish_install":
-            return await response.render_page(AuthWebController._render_restart_required(request, "finish_install"))
-        if is_finish_install and booted_mode == "finish_install":
-            return response.redirect("/install/finish")
-        if progress < 2 or not db_verified:
-            return response.redirect("/install/step2")
-        response.set_session("install_progress", 4)
-        page = Page("melodi installation - étape 4", layout_comp().add(install_step_4_page_comp()))
-        return await response.render_page(page)
+        return response.redirect("/install/step3")
 
     @staticmethod
     async def install_finish(request: Request, response: Response):

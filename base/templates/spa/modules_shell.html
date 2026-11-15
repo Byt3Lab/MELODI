@@ -77,6 +77,10 @@
           <img v-else src="/static_base_icons?name=refresh" alt="" style="width: 14px; height: 14px;" class="me-1" />
           <span class="d-none d-sm-inline">{{ t('modules.refresh', 'Rafraîchir') }}</span>
         </button>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToVendor">
+          <img src="/static_base_icons?name=hub" alt="" style="width: 14px; height: 14px;" class="me-1" />
+          <span>{{ t('modules.vendor_nav', 'Dépendances & Vendor Python') }}</span>
+        </button>
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToUpdates">
           <img src="/static_base_icons?name=sync" alt="" style="width: 14px; height: 14px;" class="me-1" />
           <span>{{ t('modules.updates_btn', 'Vérifier les Mises à Jour') }}</span>
@@ -112,6 +116,8 @@
             <option value="">{{ t('modules.all_statuses', 'Tous les statuts') }} ([[ modules.length ]])</option>
             <option value="active">{{ t('modules.active', 'Actifs') }} ([[ activeCount ]])</option>
             <option value="inactive">{{ t('modules.inactive', 'Inactifs') }} ([[ inactiveCount ]])</option>
+            <option value="ready">✓ {{ t('modules.readiness_ready', 'Prêt à l\'emploi') }} ([[ readyCount ]])</option>
+            <option value="attention">⚠️ Attention requise ([[ attentionCount ]])</option>
           </select>
         </div>
 
@@ -261,6 +267,29 @@
 
                   <span v-if="m.is_system" class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{ t('modules.system', 'Système') }}</span>
                 </div>
+
+                <!-- Badges Diagnostic de Dépendances (Readiness) -->
+                <div v-if="m.readiness" class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                  <span v-if="m.readiness.is_ready" class="badge bg-success-subtle text-success border border-success-subtle py-1" style="font-size: 0.72rem;">
+                    ✓ {{ t('modules.readiness_ready', 'Prêt à l\'emploi') }}
+                  </span>
+                  <span v-else-if="m.readiness.status === 'inactive_deps'" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-1 cursor-pointer" style="font-size: 0.72rem;" @click="openDetails(m, 'modules')" title="Dépendances installées mais inactives">
+                    ⚠️ {{ t('modules.readiness_inactive_deps', 'Dépendances inactives') }} ([[ m.readiness.inactive_dependencies.length ]])
+                  </span>
+                  <span v-else-if="m.readiness.status === 'missing_deps'" class="badge bg-danger-subtle text-danger border border-danger-subtle py-1 cursor-pointer" style="font-size: 0.72rem;" @click="openDetails(m, 'modules')" title="Dépendances requises non installées">
+                    ⛔ {{ t('modules.readiness_missing_deps', 'Dépendances manquantes') }} ([[ m.readiness.missing_dependencies.length ]])
+                  </span>
+                  <span v-else-if="m.readiness.status === 'python_conflict'" class="badge bg-danger-subtle text-danger border border-danger-subtle py-1 cursor-pointer" style="font-size: 0.72rem;" @click="openDetails(m, 'python')" title="Conflit de version Python">
+                    ⚠️ {{ t('modules.readiness_python_conflict', 'Conflit Python') }}
+                  </span>
+                  <span v-else-if="m.readiness.status === 'python_missing'" class="badge bg-danger-subtle text-danger border border-danger-subtle py-1 cursor-pointer" style="font-size: 0.72rem;" @click="openDetails(m, 'python')" title="Bibliothèque Python non installée">
+                    ⚠️ {{ t('modules.readiness_python_missing', 'Python manquant') }}
+                  </span>
+
+                  <span v-if="m.readiness.counts && m.readiness.counts.isolated > 0" class="badge py-1 cursor-pointer" style="font-size: 0.72rem; color: #6b21a8; background-color: #f3e8ff; border: 1px solid #d8b4fe;" @click="openDetails(m, 'python')" title="Bibliothèque isolée pour ce module">
+                    🔒 {{ t('modules.readiness_python_isolated', 'Isolé') }}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -284,12 +313,28 @@
                 {{ t('modules.details', 'Détails') }}
               </button>
               <button
+                v-if="!m.is_system && !m.is_active && m.readiness && m.readiness.can_auto_activate && m.readiness.inactive_dependencies && m.readiness.inactive_dependencies.length > 0"
+                type="button"
+                class="ds-btn ds-btn-sm ds-btn-outline-primary"
+                :disabled="isBusy(m.name)"
+                @click="executeCascadeActivate(m)"
+                title="{{ t('modules.activate_cascade', 'Activer avec ses dépendances') }}"
+              >
+                <span v-if="activeActions[m.name] === 'cascade'">
+                  <span class="spinner-border spinner-border-sm me-1" style="width: 12px; height: 12px;"></span>
+                  Cascade...
+                </span>
+                <span v-else>
+                  ⚡
+                </span>
+              </button>
+              <button
                 v-if="!m.is_system"
                 type="button"
                 class="ds-btn ds-btn-sm"
                 :class="m.is_active ? 'ds-btn-outline-warning' : 'ds-btn-outline-success'"
                 :disabled="isBusy(m.name)"
-                @click="toggleModule(m)"
+                @click="handleToggle(m)"
               >
                 <!-- Spinner en cours d'action -->
                 <span v-if="activeActions[m.name] === 'activating' || activeActions[m.name] === 'deactivating'">
@@ -403,14 +448,34 @@
                 <span class="small text-muted">[[ m.author || 'MELODI' ]]</span>
               </td>
 
-              <!-- Statut & Spinner d'action en cours -->
+              <!-- Statut & Spinner d'action en cours & Readiness -->
               <td class="text-center">
                 <div v-if="activeActions[m.name]" class="badge bg-warning text-dark">
                   <span class="spinner-border spinner-border-sm me-1" style="width: 12px; height: 12px;"></span>
                   <span>[[ actionLabel(m.name) ]]</span>
                 </div>
-                <span v-else-if="m.is_active" class="badge bg-success">{{ t('modules.active', 'Actif') }}</span>
-                <span v-else class="badge bg-secondary">{{ t('modules.inactive', 'Inactif') }}</span>
+                <div v-else>
+                  <span v-if="m.is_active" class="badge bg-success">{{ t('modules.active', 'Actif') }}</span>
+                  <span v-else class="badge bg-secondary">{{ t('modules.inactive', 'Inactif') }}</span>
+
+                  <div v-if="m.readiness" class="mt-1">
+                    <span v-if="m.readiness.is_ready" class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.68rem;">
+                      ✓ {{ t('modules.readiness_ready', 'Prêt') }}
+                    </span>
+                    <span v-else-if="m.readiness.status === 'inactive_deps'" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle cursor-pointer" style="font-size: 0.68rem;" @click="openDetails(m, 'modules')" title="Dépendances installées mais inactives">
+                      ⚠️ Inactives ([[ m.readiness.inactive_dependencies.length ]])
+                    </span>
+                    <span v-else-if="m.readiness.status === 'missing_deps'" class="badge bg-danger-subtle text-danger border border-danger-subtle cursor-pointer" style="font-size: 0.68rem;" @click="openDetails(m, 'modules')" title="Dépendances requises non installées">
+                      ⛔ Manquantes ([[ m.readiness.missing_dependencies.length ]])
+                    </span>
+                    <span v-else-if="m.readiness.status === 'python_conflict'" class="badge bg-danger-subtle text-danger border border-danger-subtle cursor-pointer" style="font-size: 0.68rem;" @click="openDetails(m, 'python')" title="Conflit de version Python">
+                      ⚠️ Conflit Py
+                    </span>
+                    <span v-else-if="m.readiness.status === 'python_missing'" class="badge bg-danger-subtle text-danger border border-danger-subtle cursor-pointer" style="font-size: 0.68rem;" @click="openDetails(m, 'python')" title="Bibliothèque Python non installée">
+                      ⚠️ Py Manquant
+                    </span>
+                  </div>
+                </div>
               </td>
 
               <!-- Actions directement accessibles -->
@@ -420,12 +485,25 @@
                     {{ t('modules.details', 'Détails') }}
                   </button>
                   <button
+                    v-if="!m.is_system && !m.is_active && m.readiness && m.readiness.can_auto_activate && m.readiness.inactive_dependencies && m.readiness.inactive_dependencies.length > 0"
+                    type="button"
+                    class="ds-btn ds-btn-sm ds-btn-outline-primary"
+                    :disabled="isBusy(m.name)"
+                    @click="executeCascadeActivate(m)"
+                    title="{{ t('modules.activate_cascade', 'Activer avec ses dépendances') }}"
+                  >
+                    <span v-if="activeActions[m.name] === 'cascade'">
+                      <span class="spinner-border spinner-border-sm me-1" style="width: 12px; height: 12px;"></span>
+                    </span>
+                    <span v-else>⚡</span>
+                  </button>
+                  <button
                     v-if="!m.is_system"
                     type="button"
                     class="ds-btn ds-btn-sm"
                     :class="m.is_active ? 'ds-btn-outline-warning' : 'ds-btn-outline-success'"
                     :disabled="isBusy(m.name)"
-                    @click="toggleModule(m)"
+                    @click="handleToggle(m)"
                   >
                     <span v-if="activeActions[m.name] === 'activating' || activeActions[m.name] === 'deactivating'">
                       <span class="spinner-border spinner-border-sm me-1" style="width: 12px; height: 12px;"></span>
@@ -478,45 +556,252 @@
           <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
             <div class="d-flex align-items-center gap-2">
               <img
-                :src="getModuleIcon(selectedModuleDetail)"
+                :src="getModuleIcon(activeDetail)"
                 alt=""
-                style="width: 26px; height: 26px; object-fit: contain;"
+                style="width: 28px; height: 28px; object-fit: contain;"
                 onerror="this.onerror=null; this.src='/static_base_icons?name=extension&fill=4f46e5';"
               />
-              <h5 class="fw-bold m-0">Fiche Technique : [[ selectedModuleDetail ? (selectedModuleDetail.display_name || selectedModuleDetail.name) : '' ]]</h5>
+              <h5 class="fw-bold m-0">Fiche Technique : [[ activeDetail ? (activeDetail.display_name || activeDetail.name) : '' ]]</h5>
             </div>
             <button type="button" class="btn-close" @click="closeDetails"></button>
           </div>
-          <div class="row g-3">
+
+          <!-- Onglets de Navigation Interne à la Modale -->
+          <ul class="nav nav-pills mb-3 border-bottom pb-2 gap-2" role="tablist">
+            <li class="nav-item">
+              <button
+                type="button"
+                class="ds-btn ds-btn-sm"
+                :class="detailsTab === 'general' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'"
+                @click="setDetailsTab('general')"
+              >
+                {{ t('modules.tab_general', 'Vue Générale') }}
+              </button>
+            </li>
+            <li class="nav-item">
+              <button
+                type="button"
+                class="ds-btn ds-btn-sm position-relative"
+                :class="detailsTab === 'modules' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'"
+                @click="setDetailsTab('modules')"
+              >
+                {{ t('modules.tab_module_deps', 'Dépendances Modules') }}
+                <span class="badge rounded-pill ms-1" :class="detailsTab === 'modules' ? 'bg-light text-dark' : 'bg-secondary text-white'">
+                  [[ (activeDetail && activeDetail.module_dependencies) ? activeDetail.module_dependencies.length : 0 ]]
+                </span>
+              </button>
+            </li>
+            <li class="nav-item">
+              <button
+                type="button"
+                class="ds-btn ds-btn-sm position-relative"
+                :class="detailsTab === 'python' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'"
+                @click="setDetailsTab('python')"
+              >
+                {{ t('modules.tab_python_deps', 'Dépendances Python (Vendor)') }}
+                <span class="badge rounded-pill ms-1" :class="detailsTab === 'python' ? 'bg-light text-dark' : 'bg-secondary text-white'">
+                  [[ (activeDetail && activeDetail.python_dependencies) ? activeDetail.python_dependencies.length : 0 ]]
+                </span>
+              </button>
+            </li>
+          </ul>
+
+          <!-- ONGLET 1 : VUE GÉNÉRALE -->
+          <div v-if="detailsTab === 'general'" class="row g-3">
             <div class="col-md-6">
               <strong>Identifiant technique (slug) :</strong>
-              <div class="font-monospace text-primary">@[[ selectedModuleDetail.name ]]</div>
+              <div class="font-monospace text-primary">@[[ activeDetail.name ]]</div>
             </div>
             <div class="col-md-6">
               <strong>Version installée :</strong>
-              <div>[[ selectedModuleDetail.version || '1.0.0' ]]</div>
+              <div>[[ activeDetail.version || '1.0.0' ]]</div>
             </div>
             <div class="col-12">
               <strong>Description :</strong>
               <div class="text-muted bg-light p-3 rounded border">
-                [[ selectedModuleDetail.description || 'Module d\'extension MELODI.' ]]
+                [[ activeDetail.description || 'Module d\'extension MELODI.' ]]
               </div>
             </div>
             <div class="col-md-6">
               <strong>Auteur :</strong>
-              <div>[[ selectedModuleDetail.author || 'Équipe MELODI' ]]</div>
+              <div>[[ activeDetail.author || 'Équipe MELODI' ]]</div>
             </div>
             <div class="col-md-6">
-              <strong>Statut :</strong>
+              <strong>Statut opérationnel :</strong>
               <div>
-                <span v-if="activeActions[selectedModuleDetail.name]" class="badge bg-warning text-dark">
+                <span v-if="activeActions[activeDetail.name]" class="badge bg-warning text-dark">
                   <span class="spinner-border spinner-border-sm me-1" style="width: 10px; height: 10px;"></span>
-                  [[ actionLabel(selectedModuleDetail.name) ]]
+                  [[ actionLabel(activeDetail.name) ]]
                 </span>
-                <span v-else-if="selectedModuleDetail.is_active" class="badge bg-success">Actif & Opérationnel</span>
+                <span v-else-if="activeDetail.is_active" class="badge bg-success">Actif & Opérationnel</span>
                 <span v-else class="badge bg-secondary">Inactif</span>
-                <span v-if="selectedModuleDetail.is_system" class="badge bg-info-subtle text-info-emphasis ms-1">Système</span>
+                <span v-if="activeDetail.is_system" class="badge bg-info-subtle text-info-emphasis ms-1">Système</span>
               </div>
+            </div>
+
+            <!-- Synthèse de Santé / Diagnostic -->
+            <div class="col-12" v-if="activeDetail.readiness">
+              <div class="p-3 rounded border" :class="activeDetail.readiness.is_ready ? 'bg-success-subtle border-success' : 'bg-warning-subtle border-warning'">
+                <div class="fw-bold mb-1">
+                  <span v-if="activeDetail.readiness.is_ready">✓ Diagnostic : Module entièrement prêt à l'emploi</span>
+                  <span v-else>⚠️ Diagnostic : Attention requise avant utilisation</span>
+                </div>
+                <div v-if="activeDetail.readiness.blockers && activeDetail.readiness.blockers.length > 0" class="small text-danger mt-1">
+                  <div v-for="b in activeDetail.readiness.blockers" :key="b">• [[ b ]]</div>
+                </div>
+                <div v-if="activeDetail.readiness.warnings && activeDetail.readiness.warnings.length > 0" class="small text-warning-emphasis mt-1">
+                  <div v-for="w in activeDetail.readiness.warnings" :key="w">• [[ w ]]</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ONGLET 2 : DÉPENDANCES MODULES MELODI -->
+          <div v-if="detailsTab === 'modules'">
+            <div v-if="!activeDetail.module_dependencies || activeDetail.module_dependencies.length === 0" class="text-center py-4 text-muted">
+              <div style="font-size: 2rem;">📦</div>
+              <div class="mt-2">{{ t('modules.dep_no_module_deps', 'Ce module n\'a aucune dépendance inter-module déclarée.') }}</div>
+            </div>
+            <div v-else class="table-responsive">
+              <table class="ds-table table table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>{{ t('modules.dep_col_module', 'Module Requis') }}</th>
+                    <th>{{ t('modules.dep_col_constraint', 'Contrainte') }}</th>
+                    <th>{{ t('modules.dep_col_installed_version', 'Version Installée') }}</th>
+                    <th>{{ t('modules.dep_col_status', 'Statut') }}</th>
+                    <th class="text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="dep in activeDetail.module_dependencies" :key="dep.name">
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bold">[[ dep.title || dep.name ]]</span>
+                        <span class="text-muted small font-monospace">@[[ dep.name ]]</span>
+                        <span v-if="dep.is_optional" class="badge bg-light text-muted border" style="font-size: 0.65rem;">Optionnel</span>
+                      </div>
+                    </td>
+                    <td class="font-monospace small">
+                      <span v-if="dep.constraints && dep.constraints.length > 0">
+                        <span v-for="c in dep.constraints" :key="c.version">[[ c.operator ]][[ c.version ]] </span>
+                      </span>
+                      <span v-else class="text-muted">* (toute version)</span>
+                    </td>
+                    <td class="font-monospace small">
+                      <span v-if="dep.installed_version">v[[ dep.installed_version ]]</span>
+                      <span v-else class="text-danger">Non installé</span>
+                    </td>
+                    <td>
+                      <span v-if="dep.status === 'ready'" class="badge bg-success">Actif & Compatible</span>
+                      <span v-else-if="dep.status === 'inactive'" class="badge bg-warning text-dark">Inactif (Installé)</span>
+                      <span v-else-if="dep.status === 'missing'" class="badge bg-danger">Non installé</span>
+                      <span v-else-if="dep.status === 'incompatible'" class="badge bg-danger">Incompatible</span>
+                      <span v-else class="badge bg-secondary">[[ dep.status ]]</span>
+                    </td>
+                    <td class="text-end">
+                      <button
+                        v-if="dep.is_installed && !dep.is_active"
+                        type="button"
+                        class="ds-btn ds-btn-sm ds-btn-outline-primary py-0 px-2"
+                        @click="activateSingleDep(dep.name)"
+                      >
+                        {{ t('modules.dep_activate_now', 'Activer') }}
+                      </button>
+                      <span v-else-if="dep.is_installed && dep.is_active" class="text-success small fw-semibold">✓ OK</span>
+                      <span v-else class="text-muted small">-</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ONGLET 3 : DÉPENDANCES PYTHON (VENDOR) -->
+          <div v-if="detailsTab === 'python'">
+            <div v-if="!activeDetail.python_dependencies || activeDetail.python_dependencies.length === 0" class="text-center py-4 text-muted">
+              <div style="font-size: 2rem;">🐍</div>
+              <div class="mt-2">{{ t('modules.pydep_no_python_deps', 'Ce module n\'a aucune dépendance Python spécifique déclarée.') }}</div>
+            </div>
+            <div v-else class="table-responsive">
+              <table class="ds-table table table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>{{ t('modules.pydep_col_package', 'Bibliothèque Python') }}</th>
+                    <th>{{ t('modules.pydep_col_constraint', 'Exigence') }}</th>
+                    <th>{{ t('modules.pydep_col_installed', 'Version') }}</th>
+                    <th>{{ t('modules.pydep_col_mode', 'Emplacement') }}</th>
+                    <th>{{ t('modules.pydep_col_used_by', 'Modules Consommateurs') }}</th>
+                    <th class="text-end">{{ t('modules.pydep_col_actions', 'Actions d\'Isolation') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="pdep in activeDetail.python_dependencies" :key="pdep.package_name">
+                    <td>
+                      <div class="fw-bold font-monospace">[[ pdep.display_name || pdep.package_name ]]</div>
+                      <div v-if="pdep.conflict" class="text-danger small mt-1">
+                        ⚠️ [[ pdep.conflict_details ]]
+                      </div>
+                    </td>
+                    <td class="font-monospace small">[[ pdep.specifier ]]</td>
+                    <td class="font-monospace small">
+                      <span v-if="pdep.installed_version">v[[ pdep.installed_version ]]</span>
+                      <span v-else class="text-danger">Non installée</span>
+                    </td>
+                    <td>
+                      <span v-if="pdep.location === 'isolated'" class="badge" style="color: #6b21a8; background-color: #f3e8ff; border: 1px solid #d8b4fe;">
+                        🔒 Isolée Privée
+                      </span>
+                      <span v-else-if="pdep.location === 'shared'" class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                        🌐 Partagée (/vendor/)
+                      </span>
+                      <span v-else-if="pdep.location === 'system'" class="badge bg-secondary-subtle text-secondary border">
+                        ⚙️ Système Python
+                      </span>
+                      <span v-else class="badge bg-danger">
+                        ❌ Manquante
+                      </span>
+                    </td>
+                    <td>
+                      <div class="d-flex flex-wrap gap-1">
+                        <span v-for="u in pdep.used_by" :key="u" class="badge bg-light text-dark border font-monospace" style="font-size: 0.65rem;">
+                          @[[ u ]]
+                        </span>
+                        <span v-if="!pdep.used_by || pdep.used_by.length === 0" class="text-muted small">Aucun</span>
+                      </div>
+                    </td>
+                    <td class="text-end">
+                      <div class="d-flex align-items-center justify-content-end gap-1">
+                        <!-- Si isolée -> possibilité de révoquer l'isolation -->
+                        <button
+                          v-if="pdep.is_isolated"
+                          type="button"
+                          class="ds-btn ds-btn-sm ds-btn-outline-warning py-0 px-2"
+                          :disabled="unisolatingPackage === pdep.package_name"
+                          @click="unisolatePackage(pdep)"
+                          title="Supprimer le dossier privé et mutualiser"
+                        >
+                          <span v-if="unisolatingPackage === pdep.package_name" class="spinner-border spinner-border-sm"></span>
+                          <span v-else>{{ t('modules.pydep_unisolate_btn', 'Mutualiser') }}</span>
+                        </button>
+                        <!-- Si non isolée -> bouton pour forcer l'isolation -->
+                        <button
+                          v-else-if="pdep.can_isolate"
+                          type="button"
+                          class="ds-btn ds-btn-sm ds-btn-outline-purple py-0 px-2"
+                          style="color: #6b21a8; border-color: #d8b4fe;"
+                          :disabled="isolatingPackage === pdep.package_name"
+                          @click="isolatePackage(pdep)"
+                          title="Isoler une version privée dans /vendor/isolated/"
+                        >
+                          <span v-if="isolatingPackage === pdep.package_name" class="spinner-border spinner-border-sm"></span>
+                          <span v-else>{{ t('modules.pydep_isolate_btn', 'Isoler') }}</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -524,28 +809,28 @@
           <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
             <div>
               <button
-                v-if="!selectedModuleDetail.is_system"
+                v-if="!activeDetail.is_system"
                 type="button"
                 class="ds-btn ds-btn-sm me-2"
-                :class="selectedModuleDetail.is_active ? 'ds-btn-outline-warning' : 'ds-btn-outline-success'"
-                :disabled="isBusy(selectedModuleDetail.name)"
-                @click="toggleModule(selectedModuleDetail)"
+                :class="activeDetail.is_active ? 'ds-btn-outline-warning' : 'ds-btn-outline-success'"
+                :disabled="isBusy(activeDetail.name)"
+                @click="handleToggle(activeDetail)"
               >
-                <span v-if="activeActions[selectedModuleDetail.name] === 'activating' || activeActions[selectedModuleDetail.name] === 'deactivating'">
-                  <span class="spinner-border spinner-border-sm me-1"></span> [[ actionLabel(selectedModuleDetail.name) ]]
+                <span v-if="activeActions[activeDetail.name] === 'activating' || activeActions[activeDetail.name] === 'deactivating'">
+                  <span class="spinner-border spinner-border-sm me-1"></span> [[ actionLabel(activeDetail.name) ]]
                 </span>
                 <span v-else>
-                  [[ selectedModuleDetail.is_active ? 'Désactiver le module' : 'Activer le module' ]]
+                  [[ activeDetail.is_active ? 'Désactiver le module' : 'Activer le module' ]]
                 </span>
               </button>
               <button
-                v-if="!selectedModuleDetail.is_system && !selectedModuleDetail.is_active"
+                v-if="!activeDetail.is_system && !activeDetail.is_active"
                 type="button"
                 class="ds-btn ds-btn-sm ds-btn-outline-danger"
-                :disabled="isBusy(selectedModuleDetail.name)"
-                @click="deleteModule(selectedModuleDetail)"
+                :disabled="isBusy(activeDetail.name)"
+                @click="deleteModule(activeDetail)"
               >
-                <span v-if="activeActions[selectedModuleDetail.name] === 'uninstalling'">
+                <span v-if="activeActions[activeDetail.name] === 'uninstalling'">
                   <span class="spinner-border spinner-border-sm me-1"></span> Suppression...
                 </span>
                 <span v-else>
@@ -838,6 +1123,308 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 4. VUE GESTIONNAIRE DES DÉPENDANCES ET VENDOR PYTHON -->
+<template id="tpl-modules-vendor">
+  <div class="modules-vendor-view">
+    <!-- Toasts Notifications -->
+    <div class="modules-toast-container">
+      <div
+        v-for="toast in toasts"
+        :key="toast.id"
+        class="modules-toast"
+        :class="'toast-' + toast.type"
+      >
+        <div class="toast-icon">
+          <span v-if="toast.type === 'success'">✅</span>
+          <span v-else-if="toast.type === 'danger'">❌</span>
+          <span v-else-if="toast.type === 'warning'">⚠️</span>
+          <span v-else>ℹ️</span>
+        </div>
+        <div class="toast-body">
+          <div class="toast-title">[[ toast.title ]]</div>
+          <div class="toast-msg">[[ toast.message ]]</div>
+        </div>
+        <button type="button" class="toast-close-btn" @click="removeToast(toast.id)">&times;</button>
+      </div>
+    </div>
+
+    <!-- En-tête -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h2 class="h4 fw-bold mb-0" style="color: var(--ds-color-text, #0f172a);">
+            {{ t('modules.vendor_title', 'Gestionnaire des Dépendances Vendor Python') }}
+          </h2>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+            [[ vendorStatus.total_shared ]] {{ t('modules.vendor_kpi_total', 'paquets') }}
+          </span>
+        </div>
+        <p class="text-muted small mb-0">
+          {{ t('modules.vendor_subtitle', 'Inspectez les bibliothèques Python mutualisées, les paquets isolés par module et nettoyez les orphelins.') }}
+        </p>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button
+          type="button"
+          class="ds-btn ds-btn-outline-secondary"
+          :disabled="loading"
+          @click="refresh"
+          title="Rafraîchir les informations"
+        >
+          <span v-if="loading" class="spinner-border spinner-border-sm me-1"></span>
+          <img v-else src="/static_base_icons?name=refresh" alt="" style="width: 14px; height: 14px;" class="me-1" />
+          <span>Rafraîchir</span>
+        </button>
+        <button
+          type="button"
+          class="ds-btn ds-btn-outline-danger"
+          :disabled="cleaning || !vendorStatus.total_orphans"
+          @click="cleanOrphans"
+          title="Supprimer les bibliothèques non utilisées par aucun module"
+        >
+          <span v-if="cleaning" class="spinner-border spinner-border-sm me-1"></span>
+          <img v-else src="/static_base_icons?name=delete" alt="" style="width: 14px; height: 14px;" class="me-1" />
+          <span>{{ t('modules.vendor_clean_orphans_btn', 'Nettoyer les Orphelins') }} ([[ vendorStatus.total_orphans ]])</span>
+        </button>
+        <button type="button" class="ds-btn ds-btn-secondary" @click="goBack">
+          <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;" class="me-1" />
+          <span>Retour aux Modules</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 Cartes KPI Métriques Synthétiques -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-lg-3">
+        <div class="ds-card p-3 shadow-sm border-start border-4 border-primary">
+          <div class="text-muted small fw-semibold">{{ t('modules.vendor_kpi_total', 'Total Paquets') }}</div>
+          <div class="h3 fw-bold my-1 text-primary">[[ vendorStatus.total_shared ]]</div>
+          <div class="text-muted small">Dans /vendor/ & isolation</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="ds-card p-3 shadow-sm border-start border-4 border-success">
+          <div class="text-muted small fw-semibold">{{ t('modules.vendor_kpi_shared', 'Paquets Mutualisés') }}</div>
+          <div class="h3 fw-bold my-1 text-success">[[ vendorStatus.total_shared - vendorStatus.total_orphans ]]</div>
+          <div class="text-muted small">Actifs & partagés</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="ds-card p-3 shadow-sm border-start border-4 border-purple" style="border-left-color: #8b5cf6 !important;">
+          <div class="text-muted small fw-semibold">{{ t('modules.vendor_kpi_isolated', 'Modules Isolés') }}</div>
+          <div class="h3 fw-bold my-1" style="color: #6b21a8;">[[ vendorStatus.total_isolated ]]</div>
+          <div class="text-muted small">Dans /vendor/isolated/</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="ds-card p-3 shadow-sm border-start border-4 border-warning">
+          <div class="text-muted small fw-semibold">{{ t('modules.vendor_kpi_orphans', 'Paquets Orphelins') }}</div>
+          <div class="h3 fw-bold my-1 text-warning">[[ vendorStatus.total_orphans ]]</div>
+          <div class="text-muted small">Non référencés</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recherche & Filtres -->
+    <div class="ds-card p-3 mb-4 shadow-sm">
+      <div class="row g-3 align-items-center">
+        <div class="col-12 col-md-6">
+          <div class="position-relative">
+            <input
+              type="search"
+              class="ds-input w-100 ps-4"
+              placeholder="Rechercher une bibliothèque, une version, un module consommateur..."
+              v-model="searchQuery"
+            />
+            <span class="position-absolute top-50 start-0 translate-middle-y ms-2 text-muted" style="pointer-events: none;">🔍</span>
+          </div>
+        </div>
+        <div class="col-12 col-md-3">
+          <select class="ds-input w-100" v-model="filterMode">
+            <option value="all">Tous les paquets</option>
+            <option value="orphans">Orphelins uniquement ([[ vendorStatus.total_orphans ]])</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tableau 1 : Matrice des Bibliothèques Vendor Partagées -->
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <h5 class="fw-bold mb-3 border-bottom pb-2">
+        {{ t('modules.vendor_table_packages', 'Matrice des Bibliothèques Vendor Partagées') }}
+        <span class="badge bg-light text-dark border ms-1 font-monospace">/vendor/</span>
+      </h5>
+      <div v-if="sharedPackagesList.length === 0" class="text-center py-4 text-muted">
+        <div style="font-size: 2rem;">📦</div>
+        <div class="mt-2">Aucun paquet trouvé correspondant à vos critères.</div>
+      </div>
+      <div v-else class="table-responsive">
+        <table class="ds-table table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Bibliothèque</th>
+              <th>Version Partagée</th>
+              <th>Exigence Initiale</th>
+              <th>Modules Consommateurs (used_by)</th>
+              <th>Statut</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="pkg in sharedPackagesList" :key="pkg.name">
+              <td>
+                <div class="fw-bold font-monospace">[[ pkg.name ]]</div>
+              </td>
+              <td>
+                <span class="badge bg-light text-dark border font-monospace">v[[ pkg.version ]]</span>
+              </td>
+              <td class="font-monospace small text-muted">
+                <span v-if="pkg.is_transitive" class="badge bg-info-subtle text-info-emphasis border border-info-subtle font-monospace py-0 px-1" :title="'Requis par la bibliothèque ' + (pkg.required_by_packages || []).join(', ')">
+                  📦 Requis par [[ (pkg.required_by_packages || []).join(', ') ]]
+                </span>
+                <span v-else>
+                  [[ pkg.raw_req ]]
+                </span>
+              </td>
+              <td>
+                <div v-if="pkg.used_by && pkg.used_by.length > 0" class="d-flex flex-wrap gap-1 align-items-center">
+                  <span v-for="u in pkg.used_by" :key="u" class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace" style="font-size: 0.7rem;">
+                    @[[ u ]]
+                  </span>
+                  <span v-if="pkg.is_transitive" class="text-muted small" style="font-size: 0.7rem;">
+                    (via [[ (pkg.required_by_packages || []).join(', ') ]])
+                  </span>
+                </div>
+                <div v-else>
+                  <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Orphelin (non utilisé)</span>
+                </div>
+              </td>
+              <td>
+                <span v-if="pkg.is_orphan" class="badge bg-secondary">Orphelin</span>
+                <span v-else-if="pkg.is_transitive" class="badge bg-info text-white">Sous-dépendance</span>
+                <span v-else class="badge bg-success">Mutualisé Actif</span>
+              </td>
+              <td class="text-end">
+                <button
+                  v-if="pkg.can_uninstall"
+                  type="button"
+                  class="ds-btn ds-btn-sm ds-btn-outline-danger py-0 px-2"
+                  :disabled="uninstallingPackage === pkg.name"
+                  @click="uninstallPackage(pkg.name)"
+                  title="{{ t('modules.pydep_uninstall_btn', 'Désinstaller cette bibliothèque non utilisée') }}"
+                >
+                  <span v-if="uninstallingPackage === pkg.name" class="spinner-border spinner-border-sm me-1"></span>
+                  <span v-else>🗑️</span>
+                  <span>{{ t('modules.pydep_uninstall_btn', 'Désinstaller') }}</span>
+                </button>
+                <span v-else class="badge bg-light text-muted border py-1 px-2" :title="pkg.is_transitive ? 'Sous-dépendance obligatoire de ' + (pkg.required_by_packages || []).join(', ') : 'Utilisé par des modules : désinstallation protégée'">
+                  🔒 [[ pkg.is_transitive ? 'Requis par ' + (pkg.required_by_packages || []).join(', ') : 'Utilisé' ]]
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tableau 2 : Modules avec Dépendances Isolées Privées -->
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <h5 class="fw-bold mb-3 border-bottom pb-2">
+        {{ t('modules.vendor_table_isolated', 'Modules avec Dépendances Isolées Privées') }}
+        <span class="badge bg-light text-dark border ms-1 font-monospace">/vendor/isolated/</span>
+      </h5>
+      <div v-if="isolatedList.length === 0" class="text-center py-4 text-muted">
+        <div style="font-size: 2rem;">🔒</div>
+        <div class="mt-2">Aucun module n'utilise actuellement de bibliothèque en isolation privée.</div>
+        <div class="small">Toutes les bibliothèques sont parfaitement mutualisées sans conflit.</div>
+      </div>
+      <div v-else class="table-responsive">
+        <table class="ds-table table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Module Concerné</th>
+              <th>Paquet Isolé</th>
+              <th>Version Isolée Privée</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="iso in isolatedList" :key="iso.module_name + '_' + iso.package_name">
+              <td>
+                <span class="fw-bold text-primary font-monospace">@[[ iso.module_name ]]</span>
+              </td>
+              <td>
+                <span class="fw-bold font-monospace">[[ iso.package_name ]]</span>
+              </td>
+              <td>
+                <span class="badge bg-purple-subtle border font-monospace" style="color: #6b21a8; background-color: #f3e8ff; border-color: #d8b4fe;">
+                  v[[ iso.version ]]
+                </span>
+              </td>
+              <td class="text-end">
+                <button
+                  type="button"
+                  class="ds-btn ds-btn-sm ds-btn-outline-warning"
+                  @click="unisolate(iso.module_name, iso.package_name)"
+                  title="Supprimer le dossier isolé et revenir à la version partagée"
+                >
+                  Supprimer l'isolation (Mutualiser)
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Formulaire : Installer Manuellement une Bibliothèque -->
+    <div class="ds-card p-4 shadow-sm">
+      <h5 class="fw-bold mb-2">
+        {{ t('modules.vendor_install_custom_title', 'Installer une nouvelle bibliothèque dans le Vendor') }}
+      </h5>
+      <p class="text-muted small mb-3">
+        Permet d'ajouter une dépendance Python directement dans l'ERP via pip sans modifier manuellement les fichiers.
+      </p>
+      <div class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label class="form-label small fw-semibold">Spécification du paquet Python</label>
+          <input
+            type="text"
+            class="ds-input w-100 font-monospace"
+            :placeholder="'{{ t('modules.vendor_install_placeholder', 'ex: requests>=2.31.0, pillow') }}'"
+            v-model="newPackageSpec"
+          />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Mode d'installation</label>
+          <select class="ds-input w-100" v-model="newPackageMode">
+            <option value="shared">Mutualisé (/vendor/)</option>
+            <option value="isolated">Isolé pour un module</option>
+          </select>
+        </div>
+        <div class="col-md-2" v-if="newPackageMode === 'isolated'">
+          <label class="form-label small fw-semibold">Module cible</label>
+          <select class="ds-input w-100" v-model="newPackageModule">
+            <option value="">Sélectionner...</option>
+            <option v-for="m in modules" :key="m.name" :value="m.name">@[[ m.name ]]</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button
+            type="button"
+            class="ds-btn ds-btn-primary w-100"
+            :disabled="installing"
+            @click="installPackage"
+          >
+            <span v-if="installing" class="spinner-border spinner-border-sm me-1"></span>
+            <span>Installer</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>

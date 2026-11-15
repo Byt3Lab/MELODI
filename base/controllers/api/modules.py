@@ -278,6 +278,23 @@ class ModulesAPIController:
         return response.render_json({"success": True, "cleaned": cleaned, "count": len(cleaned)})
 
     @staticmethod
+    async def vendor_uninstall_api(request: Request, response: Response):
+        """Désinstalle un paquet Python spécifique du vendor s'il n'est utilisé par aucun module."""
+        body = request.json or {}
+        package_name = body.get("package_name") or request.query.get("pkg")
+        force = bool(body.get("force", False))
+        if not package_name:
+            return response.render_json({"success": False, "error": "package_name requis"}, status_code=400)
+        vm = getattr(request.app, "vendor_manager", None)
+        if not vm:
+            return response.render_json({"success": False, "error": "Vendor manager indisponible"}, status_code=500)
+        success, message = vm.uninstall_package(package_name, force=force)
+        if success:
+            request.app.reload()
+            return response.render_json({"success": True, "message": message})
+        return response.render_json({"success": False, "error": message}, status_code=400)
+
+    @staticmethod
     async def vendor_install_api(request: Request, response: Response):
         """Installe un paquet Python dans le vendor partagé ou en isolation."""
         body = request.json or {}
