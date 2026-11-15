@@ -435,7 +435,7 @@ class TestMelodiPaymentAdmin(unittest.TestCase):
             ]
 
             for path, method in routes_to_test:
-                controller, _, _, matched_module = app.admin_router.match(path, method)
+                controller, _, _, _, matched_module = app.admin_router.match(path, method)
                 self.assertIsNotNone(controller, f"La route {method} {path} n'a pas été trouvée dans admin_router")
                 self.assertEqual(matched_module.name, "melodi_payment")
 

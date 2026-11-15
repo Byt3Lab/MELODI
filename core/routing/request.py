@@ -5,7 +5,6 @@ if TYPE_CHECKING:
     from core.module import Module
     from core import Application
     from core.routing import Router
-    from core.routing import AdminRouter
 
 class Request:
     def __init__(self):
@@ -35,7 +34,7 @@ class Request:
         self.remote_password = ""
         self.module:Module|None = None
         self.app:Application|None = None
-        self.router:Router|AdminRouter|None = None
+        self.router:Router|None = None
         self.session = None
         self.data_context = {}
         

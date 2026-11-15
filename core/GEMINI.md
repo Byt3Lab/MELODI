@@ -50,10 +50,6 @@ Le répertoire `core/` contient le moteur de l'application MELODI ERP. Il fourni
   - **Filtres** (`filter`) : Modification/Transformation à la volée de payloads.
   - **Actions** (`action`) : Exécution à la demande d'actions transversales.
 
-### `WebSocketManager` (`core/websocket/`)
-- **Rôle** : Client HTTP et émetteur d'événements temps réel communiquant avec le service autonome externe `melodi_websocket`.
-- **Utilisation** : Émission d'événements vers les clients connectés via `await app.websocket_manager.broadcast(event, data)` ou `send_to_user(...)`.
-
 ---
 
 ## 2. Erreurs Fréquentes à Éviter dans le Core

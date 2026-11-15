@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Any
 from core.module import ApplicationModule, Permission
-from core.routing import Router, AdminRouter, Request, Response
+from core.routing import Router, Request, Response
 from core.utils import join_paths, path_exist
 import json
 
@@ -1145,7 +1145,7 @@ class Base(ApplicationModule):
     def register_special_routes(self):
         # Dedicated router with module=self for correct template resolution
         # Mounted at root level so routes are at /admin/login, not /admin/base/login
-        special_admin_router = AdminRouter(id="base_special", module=self)
+        special_admin_router = Router(id="base_special", module=self)
 
         special_admin_router.add_route("/support", HomeWebController.home, methods=["GET"])
         special_admin_router.add_route("/documentation", HomeWebController.home, methods=["GET"])

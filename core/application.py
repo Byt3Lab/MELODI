@@ -1,6 +1,6 @@
 import os
 from typing import Any
-from core.routing import Router, Dispatcher, AdminDispatcher, AdminRouter   
+from core.routing import Router, Dispatcher
 from core.utils import TimerManager, HookManager, MiddlewareManager, path_exist, read_file, WebSiteManager, AuthManager
 from core.component import Registry
 from core.module import ModuleManager
@@ -54,8 +54,8 @@ class Application:
             print("Database connection error:", e)
             return
         
-        self.admin_router = AdminRouter(id="admin")
-        self.api_admin_router = AdminRouter(id="api_admin", type_router="api")
+        self.admin_router = Router(id="admin")
+        self.api_admin_router = Router(id="api_admin", type_router="api")
         self.api_router = Router(id="api", type_router="api")
         self.public_router = Router(id="public")
 
@@ -445,9 +445,12 @@ class Application:
         await self.inject_org_settings()
 
         # Synchroniser les permissions et les catégories du module de base
-        await base_module.sync_permissions()
-        await base_module.sync_contact_categories()
-        await base_module.sync_branch_categories()
+        if hasattr(base_module, "sync_permissions"):
+            await base_module.sync_permissions()
+        if hasattr(base_module, "sync_contact_categories"):
+            await base_module.sync_contact_categories()
+        if hasattr(base_module, "sync_branch_categories"):
+            await base_module.sync_branch_categories()
         
         await self.module_manager.load_modules()
 
@@ -503,9 +506,9 @@ class Application:
         # self.admin_router.add_middleware(auth_required_middleware)
 
         public_dispatcher = Dispatcher(self, router=self.public_router)
-        admin_dispatcher = AdminDispatcher(self, admin_router=self.admin_router)
+        admin_dispatcher = Dispatcher(self, router=self.admin_router)
         api_dispatcher = Dispatcher(self, router=self.api_router, type_dispatcher="api")
-        api_admin_dispatcher = AdminDispatcher(self, admin_router=self.api_admin_router, type_dispatcher="api_admin")
+        api_admin_dispatcher = Dispatcher(self, router=self.api_admin_router, type_dispatcher="api_admin")
         
         self.server.set_dispatcher(public_dispatcher, "public")
         self.server.set_dispatcher(admin_dispatcher, "admin")

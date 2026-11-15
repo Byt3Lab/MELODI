@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import inspect
 from typing import TYPE_CHECKING, Any, Callable, TypedDict
-from core.routing import Router, AdminRouter
+from core.routing import Router
 from core.utils import join_paths, path_exist, Translation, read_file
 from core.utils.log import log
 
@@ -94,8 +94,8 @@ class Module:
         self.app:Application | None = None
         self.translation = None
         self.router_name = router_name
-        self.admin_router:AdminRouter | None = None
-        self.api_admin_router:AdminRouter | None = None
+        self.admin_router:Router | None = None
+        self.api_admin_router:Router | None = None
         self.api_router:Router | None = None
         self.router:Router | None = None
         self.prefix_table = ""
@@ -193,9 +193,9 @@ class Module:
 
         router_name = f'{self.type_module}_{self.dirname}'
         self.router = Router(id=router_name, module=self)
-        self.admin_router = AdminRouter(id=f'{self.router_name}_admin', module=self)
+        self.admin_router = Router(id=f'{self.router_name}_admin', module=self)
         self.api_router = Router(id=f'{self.router_name}_api', module=self)
-        self.api_admin_router = AdminRouter(id=f'{self.router_name}_api_admin', type_router="api", module=self)
+        self.api_admin_router = Router(id=f'{self.router_name}_api_admin', type_router="api", module=self)
 
     def _run(self): 
         if self.app is None:

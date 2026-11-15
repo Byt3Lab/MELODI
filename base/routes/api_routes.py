@@ -1,4 +1,4 @@
-from core.routing import AdminRouter
+from core.routing import Router
 from base.controllers.api import (
     LoginAPIController,
     AdminModulesAPIController, UploadModuleToInstallController, UploadModuleToUpdateController,
@@ -8,7 +8,7 @@ from base.controllers.api import (
 )
 
 
-class BaseApiRoutes(AdminRouter):
+class BaseApiRoutes(Router):
     async def load(self):
         # from base.services import HomePageService, WidgetService
 

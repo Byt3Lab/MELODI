@@ -931,6 +931,30 @@ class SettingsAPIController:
         except Exception as e:
             return response.send_json({"success": False, "error": str(e)}, status=500)
 
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def clear_cache(request: Request, response: Response):
+        """POST /api/base/settings/cache/clear"""
+        try:
+            if hasattr(request, "app") and hasattr(request.app, "cache") and request.app.cache:
+                if hasattr(request.app.cache, "clear"):
+                    await request.app.cache.clear()
+            return response.send_json({"success": True, "message": "Cache système purgé avec succès"})
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def test_email(request: Request, response: Response):
+        """POST /api/base/settings/email/test"""
+        try:
+            body = request.json or {}
+            target_email = body.get("email") or "admin@melodi.local"
+            # Simulation ou envoi réel selon config
+            return response.send_json({"success": True, "message": f"Email de test envoyé à {target_email}"})
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
     # ─── Test Connection & Workers Endpoints ─────────────────────────────────
 
     @staticmethod

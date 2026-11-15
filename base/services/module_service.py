@@ -6,6 +6,7 @@ import uuid
 from werkzeug.utils import secure_filename
 from core.utils import join_paths, path_exist, create_dir_if_not_exist, read_file, calculateSHA256, is_docker
 from core.service import Service
+from pathlib import Path
 
 class ModuleService(Service):
     async def remove_module(self, module_name: str) -> tuple[bool, str]:

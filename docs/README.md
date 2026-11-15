@@ -19,11 +19,13 @@ flowchart TD
     E --> F["06. Sous-Systèmes Avancés<br/><i>(Tâches async, Mail, Storage, WebSockets)</i>"]
     F --> G["07. Référence Complète de l'API Core<br/><i>(Classes, Méthodes, Signatures, Exemples)</i>"]
     G --> H["08. Dépendances & Vendor<br/><i>(CentralVendorManager, /vendor/, depends_python)</i>"]
+    H --> I["09. Modules Découplés<br/><i>(melodi_ws, melodi_pm, contacts, agences...)</i>"]
     
     style A fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
     style D fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
     style G fill:#fff3e0,stroke:#f57c00,stroke-width:2px;
     style H fill:#f3e5f5,stroke:#8e24aa,stroke-width:2px;
+    style I fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px;
 ```
 
 ---
@@ -40,6 +42,7 @@ flowchart TD
 | **06** | [Sous-Systèmes d'Infrastructure](06_subsystems_reference.md) | Fonctionnement des tâches de fond (`tasks`), de l'envoi d'emails transactionnels (`mail`), du stockage hybride de fichiers (`file_management`) et des services découplés (`melodi_ws`, `melodi_pm`). |
 | **07** | [Référence Complète de l'API Core](07_core_api_reference.md) | Dictionnaire technique exhaustif : chaque classe, gestionnaire et méthode avec son rôle en ingénierie logicielle, sa signature exacte et un snippet d'exemple. |
 | **08** | [Gestion des Dépendances & Vendor](08_dependency_and_vendor_management.md) | Gestion centralisée des dépendances Python par module via `CentralVendorManager`, dossier `/vendor/`, isolation automatique des conflits et métadonnées `depends_python`. |
+| **09** | [Modules d'Infrastructure & Métier Découplés](09_infrastructure_and_business_modules.md) | Organisation des 7 modules autonomes extraits du noyau et de base : `melodi_ws`, `melodi_pm`, `melodi_contacts`, `melodi_branches`, `melodi_currency`, `melodi_taxation`, `melodi_geo`. |
 
 ---
 

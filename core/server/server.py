@@ -1,7 +1,6 @@
 from core.adapters.quart_adapter import QuartAdapter
 from functools import wraps
 from core.routing.dispatcher import Dispatcher
-from core.routing.admin_dispatcher import AdminDispatcher
 from core.routing.request import Request
 from core.routing.response import Response
 from core.utils import is_async_function
@@ -9,10 +8,10 @@ from core.utils import is_async_function
 class Server(QuartAdapter):
     def __init__(self):
         super().__init__()
-        self.admin_dispatcher:AdminDispatcher = None
-        self.public_dispatcher:Dispatcher = None
-        self.api_dispatcher:Dispatcher = None
-        self.api_admin_dispatcher:AdminDispatcher = None
+        self.admin_dispatcher: Dispatcher = None
+        self.public_dispatcher: Dispatcher = None
+        self.api_dispatcher: Dispatcher = None
+        self.api_admin_dispatcher: Dispatcher = None
         methods = ['GET', 'POST', 'PUT', 'DELETE']
         
         @self.app.route('/', defaults={'path': ''}, methods=methods)
@@ -42,9 +41,9 @@ class Server(QuartAdapter):
        
             return await self.public_dispatcher.dispatch(path, request, response)
     
-    def set_dispatcher(self, dispatcher: Dispatcher | AdminDispatcher, target:str):
-        if not isinstance(dispatcher, (Dispatcher, AdminDispatcher)):
-            raise TypeError(f"Dispatcher must be an instance of Dispatcher or AdminDispatcher, got {type(dispatcher).__name__}")
+    def set_dispatcher(self, dispatcher: Dispatcher, target: str):
+        if not isinstance(dispatcher, Dispatcher):
+            raise TypeError(f"Dispatcher must be an instance of Dispatcher, got {type(dispatcher).__name__}")
         match target:
             case "public":
                 self.public_dispatcher = dispatcher
