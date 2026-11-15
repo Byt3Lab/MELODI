@@ -9,7 +9,7 @@
 {% set _max_selection = max_selection or 0 %}
 {% set _media_type_filter = media_type_filter or type_filter or '' %}
 {% set _mode = mode or 'input' %} {# Options: 'input' | 'submit' | 'event' #}
-{% set _api_url = api_url or '/api/base/media' %}
+{% set _api_url = api_url or '/api/melodi_media/media' %}
 {% set _picker_id = picker_id or ('medp_' ~ range(10000, 99999) | random) %}
 
 <div class="melodi-media-picker-component {{ css_class or '' }}"

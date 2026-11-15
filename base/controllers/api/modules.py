@@ -58,6 +58,8 @@ class ModulesAPIController:
             else:
                 icon_url = f"/static_base_icons?name=extension&fill=4f46e5"
 
+            readiness = request.app.module_manager.check_module_readiness(mod_name)
+
             result.append({
                 "name": mod_name,
                 "is_active": is_active,
@@ -70,6 +72,9 @@ class ModulesAPIController:
                 "icon": icon_url,
                 "infos": infos,
                 "path": m.get("path"),
+                "readiness": readiness,
+                "module_dependencies": readiness.get("module_dependencies", []),
+                "python_dependencies": readiness.get("python_dependencies", []),
             })
         return response.render_json({
             "success": True,

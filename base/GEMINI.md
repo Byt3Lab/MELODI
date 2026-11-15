@@ -18,10 +18,12 @@ Le répertoire `/base` constitue le module système fondamental de MELODI. Il g�
 - **Cache RBAC** : Initialisé par `app.init_rbac_cache()` et accessible via `app.cache.get("user_permissions")`.
 - **Convention des permissions** : `domaine.ressource:action` (ex: `base.users:read`, `base.settings:write`).
 
-### 3. Gestionnaire de Médias (`base/services/media_service.py`, `base/services/media_resolver.py`)
-- **`MediaModel`** : Conserve les métadonnées (`media_id`, `filename`, `path_dir`, `mime_type`, `file_size`).
-- **`MediaResolver`** : Service haute performance Anti-N+1.
+### 3. Gestionnaire de Médias (Découplé dans `modules/melodi_media/`)
+- La gestion complète de la médiathèque (indexation, métadonnées, uploads, résolveur Anti-N+1, UI SPA) a été extraite dans le module autonome **`melodi_media`** (`modules/melodi_media/`).
+- Pour résoudre les URLs de médias en batch ou interagir avec la médiathèque, consommer le module `melodi_media` via ses hooks d'actions (`get_media_info`, `get_media_url`, `resolve_media_batch`) ou son service `MediaResolver` (`modules.melodi_media.services.media_resolver`).
   ```python
+  from modules.melodi_media.services.media_resolver import MediaResolver
+
   # Exemple d'injection batch d'URLs publiques dans une liste de produits ou d'utilisateurs
   await MediaResolver.resolve(
       self.app,

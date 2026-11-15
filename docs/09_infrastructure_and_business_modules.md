@@ -1,6 +1,6 @@
 # 📦 Chapitre 9 : Modules d'Infrastructure & Métier Découplés
 
-> **Objectif d'apprentissage :** Comprendre l'organisation et le fonctionnement des 7 modules autonomes extraits du `core/` et de `base/` : les deux modules d'infrastructure (`melodi_ws` et `melodi_pm`) et les cinq modules de gestion et référentiels (`melodi_contacts`, `melodi_branches`, `melodi_currency`, `melodi_taxation` et `melodi_geo`).
+> **Objectif d'apprentissage :** Comprendre l'organisation et le fonctionnement des 8 modules autonomes extraits du `core/` et de `base/` : les deux modules d'infrastructure (`melodi_ws` et `melodi_pm`) et les six modules de gestion et référentiels (`melodi_contacts`, `melodi_branches`, `melodi_currency`, `melodi_taxation`, `melodi_geo` et `melodi_media`).
 
 ---
 
@@ -37,6 +37,7 @@ graph TD
         Currency["melodi_currency (Devises & Taux)"]
         Taxation["melodi_taxation (Taxes & Règles)"]
         Geo["melodi_geo (Pays, Régions, Villes)"]
+        Media["melodi_media (Médiathèque Numérique)"]
     end
 
     Core --> Base
@@ -99,6 +100,12 @@ graph TD
 - **Modèles** : `CountryModel`, `RegionModel`, `CityModel`, `GeographicZoneModel`.
 - **Utilisation** : Consommé par `melodi_branches`, `melodi_contacts` et `melodi_taxation` via des relations logiques.
 
+### 3.6 `melodi_media` — Médiathèque Numérique & Résolveurs Anti-N+1
+- **Rôle** : Indexation universelle des fichiers multimédias téléversés, stockage multi-backend, gestion des métadonnées et exploration SPA.
+- **Modèles** : `MediaModel` (`ml_base_media`).
+- **Services** : `MediaService` (opérations CRUD, téléchargements, quotas) et `MediaResolver` (résolution batch d'URLs publiques pour éviter les requêtes N+1).
+- **Communication** : Expose les actions de hooks `get_media_info`, `get_media_url`, et `resolve_media_batch`.
+
 ---
 
 ## 4. Tableau Récapitulatif
@@ -112,6 +119,7 @@ graph TD
 | **`melodi_currency`** | Économie | (aucune) | Devises et cours de change dynamiques. |
 | **`melodi_taxation`** | Économie | (aucune) | Zones fiscales, taxes et règles de calcul. |
 | **`melodi_geo`** | Référentiel | (aucune) | Pays, régions, villes et zones géographiques. |
+| **`melodi_media`** | Contenu / Assets | (aucune) | Indexation, gestion de fichiers et résolveurs d'URLs Anti-N+1. |
 
 ---
 

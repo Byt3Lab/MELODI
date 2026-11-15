@@ -312,12 +312,254 @@ class CentralVendorManager:
             pass
         return None
 
+    def inspect_module_python_dependencies(self, module_name: str, module_path: Path | None = None) -> list[dict[str, Any]]:
+        """
+        Inspecte en profondeur les dépendances Python déclarées par un module :
+        - Détecte l'emplacement d'installation (shared, isolated, system, missing).
+        - Teste la compatibilité avec la contrainte de version spécifiée.
+        - Identifie les conflits potentiels.
+        - Récupère la liste de tous les autres modules qui utilisent chaque paquet.
+        """
+        if module_path is None:
+            module_path = self.base_dir / "modules" / module_name
+            if not module_path.is_dir():
+                module_path = self.base_dir / module_name
+
+        deps = self.parse_module_dependencies(module_path)
+        manifest = self.load_manifest()
+        packages = manifest.get("packages", {})
+        isolated = manifest.get("isolated", {})
+
+        results: list[dict[str, Any]] = []
+
+        for dep_str in deps:
+            try:
+                req = Requirement(dep_str)
+                pkg_name = req.name.lower().replace("-", "_")
+            except Exception as e:
+                results.append({
+                    "raw": dep_str,
+                    "package_name": dep_str,
+                    "display_name": dep_str,
+                    "specifier": "*",
+                    "location": "error",
+                    "is_installed": False,
+                    "installed_version": None,
+                    "is_compatible": False,
+                    "is_isolated": False,
+                    "conflict": True,
+                    "conflict_details": f"Spécification invalide : {str(e)}",
+                    "used_by": [],
+                    "can_isolate": False,
+                })
+                continue
+
+            isolated_version = isolated.get(module_name, {}).get(pkg_name)
+            location = "missing"
+            installed_version: str | None = None
+            is_isolated = False
+
+            # Cas 1 : Paquet isolé pour ce module
+            if isolated_version:
+                location = "isolated"
+                installed_version = isolated_version
+                is_isolated = True
+            # Cas 2 : Paquet présent dans le vendor partagé
+            elif pkg_name in packages:
+                location = "shared"
+                installed_version = packages[pkg_name].get("version")
+                is_isolated = False
+            # Cas 3 : Paquet présent dans l'environnement Python d'exécution (venv/système)
+            else:
+                try:
+                    import importlib.metadata
+                    installed_version = importlib.metadata.version(req.name)
+                    location = "system"
+                    is_isolated = False
+                except Exception:
+                    # Tenter avec le nom normalisé
+                    try:
+                        import importlib.metadata
+                        installed_version = importlib.metadata.version(pkg_name)
+                        location = "system"
+                        is_isolated = False
+                    except Exception:
+                        location = "missing"
+                        installed_version = None
+                        is_isolated = False
+
+            # Vérification de compatibilité
+            is_installed = bool(installed_version)
+            is_compatible = False
+            if is_installed and installed_version:
+                try:
+                    is_compatible = req.specifier.contains(Version(installed_version))
+                except Exception:
+                    is_compatible = True
+
+            # Analyse des conflits
+            conflict = False
+            conflict_details: str | None = None
+
+            if location == "shared" and not is_compatible:
+                conflict = True
+                conflict_details = f"La version partagée ({installed_version}) ne satisfait pas l'exigence {dep_str}."
+            elif location == "system" and not is_compatible:
+                conflict = True
+                conflict_details = f"La version système ({installed_version}) ne satisfait pas l'exigence {dep_str}."
+            elif location == "missing":
+                conflict = False
+                conflict_details = "Bibliothèque non installée."
+
+            # Liste des modules consommateurs
+            used_by = []
+            if pkg_name in packages:
+                used_by = list(packages[pkg_name].get("used_by", []))
+            elif is_installed and location == "system":
+                used_by = ["system"]
+
+            results.append({
+                "raw": dep_str,
+                "package_name": pkg_name,
+                "display_name": req.name,
+                "specifier": str(req.specifier) if str(req.specifier) else "*",
+                "location": location,
+                "is_installed": is_installed,
+                "installed_version": installed_version,
+                "is_compatible": is_compatible,
+                "is_isolated": is_isolated,
+                "conflict": conflict,
+                "conflict_details": conflict_details,
+                "used_by": used_by,
+                "can_isolate": True,
+            })
+
+        return results
+
+    def isolate_package(self, module_name: str, package_spec: str) -> tuple[bool, str, str | None]:
+        """
+        Isole une bibliothèque Python spécifiquement pour un module dans /vendor/isolated/<module_name>/.
+        Met à jour le manifest.
+        """
+        self.init_environment()
+        try:
+            req = Requirement(package_spec)
+            pkg_name = req.name.lower().replace("-", "_")
+        except Exception as e:
+            return False, f"Spécification de paquet invalide '{package_spec}': {e}", None
+
+        target_dir = self.isolated_dir / module_name
+        target_dir.mkdir(parents=True, exist_ok=True)
+
+        success, installed_ver = self._install_package(package_spec, target_dir)
+        if not success:
+            return False, f"Échec de l'installation du paquet isolé '{package_spec}'.", None
+
+        manifest = self.load_manifest()
+        manifest.setdefault("isolated", {}).setdefault(module_name, {})[pkg_name] = installed_ver or str(req.specifier)
+
+        # Retirer le module de 'used_by' du paquet partagé s'il y était
+        packages = manifest.get("packages", {})
+        if pkg_name in packages and module_name in packages[pkg_name].get("used_by", []):
+            packages[pkg_name]["used_by"].remove(module_name)
+
+        self._save_manifest(manifest)
+        logger.info("Paquet '%s' isolé avec succès pour le module '%s' (version %s)", pkg_name, module_name, installed_ver)
+        return True, f"Paquet '{pkg_name}' isolé avec succès pour '{module_name}' (v{installed_ver}).", installed_ver
+
+    def unisolate_package(self, module_name: str, package_name: str) -> tuple[bool, str]:
+        """
+        Supprime l'isolation d'un paquet pour un module et tente de le reconnecter au vendor mutualisé.
+        """
+        manifest = self.load_manifest()
+        isolated = manifest.get("isolated", {})
+        packages = manifest.get("packages", {})
+
+        clean_name = package_name.lower().replace("-", "_")
+
+        if module_name not in isolated or clean_name not in isolated[module_name]:
+            return False, f"Le paquet '{clean_name}' n'est pas isolé pour le module '{module_name}'."
+
+        # Supprimer l'entrée du manifest
+        del isolated[module_name][clean_name]
+        if not isolated[module_name]:
+            del isolated[module_name]
+
+        # Supprimer les fichiers physiques du paquet dans le dossier isolé du module
+        module_isolated_dir = self.isolated_dir / module_name
+        if module_isolated_dir.is_dir():
+            pkg_dir = module_isolated_dir / clean_name
+            if pkg_dir.is_dir():
+                shutil.rmtree(pkg_dir, ignore_errors=True)
+            for dist in module_isolated_dir.glob(f"{clean_name}-*.dist-info"):
+                if dist.is_dir():
+                    shutil.rmtree(dist, ignore_errors=True)
+            # Si le dossier du module est vide, le supprimer
+            try:
+                if not os.listdir(module_isolated_dir):
+                    shutil.rmtree(module_isolated_dir, ignore_errors=True)
+            except Exception:
+                pass
+
+        # Rapprocher du paquet partagé s'il existe
+        if clean_name in packages:
+            if module_name not in packages[clean_name].get("used_by", []):
+                packages[clean_name].setdefault("used_by", []).append(module_name)
+
+        self._save_manifest(manifest)
+        logger.info("Isolation supprimée pour '%s' sur le module '%s'.", clean_name, module_name)
+        return True, f"Isolation révoquée pour '{clean_name}'. Le module utilise désormais la version mutualisée si compatible."
+
+    def install_package_for_module(self, package_spec: str, mode: str = "shared", module_name: str | None = None) -> tuple[bool, str, str | None]:
+        """
+        Installe un paquet Python manuellement soit en mode 'shared' dans /vendor/, soit en mode 'isolated'.
+        """
+        self.init_environment()
+        try:
+            req = Requirement(package_spec)
+            pkg_name = req.name.lower().replace("-", "_")
+        except Exception as e:
+            return False, f"Spécification invalide '{package_spec}': {e}", None
+
+        if mode == "isolated" and module_name:
+            return self.isolate_package(module_name, package_spec)
+
+        # Mode partagé
+        success, installed_ver = self._install_package(package_spec, self.vendor_dir)
+        if not success:
+            return False, f"Échec de l'installation dans /vendor/ pour '{package_spec}'.", None
+
+        manifest = self.load_manifest()
+        packages = manifest.setdefault("packages", {})
+        used_by = [module_name] if module_name else []
+        if pkg_name in packages:
+            existing_used = packages[pkg_name].get("used_by", [])
+            if module_name and module_name not in existing_used:
+                existing_used.append(module_name)
+            used_by = existing_used
+
+        packages[pkg_name] = {
+            "version": installed_ver or "unknown",
+            "raw_req": package_spec,
+            "used_by": used_by
+        }
+        self._save_manifest(manifest)
+        return True, f"Paquet '{pkg_name}' (v{installed_ver}) installé avec succès dans /vendor/ partagé.", installed_ver
+
     def get_status(self) -> dict[str, Any]:
         """Retourne l'état complet du gestionnaire vendor pour l'UI et la CLI."""
         manifest = self.load_manifest()
+        packages = manifest.get("packages", {})
+        isolated = manifest.get("isolated", {})
+        orphans = [name for name, data in packages.items() if not data.get("used_by")]
+
         return {
             "vendor_path": str(self.vendor_dir),
             "isolated_path": str(self.isolated_dir),
-            "shared_packages": manifest.get("packages", {}),
-            "isolated_modules": manifest.get("isolated", {})
+            "shared_packages": packages,
+            "isolated_modules": isolated,
+            "orphans": orphans,
+            "total_shared": len(packages),
+            "total_isolated": sum(len(pkgs) for pkgs in isolated.values()),
+            "total_orphans": len(orphans),
         }

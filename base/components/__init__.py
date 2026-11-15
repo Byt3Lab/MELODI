@@ -363,7 +363,7 @@ def render_media_picker(
     max_selection: int = 0,
     media_type_filter: str = "",
     mode: str = "input",
-    api_url: str = "/api/base/media",
+    api_url: str = "/api/melodi_media/media",
     picker_id: str = None,
     filter_id: str = None,
     css_class: str = "",

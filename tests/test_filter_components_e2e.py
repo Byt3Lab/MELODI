@@ -23,14 +23,14 @@ from unittest.mock import MagicMock, AsyncMock, patch
 
 from quart import Quart
 from core.routing import Request, Response
-from base.controllers.api.branches import BranchesAPIController
+from modules.melodi_branches.controllers.api import BranchesAPIController
 from base.controllers.api.settings import SettingsAPIController
 from base.controllers.api.languages import LanguagesAPIController
-from base.controllers.api.geo import GeoAPIController
+from modules.melodi_geo.controllers.api import GeoAPIController
 from base.controllers.api.users import UsersAPIController
-from base.controllers.api.contacts import ContactsAPIController
+from modules.melodi_contacts.controllers.api import ContactsAPIController
 from base.controllers.api.entity_filters import BaseEntitiesAPIController
-from base.controllers.api.media import MediaAPIController
+from modules.melodi_media.controllers.api import MediaAPIController
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -208,8 +208,8 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
         req = self._create_request()
         res = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockRepo, \
-             patch("base.controllers.api.branches.SettingRepository") as MockSetting:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockRepo, \
+             patch("modules.melodi_branches.controllers.api.SettingRepository") as MockSetting:
             MockRepo.return_value.get_all_branches = AsyncMock(return_value=[b1, b2])
             MockSetting.return_value.get_setting = AsyncMock(return_value="b-1")
 
@@ -230,8 +230,8 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"search": "Lyon"})
         res = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockRepo, \
-             patch("base.controllers.api.branches.SettingRepository") as MockSetting:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockRepo, \
+             patch("modules.melodi_branches.controllers.api.SettingRepository") as MockSetting:
             MockRepo.return_value.get_all_branches = AsyncMock(return_value=[b2])
             MockSetting.return_value.get_setting = AsyncMock(return_value=None)
 
@@ -251,8 +251,8 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"type": "hq"})
         res = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockRepo, \
-             patch("base.controllers.api.branches.SettingRepository") as MockSetting:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockRepo, \
+             patch("modules.melodi_branches.controllers.api.SettingRepository") as MockSetting:
             MockRepo.return_value.get_all_branches = AsyncMock(return_value=[b1])
             MockSetting.return_value.get_setting = AsyncMock(return_value=None)
 
@@ -271,7 +271,7 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"simple": "1"})
         res = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockRepo:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockRepo:
             MockRepo.return_value.get_all_branches = AsyncMock(return_value=[b1])
 
             async with self.quart_app.app_context():
@@ -947,7 +947,7 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
         req = self._create_request()
         res = Response()
 
-        with patch("base.controllers.api.contacts.ContactRepository") as MockContactRepo:
+        with patch("modules.melodi_contacts.controllers.api.ContactRepository") as MockContactRepo:
             MockContactRepo.return_value.get_all_contacts = AsyncMock(return_value=[c1, c2])
 
             async with self.quart_app.app_context():
@@ -967,7 +967,7 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"search": "martin"})
         res = Response()
 
-        with patch("base.controllers.api.contacts.ContactRepository") as MockContactRepo:
+        with patch("modules.melodi_contacts.controllers.api.ContactRepository") as MockContactRepo:
             MockContactRepo.return_value.get_all_contacts = AsyncMock(return_value=[c1, c2])
 
             async with self.quart_app.app_context():
@@ -1007,7 +1007,7 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"type": "company"})
         res = Response()
 
-        with patch("base.controllers.api.contacts.ContactRepository") as MockContactRepo:
+        with patch("modules.melodi_contacts.controllers.api.ContactRepository") as MockContactRepo:
             MockContactRepo.return_value.get_all_contacts = AsyncMock(return_value=[c1, c2])
 
             async with self.quart_app.app_context():
@@ -1027,7 +1027,7 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
         req = self._create_request()
         res = Response()
 
-        with patch("base.controllers.api.contacts.ContactRepository") as MockContactRepo, \
+        with patch("modules.melodi_contacts.controllers.api.ContactRepository") as MockContactRepo, \
              patch("core.utils.load_countries", return_value=[{"code": "FR", "name": "France"}]):
             MockContactRepo.return_value.get_all_contacts = AsyncMock(return_value=[c_comp])
 
@@ -1256,7 +1256,7 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
         req = self._create_request()
         res = Response()
 
-        with patch("base.controllers.api.media.MediaService") as MockMediaService:
+        with patch("modules.melodi_media.controllers.api.MediaService") as MockMediaService:
             MockMediaService.return_value.list_media = AsyncMock(return_value=res_data)
 
             async with self.quart_app.app_context():
@@ -1275,7 +1275,7 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
 
         res_data = {"items": [], "total": 0, "page": 1, "per_page": 20, "total_pages": 0}
 
-        with patch("base.controllers.api.media.MediaService") as MockMediaService:
+        with patch("modules.melodi_media.controllers.api.MediaService") as MockMediaService:
             MockMediaService.return_value.list_media = AsyncMock(return_value=res_data)
 
             async with self.quart_app.app_context():
@@ -1292,7 +1292,7 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
 
         res_data = {"items": [], "total": 0, "page": 1, "per_page": 20, "total_pages": 0}
 
-        with patch("base.controllers.api.media.MediaService") as MockMediaService:
+        with patch("modules.melodi_media.controllers.api.MediaService") as MockMediaService:
             MockMediaService.return_value.list_media = AsyncMock(return_value=res_data)
 
             async with self.quart_app.app_context():
@@ -1309,7 +1309,7 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
         req = self._create_request()
         res = Response()
 
-        with patch("base.controllers.api.media.StorageServiceRegistry") as MockRegistry:
+        with patch("modules.melodi_media.controllers.api.StorageServiceRegistry") as MockRegistry:
             MockRegistry.get_instance.return_value.list_active_services = AsyncMock(return_value=[s1])
             MockRegistry.get_instance.return_value.list_services_enriched = AsyncMock(return_value=[s1])
 
@@ -1336,7 +1336,7 @@ class TestTier1FunctionalHappyPath(unittest.IsolatedAsyncioTestCase):
         req = self._create_request()
         res = Response()
 
-        with patch("base.controllers.api.media.MediaService") as MockMediaService:
+        with patch("modules.melodi_media.controllers.api.MediaService") as MockMediaService:
             MockMediaService.return_value.list_media = AsyncMock(return_value=res_data)
 
             async with self.quart_app.app_context():
@@ -1414,7 +1414,7 @@ class TestTier2BoundaryAndErrorHandling(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"branch_id": "b-inexistant"})
         res = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockRepo:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockRepo:
             MockRepo.return_value.get_branch_by_id = AsyncMock(return_value=None)
 
             async with self.quart_app.app_context():
@@ -1429,8 +1429,8 @@ class TestTier2BoundaryAndErrorHandling(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"search": "branche_qui_nexiste_pas_du_tout_12345"})
         res = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockRepo, \
-             patch("base.controllers.api.branches.SettingRepository") as MockSetting:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockRepo, \
+             patch("modules.melodi_branches.controllers.api.SettingRepository") as MockSetting:
             MockRepo.return_value.get_all_branches = AsyncMock(return_value=[])
             MockSetting.return_value.get_setting = AsyncMock(return_value=None)
 
@@ -1448,8 +1448,8 @@ class TestTier2BoundaryAndErrorHandling(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"search": long_search})
         res = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockRepo, \
-             patch("base.controllers.api.branches.SettingRepository") as MockSetting:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockRepo, \
+             patch("modules.melodi_branches.controllers.api.SettingRepository") as MockSetting:
             MockRepo.return_value.get_all_branches = AsyncMock(return_value=[])
             MockSetting.return_value.get_setting = AsyncMock(return_value=None)
 
@@ -1465,8 +1465,8 @@ class TestTier2BoundaryAndErrorHandling(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"search": "'; DROP TABLE company_branches; -- <script>"})
         res = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockRepo, \
-             patch("base.controllers.api.branches.SettingRepository") as MockSetting:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockRepo, \
+             patch("modules.melodi_branches.controllers.api.SettingRepository") as MockSetting:
             MockRepo.return_value.get_all_branches = AsyncMock(return_value=[])
             MockSetting.return_value.get_setting = AsyncMock(return_value=None)
 
@@ -1886,7 +1886,7 @@ class TestTier2BoundaryAndErrorHandling(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"search": "contact_introuvable_xyz"})
         res = Response()
 
-        with patch("base.controllers.api.contacts.ContactRepository") as MockContactRepo:
+        with patch("modules.melodi_contacts.controllers.api.ContactRepository") as MockContactRepo:
             MockContactRepo.return_value.get_all_contacts = AsyncMock(return_value=[])
 
             async with self.quart_app.app_context():
@@ -1902,7 +1902,7 @@ class TestTier2BoundaryAndErrorHandling(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"id": "c-inexistant"})
         res = Response()
 
-        with patch("base.controllers.api.contacts.ContactRepository") as MockContactRepo:
+        with patch("modules.melodi_contacts.controllers.api.ContactRepository") as MockContactRepo:
             MockContactRepo.return_value.get_contact_by_id = AsyncMock(return_value=None)
 
             async with self.quart_app.app_context():
@@ -1943,7 +1943,7 @@ class TestTier2BoundaryAndErrorHandling(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"search": "' OR 1=1; --"})
         res = Response()
 
-        with patch("base.controllers.api.contacts.ContactRepository") as MockContactRepo:
+        with patch("modules.melodi_contacts.controllers.api.ContactRepository") as MockContactRepo:
             MockContactRepo.return_value.get_all_contacts = AsyncMock(return_value=[c])
 
             async with self.quart_app.app_context():
@@ -2118,7 +2118,7 @@ class TestTier2BoundaryAndErrorHandling(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(params={"media_id": "m-inexistant"})
         res = Response()
 
-        with patch("base.controllers.api.media.MediaService") as MockMediaService:
+        with patch("modules.melodi_media.controllers.api.MediaService") as MockMediaService:
             MockMediaService.return_value.get_media_by_id = AsyncMock(return_value=None)
 
             async with self.quart_app.app_context():
@@ -2135,7 +2135,7 @@ class TestTier2BoundaryAndErrorHandling(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"page": "9999999"})
         res = Response()
 
-        with patch("base.controllers.api.media.MediaService") as MockMediaService:
+        with patch("modules.melodi_media.controllers.api.MediaService") as MockMediaService:
             MockMediaService.return_value.list_media = AsyncMock(return_value=res_data)
 
             async with self.quart_app.app_context():
@@ -2153,7 +2153,7 @@ class TestTier2BoundaryAndErrorHandling(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"search": "fichier_fantome_qui_nexiste_pas.bin"})
         res = Response()
 
-        with patch("base.controllers.api.media.MediaService") as MockMediaService:
+        with patch("modules.melodi_media.controllers.api.MediaService") as MockMediaService:
             MockMediaService.return_value.list_media = AsyncMock(return_value=res_data)
 
             async with self.quart_app.app_context():
@@ -2170,7 +2170,7 @@ class TestTier2BoundaryAndErrorHandling(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"search": "../../../etc/passwd"})
         res = Response()
 
-        with patch("base.controllers.api.media.MediaService") as MockMediaService:
+        with patch("modules.melodi_media.controllers.api.MediaService") as MockMediaService:
             MockMediaService.return_value.list_media = AsyncMock(return_value=res_data)
 
             async with self.quart_app.app_context():
@@ -2231,8 +2231,8 @@ class TestTier3PairwiseCombinations(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"currency": "EUR"})
         res = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockRepo, \
-             patch("base.controllers.api.branches.SettingRepository") as MockSetting:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockRepo, \
+             patch("modules.melodi_branches.controllers.api.SettingRepository") as MockSetting:
             MockRepo.return_value.get_all_branches = AsyncMock(return_value=[b_eur])
             MockSetting.return_value.get_setting = AsyncMock(return_value="EUR")
 
@@ -2250,8 +2250,8 @@ class TestTier3PairwiseCombinations(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"country": "France"})
         res = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockRepo, \
-             patch("base.controllers.api.branches.SettingRepository") as MockSetting:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockRepo, \
+             patch("modules.melodi_branches.controllers.api.SettingRepository") as MockSetting:
             MockRepo.return_value.get_all_branches = AsyncMock(return_value=[b_fra])
             MockSetting.return_value.get_setting = AsyncMock(return_value=None)
 
@@ -2271,7 +2271,7 @@ class TestTier3PairwiseCombinations(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"id": "c-geo"})
         res = Response()
 
-        with patch("base.controllers.api.contacts.ContactRepository") as MockContactRepo:
+        with patch("modules.melodi_contacts.controllers.api.ContactRepository") as MockContactRepo:
             MockContactRepo.return_value.get_contact_by_id = AsyncMock(return_value=c)
 
             async with self.quart_app.app_context():
@@ -2330,7 +2330,7 @@ class TestTier3PairwiseCombinations(unittest.IsolatedAsyncioTestCase):
         req = self._create_request(query={"branch_id": "b-media"})
         res = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockRepo:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockRepo:
             MockRepo.return_value.get_branch_by_id = AsyncMock(return_value=b)
 
             async with self.quart_app.app_context():
@@ -2481,8 +2481,8 @@ class TestTier4RealWorldScenarios(unittest.IsolatedAsyncioTestCase):
         req_branch = self._create_request(query={"search": "Paris"})
         res_branch = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockBranchRepo, \
-             patch("base.controllers.api.branches.SettingRepository") as MockSetting:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockBranchRepo, \
+             patch("modules.melodi_branches.controllers.api.SettingRepository") as MockSetting:
             MockBranchRepo.return_value.get_all_branches = AsyncMock(return_value=[branch_paris])
             MockSetting.return_value.get_setting = AsyncMock(return_value="b-paris")
 
@@ -2603,7 +2603,7 @@ class TestTier4RealWorldScenarios(unittest.IsolatedAsyncioTestCase):
         req_contact = self._create_request(query={"type": "company"})
         res_contact = Response()
 
-        with patch("base.controllers.api.contacts.ContactRepository") as MockContactRepo:
+        with patch("modules.melodi_contacts.controllers.api.ContactRepository") as MockContactRepo:
             MockContactRepo.return_value.get_all_contacts = AsyncMock(return_value=[contact_cm])
 
             async with self.quart_app.app_context():
@@ -2697,7 +2697,7 @@ class TestTier4RealWorldScenarios(unittest.IsolatedAsyncioTestCase):
         req_media = self._create_request(query={"search": "banner", "type": "image"})
         res_media_obj = Response()
 
-        with patch("base.controllers.api.media.MediaService") as MockMediaService:
+        with patch("modules.melodi_media.controllers.api.MediaService") as MockMediaService:
             MockMediaService.return_value.list_media = AsyncMock(return_value=res_media)
 
             async with self.quart_app.app_context():
@@ -2713,7 +2713,7 @@ class TestTier4RealWorldScenarios(unittest.IsolatedAsyncioTestCase):
         req_branch = self._create_request(query={"branch_id": "b-hq"})
         res_branch = Response()
 
-        with patch("base.controllers.api.branches.BranchRepository") as MockBranchRepo:
+        with patch("modules.melodi_branches.controllers.api.BranchRepository") as MockBranchRepo:
             MockBranchRepo.return_value.get_branch_by_id = AsyncMock(return_value=branch_hq)
 
             async with self.quart_app.app_context():
@@ -2761,7 +2761,7 @@ class TestTier4RealWorldScenarios(unittest.IsolatedAsyncioTestCase):
         req_contact = self._create_request(query={"id": "c-standalone"})
         res_contact = Response()
 
-        with patch("base.controllers.api.contacts.ContactRepository") as MockContactRepo:
+        with patch("modules.melodi_contacts.controllers.api.ContactRepository") as MockContactRepo:
             MockContactRepo.return_value.get_contact_by_id = AsyncMock(return_value=contact_updated)
 
             async with self.quart_app.app_context():

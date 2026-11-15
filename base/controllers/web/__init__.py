@@ -4,7 +4,6 @@ from .admin import AdminWebController
 from .settings import SettingsWebController
 from .modules import ModulesWebController
 from .static import StaticWebController
-from .media import MediaWebController
 from .design_system import DesignSystemWebController
 from .languages import LanguagesWebController
 from .themes import ThemesWebController
@@ -16,7 +15,6 @@ __all__ = [
     "SettingsWebController",
     "ModulesWebController",
     "StaticWebController",
-    "MediaWebController",
     "DesignSystemWebController",
     "LanguagesWebController",
     "ThemesWebController",

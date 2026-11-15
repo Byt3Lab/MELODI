@@ -23,7 +23,6 @@ graph TD
     subgraph Base ["Module Base (base/)"]
         AuthSec["Sécurité & Identité<br/>(UserModel, RoleModel, PermissionModel)"]
         Settings["Paramètres & Configuration<br/>(SettingModel, SMTP)"]
-        Media["Médiathèque Globale<br/>(MediaModel & Résolveurs)"]
         Registries["Registres de Services<br/>(Stockage, Mail, Thèmes, Langues, Hub)"]
     end
 
@@ -33,6 +32,7 @@ graph TD
         Currency["melodi_currency (Devises & Taux)"]
         Taxation["melodi_taxation (Taxes & Règles)"]
         Geo["melodi_geo (Pays, Régions, Villes)"]
+        Media["melodi_media (Médiathèque Numérique)"]
     end
 
     subgraph BusinessModules ["Modules Métiers (modules/*)"]
@@ -132,13 +132,14 @@ driver_id = Column(Integer, nullable=True) # Stocke l'ID logique d'un contact
 
 ---
 
-## 4. Domaines Découplés : Agences, Devises, Fiscalité & Géographie
+## 4. Domaines Découplés : Agences, Devises, Fiscalité, Géographie & Médiathèque
 
 Afin de préserver la légèreté de `base/` et de simplifier le processus d'installation, les briques suivantes sont fournies sous forme de modules autonomes :
 - **Agences (`melodi_branches`)** : Gestion des succursales, entrepôts, bureaux régionaux et filiales avec leurs configurations locales.
 - **Devises (`melodi_currency`)** : Gestion des monnaies, des devises par défaut et des cours/taux de change (`ExchangeRateModel`).
 - **Fiscalité (`melodi_taxation`)** : Gestion des zones fiscales (`TaxZoneModel`), taxes (`TaxModel`) et règles de calcul automatisées (`TaxRuleModel`).
 - **Référentiel Géographique (`melodi_geo`)** : Données géographiques normalisées des pays (`CountryModel`), régions administratives (`RegionModel`) et villes (`CityModel`).
+- **Médiathèque Numérique (`melodi_media`)** : Indexation des fichiers téléversés, gestion des métadonnées, uploads, résolveur d'URLs Anti-N+1 (`MediaResolver`) et interface SPA d'exploration.
 
 ---
 

@@ -9,12 +9,12 @@ import json
 from base.controllers.web import (
     HomeWebController, AuthWebController, AdminWebController,
     SettingsWebController, ModulesWebController, StaticWebController,
-    MediaWebController, DesignSystemWebController,
+    DesignSystemWebController,
     LanguagesWebController, ThemesWebController
 )
 
 from base.controllers.api import (
-    AuthAPIController, ModulesAPIController, SystemAPIController, MediaAPIController, BaseEntitiesAPIController, LanguagesAPIController, UsersAPIController, SettingsAPIController, ThemesAPIController
+    AuthAPIController, ModulesAPIController, SystemAPIController, BaseEntitiesAPIController, LanguagesAPIController, UsersAPIController, SettingsAPIController, ThemesAPIController
 )
 from base.controllers.api.hub import BaseHubAPIController
 
@@ -32,12 +32,7 @@ class Base(ApplicationModule):
             Permission(self, "settings:read", description="Consulter les paramètres", title_key="base.perm_settings_read_title", description_key="base.perm_settings_read_desc"),
             Permission(self, "settings:write", description="Modifier les paramètres", title_key="base.perm_settings_write_title", description_key="base.perm_settings_write_desc"),
             Permission(self, "modules:read", description="Consulter les modules", title_key="base.perm_modules_read_title", description_key="base.perm_modules_read_desc"),
-            Permission(self, "modules:write", description="Gérer les modules (activer/désactiver/installer)", title_key="base.perm_modules_write_title", description_key="base.perm_modules_write_desc"),
-            Permission(self, "media:read", description="Consulter la médiathèque", title_key="base.perm_media_read_title", description_key="base.perm_media_read_desc"),
-            Permission(self, "media:upload", description="Téléverser des médias", title_key="base.perm_media_upload_title", description_key="base.perm_media_upload_desc"),
-            Permission(self, "media:manage", description="Gérer et modifier les métadonnées des médias", title_key="base.perm_media_manage_title", description_key="base.perm_media_manage_desc"),
-            Permission(self, "media:download", description="Télécharger des médias", title_key="base.perm_media_download_title", description_key="base.perm_media_download_desc"),
-            Permission(self, "media:delete", description="Supprimer des médias", title_key="base.perm_media_delete_title", description_key="base.perm_media_delete_desc")
+            Permission(self, "modules:write", description="Gérer les modules (activer/désactiver/installer)", title_key="base.perm_modules_write_title", description_key="base.perm_modules_write_desc")
         ]
 
     async def run_dev_migrations(self):
@@ -45,8 +40,8 @@ class Base(ApplicationModule):
         Exécute la création des tables et les migrations de schéma de développement (ALTER TABLE) pour le module base.
         """
         from base.models.smtp_model import SmtpAccountModel
-        from base.models import SettingModel, MediaModel
-        await self.app.db.create_all([SmtpAccountModel, SettingModel, MediaModel])
+        from base.models import SettingModel
+        await self.app.db.create_all([SmtpAccountModel, SettingModel])
 
         from sqlalchemy import text
         from base.config import BaseTables
@@ -231,9 +226,6 @@ class Base(ApplicationModule):
         self.add_action("extend_permissions", self.action_extend_permissions)
         self.add_action("extend_roles", self.action_extend_roles)
         self.add_action("extend_configuration", self.extend_configuration)
-        self.add_action("get_media_info", self.action_get_media_info)
-        self.add_action("get_media_url", self.action_get_media_url)
-        self.add_action("resolve_media_batch", self.action_resolve_media_batch)
         self.add_action("register_storage_service", self.action_register_storage_service)
         self.add_action("unregister_storage_service", self.action_unregister_storage_service)
         self.add_action("register_service", self.action_register_service)
@@ -270,8 +262,7 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
         self.admin_router.add_route("/appearance", ThemesWebController.admin_appearance, methods=["GET"])
 
-        # Media & Utilitaires de session
-        self.admin_router.add_route("/media", MediaWebController.admin_media, methods=["GET"])
+        # Utilitaires de session
         self.admin_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
         self.router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
         self.admin_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
@@ -397,21 +388,6 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
         self.api_admin_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
 
-        # Media API Routes
-        self.api_router.add_route("/media", MediaAPIController.list_media_api, methods=["GET"])
-        self.api_router.add_route("/media/storage-services", MediaAPIController.list_storage_services_api, methods=["GET"])
-        self.api_router.add_route("/media/<media_id>", MediaAPIController.get_media_api, methods=["GET"])
-        self.api_router.add_route("/media/upload", MediaAPIController.upload_media_api, methods=["POST"])
-        self.api_router.add_route("/media/<media_id>/update", MediaAPIController.update_media_api, methods=["POST"])
-        self.api_router.add_route("/media/<media_id>/delete", MediaAPIController.delete_media_api, methods=["POST", "DELETE"])
-
-        self.api_admin_router.add_route("/media", MediaAPIController.list_media_api, methods=["GET"])
-        self.api_admin_router.add_route("/media/storage-services", MediaAPIController.list_storage_services_api, methods=["GET"])
-        self.api_admin_router.add_route("/media/<media_id>", MediaAPIController.get_media_api, methods=["GET"])
-        self.api_admin_router.add_route("/media/upload", MediaAPIController.upload_media_api, methods=["POST"])
-        self.api_admin_router.add_route("/media/<media_id>/update", MediaAPIController.update_media_api, methods=["POST"])
-        self.api_admin_router.add_route("/media/<media_id>/delete", MediaAPIController.delete_media_api, methods=["POST", "DELETE"])
-        
         self.api_admin_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
         self.api_admin_router.add_route("/install-module", ModulesAPIController.upload_module_to_install, methods=["POST"])
         self.api_admin_router.add_route("/update-module", ModulesAPIController.upload_module_to_update, methods=["POST"])
@@ -714,30 +690,6 @@ class Base(ApplicationModule):
         await self.execute_action("melodi_mcp", "register_tools", {
             "tools": self._get_mcp_tools_definitions()
         })
-
-    async def action_get_media_info(self, payload: dict):
-        """Action pour exposer les infos d'un média aux autres modules."""
-        from base.services.media_service import MediaService
-        media_id = payload.get("media_id") if isinstance(payload, dict) else payload
-        if not media_id:
-            return None
-        service = MediaService(self)
-        return await service.get_media_by_id(media_id)
-
-    async def action_get_media_url(self, payload: dict):
-        """Action pour exposer l'URL publique d'un média aux autres modules."""
-        from base.services.media_resolver import MediaResolver
-        media_id = payload.get("media_id") if isinstance(payload, dict) else payload
-        if not media_id:
-            return None
-        return await MediaResolver.get_url(self.app, media_id)
-
-    async def action_resolve_media_batch(self, payload: dict):
-        """Action pour résoudre les URLs d'un lot d'entités en 1 requête SQL (Anti-N+1)."""
-        from base.services.media_resolver import MediaResolver
-        entities = payload.get("entities", [])
-        fields = payload.get("fields", {})
-        return await MediaResolver.resolve(self.app, entities, fields)
 
     async def action_register_storage_service(self, payload: dict):
         """Action hook pour enregistrer un service de stockage depuis un module tiers ou base."""
@@ -1166,7 +1118,6 @@ class Base(ApplicationModule):
         special_admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
         special_admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
         special_admin_router.add_route("/appearance", ThemesWebController.admin_appearance, methods=["GET"])
-        special_admin_router.add_route("/media", MediaWebController.admin_media, methods=["GET"])
         special_admin_router.add_route("/static_base_icons", StaticWebController.static_base_icons, methods=["GET"])
         special_admin_router.add_route("/static_module_img", StaticWebController.static_module_img, methods=["GET"])
         special_admin_router.add_route("/static_org_img", StaticWebController.static_org_img, methods=["GET"])
@@ -1180,7 +1131,6 @@ class Base(ApplicationModule):
             ("/static_base_icons", StaticWebController.static_base_icons, ["GET"]),
             ("/static_module_img", StaticWebController.static_module_img, ["GET"]),
             ("/static_org_img", StaticWebController.static_org_img, ["GET"]),
-            ("/media/<path:relative_path>", MediaWebController.serve_media, ["GET"]),
             ("/set-language", LanguagesWebController.switch_session_language, ["GET"]),
             ("/set-theme", ThemesWebController.set_user_theme, ["GET", "POST"]),
         ]
@@ -1369,7 +1319,6 @@ class Base(ApplicationModule):
                     {"label": "Sessions actives", "icon": "name=devices&fill=white", "url": "/admin/base/users#/sessions", "required_permission": "base.users:read"},
                     {"label": "Logs d'activité", "icon": "name=history&fill=white", "url": "/admin/base/users#/logs", "required_permission": "base.users:read"},
                 ]},
-                {"label": "Médiathèque", "icon": "name=perm_media&fill=white", "url": "/admin/base/media", "required_permission": "base.media:read"},
                 {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin", "children": [
                     {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin"},
                     {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/modules#/install", "required_role": "admin"},

@@ -5,7 +5,7 @@ import json
 import os
 import sys
 import asyncio
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING, Callable, Any
 from core.utils import join_paths, path_exist, read_file
 from .module import Module
 
@@ -346,6 +346,179 @@ class ModuleManager:
             await self.off_module(name)
 
         return True
+
+    def check_module_readiness(self, module_name: str) -> dict[str, Any]:
+        """
+        Analyse l'état de préparation et la santé d'un module :
+        - Dépendances modules MELODI (installées, actives, compatibles).
+        - Dépendances Python via CentralVendorManager (installées, mutualisées, isolées, conflits).
+        - Statut synthétique (ready, inactive_deps, missing_deps, python_issues).
+        - Liste des bloqueurs et avertissements.
+        """
+        from pathlib import Path
+        infos = self.get_module_infos(module_name) or {}
+        raw_depends = self.get_module_dependencies(infos)
+        module_deps: list[dict[str, Any]] = []
+
+        blockers: list[str] = []
+        warnings: list[str] = []
+        inactive_dependencies: list[str] = []
+        missing_dependencies: list[str] = []
+
+        for dep in raw_depends:
+            parsed = self.parse_module_name(dep)
+            dep_name = parsed.get("name", "")
+            if not dep_name:
+                continue
+
+            constraints = parsed.get("constraints", [])
+            is_optional = parsed.get("is_optional", False)
+
+            if dep_name == "base":
+                is_installed = True
+                is_active = True
+                dep_infos = self.get_module_infos("base") or {}
+                dep_version = dep_infos.get("version", "1.0.0")
+                is_compatible = self.check_compatibility(constraints, dep_version)
+                status = "ready" if is_compatible else "incompatible"
+            else:
+                is_installed = self.isInstall(dep_name)
+                is_active = self.isOn(dep_name)
+                dep_infos = self.get_module_infos(dep_name) or {}
+                dep_version = dep_infos.get("version") if is_installed else None
+                is_compatible = self.check_compatibility(constraints, dep_version) if dep_version else False
+
+                if not is_installed:
+                    status = "missing"
+                    if not is_optional:
+                        missing_dependencies.append(dep_name)
+                        blockers.append(f"Module '{dep_name}' requis mais non installé.")
+                    else:
+                        warnings.append(f"Module optionnel '{dep_name}' non installé.")
+                elif not is_active:
+                    status = "inactive"
+                    if not is_optional:
+                        inactive_dependencies.append(dep_name)
+                        blockers.append(f"Module '{dep_name}' requis mais inactif.")
+                    else:
+                        warnings.append(f"Module optionnel '{dep_name}' inactif.")
+                elif not is_compatible:
+                    status = "incompatible"
+                    if not is_optional:
+                        blockers.append(f"Module '{dep_name}' (v{dep_version}) incompatible avec les contraintes requises.")
+                    else:
+                        warnings.append(f"Module optionnel '{dep_name}' (v{dep_version}) incompatible.")
+                else:
+                    status = "ready"
+
+            dep_icon = dep_infos.get("icon")
+            dep_title = dep_infos.get("title") or dep_infos.get("name") or dep_name
+
+            module_deps.append({
+                "name": dep_name,
+                "title": dep_title,
+                "icon": dep_icon,
+                "raw": dep,
+                "constraints": constraints,
+                "is_optional": is_optional,
+                "is_installed": is_installed,
+                "is_active": is_active,
+                "installed_version": dep_version,
+                "is_compatible": is_compatible,
+                "status": status,
+            })
+
+        # Inspection des dépendances Python
+        python_deps: list[dict[str, Any]] = []
+        if hasattr(self.app, "vendor_manager") and self.app.vendor_manager:
+            mod_path = Path(self.PATH_DIR_MODULES) / module_name if module_name != "base" else Path(self.app.config.PATH_DIR_RACINE) / "base"
+            python_deps = self.app.vendor_manager.inspect_module_python_dependencies(module_name, mod_path)
+
+            for pdep in python_deps:
+                if pdep.get("location") == "missing":
+                    blockers.append(f"Bibliothèque Python '{pdep.get('display_name')}' non installée.")
+                elif pdep.get("conflict"):
+                    blockers.append(f"Conflit de version Python sur '{pdep.get('display_name')}' : {pdep.get('conflict_details')}")
+                elif not pdep.get("is_compatible"):
+                    blockers.append(f"Bibliothèque Python '{pdep.get('display_name')}' incompatible (v{pdep.get('installed_version')}).")
+
+        # Synthèse finale
+        is_ready = len(blockers) == 0
+        can_auto_activate = (
+            len(missing_dependencies) == 0
+            and all(p.get("is_installed") and p.get("is_compatible") for p in python_deps)
+            and all(d.get("status") in ["ready", "inactive"] for d in module_deps if not d.get("is_optional"))
+        )
+
+        if is_ready:
+            overall_status = "ready"
+        elif len(missing_dependencies) > 0:
+            overall_status = "missing_deps"
+        elif any(p.get("conflict") for p in python_deps):
+            overall_status = "python_conflict"
+        elif any(p.get("location") == "missing" for p in python_deps):
+            overall_status = "python_missing"
+        elif len(inactive_dependencies) > 0:
+            overall_status = "inactive_deps"
+        else:
+            overall_status = "blocked"
+
+        return {
+            "module_name": module_name,
+            "is_ready": is_ready,
+            "status": overall_status,
+            "blockers": blockers,
+            "warnings": warnings,
+            "can_auto_activate": can_auto_activate,
+            "inactive_dependencies": inactive_dependencies,
+            "missing_dependencies": missing_dependencies,
+            "module_dependencies": module_deps,
+            "python_dependencies": python_deps,
+            "counts": {
+                "modules_total": len(module_deps),
+                "modules_ready": len([d for d in module_deps if d.get("status") == "ready"]),
+                "python_total": len(python_deps),
+                "python_ready": len([p for p in python_deps if p.get("is_installed") and p.get("is_compatible")]),
+                "conflicts": len([p for p in python_deps if p.get("conflict")]),
+                "isolated": len([p for p in python_deps if p.get("is_isolated")]),
+            }
+        }
+
+    async def on_module_with_dependencies(self, module_name: str) -> tuple[bool, str, list[str]]:
+        """
+        Active un module et toutes ses dépendances requises inactives en une opération atomique ordonnée.
+        """
+        readiness = self.check_module_readiness(module_name)
+        if len(readiness.get("missing_dependencies", [])) > 0:
+            missing_str = ", ".join(readiness["missing_dependencies"])
+            return False, f"Impossible d'activer le module : dépendances non installées ({missing_str}).", []
+
+        if readiness.get("status") in ["python_conflict", "python_missing"]:
+            return False, "Impossible d'activer le module : conflits ou dépendances Python manquantes.", []
+
+        activated: list[str] = []
+
+        # 1. Activer d'abord récursivement les dépendances requises
+        for dep in readiness.get("module_dependencies", []):
+            if dep.get("is_optional"):
+                continue
+            dep_name = dep.get("name")
+            if dep_name and dep_name != "base" and not self.isOn(dep_name):
+                ok, _, sub_activated = await self.on_module_with_dependencies(dep_name)
+                if not ok:
+                    return False, f"Échec de l'activation de la dépendance '{dep_name}'.", activated
+                for m in sub_activated:
+                    if m not in activated:
+                        activated.append(m)
+
+        # 2. Activer le module cible
+        success = await self.on_module(module_name)
+        if success:
+            if module_name not in activated:
+                activated.append(module_name)
+            return True, f"Module '{module_name}' et ses dépendances activés avec succès.", activated
+        else:
+            return False, f"Échec de l'activation du module '{module_name}'.", activated
 
     def get_module_infos(self,name_module):
         infos = {}
