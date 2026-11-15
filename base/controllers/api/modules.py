@@ -186,9 +186,114 @@ class ModulesAPIController:
     @staticmethod
     async def on_module_api(request: Request, response: Response):
         mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
-        await request.app.module_manager.on_module(mod)
-        request.app.reload()
-        return response.render_json({"success": True, "module": mod})
+        success = await request.app.module_manager.on_module(mod)
+        if success:
+            request.app.reload()
+            return response.render_json({"success": True, "module": mod})
+
+        readiness = request.app.module_manager.check_module_readiness(mod)
+        blockers = readiness.get("blockers", [])
+        error_msg = "; ".join(blockers) if blockers else f"Impossible d'activer le module '{mod}'."
+        return response.render_json({
+            "success": False,
+            "error": error_msg,
+            "module": mod,
+            "readiness": readiness
+        }, status_code=400)
+
+    @staticmethod
+    async def activate_cascade_api(request: Request, response: Response):
+        """Active un module et toutes ses dépendances requises inactives."""
+        mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
+        success, message, activated = await request.app.module_manager.on_module_with_dependencies(mod)
+        if success:
+            request.app.reload()
+            return response.render_json({"success": True, "message": message, "activated": activated})
+
+        readiness = request.app.module_manager.check_module_readiness(mod)
+        return response.render_json({
+            "success": False,
+            "error": message,
+            "readiness": readiness
+        }, status_code=400)
+
+    @staticmethod
+    async def get_module_dependencies_api(request: Request, response: Response):
+        """Retourne l'analyse détaillée des dépendances d'un module."""
+        mod = request.params.get("mod") or request.query.get("mod")
+        if not mod:
+            return response.render_json({"success": False, "error": "Nom du module requis"}, status_code=400)
+        readiness = request.app.module_manager.check_module_readiness(mod)
+        return response.render_json({"success": True, "data": readiness})
+
+    @staticmethod
+    async def vendor_status_api(request: Request, response: Response):
+        """Retourne le statut global du CentralVendorManager."""
+        vm = getattr(request.app, "vendor_manager", None)
+        if not vm:
+            return response.render_json({"success": False, "error": "Vendor manager indisponible"}, status_code=500)
+        return response.render_json({"success": True, "data": vm.get_status()})
+
+    @staticmethod
+    async def vendor_isolate_api(request: Request, response: Response):
+        """Isole une bibliothèque Python pour un module spécifique."""
+        body = request.json or {}
+        module_name = body.get("module_name")
+        package_spec = body.get("package_spec")
+        if not module_name or not package_spec:
+            return response.render_json({"success": False, "error": "module_name et package_spec requis"}, status_code=400)
+        vm = getattr(request.app, "vendor_manager", None)
+        if not vm:
+            return response.render_json({"success": False, "error": "Vendor manager indisponible"}, status_code=500)
+        success, message, ver = vm.isolate_package(module_name, package_spec)
+        if success:
+            request.app.reload()
+            return response.render_json({"success": True, "message": message, "version": ver})
+        return response.render_json({"success": False, "error": message}, status_code=400)
+
+    @staticmethod
+    async def vendor_unisolate_api(request: Request, response: Response):
+        """Supprime l'isolation d'un paquet pour un module."""
+        body = request.json or {}
+        module_name = body.get("module_name")
+        package_name = body.get("package_name")
+        if not module_name or not package_name:
+            return response.render_json({"success": False, "error": "module_name et package_name requis"}, status_code=400)
+        vm = getattr(request.app, "vendor_manager", None)
+        if not vm:
+            return response.render_json({"success": False, "error": "Vendor manager indisponible"}, status_code=500)
+        success, message = vm.unisolate_package(module_name, package_name)
+        if success:
+            request.app.reload()
+            return response.render_json({"success": True, "message": message})
+        return response.render_json({"success": False, "error": message}, status_code=400)
+
+    @staticmethod
+    async def vendor_clean_orphans_api(request: Request, response: Response):
+        """Supprime les paquets orphelins non utilisés dans /vendor/."""
+        vm = getattr(request.app, "vendor_manager", None)
+        if not vm:
+            return response.render_json({"success": False, "error": "Vendor manager indisponible"}, status_code=500)
+        cleaned = vm.clean_orphans()
+        return response.render_json({"success": True, "cleaned": cleaned, "count": len(cleaned)})
+
+    @staticmethod
+    async def vendor_install_api(request: Request, response: Response):
+        """Installe un paquet Python dans le vendor partagé ou en isolation."""
+        body = request.json or {}
+        package_spec = body.get("package_spec")
+        mode = body.get("mode", "shared")
+        module_name = body.get("module_name")
+        if not package_spec:
+            return response.render_json({"success": False, "error": "package_spec requis"}, status_code=400)
+        vm = getattr(request.app, "vendor_manager", None)
+        if not vm:
+            return response.render_json({"success": False, "error": "Vendor manager indisponible"}, status_code=500)
+        success, message, ver = vm.install_package_for_module(package_spec, mode=mode, module_name=module_name)
+        if success:
+            request.app.reload()
+            return response.render_json({"success": True, "message": message, "version": ver})
+        return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
     async def off_module_api(request: Request, response: Response):
