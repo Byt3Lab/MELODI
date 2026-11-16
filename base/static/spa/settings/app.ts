@@ -111,21 +111,9 @@ function startSettingsApp() {
                 Système & Scalabilité
               </div>
               <div class="d-flex flex-column gap-1 mb-3">
-                <a href="#/services" class="ds-sidebar-item" :class="{ active: currentHash === 'services' }" @click="navTo('services')">
+                <a href="#/services" class="ds-sidebar-item" :class="{ active: ['services', 'websocket', 'server', 'process-manager'].includes(currentHash) }" @click="navTo('services')">
                   <img :src="icon('hub', '#475569')" class="nav-icon" />
-                  <span>Vue Services Globale</span>
-                </a>
-                <a href="#/websocket" class="ds-sidebar-item" :class="{ active: currentHash === 'websocket' }" @click="navTo('websocket')">
-                  <img :src="icon('sync_alt', '#475569')" class="nav-icon" />
-                  <span>WebSocket & Cluster</span>
-                </a>
-                <a href="#/server" class="ds-sidebar-item" :class="{ active: currentHash === 'server' }" @click="navTo('server')">
-                  <img :src="icon('dns', '#475569')" class="nav-icon" />
-                  <span>ASGI & Workers CPU</span>
-                </a>
-                <a href="#/process-manager" class="ds-sidebar-item" :class="{ active: currentHash === 'process-manager' }" @click="navTo('process-manager')">
-                  <img :src="icon('terminal', '#475569')" class="nav-icon" />
-                  <span>Superviseur Process</span>
+                  <span>Architecture & Services</span>
                 </a>
               </div>
 

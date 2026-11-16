@@ -3,8 +3,8 @@ from unittest.mock import MagicMock, AsyncMock
 import json
 
 from core.routing import Request, Response
-from base.controllers.api.contacts import ContactsAPIController
-from base.controllers.web.contacts import ContactsWebController
+from modules.melodi_contacts.controllers.api import ContactsAPIController
+from modules.melodi_contacts.controllers.web import ContactsWebController
 
 
 class TestBaseContactsSPA(unittest.IsolatedAsyncioTestCase):
@@ -127,7 +127,7 @@ class TestBaseContactsSPA(unittest.IsolatedAsyncioTestCase):
 
         res = Response()
 
-        with unittest.mock.patch("base.controllers.api.contacts.ContactRepository") as MockRepo:
+        with unittest.mock.patch("modules.melodi_contacts.controllers.api.ContactRepository") as MockRepo:
             instance = MockRepo.return_value
             instance.update_contact = AsyncMock(return_value=True)
             mock_c = MagicMock()

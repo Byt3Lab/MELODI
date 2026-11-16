@@ -80,10 +80,8 @@ class TestBaseSettingsSPA(unittest.IsolatedAsyncioTestCase):
         self.assertIn('/static/base/spa/settings/app.js', html)
         self.assertIn('id="tpl-settings-general"', html)
         self.assertIn('id="tpl-settings-services"', html)
-        self.assertIn('id="tpl-settings-geo"', html)
-        self.assertIn('Mode Scalable (Cluster Multi-Instances)', html)
-        self.assertIn('Télémétrie Matérielle Réelle de l\'Hôte', html)
-        self.assertIn('Référentiel Géographique Global', html)
+        self.assertIn('id="tpl-settings-storage"', html)
+        self.assertIn('id="tpl-settings-cache"', html)
         self.assertIn('Paramètres Système', html)
 
 

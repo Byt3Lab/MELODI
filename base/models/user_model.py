@@ -10,8 +10,12 @@ class UserModel(BaseModel):
 
     user_id: Mapped[str] = mapped_column(String(100), primary_key=True)
     username: Mapped[str] = mapped_column(String(50), unique=True)
+    email: Mapped[str] = mapped_column(String(255), nullable=True)
+    first_name: Mapped[str] = mapped_column(String(100), nullable=True)
+    last_name: Mapped[str] = mapped_column(String(100), nullable=True)
+    phone: Mapped[str] = mapped_column(String(50), nullable=True)
     contact_id: Mapped[str] = mapped_column(String(100), unique=True, nullable=True)
-    is_person: Mapped[bool] = mapped_column(Boolean)
+    is_person: Mapped[bool] = mapped_column(Boolean, default=True)
     
     @property
     def contact(self):

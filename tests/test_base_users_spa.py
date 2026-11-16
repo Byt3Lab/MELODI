@@ -25,25 +25,58 @@ class TestBaseUsersSPA(unittest.IsolatedAsyncioTestCase):
         mock_user.is_active = True
         mock_user.is_sudo = False
         mock_user.is_person = True
-        mock_user.contact_id = "c-1"
         mock_user.created_at = None
+        mock_user.first_name = "John"
+        mock_user.last_name = "Doe"
+        mock_user.email = "john@example.com"
+        mock_user.phone = "+33611223344"
+        mock_user.contact = None
 
-        mock_contact = MagicMock()
-        mock_contact.name = "John Doe"
-        mock_contact.email = "john@example.com"
-        mock_contact.phone = "+33611223344"
-        mock_user.contact = mock_contact
-
-        data = UsersAPIController._serialize_user(mock_user, role_names=["Vendeur"], branch_names=["Paris"])
+        data = UsersAPIController._serialize_user(mock_user, role_names=["Vendeur"])
         self.assertEqual(data["user_id"], "u-1")
         self.assertEqual(data["username"], "johndoe")
         self.assertEqual(data["display_name"], "John Doe")
         self.assertEqual(data["email"], "john@example.com")
+        self.assertEqual(data["phone"], "+33611223344")
         self.assertEqual(data["roles"], ["Vendeur"])
-        self.assertEqual(data["branches"], ["Paris"])
         self.assertTrue(data["is_active"])
 
-    async def test_02_get_sessions_api(self):
+    async def test_02_create_user_api(self):
+        """Vérifie la création d'un utilisateur 100% autonome sans contact ni agence."""
+        req = MagicMock(spec=Request)
+        req.module = self.module
+        req.type_request = "api"
+        req.json = {
+            "username": "newuser",
+            "password": "Password123!",
+            "first_name": "Alice",
+            "last_name": "Smith",
+            "email": "alice@example.com",
+            "phone": "+237600000000",
+            "role_ids": ["r-admin"],
+            "is_active": True,
+            "is_person": True,
+        }
+
+        res = MagicMock(spec=Response)
+        res.send_json = MagicMock(side_effect=lambda data, status=200: (data, status))
+
+        user_repo_mock = MagicMock()
+        user_repo_mock.get_user_by_username = AsyncMock(return_value=None)
+        user_repo_mock.create_user = AsyncMock(return_value=MagicMock(user_id="u-new", username="newuser"))
+
+        role_repo_mock = MagicMock()
+        role_repo_mock.set_user_roles = AsyncMock()
+
+        with unittest.mock.patch("base.controllers.api.users.UserRepository", return_value=user_repo_mock), \
+             unittest.mock.patch("base.controllers.api.users.RoleRepository", return_value=role_repo_mock):
+            data, status = await UsersAPIController.create_user(req, res)
+            self.assertEqual(status, 201)
+            self.assertTrue(data["success"])
+            user_repo_mock.create_user.assert_awaited_once()
+            role_repo_mock.set_user_roles.assert_awaited_once()
+
+    async def test_03_get_sessions_api(self):
         """Vérifie l'endpoint /api/base/sessions."""
         req = MagicMock(spec=Request)
         req.module = self.module
@@ -61,7 +94,7 @@ class TestBaseUsersSPA(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(data["data"]), 1)
         self.assertEqual(data["data"][0]["user"], "admin")
 
-    async def test_03_web_controller_serves_spa_shell(self):
+    async def test_04_web_controller_serves_spa_shell(self):
         """Vérifie que AdminWebController.admin_users sert la coquille SPA sans requêtes SQL directes."""
         req = MagicMock(spec=Request)
         req.module = self.module

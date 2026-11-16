@@ -1,26 +1,26 @@
 import pytest
 from core import get_prefix_table
-from modules.byt3lab.models.models import (
+from modules.byt3lab_app.models.models import (
     Byt3labTables,
     Byt3labDivisionModel,
     Byt3labSolutionModel,
     Byt3labMessageModel,
     Byt3labSettingModel,
 )
-from modules.byt3lab.config import DEFAULT_SETTINGS, MATURITY_STATUSES
-from modules.byt3lab.services.contact_service import ContactService
-from modules.byt3lab.services.settings_service import SettingsService
-from modules.byt3lab.module import module as byt3lab_module
+from modules.byt3lab_app.config import DEFAULT_SETTINGS, MATURITY_STATUSES
+from modules.byt3lab_app.services.contact_service import ContactService
+from modules.byt3lab_app.services.settings_service import SettingsService
+from modules.byt3lab_app.module import module as byt3lab_module
 
 
 def test_byt3lab_metadata():
     """Vérifie le nom et le routeur du module."""
-    assert byt3lab_module.name == "BYT3LAB"
-    assert byt3lab_module.router_name == "byt3lab"
+    assert byt3lab_module.name == "byt3lab_app"
+    assert byt3lab_module.router_name == "byt3lab_app"
     permissions = byt3lab_module._get_permissions()
     perm_names = [p.id.split(".", 1)[-1] for p in permissions]
-    assert "byt3lab:read" in perm_names
-    assert "byt3lab:admin" in perm_names
+    assert "byt3lab_app:read" in perm_names
+    assert "byt3lab_app:admin" in perm_names
 
 
 def test_byt3lab_table_names():

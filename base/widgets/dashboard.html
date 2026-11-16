@@ -65,58 +65,29 @@
                 </div>
             </div>
 
-            <!-- Contacts KPI -->
+            <!-- Roles & Permissions KPI -->
             <div class="col-12 col-sm-6 col-xl-3">
                 <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
                     style="background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); border: 1px solid #bbf7d0;">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">{{ t('base_widget.contacts_tiers', 'Contacts & Tiers') }}</span>
+                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">{{ t('base_widget.roles_securite', 'Rôles & Sécurité') }}</span>
                         <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
                             style="width: 42px; height: 42px; background: #dcfce7;">
-                            <img src="/static_base_icons?name=contact_page&fill=15803d"
-                                style="width: 22px; height: 22px;" alt="Contacts">
+                            <img src="/static_base_icons?name=admin_panel_settings&fill=15803d"
+                                style="width: 22px; height: 22px;" alt="Roles">
                         </div>
                     </div>
                     <div class="d-flex align-items-baseline gap-2 mb-3">
-                        <h3 class="mb-0 fw-extrabold text-dark tracking-tight fs-2">{{ stats.contacts_count if
-                            stats.contacts_count is not none else 0 }}</h3>
+                        <h3 class="mb-0 fw-extrabold text-dark tracking-tight fs-2">{{ stats.roles_count if
+                            stats.roles_count is not none else 0 }}</h3>
                         <span class="badge bg-success-subtle text-success rounded-pill small fw-semibold px-2.5 py-1">
-                            {{ stats.clients_count if stats.clients_count is not none else 0 }} Clients
+                            {{ stats.permissions_count if stats.permissions_count is not none else 0 }} Perms
                         </span>
                     </div>
-                    <a href="/admin/base/contacts"
+                    <a href="/admin/base/users#/roles"
                         class="text-decoration-none small fw-semibold text-success d-inline-flex align-items-center gap-1.5 pt-1">
-                        {{ t('base_widget.voir_le_repertoire', 'Voir le répertoire') }}
+                        {{ t('base_widget.configurer_les_roles', 'Configurer les rôles') }}
                         <img src="/static_base_icons?name=chevron_right&fill=15803d" style="width: 14px; height: 14px;"
-                            alt="Go">
-                    </a>
-                </div>
-            </div>
-
-            <!-- Branches KPI -->
-            <div class="col-12 col-sm-6 col-xl-3">
-                <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
-                    style="background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); border: 1px solid #bfdbfe;">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">{{ t('base_widget.agences', 'Agences') }}</span>
-                        <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
-                            style="width: 42px; height: 42px; background: #dbeafe;">
-                            <img src="/static_base_icons?name=corporate_fare&fill=1d4ed8"
-                                style="width: 22px; height: 22px;" alt="Branches">
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-baseline gap-2 mb-3">
-                        <h3 class="mb-0 fw-extrabold text-dark tracking-tight fs-2">{{ stats.branches_count if
-                            stats.branches_count is not none else 0 }}</h3>
-                        <span
-                            class="badge bg-primary-subtle text-primary rounded-pill small fw-semibold font-monospace px-2.5 py-1">
-                            {{ stats.currency or 'XAF' }}
-                        </span>
-                    </div>
-                    <a href="/admin/base/branches"
-                        class="text-decoration-none small fw-semibold text-primary d-inline-flex align-items-center gap-1.5 pt-1">
-                        {{ t('base_widget.gerer_les_agences', 'Gérer les agences') }}
-                        <img src="/static_base_icons?name=chevron_right&fill=1d4ed8" style="width: 14px; height: 14px;"
                             alt="Go">
                     </a>
                 </div>
@@ -127,7 +98,7 @@
                 <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
                     style="background: linear-gradient(135deg, #ffffff 0%, #faf5ff 100%); border: 1px solid #e9d5ff;">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">{{ t('base_widget.modules_metier', 'Modules Métier') }}</span>
+                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">{{ t('base_widget.modules_systeme', 'Modules Système') }}</span>
                         <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
                             style="width: 42px; height: 42px; background: #f3e8ff;">
                             <img src="/static_base_icons?name=extension&fill=6b21a8" style="width: 22px; height: 22px;"
@@ -145,8 +116,36 @@
                     <a href="/admin/base/modules"
                         class="text-decoration-none small fw-semibold d-inline-flex align-items-center gap-1.5 pt-1"
                         style="color: #7e22ce;">
-                        {{ t('base_widget.explorer_le_hub', 'Explorer le Hub') }}
+                        {{ t('base_widget.gerer_les_modules', 'Gérer les modules') }}
                         <img src="/static_base_icons?name=chevron_right&fill=7e22ce" style="width: 14px; height: 14px;"
+                            alt="Go">
+                    </a>
+                </div>
+            </div>
+
+            <!-- Settings KPI -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
+                    style="background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); border: 1px solid #bfdbfe;">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="text-muted small fw-semibold text-uppercase tracking-wider">{{ t('base_widget.parametres', 'Paramètres') }}</span>
+                        <div class="p-2.5 rounded-3 d-inline-flex align-items-center justify-content-center shadow-xs"
+                            style="width: 42px; height: 42px; background: #dbeafe;">
+                            <img src="/static_base_icons?name=settings&fill=1d4ed8"
+                                style="width: 22px; height: 22px;" alt="Settings">
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-baseline gap-2 mb-3">
+                        <h3 class="mb-0 fw-extrabold text-dark tracking-tight fs-2">{{ stats.system_edition or 'COMMUNITY' }}</h3>
+                        <span
+                            class="badge bg-primary-subtle text-primary rounded-pill small fw-semibold font-monospace px-2.5 py-1">
+                            {{ stats.currency or 'XAF' }}
+                        </span>
+                    </div>
+                    <a href="/admin/base/settings"
+                        class="text-decoration-none small fw-semibold text-primary d-inline-flex align-items-center gap-1.5 pt-1">
+                        {{ t('base_widget.parametres_globaux', 'Paramètres globaux') }}
+                        <img src="/static_base_icons?name=chevron_right&fill=1d4ed8" style="width: 14px; height: 14px;"
                             alt="Go">
                     </a>
                 </div>
@@ -243,29 +242,29 @@
                     </h6>
                     <div class="row g-3">
                         <div class="col-6">
-                            <a href="/admin/base/contacts/add"
-                                class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
-                                <img src="/static_base_icons?name=add&fill=10b981" style="width: 18px; height: 18px;"
-                                    alt="+">
-                                <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.contact', '+ Contact') }}</span>
-                            </a>
-                        </div>
-
-                        <div class="col-6">
-                            <a href="/admin/base/users/add"
+                            <a href="/admin/base/users#/new"
                                 class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
                                 <img src="/static_base_icons?name=person_add&fill=0b5ed7"
                                     style="width: 18px; height: 18px;" alt="+">
-                                <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.utilisateur', '+ Utilisateur') }}</span>
+                                <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.nouvel_utilisateur', '+ Utilisateur') }}</span>
                             </a>
                         </div>
 
                         <div class="col-6">
-                            <a href="/admin/base/branches/add"
+                            <a href="/admin/base/users#/roles"
                                 class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
-                                <img src="/static_base_icons?name=add_business&fill=6366f1"
-                                    style="width: 18px; height: 18px;" alt="+">
-                                <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.agence', '+ Agence') }}</span>
+                                <img src="/static_base_icons?name=admin_panel_settings&fill=15803d"
+                                    style="width: 18px; height: 18px;" alt="Roles">
+                                <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.roles_securite', 'Rôles & Permissions') }}</span>
+                            </a>
+                        </div>
+
+                        <div class="col-6">
+                            <a href="/admin/base/modules"
+                                class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
+                                <img src="/static_base_icons?name=extension&fill=6b21a8"
+                                    style="width: 18px; height: 18px;" alt="Modules">
+                                <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.hub_modules', 'Hub Modules') }}</span>
                             </a>
                         </div>
 

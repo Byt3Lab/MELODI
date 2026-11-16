@@ -1,4 +1,23 @@
 // @ts-nocheck
+
+function drainEffects() {
+  const root = document.getElementById('users-app');
+  const app = root?.__melodijs_instance?.app;
+  if (app && Array.isArray(app._mountedComponents)) {
+    app._mountedComponents.forEach((comp) => {
+      let max = 10;
+      while (comp && comp._postMountEffects && comp._postMountEffects.length > 0 && max > 0) {
+        const effects = comp._postMountEffects;
+        comp._postMountEffects = [];
+        effects.forEach((fn) => {
+          try { fn(); } catch (e) { /* ignore */ }
+        });
+        max--;
+      }
+    });
+  }
+}
+
 export const RolesListView = {
   delimiters: ['[[', ']]'],
   data() {
@@ -36,6 +55,17 @@ export const RolesListView = {
     },
   },
 
+  watch: {
+    permissions() {
+      setTimeout(drainEffects, 0);
+      setTimeout(drainEffects, 50);
+    },
+    roles() {
+      setTimeout(drainEffects, 0);
+      setTimeout(drainEffects, 50);
+    },
+  },
+
   methods: {
     goBack() {
       this.$router.push('/list');
@@ -49,6 +79,7 @@ export const RolesListView = {
         description: role.description || '',
         permission_ids: role.permission_ids ? [...role.permission_ids] : [],
       };
+      setTimeout(drainEffects, 0);
     },
 
     resetRoleForm() {
@@ -59,6 +90,7 @@ export const RolesListView = {
         description: '',
         permission_ids: [],
       };
+      setTimeout(drainEffects, 0);
     },
 
     toggleAllModule(moduleName, perms) {
@@ -73,24 +105,43 @@ export const RolesListView = {
         }
         this.roleForm.permission_ids = Array.from(currentSet);
       }
+      setTimeout(drainEffects, 0);
     },
 
     async saveRole() {
       const ok = await this.$store.dispatch('saveRole', this.roleForm);
       if (ok) {
         this.resetRoleForm();
+        setTimeout(drainEffects, 0);
+        setTimeout(drainEffects, 50);
       }
     },
 
     async deleteRole(id) {
       if (confirm('Voulez-vous supprimer ce rôle ?')) {
         await this.$store.dispatch('deleteRole', id);
+        setTimeout(drainEffects, 0);
+        setTimeout(drainEffects, 50);
       }
     },
   },
 
   mounted() {
-    this.$store.dispatch('fetchMetadata');
+    this.$store.dispatch('fetchMetadata').then(() => {
+      setTimeout(drainEffects, 0);
+      setTimeout(drainEffects, 50);
+      setTimeout(drainEffects, 150);
+    });
+  },
+
+  hooks: {
+    mounted() {
+      this.$store.dispatch('fetchMetadata').then(() => {
+        setTimeout(drainEffects, 0);
+        setTimeout(drainEffects, 50);
+        setTimeout(drainEffects, 150);
+      });
+    },
   },
 
   template: { el: '#tpl-roles-list' },

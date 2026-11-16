@@ -1,6 +1,4 @@
-{% set contact = profile_user.contact if profile_user and profile_user.contact else None %}
-{% set full_name = (contact.first_name ~ ' ' ~ contact.last_name) if contact and (contact.first_name or
-contact.last_name) else profile_user.username %}
+{% set full_name = (profile_user.first_name ~ ' ' ~ profile_user.last_name).strip() if (profile_user.first_name or profile_user.last_name) else profile_user.username %}
 
 <div class="ds-page-header mb-4">
   <div class="ds-page-header-title-box">
@@ -39,11 +37,11 @@ contact.last_name) else profile_user.username %}
           <tbody>
             <tr>
               <td class="text-muted">{{ t('base.email', 'Email') }}</td>
-              <td class="fw-semibold">{{ contact.email if contact else '—' }}</td>
+              <td class="fw-semibold">{{ profile_user.email or '—' }}</td>
             </tr>
             <tr>
               <td class="text-muted">{{ t('base.telephone', 'Téléphone') }}</td>
-              <td class="fw-semibold">{{ contact.phone if contact else '—' }}</td>
+              <td class="fw-semibold">{{ profile_user.phone or '—' }}</td>
             </tr>
             <tr>
               <td class="text-muted">{{ t('base.membre_depuis', 'Membre depuis') }}</td>
@@ -74,31 +72,6 @@ contact.last_name) else profile_user.username %}
         </div>
         {% else %}
         <p class="text-muted small mb-0">{{ t('base.aucun_role_specifique_attribue', 'Aucun rôle spécifique attribué.') }}</p>
-        {% endif %}
-      </div>
-    </div>
-
-    <!-- Agences -->
-    <div class="card shadow-sm border-0">
-      <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2">
-        <h6 class="mb-0 fw-bold">{{ t('base.agences_affiliees', 'Agences affiliées') }}</h6>
-      </div>
-      <div class="card-body px-4 pb-4">
-        {% if user_branches %}
-        <ul class="list-unstyled mb-0 small">
-          {% for ub in user_branches %}
-          <li class="d-flex align-items-center gap-2 py-1">
-            <img src="/static_base_icons?name=apartment" style="width:16px; height:16px;" class="opacity-50">
-            <span class="fw-semibold">{{ ub.branch.name if ub.branch else ub.branch_id }}</span>
-            {% if ub.is_default %}
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-auto"
-              style="font-size:0.65rem;">{{ t('base.defaut', 'Défaut') }}</span>
-            {% endif %}
-          </li>
-          {% endfor %}
-        </ul>
-        {% else %}
-        <p class="text-muted small mb-0">{{ t('base.non_affilie_a_une', 'Non affilié à une agence.') }}</p>
         {% endif %}
       </div>
     </div>

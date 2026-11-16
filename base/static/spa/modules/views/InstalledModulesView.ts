@@ -301,6 +301,7 @@ export const InstalledModulesView = {
         }
 
         if (result && result.success) {
+          m.is_active = willActivate;
           const pastVerb = willActivate ? 'activé' : 'désactivé';
           this.notify(`Le module "${modDisplayName}" a été ${pastVerb} avec succès.`, 'success', 'Opération terminée');
           if (this.selectedModuleDetail && this.selectedModuleDetail.name === m.name) {

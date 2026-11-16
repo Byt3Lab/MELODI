@@ -5,8 +5,9 @@ export const store = new MelodiStore({
   state: {
     users: [],
     roles: [],
-    branches: [],
     permissions: [],
+    languages: [],
+    timezones: [],
     sessions: [],
     logs: [],
     activityLogs: [],
@@ -33,11 +34,14 @@ export const store = new MelodiStore({
     SET_ROLES(state, roles) {
       state.roles = Array.isArray(roles) ? roles : (roles && Array.isArray(roles.data) ? roles.data : []);
     },
-    SET_BRANCHES(state, branches) {
-      state.branches = Array.isArray(branches) ? branches : (branches && Array.isArray(branches.data) ? branches.data : []);
-    },
     SET_PERMISSIONS(state, perms) {
       state.permissions = Array.isArray(perms) ? perms : (perms && Array.isArray(perms.data) ? perms.data : []);
+    },
+    SET_LANGUAGES(state, langs) {
+      state.languages = Array.isArray(langs) ? langs : (langs && Array.isArray(langs.languages) ? langs.languages : []);
+    },
+    SET_TIMEZONES(state, timezones) {
+      state.timezones = Array.isArray(timezones) ? timezones : (timezones && Array.isArray(timezones.timezones) ? timezones.timezones : []);
     },
     SET_SESSIONS(state, sessions) {
       state.sessions = Array.isArray(sessions) ? sessions : (sessions && Array.isArray(sessions.data) ? sessions.data : []);
@@ -64,22 +68,29 @@ export const store = new MelodiStore({
   actions: {
     async fetchMetadata({ commit }) {
       try {
-        const [rRes, bRes, pRes] = await Promise.all([
+        const [rRes, pRes, lRes, gRes] = await Promise.allSettled([
           window.melodi.api.get('/api/base/roles'),
-          window.melodi.api.get('/api/base/branches?mode=select'),
           window.melodi.api.get('/api/base/permissions'),
+          window.melodi.api.get('/api/base/languages'),
+          window.melodi.api.get('/api/base/settings/geo-data'),
         ]);
-        if (rRes) {
-          const rList = Array.isArray(rRes) ? rRes : (rRes.data || []);
+        if (rRes.status === 'fulfilled' && rRes.value) {
+          const rList = Array.isArray(rRes.value) ? rRes.value : (rRes.value.data || []);
           commit('SET_ROLES', rList);
         }
-        if (bRes) {
-          const bList = Array.isArray(bRes) ? bRes : (bRes.data || []);
-          commit('SET_BRANCHES', bList);
-        }
-        if (pRes) {
-          const pList = Array.isArray(pRes) ? pRes : (pRes.data || []);
+        if (pRes.status === 'fulfilled' && pRes.value) {
+          const pList = Array.isArray(pRes.value) ? pRes.value : (pRes.value.data || []);
           commit('SET_PERMISSIONS', pList);
+        }
+        if (lRes.status === 'fulfilled' && lRes.value) {
+          const lData = lRes.value?.data || lRes.value;
+          const lList = lData?.languages || lData || [];
+          commit('SET_LANGUAGES', lList);
+        }
+        if (gRes.status === 'fulfilled' && gRes.value) {
+          const gData = gRes.value?.data || gRes.value;
+          const tzList = gData?.timezones || [];
+          commit('SET_TIMEZONES', tzList);
         }
       } catch (e) {
         console.warn('Metadata load error', e);

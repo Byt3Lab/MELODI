@@ -6,7 +6,7 @@ from base.utils import resolve_entity_translation
 from base.module import Base
 from core.routing import Request, Response
 from base.controllers.api.users import UsersAPIController
-from base.controllers.api.branches import BranchesAPIController
+from modules.melodi_branches.controllers.api import BranchesAPIController
 
 
 class TestExtensionHooksAndI18n(unittest.IsolatedAsyncioTestCase):
@@ -22,8 +22,6 @@ class TestExtensionHooksAndI18n(unittest.IsolatedAsyncioTestCase):
         self.base_module = Base(name="base", router_name="base_router")
         self.base_module.init(app=self.app, dirname="base")
         self.base_module.permissions = self.base_module._get_permissions()
-        self.base_module.branch_categories = self.base_module._get_branch_categories()
-        self.base_module.contact_categories = self.base_module._get_contact_categories()
         self.app.module_manager.modules["base"] = self.base_module
 
     def test_01_core_entity_classes_i18n_support(self):
@@ -185,50 +183,20 @@ class TestExtensionHooksAndI18n(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(mock_session.commit.called)
         self.app.init_rbac_cache.assert_awaited_once()
 
-    async def test_05_action_extend_agency_categories(self):
-        """Vérifie l'action hook extend_agency_categories."""
-        self.base_module.sync_branch_categories = AsyncMock()
-
-        payload = [
-            {
-                "slug": "garage",
-                "name": "Garage Atelier",
-                "icon": "bi-wrench",
-                "title_key": "fleet.branch_category_garage_title",
-                "description_key": "fleet.branch_category_garage_desc",
-                "module_name": "fleet"
-            }
-        ]
-
-        res = await self.base_module.action_extend_agency_categories(payload)
-        self.assertTrue(res.get("success"))
-        self.assertEqual(res.get("count"), 1)
-
-        cat = next((b for b in self.base_module.branch_categories if b.slug == "garage"), None)
-        self.assertIsNotNone(cat)
-        self.assertEqual(cat.title_key, "fleet.branch_category_garage_title")
-        self.assertEqual(cat.description_key, "fleet.branch_category_garage_desc")
-        self.assertEqual(cat.icon, "bi-wrench")
-
-        self.base_module.sync_branch_categories.assert_awaited_once()
-
     async def test_06_unified_extend_configuration(self):
         """Vérifie que extend_configuration délègue aux actions dédiées."""
         self.base_module.action_extend_permissions = AsyncMock(return_value={"success": True, "count": 1})
         self.base_module.action_extend_roles = AsyncMock(return_value={"success": True, "count": 1})
-        self.base_module.action_extend_agency_categories = AsyncMock(return_value={"success": True, "count": 1})
 
         payload = {
             "permissions": [{"permission_name": "test:perm"}],
             "roles": [{"slug": "test_role"}],
-            "agency_categories": [{"slug": "test_cat"}]
         }
 
         res = await self.base_module.extend_configuration(payload)
         self.assertTrue(res.get("success"))
         self.base_module.action_extend_permissions.assert_awaited_once()
         self.base_module.action_extend_roles.assert_awaited_once()
-        self.base_module.action_extend_agency_categories.assert_awaited_once()
 
     async def test_07_get_permissions_api_translated(self):
         """Vérifie la réponse multilingue de GET /api/base/permissions."""

@@ -236,8 +236,23 @@ class ModuleManager:
                 await module_instance.load()
             else:
                 module_instance.load()
-            
-            pass
+
+            # Synchronisation systématique des permissions et rôles via le hook action déclaré par 'base'
+            if self.app.hook_manager and hasattr(self.app.hook_manager, "action"):
+                perms = getattr(module_instance, "permissions", None)
+                if perms and len(perms) > 0:
+                    await self.app.hook_manager.action.execute(
+                        "base",
+                        "sync_permissions",
+                        {"module": name_module, "permissions": perms}
+                    )
+                roles = getattr(module_instance, "roles", None)
+                if roles and len(roles) > 0:
+                    await self.app.hook_manager.action.execute(
+                        "base",
+                        "sync_roles",
+                        {"module": name_module, "roles": roles}
+                    )
         except Exception as e:
             print(f"Erreur pendant module.load() / sync_permissions pour {name_module}: {e}")
 

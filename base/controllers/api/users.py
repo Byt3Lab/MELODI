@@ -4,8 +4,6 @@ from core.routing import Request, Response
 from core.routing.decorator import require_permission
 from base.repositories.user_repository import UserRepository
 from base.repositories.role_repository import RoleRepository
-from modules.melodi_branches.repositories.branch_repository import BranchRepository
-from modules.melodi_contacts.repositories.contact_repository import ContactRepository
 
 
 class UsersAPIController:
@@ -16,22 +14,47 @@ class UsersAPIController:
 
     @staticmethod
     def _serialize_user(user, role_names: list[str] = None, branch_names: list[str] = None) -> dict:
+        fn = getattr(user, "first_name", None)
+        first_name = fn if isinstance(fn, str) else None
+        ln = getattr(user, "last_name", None)
+        last_name = ln if isinstance(ln, str) else None
+        em = getattr(user, "email", None)
+        email = em if isinstance(em, str) else None
+        ph = getattr(user, "phone", None)
+        phone = ph if isinstance(ph, str) else None
+
         contact = getattr(user, "contact", None)
+        if contact:
+            if not first_name and isinstance(getattr(contact, "first_name", None), str):
+                first_name = contact.first_name
+            if not last_name and isinstance(getattr(contact, "last_name", None), str):
+                last_name = contact.last_name
+            if not email and isinstance(getattr(contact, "email", None), str):
+                email = contact.email
+            if not phone and isinstance(getattr(contact, "phone", None), str):
+                phone = contact.phone
+            c_name = getattr(contact, "name", None)
+            display_name = c_name if isinstance(c_name, str) else (f"{first_name or ''} {last_name or ''}".strip() or user.username)
+        else:
+            full_name = f"{first_name or ''} {last_name or ''}".strip()
+            display_name = full_name if full_name else user.username
+
         return {
             "user_id": user.user_id,
             "username": user.username,
             "is_active": bool(user.is_active),
             "is_sudo": bool(user.is_sudo),
             "is_person": bool(user.is_person),
-            "contact_id": getattr(user, "contact_id", None),
-            "first_name": contact.first_name if contact else None,
-            "last_name": contact.last_name if contact else None,
-            "display_name": contact.name if contact else user.username,
-            "email": contact.email if contact else getattr(user, "email", None),
-            "phone": contact.phone if contact else None,
+            "first_name": first_name,
+            "last_name": last_name,
+            "display_name": display_name,
+            "email": email,
+            "phone": phone,
+            "language_code": getattr(user, "language_code", "fr") if isinstance(getattr(user, "language_code", None), str) else "fr",
+            "timezone": getattr(user, "timezone", None) if isinstance(getattr(user, "timezone", None), str) else None,
             "roles": role_names or [],
             "branches": branch_names or [],
-            "created_at": user.created_at.isoformat() if getattr(user, "created_at", None) else None,
+            "created_at": user.created_at.isoformat() if getattr(user, "created_at", None) and hasattr(user.created_at, "isoformat") else None,
         }
 
     @staticmethod
@@ -45,7 +68,6 @@ class UsersAPIController:
             module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
             user_repo = UserRepository(module)
             role_repo = RoleRepository(module)
-            branch_repo = BranchRepository(module)
 
             query = request.query or {}
             search = (query.get("search") or "").strip().lower()
@@ -54,14 +76,11 @@ class UsersAPIController:
 
             all_users = await user_repo.get_all_users(limit=100)
             all_roles = {r.role_id: r.name for r in await role_repo.get_all_roles()}
-            all_branches = {b.branch_id: b.name for b in await branch_repo.get_all_branches()}
 
             result = []
             for u in all_users:
                 u_role_ids = await role_repo.get_user_roles(u.user_id)
                 u_role_names = [all_roles.get(rid, rid) for rid in u_role_ids]
-                u_branches = await branch_repo.get_user_branches(u.user_id)
-                u_branch_names = [all_branches.get(b.branch_id, b.branch_id) for b in u_branches]
 
                 # Filtres
                 if status_filter == "active" and not u.is_active:
@@ -71,7 +90,7 @@ class UsersAPIController:
                 if role_filter and role_filter not in u_role_ids:
                     continue
 
-                serialized = UsersAPIController._serialize_user(u, u_role_names, u_branch_names)
+                serialized = UsersAPIController._serialize_user(u, u_role_names)
 
                 if search:
                     match = (
@@ -102,7 +121,6 @@ class UsersAPIController:
             module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
             user_repo = UserRepository(module)
             role_repo = RoleRepository(module)
-            branch_repo = BranchRepository(module)
 
             user_id = request.query.get("user_id")
             if not user_id:
@@ -113,12 +131,9 @@ class UsersAPIController:
                 return response.send_json({"success": False, "error": "Utilisateur introuvable"}, status=404)
 
             u_roles = await role_repo.get_user_roles(user_id)
-            u_branches = await branch_repo.get_user_branches(user_id)
 
             data = UsersAPIController._serialize_user(user)
             data["role_ids"] = u_roles
-            data["branch_ids"] = [b.branch_id for b in u_branches]
-            data["default_branch_id"] = next((b.branch_id for b in u_branches if b.is_default), None)
 
             return response.send_json({"success": True, "data": data})
         except Exception as e:
@@ -135,7 +150,6 @@ class UsersAPIController:
             module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
             user_repo = UserRepository(module)
             role_repo = RoleRepository(module)
-            branch_repo = BranchRepository(module)
             body = request.json or {}
 
             username = (body.get("username") or "").strip()
@@ -158,10 +172,12 @@ class UsersAPIController:
                 "is_active": body.get("is_active", True),
                 "is_sudo": body.get("is_sudo", False),
                 "is_person": body.get("is_person", True),
-                "contact_id": body.get("contact_id") or None,
-                "email": body.get("email"),
-                "first_name": body.get("first_name"),
-                "last_name": body.get("last_name"),
+                "email": (body.get("email") or "").strip() or None,
+                "first_name": (body.get("first_name") or "").strip() or None,
+                "last_name": (body.get("last_name") or "").strip() or None,
+                "phone": (body.get("phone") or "").strip() or None,
+                "language_code": body.get("language_code", "fr"),
+                "timezone": body.get("timezone") or None,
             }
 
             created = await user_repo.create_user(user_data)
@@ -170,12 +186,6 @@ class UsersAPIController:
             role_ids = body.get("role_ids") or []
             if role_ids:
                 await role_repo.set_user_roles(user_id, role_ids)
-
-            # Affectation des agences
-            branch_ids = body.get("branch_ids") or []
-            default_branch_id = body.get("default_branch_id") or (branch_ids[0] if branch_ids else None)
-            if branch_ids:
-                await branch_repo.set_user_branches(user_id, branch_ids, default_branch_id)
 
             if hasattr(module.app, "event_bus") and module.app.event_bus:
                 await module.app.event_bus.publish("base", "user.created", {"user_id": user_id, "username": username})
@@ -195,7 +205,6 @@ class UsersAPIController:
             module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
             user_repo = UserRepository(module)
             role_repo = RoleRepository(module)
-            branch_repo = BranchRepository(module)
             body = request.json or {}
 
             user_id = body.get("user_id")
@@ -213,6 +222,20 @@ class UsersAPIController:
                 update_data["is_active"] = bool(body["is_active"])
             if "is_sudo" in body:
                 update_data["is_sudo"] = bool(body["is_sudo"])
+            if "is_person" in body:
+                update_data["is_person"] = bool(body["is_person"])
+            if "email" in body:
+                update_data["email"] = (body["email"] or "").strip() or None
+            if "first_name" in body:
+                update_data["first_name"] = (body["first_name"] or "").strip() or None
+            if "last_name" in body:
+                update_data["last_name"] = (body["last_name"] or "").strip() or None
+            if "phone" in body:
+                update_data["phone"] = (body["phone"] or "").strip() or None
+            if "language_code" in body:
+                update_data["language_code"] = body["language_code"] or "fr"
+            if "timezone" in body:
+                update_data["timezone"] = body["timezone"] or None
             if "password" in body and body["password"]:
                 from core.utils.password import hash_password
                 update_data["password"] = hash_password(body["password"])
@@ -222,10 +245,6 @@ class UsersAPIController:
 
             if "role_ids" in body:
                 await role_repo.set_user_roles(user_id, body["role_ids"])
-
-            if "branch_ids" in body:
-                default_branch_id = body.get("default_branch_id")
-                await branch_repo.set_user_branches(user_id, body["branch_ids"], default_branch_id)
 
             return response.send_json({"success": True, "message": "Utilisateur mis à jour avec succès"})
         except Exception as e:
@@ -300,6 +319,9 @@ class UsersAPIController:
             role_repo = RoleRepository(module)
             roles = await role_repo.get_all_roles()
             active_lang = request.get_session("lang") or getattr(request, "lang", None) or getattr(request.app.config, "LANG", "fr")
+            search = request.query.get("search")
+            if search:
+                search = search.lower().strip()
 
             data = []
             for r in roles:
@@ -310,9 +332,15 @@ class UsersAPIController:
                 translated_name = resolve_entity_translation(request.app, t_key, default_text=r.name, module_name=mod_name, lang=active_lang)
                 translated_desc = resolve_entity_translation(request.app, d_key, default_text=r.description or "", module_name=mod_name, lang=active_lang)
 
+                if search:
+                    if search not in translated_name.lower() and search not in r.slug.lower():
+                        continue
+
                 data.append({
+                    "id": r.role_id,
                     "role_id": r.role_id,
                     "slug": r.slug,
+                    "code": r.slug,
                     "name": translated_name,
                     "raw_name": r.name,
                     "title_key": t_key,
@@ -393,6 +421,9 @@ class UsersAPIController:
             role_repo = RoleRepository(module)
             perms = await role_repo.get_all_permissions()
             active_lang = request.get_session("lang") or getattr(request, "lang", None) or getattr(request.app.config, "LANG", "fr")
+            search = request.query.get("search")
+            if search:
+                search = search.lower().strip()
 
             data = []
             for p in perms:
@@ -404,9 +435,15 @@ class UsersAPIController:
                 translated_title = resolve_entity_translation(request.app, t_key, default_text=fallback_title, module_name=p.module_name, lang=active_lang)
                 translated_desc = resolve_entity_translation(request.app, d_key, default_text=fallback_desc, module_name=p.module_name, lang=active_lang)
 
+                code_str = f"{p.module_name}.{p.resource_name}:{p.action_name}"
+                if search:
+                    if search not in translated_title.lower() and search not in code_str.lower() and search not in p.permission_id.lower():
+                        continue
+
                 data.append({
+                    "id": p.permission_id,
                     "permission_id": p.permission_id,
-                    "code": f"{p.module_name}.{p.resource_name}:{p.action_name}",
+                    "code": code_str,
                     "name": translated_title,
                     "title_key": t_key,
                     "description": translated_desc,

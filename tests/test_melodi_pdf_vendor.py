@@ -14,15 +14,25 @@ async def test_vendor_fpdf2_integration():
     charge bien la bibliothèque tierce fpdf2 depuis le magasin partagé /vendor/.
     """
     from core.utils import save_config, delete_config, get_config
+    from unittest.mock import patch
+    from core.module.module_manager import ModuleManager
+
+    orig_load_on = ModuleManager.load_modules_on_db
+    async def mock_load_on(self):
+        await orig_load_on(self)
+        if "melodi_pdf" not in self.modules_on:
+            self.modules_on.append("melodi_pdf")
+
     prev_install = get_config("install")
     save_config("install", "finish")
     try:
-        app = Application()
-        await app.build()
+        with patch.object(ModuleManager, "load_modules_on_db", mock_load_on):
+            app = Application()
+            await app.build()
 
-        # 1. Vérifier que le module melodi_pdf est bien chargé
-        assert "melodi_pdf" in app.module_manager.modules, "melodi_pdf doit être chargé"
-        mod = app.module_manager.modules["melodi_pdf"]
+            # 1. Vérifier que le module melodi_pdf est bien chargé
+            assert "melodi_pdf" in app.module_manager.modules, "melodi_pdf doit être chargé"
+            mod = app.module_manager.modules["melodi_pdf"]
 
         # 2. Vérifier l'état du magasin vendor
         cvm = CentralVendorManager.get_instance(app.config.PATH_DIR_RACINE)

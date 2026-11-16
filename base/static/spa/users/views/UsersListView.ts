@@ -78,6 +78,10 @@ export const UsersListView = {
       this.$router.push('/new');
     },
 
+    goToDetail(id) {
+      this.$router.push(`/detail/${encodeURIComponent(id)}`);
+    },
+
     goToEdit(id) {
       this.$router.push(`/edit/${encodeURIComponent(id)}`);
     },

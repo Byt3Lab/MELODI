@@ -12,32 +12,26 @@ class AdminWebController:
     @staticmethod
     async def admin_dashboard(request: Request, response: Response):
         from base.repositories.user_repository import UserRepository
-        from modules.melodi_contacts.repositories.contact_repository import ContactRepository
-        from modules.melodi_branches.repositories.branch_repository import BranchRepository
+        from base.repositories.role_repository import RoleRepository
         from base.repositories.setting_repository import SettingRepository
 
         base_mod = request.app.module_manager.get_module("base")
         user_repo = UserRepository(base_mod or request.module)
-        contact_repo = ContactRepository(base_mod or request.module)
-        branch_repo = BranchRepository(base_mod or request.module)
+        role_repo = RoleRepository(base_mod or request.module)
         setting_repo = SettingRepository(base_mod or request.module)
 
         try:
             users = await user_repo.get_all_users()
-            contacts = await contact_repo.get_all_contacts()
-            branches = await branch_repo.get_all_branches()
+            roles = await role_repo.get_all_roles()
+            permissions = await role_repo.get_all_permissions()
             settings = await setting_repo.get_all_settings()
         except Exception:
-            users, contacts, branches, settings = [], [], [], {}
+            users, roles, permissions, settings = [], [], [], {}
 
         users_count = len(users)
         sudo_users_count = sum(1 for u in users if getattr(u, "is_sudo", False))
-        contacts_count = len(contacts)
-        branches_count = len(branches)
-
-        clients_count = sum(1 for c in contacts if hasattr(c, "categories") and any(getattr(cat, "slug", "") == 'client' for cat in c.categories))
-        fournisseurs_count = sum(1 for c in contacts if hasattr(c, "categories") and any(getattr(cat, "slug", "") == 'fournisseur' for cat in c.categories))
-        prospects_count = sum(1 for c in contacts if hasattr(c, "categories") and any(getattr(cat, "slug", "") == 'prospect' for cat in c.categories))
+        roles_count = len(roles)
+        permissions_count = len(permissions)
 
         loaded_modules = list(request.app.module_manager.modules.keys())
         modules_count = len(loaded_modules)
@@ -55,12 +49,10 @@ class AdminWebController:
         stats = {
             "users_count": users_count,
             "sudo_users_count": sudo_users_count,
-            "contacts_count": contacts_count,
-            "branches_count": branches_count,
+            "roles_count": roles_count,
+            "permissions_count": permissions_count,
             "modules_count": modules_count,
-            "clients_count": clients_count,
-            "fournisseurs_count": fournisseurs_count,
-            "prospects_count": prospects_count,
+            "loaded_modules": loaded_modules,
             "sidecar_enabled": sidecar_enabled,
             "websocket_mode": websocket_mode,
             "storage_type": storage_type,
@@ -102,7 +94,6 @@ class AdminWebController:
         import json
         from base.repositories.user_repository import UserRepository
         from base.repositories.role_repository import RoleRepository
-        from modules.melodi_branches.repositories.branch_repository import BranchRepository
 
         user_raw = request.get_session("user_payload")
         if not user_raw:
@@ -112,7 +103,6 @@ class AdminWebController:
 
         user_repo = UserRepository(request.module)
         role_repo = RoleRepository(request.module)
-        branch_repo = BranchRepository(request.module)
 
         if request.method == "POST":
             form = request.form
@@ -168,12 +158,10 @@ class AdminWebController:
         u_role_ids = await role_repo.get_user_roles(user_id)
         all_roles = await role_repo.get_all_roles()
         user_roles = [r for r in all_roles if r.role_id in u_role_ids]
-        u_branches = await branch_repo.get_user_branches(user_id)
 
         content = Component(module_name="base", name="profile", context={
             "profile_user": user,
             "user_roles": user_roles,
-            "user_branches": u_branches,
             "is_sudo": session_user.get("is_sudo", False)
         })
         page = Page("Mon Profil", admin_layout(content))

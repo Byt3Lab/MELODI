@@ -2,6 +2,7 @@
 import { MelodiRouter } from '/static/base/melodiJS/index.js';
 import { UsersListView } from './views/UsersListView.js';
 import { UserFormView } from './views/UserFormView.js';
+import { UserDetailView } from './views/UserDetailView.js';
 import { RolesListView } from './views/RolesListView.js';
 import { SessionsListView } from './views/SessionsListView.js';
 import { ActivityLogsView } from './views/ActivityLogsView.js';
@@ -23,6 +24,16 @@ export const router = new MelodiRouter({
       path: '/list',
       name: 'users-list-alias',
       component: UsersListView,
+    },
+    {
+      path: '/detail/:id',
+      name: 'user-detail',
+      component: UserDetailView,
+    },
+    {
+      path: '/view/:id',
+      name: 'user-view-alias',
+      component: UserDetailView,
     },
     {
       path: '/new',

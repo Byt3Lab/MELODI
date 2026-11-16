@@ -1,28 +1,24 @@
 // @ts-nocheck
-import { MelodiContactSelect } from '/static/base/components/melodi-contact-select.js';
-
 export const UserFormView = {
   delimiters: ['[[', ']]'],
-  components: {
-    MelodiContactSelect,
-  },
   data() {
     return {
+      localLanguages: [],
+      localTimezones: [],
       form: {
         user_id: null,
         username: '',
         password: '',
-        contact_id: '',
         first_name: '',
         last_name: '',
         email: '',
         phone: '',
+        language_code: 'fr',
+        timezone: 'Africa/Douala',
         is_active: true,
         is_sudo: false,
         is_person: true,
         role_ids: [],
-        branch_ids: [],
-        default_branch_id: '',
       },
       saving: false,
     };
@@ -35,26 +31,21 @@ export const UserFormView = {
     roles() {
       return this.$store.state.roles || [];
     },
-    branches() {
-      return this.$store.state.branches || [];
+    languages() {
+      const s = this.$store.state.languages;
+      if (Array.isArray(s) && s.length > 0) return s;
+      return this.localLanguages || [];
+    },
+    timezones() {
+      const s = this.$store.state.timezones;
+      if (Array.isArray(s) && s.length > 0) return s;
+      return this.localTimezones || [];
     },
   },
 
   methods: {
     goBack() {
       this.$router.push('/list');
-    },
-
-    onContactChange(contact) {
-      if (contact) {
-        if (!this.form.first_name && !this.form.last_name) {
-          const parts = (contact.name || '').split(' ');
-          this.form.first_name = parts[0] || '';
-          this.form.last_name = parts.slice(1).join(' ') || '';
-        }
-        if (!this.form.email) this.form.email = contact.email || '';
-        if (!this.form.phone) this.form.phone = contact.phone || '';
-      }
     },
 
     getUserId() {
@@ -78,22 +69,20 @@ export const UserFormView = {
     async loadUser(id) {
       const data = await this.$store.dispatch('fetchUserDetail', id);
       if (data) {
-        const parts = (data.display_name && data.display_name !== data.username) ? data.display_name.split(' ') : [];
         this.form = {
           user_id: data.user_id,
           username: data.username || '',
           password: '',
-          contact_id: data.contact_id || '',
-          first_name: data.first_name || parts[0] || '',
-          last_name: data.last_name || parts.slice(1).join(' ') || '',
+          first_name: data.first_name || '',
+          last_name: data.last_name || '',
           email: data.email || '',
           phone: data.phone || '',
+          language_code: data.language_code || 'fr',
+          timezone: data.timezone || 'Africa/Douala',
           is_active: data.is_active !== false,
           is_sudo: !!data.is_sudo,
           is_person: data.is_person !== false,
           role_ids: data.role_ids || [],
-          branch_ids: data.branch_ids || [],
-          default_branch_id: data.default_branch_id || (data.branch_ids && data.branch_ids[0]) || '',
         };
       }
     },
@@ -112,6 +101,30 @@ export const UserFormView = {
 
     async init() {
       this.$store.dispatch('fetchMetadata');
+
+      // Chargement direct depuis les APIs de base
+      try {
+        const lRes = await window.melodi.api.get('/api/base/languages');
+        const lList = (lRes && lRes.data && lRes.data.languages)
+          ? lRes.data.languages
+          : ((lRes && lRes.languages) ? lRes.languages : []);
+        if (lList && lList.length) {
+          this.localLanguages = lList;
+        }
+      } catch (e) {
+        console.warn('Erreur chargement langues autorisées', e);
+      }
+
+      try {
+        const gRes = await window.melodi.api.get('/api/base/settings/geo-data');
+        const gData = (gRes && gRes.data && gRes.data.data) ? gRes.data.data : (gRes && gRes.data ? gRes.data : gRes);
+        if (gData && Array.isArray(gData.timezones) && gData.timezones.length) {
+          this.localTimezones = gData.timezones;
+        }
+      } catch (e) {
+        console.warn('Erreur chargement fuseaux horaires', e);
+      }
+
       const userId = this.getUserId();
       if (userId) {
         await this.loadUser(userId);

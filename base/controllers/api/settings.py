@@ -27,17 +27,6 @@ class SettingsAPIController:
             repo = SettingRepository(module or app_obj)
             settings_map = await repo.get_all_settings()
 
-            # Récupération de l'agence siège configurée pour fallback si certains champs manquent
-            org_branch_id = settings_map.get("org_branch_id", "")
-            hq_branch = None
-            if org_branch_id and module:
-                try:
-                    from modules.melodi_branches.repositories.branch_repository import BranchRepository
-                    branch_repo = BranchRepository(module)
-                    hq_branch = await branch_repo.get_branch_by_id(org_branch_id)
-                except Exception:
-                    hq_branch = None
-
             # Fallback legacy infos_org
             infos_org = {}
             if app_obj and hasattr(app_obj, "config") and hasattr(app_obj.config, "infos_org"):
@@ -48,56 +37,35 @@ class SettingsAPIController:
                 except Exception:
                     infos_org = {}
 
-            org_name = (
-                settings_map.get("org_name")
-                or (hq_branch.name if hq_branch else None)
-                or infos_org.get("name")
-                or "MELODI ERP"
-            )
-            org_country = (
-                settings_map.get("org_country")
-                or settings_map.get("country")
-                or (hq_branch.country if hq_branch else None)
-                or infos_org.get("country")
-                or "CM"
-            )
-            org_currency = (
-                settings_map.get("org_currency")
-                or settings_map.get("currency")
-                or settings_map.get("org_default_currency")
-                or (hq_branch.currency_code if hq_branch else None)
-                or infos_org.get("currency")
-                or "XAF"
-            )
-            timezone = (
-                settings_map.get("timezone")
-                or settings_map.get("time_zone")
-                or (hq_branch.timezone if hq_branch else None)
-                or infos_org.get("timezone")
-                or "Africa/Douala"
-            )
-            org_email = settings_map.get("org_email") or (hq_branch.email if hq_branch else "") or ""
-            org_phone = settings_map.get("org_phone") or (hq_branch.phone if hq_branch else "") or ""
-
-            org_address = settings_map.get("org_address") or ""
-            if not org_address and hq_branch:
-                addr_parts = [hq_branch.street, hq_branch.city, hq_branch.state, hq_branch.zip_code]
-                org_address = ", ".join(filter(None, [p for p in addr_parts if p]))
+            org_name = settings_map.get("org_name") or infos_org.get("name") or "MELODI ERP"
+            org_country = settings_map.get("org_country") or settings_map.get("country") or infos_org.get("country") or "CM"
+            org_currency = settings_map.get("org_currency") or settings_map.get("currency") or settings_map.get("org_default_currency") or infos_org.get("currency") or "XAF"
+            timezone = settings_map.get("timezone") or settings_map.get("time_zone") or infos_org.get("timezone") or "Africa/Douala"
+            org_email = settings_map.get("org_email") or infos_org.get("email") or ""
+            org_phone = settings_map.get("org_phone") or infos_org.get("phone") or ""
+            org_address = settings_map.get("org_address") or infos_org.get("address") or ""
 
             # Détection dynamique logo et favicon
+            path_dir_racine = getattr(getattr(getattr(request, "app", None), "config", None), "PATH_DIR_RACINE", None)
             logo_path = settings_map.get("org_logo_url") or settings_map.get("org_logo_path") or ""
             if not logo_path:
-                local_logo = os.path.join(request.app.config.PATH_DIR_RACINE, "static", "orgs", "logo.png")
-                if os.path.exists(local_logo):
-                    logo_path = "/static_org_img?name=logo"
+                if isinstance(path_dir_racine, str):
+                    local_logo = os.path.join(path_dir_racine, "static", "orgs", "logo.png")
+                    if os.path.exists(local_logo):
+                        logo_path = "/static_org_img?name=logo"
+                    else:
+                        logo_path = "/static/base/melodi.png"
                 else:
                     logo_path = "/static/base/melodi.png"
 
             favicon_path = settings_map.get("org_favicon_url") or ""
             if not favicon_path:
-                local_fav = os.path.join(request.app.config.PATH_DIR_RACINE, "static", "orgs", "favicon.png")
-                if os.path.exists(local_fav):
-                    favicon_path = "/static_org_img?name=favicon"
+                if isinstance(path_dir_racine, str):
+                    local_fav = os.path.join(path_dir_racine, "static", "orgs", "favicon.png")
+                    if os.path.exists(local_fav):
+                        favicon_path = "/static_org_img?name=favicon"
+                    else:
+                        favicon_path = "/static/base/icon.png"
                 else:
                     favicon_path = "/static/base/icon.png"
 
@@ -109,7 +77,7 @@ class SettingsAPIController:
                 "org_phone": org_phone,
                 "org_address": org_address,
                 "org_currency": org_currency,
-                "org_branch_id": org_branch_id,
+                "org_branch_id": settings_map.get("org_branch_id", ""),
                 "org_tax_number": settings_map.get("org_tax_number", ""),
                 "org_rccm": settings_map.get("org_rccm", ""),
                 "org_capital": settings_map.get("org_capital", ""),
@@ -161,6 +129,75 @@ class SettingsAPIController:
             return response.send_json({"success": True, "data": data})
         except Exception as e:
             return response.send_json({"success": False, "error": str(e), "data": {}}, status=500)
+
+    @staticmethod
+    @require_permission("base.settings:read")
+    async def get_geo_data(request: Request, response: Response):
+        """
+        GET /api/base/settings/geo-data
+        Fournit les fuseaux horaires et les pays de référence pour la localisation de base.
+        """
+        from core.utils import load_timezones, load_countries
+        tz_raw = load_timezones() or {}
+        timezones = []
+        if isinstance(tz_raw, dict):
+            for t_list in tz_raw.values():
+                if isinstance(t_list, list):
+                    timezones.extend(t_list)
+                elif isinstance(t_list, str):
+                    timezones.append(t_list)
+        elif isinstance(tz_raw, list):
+            timezones = tz_raw
+
+        if not timezones:
+            timezones = [
+                "Africa/Douala", "Africa/Abidjan", "Africa/Dakar", "Africa/Kinshasa", "Africa/Lagos",
+                "Europe/Paris", "Europe/London", "Europe/Brussels", "Europe/Geneva",
+                "America/New_York", "America/Montreal", "America/Toronto", "UTC"
+            ]
+        timezones = sorted(set(timezones))
+
+        c_raw = load_countries() or []
+        countries = []
+        if isinstance(c_raw, list):
+            for c in c_raw:
+                if isinstance(c, dict):
+                    code = c.get("country_code") or c.get("code") or c.get("code_iso")
+                    name = c.get("name") or code
+                    if code and name:
+                        countries.append({"code": code, "country_code": code, "name": name})
+        if not countries:
+            countries = [
+                {"code": "CM", "country_code": "CM", "name": "Cameroun"},
+                {"code": "CI", "country_code": "CI", "name": "Côte d'Ivoire"},
+                {"code": "SN", "country_code": "SN", "name": "Sénégal"},
+                {"code": "GA", "country_code": "GA", "name": "Gabon"},
+                {"code": "CG", "country_code": "CG", "name": "Congo"},
+                {"code": "CD", "country_code": "CD", "name": "RDC"},
+                {"code": "FR", "country_code": "FR", "name": "France"},
+                {"code": "BE", "country_code": "BE", "name": "Belgique"},
+                {"code": "CH", "country_code": "CH", "name": "Suisse"},
+                {"code": "CA", "country_code": "CA", "name": "Canada"},
+                {"code": "US", "country_code": "US", "name": "États-Unis"},
+            ]
+        return response.send_json({"success": True, "data": {"timezones": timezones, "countries": countries}})
+
+    @staticmethod
+    @require_permission("base.settings:read")
+    async def get_currencies(request: Request, response: Response):
+        """
+        GET /api/base/settings/currencies
+        Fournit les devises de référence de base.
+        """
+        currencies = [
+            {"code": "XAF", "name": "Franc CFA (BEAC)", "symbol": "FCFA"},
+            {"code": "XOF", "name": "Franc CFA (BCEAO)", "symbol": "CFA"},
+            {"code": "EUR", "name": "Euro", "symbol": "€"},
+            {"code": "USD", "name": "Dollar US", "symbol": "$"},
+            {"code": "GBP", "name": "Livre Sterling", "symbol": "£"},
+            {"code": "CAD", "name": "Dollar Canadien", "symbol": "CA$"},
+        ]
+        return response.send_json({"success": True, "data": currencies})
 
     @staticmethod
     @require_permission("base.settings:write")

@@ -409,7 +409,9 @@ class TestMelodiPaymentAdmin(unittest.TestCase):
 
         async def run_test():
             app = Application()
-            await app.module_manager.load_modules()
+            app.module_manager.modules_on = ["melodi_payment"]
+            for m in app.module_manager.list_modules_installs:
+                await app.module_manager._load_module(m)
             app.module_manager.run_modules()
 
             # Vérifie que melodi_payment est bien dans les modules chargés

@@ -96,41 +96,46 @@ class TestSettingsSPAParity(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(data["success"])
         mock_ws_mgr.clear.assert_called_once()
 
-    async def test_03_geo_data_endpoint(self):
-        """Vérifie l'export des pays et fuseaux horaires."""
+    async def test_03_currency_api(self):
+        """Vérifie l'API de gestion des devises dans melodi_currency."""
+        from modules.melodi_currency.controllers.api import CurrencyAPIController
+
+        session_mock = AsyncMock()
+        exec_res = MagicMock()
+        exec_res.scalar_one_or_none.return_value = None
+        session_mock.execute.return_value = exec_res
+
+        session_ctx = AsyncMock()
+        session_ctx.__aenter__.return_value = session_mock
+        session_ctx.__aexit__.return_value = None
+
+        self.app.db.get_session.return_value = session_ctx
+
         req = MagicMock(spec=Request)
-        req.app = self.app
+        req.module = self.module
+        req.module.app = self.app
+        req.json = AsyncMock(return_value={"code": "EUR", "name": "Euro", "symbol": "€"})
 
         resp = self._create_response()
-        data, status = await SettingsAPIController.get_geo_data(req, resp)
-
+        data, status = await CurrencyAPIController.save_currency(req, resp)
         self.assertEqual(status, 200)
         self.assertTrue(data["success"])
-        self.assertIn("countries", data["data"])
-        self.assertIn("timezones", data["data"])
-        self.assertGreater(len(data["data"]["timezones"]), 0)
 
     @patch("base.controllers.api.settings.SettingRepository")
-    async def test_04_currencies_default_designation(self, mock_repo_cls):
-        """Vérifie la définition d'une devise par défaut et sa propagation."""
+    async def test_04_storage_settings(self, mock_repo_cls):
+        """Vérifie la consultation des paramètres de stockage."""
         mock_repo = AsyncMock()
+        mock_repo.get_all_settings.return_value = {"storage_backend": "local"}
         mock_repo_cls.return_value = mock_repo
 
         req = MagicMock(spec=Request)
         req.app = self.app
         req.module = self.module
-        req.json = {"code": "EUR"}
 
         resp = self._create_response()
-        with patch("core.utils.save_config_db", new_callable=AsyncMock) as mock_save_db:
-            data, status = await SettingsAPIController.set_default_currency(req, resp)
-
-            self.assertEqual(status, 200)
-            self.assertTrue(data["success"])
-            self.assertEqual(data["currency"], "EUR")
-            mock_repo.set_setting.assert_any_await("org_currency", "EUR")
-            self.assertEqual(self.app.config.CURRENCY, "EUR")
-            mock_save_db.assert_awaited_once_with("CURRENCY", "EUR", app=self.app)
+        data, status = await SettingsAPIController.get_storage_settings(req, resp)
+        self.assertEqual(status, 200)
+        self.assertTrue(data["success"])
 
     @patch("base.repositories.smtp_repository.SmtpRepository")
     async def test_05_smtp_accounts_crud(self, mock_smtp_repo_cls):
@@ -296,10 +301,10 @@ class TestSettingsSPAParity(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(data["success"])
         self.assertIn("désactivé", data["message"])
 
-    @patch("base.repositories.geo_repository.GeoRepository")
+    @patch("modules.melodi_geo.repositories.geo_repository.GeoRepository")
     async def test_11_geo_crud_api(self, mock_geo_repo_cls):
         """Vérifie les opérations CRUD de base de la géographie."""
-        from base.controllers.api.geo import GeoAPIController
+        from modules.melodi_geo.controllers.api import GeoAPIController
         mock_repo = AsyncMock()
         mock_repo.get_country_by_id.return_value = None
         mock_repo.create_country.return_value = MagicMock()

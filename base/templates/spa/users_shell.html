@@ -115,7 +115,6 @@
               <th>{{ t('users.th_user', 'Utilisateur') }}</th>
               <th>{{ t('users.th_email', 'Email & Téléphone') }}</th>
               <th>{{ t('users.th_roles', 'Rôles RBAC') }}</th>
-              <th>{{ t('users.th_branches', 'Agences') }}</th>
               <th>{{ t('users.th_status', 'Statut') }}</th>
               <th class="text-end">{{ t('users.th_actions', 'Actions') }}</th>
             </tr>
@@ -123,7 +122,9 @@
           <tbody>
             <tr v-for="u in users" :key="u.user_id">
               <td>
-                <div class="fw-semibold">[[ u.display_name ]]</div>
+                <a :href="'#/detail/' + u.user_id" class="fw-semibold text-primary text-decoration-none d-block">
+                  [[ u.display_name ]]
+                </a>
                 <div class="small font-monospace text-muted">@[[ u.username ]]</div>
                 <div class="d-flex gap-1 mt-1">
                   <span :class="['badge bg-danger extra-small', u.is_sudo ? '' : 'd-none']">SuperAdmin</span>
@@ -143,23 +144,18 @@
                 </div>
               </td>
               <td>
-                <div class="d-flex flex-wrap gap-1">
-                  <span v-for="br in u.branches" :key="br" class="badge bg-light text-dark border">
-                    [[ br ]]
-                  </span>
-                  <span :class="['text-muted small', (!u.branches || u.branches.length === 0) ? '' : 'd-none']">{{ t('users.all_branches', 'Toutes') }}</span>
-                </div>
-              </td>
-              <td>
                 <span :class="['badge', u.is_active ? 'bg-success' : 'bg-danger']">
                   [[ u.is_active ? '{{ t('users.active_badge', 'Actif') }}' : '{{ t('users.inactive_badge', 'Bloqué') }}' ]]
                 </span>
               </td>
               <td class="text-end">
                 <div class="btn-group btn-group-sm">
-                  <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="goToEdit(u.user_id)">
+                  <a :href="'#/detail/' + u.user_id" class="ds-btn ds-btn-sm ds-btn-outline-primary">
+                    {{ t('users.detail_btn', 'Détails') }}
+                  </a>
+                  <a :href="'#/edit/' + u.user_id" class="ds-btn ds-btn-sm ds-btn-outline-secondary">
                     {{ t('users.edit_btn', 'Modifier') }}
-                  </button>
+                  </a>
                   <button
                     type="button"
                     class="ds-btn ds-btn-sm"
@@ -216,7 +212,7 @@
         <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
           [[ isEdit ? '{{ t('users.edit_user_title', 'Modifier l\'Utilisateur') }}' : '{{ t('users.new_user_title', 'Créer un Utilisateur') }}' ]]
         </h2>
-        <p class="text-muted small mb-0">{{ t('users.form_subtitle', 'Configurez les accès, liez une fiche contact et assignez les rôles et succursales.') }}</p>
+        <p class="text-muted small mb-0">{{ t('users.form_subtitle', 'Configurez les accès, informations de profil et assignez les rôles RBAC.') }}</p>
       </div>
       <div>
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
@@ -227,15 +223,6 @@
 
     <form @submit.prevent="saveUser" class="ds-card p-4">
       <div class="row g-3">
-        <!-- Contact lié -->
-        <div class="col-12">
-          <melodi-contact-select
-            label="Lier à une fiche contact existante (recommandé)"
-            v-model="form.contact_id"
-            @change="onContactChange"
-          ></melodi-contact-select>
-        </div>
-
         <div class="col-md-6">
           <label class="form-label fw-bold">{{ t('users.field_username', 'Identifiant de connexion *') }}</label>
           <input type="text" class="ds-input w-100 font-monospace" v-model="form.username" required :disabled="isEdit" />
@@ -253,13 +240,39 @@
           <label class="form-label fw-bold">{{ t('users.field_last_name', 'Nom') }}</label>
           <input type="text" class="ds-input w-100" v-model="form.last_name" />
         </div>
+
         <div class="col-md-6">
           <label class="form-label fw-bold">{{ t('users.field_email', 'Adresse Email') }}</label>
           <input type="email" class="ds-input w-100" v-model="form.email" />
         </div>
         <div class="col-md-6">
-          <label class="form-label fw-bold">Téléphone</label>
+          <label class="form-label fw-bold">{{ t('users.field_phone', 'Numéro de Téléphone') }}</label>
           <input type="text" class="ds-input w-100" v-model="form.phone" />
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('users.field_language', 'Langue préférée') }}</label>
+          <select class="ds-input w-100" id="user-language" name="language_code" v-model="form.language_code">
+            <option v-for="l in languages" :key="l.code" :value="l.code">
+              [[ l.flag ? (l.flag + ' ') : '' ]][[ l.name || l.native_name || l.code ]] ([[ (l.code || '').toUpperCase() ]])
+            </option>
+            <!-- Fallbacks si liste vide -->
+            <option v-if="!languages.length" value="fr">Français (FR)</option>
+            <option v-if="!languages.length" value="en">English (EN)</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold">{{ t('users.field_timezone', 'Fuseau horaire personnel') }}</label>
+          <select class="ds-input w-100" id="user-timezone" name="timezone" v-model="form.timezone">
+            <option value="">{{ t('base.choisir_un_fuseau', '-- Sélectionner un fuseau horaire --') }}</option>
+            <option v-for="tz in timezones" :key="tz" :value="tz">
+              [[ tz ]]
+            </option>
+            <!-- Fallbacks si liste vide -->
+            <option v-if="!timezones.length" value="Africa/Douala">Africa/Douala</option>
+            <option v-if="!timezones.length" value="Europe/Paris">Europe/Paris</option>
+            <option v-if="!timezones.length" value="UTC">UTC</option>
+          </select>
         </div>
 
         <!-- Rôles -->
@@ -273,25 +286,6 @@
           </div>
         </div>
 
-        <!-- Succursales & Succursale par défaut -->
-        <div class="col-12 mt-4">
-          <label class="form-label fw-bold mb-2">{{ t('users.field_assign_branches', 'Agences d\'accès autorisées & Agence Principale') }}</label>
-          <div class="row g-2">
-            <div v-for="b in branches" :key="b.branch_id" class="col-md-6 col-lg-4">
-              <div class="border rounded p-2 ds-card bg-light d-flex align-items-center justify-content-between">
-                <label class="form-check mb-0">
-                  <input type="checkbox" class="form-check-input me-2" :value="b.branch_id" v-model="form.branch_ids" />
-                  <span class="small fw-semibold">[[ b.name ]]</span>
-                </label>
-                <label v-if="form.branch_ids.includes(b.branch_id)" class="small text-muted mb-0 d-flex align-items-center gap-1">
-                  <input type="radio" name="default_branch" :value="b.branch_id" v-model="form.default_branch_id" />
-                  <span>Défaut</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- Toggles -->
         <div class="col-md-4 mt-4">
           <div class="form-check form-switch">
@@ -302,7 +296,7 @@
         <div class="col-md-4 mt-4">
           <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" id="userPersonSwitch" v-model="form.is_person">
-            <label class="form-check-label fw-semibold" for="userPersonSwitch">Personne physique (vs Bot/Système)</label>
+            <label class="form-check-label fw-semibold" for="userPersonSwitch">{{ t('users.field_person', 'Personne physique (vs Bot/Système)') }}</label>
           </div>
         </div>
         <div class="col-md-4 mt-4">
@@ -323,6 +317,178 @@
         </button>
       </div>
     </form>
+  </div>
+</template>
+
+<!-- 2.bis VUE DÉTAIL UTILISATEUR -->
+<template id="tpl-user-detail">
+  <div class="user-detail-view">
+    <!-- En-tête / Barre d'actions -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <a href="#/users" class="ds-btn ds-btn-sm ds-btn-outline-secondary">
+            ← {{ t('users.back_to_list', 'Retour') }}
+          </a>
+          <h2 class="h4 fw-bold mb-0" style="color: var(--ds-color-text, #0f172a);">
+            {{ t('users.detail_title', 'Fiche Utilisateur') }}
+          </h2>
+        </div>
+        <p class="text-muted small mb-0">{{ t('users.detail_subtitle', 'Consultez les informations détaillées, les rôles attribués et l\'état du compte.') }}</p>
+      </div>
+      <div class="d-flex gap-2" v-if="user">
+        <button
+          type="button"
+          class="ds-btn ds-btn-sm"
+          :class="user.is_active ? 'ds-btn-outline-warning' : 'ds-btn-outline-success'"
+          @click="toggleStatus"
+        >
+          [[ user.is_active ? '{{ t('users.block_btn', 'Bloquer le compte') }}' : '{{ t('users.unblock_btn', 'Activer le compte') }}' ]]
+        </button>
+        <a :href="'#/edit/' + user.user_id" class="ds-btn ds-btn-sm ds-btn-primary">
+          {{ t('users.edit_btn', 'Modifier') }}
+        </a>
+      </div>
+    </div>
+
+    <!-- Chargement / Erreur -->
+    <div v-if="loading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-muted">{{ t('base.chargement', 'Chargement en cours...') }}</p>
+    </div>
+
+    <div v-else-if="error" class="alert alert-danger">
+      [[ error ]]
+    </div>
+
+    <div v-else-if="user" class="row g-4">
+      <!-- Carte Profil Résumé -->
+      <div class="col-12">
+        <div class="ds-card p-4">
+          <div class="d-flex align-items-center gap-3">
+            <div
+              class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold shadow-sm"
+              style="width: 64px; height: 64px; font-size: 26px;"
+            >
+              [[ initial ]]
+            </div>
+            <div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h3 class="h4 fw-bold mb-0">[[ displayName ]]</h3>
+                <span class="badge bg-light text-muted border font-monospace">@[[ user.username ]]</span>
+                <span v-if="user.is_sudo" class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                  🛡️ SuperAdmin
+                </span>
+                <span
+                  class="badge"
+                  :class="user.is_active ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border'"
+                >
+                  [[ user.is_active ? 'Actif' : 'Inactif' ]]
+                </span>
+                <span v-if="user.is_person" class="badge bg-info-subtle text-info border border-info-subtle">
+                  👤 Personne physique
+                </span>
+                <span v-else class="badge bg-warning-subtle text-warning border border-warning-subtle">
+                  🤖 Compte système / Bot
+                </span>
+              </div>
+              <p class="text-muted small mb-0 mt-1" v-if="user.email || user.phone">
+                <span v-if="user.email" class="me-3">📧 [[ user.email ]]</span>
+                <span v-if="user.phone">📞 [[ user.phone ]]</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne Gauche : Identité & Préférences -->
+      <div class="col-lg-6">
+        <div class="ds-card p-4 mb-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">{{ t('users.sec_identity', 'Identité & Coordonnées') }}</h5>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="text-muted small d-block mb-1">{{ t('users.field_username', 'Identifiant') }}</label>
+              <span class="font-monospace fw-semibold">[[ user.username ]]</span>
+            </div>
+            <div class="col-6">
+              <label class="text-muted small d-block mb-1">{{ t('users.field_user_id', 'ID Système') }}</label>
+              <span class="font-monospace small text-muted">[[ user.user_id ]]</span>
+            </div>
+            <div class="col-6">
+              <label class="text-muted small d-block mb-1">{{ t('users.field_first_name', 'Prénom') }}</label>
+              <span class="fw-semibold">[[ user.first_name || '—' ]]</span>
+            </div>
+            <div class="col-6">
+              <label class="text-muted small d-block mb-1">{{ t('users.field_last_name', 'Nom') }}</label>
+              <span class="fw-semibold">[[ user.last_name || '—' ]]</span>
+            </div>
+            <div class="col-6">
+              <label class="text-muted small d-block mb-1">{{ t('users.field_email', 'Email') }}</label>
+              <span class="fw-semibold">[[ user.email || '—' ]]</span>
+            </div>
+            <div class="col-6">
+              <label class="text-muted small d-block mb-1">{{ t('users.field_phone', 'Téléphone') }}</label>
+              <span class="fw-semibold">[[ user.phone || '—' ]]</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ds-card p-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">{{ t('users.sec_preferences', 'Préférences Régionales') }}</h5>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="text-muted small d-block mb-1">{{ t('users.field_language', 'Langue préférée') }}</label>
+              <span class="badge bg-light text-dark border font-monospace fs-6">
+                [[ (user.language_code || 'fr').toUpperCase() ]]
+              </span>
+            </div>
+            <div class="col-6">
+              <label class="text-muted small d-block mb-1">{{ t('users.field_timezone', 'Fuseau horaire') }}</label>
+              <span class="badge bg-light text-dark border font-monospace">
+                [[ user.timezone || 'UTC' ]]
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne Droite : Rôles & Sécurité -->
+      <div class="col-lg-6">
+        <div class="ds-card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+            <h5 class="fw-bold mb-0">{{ t('users.sec_roles', 'Rôles RBAC Assignés') }}</h5>
+            <span class="badge bg-primary-subtle text-primary">[[ userRoles.length ]] rôle(s)</span>
+          </div>
+
+          <div v-if="userRoles.length > 0" class="d-flex flex-column gap-2">
+            <div v-for="r in userRoles" :key="r.role_id" class="p-3 border rounded bg-light">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-bold">[[ r.name ]]</span>
+                <span class="badge bg-light text-dark border font-monospace">[[ r.slug ]]</span>
+              </div>
+              <p class="small text-muted mb-0 mt-1" v-if="r.description">[[ r.description ]]</p>
+            </div>
+          </div>
+          <div v-else class="text-muted small py-3 text-center">
+            {{ t('users.no_roles_assigned', 'Aucun rôle RBAC spécifique assigné.') }}
+          </div>
+        </div>
+
+        <div class="ds-card p-4">
+          <h5 class="fw-bold mb-3 border-bottom pb-2">{{ t('users.sec_audit', 'Audit & Historique') }}</h5>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="text-muted small d-block mb-1">{{ t('users.field_created_at', 'Créé le') }}</label>
+              <span class="small font-monospace">[[ user.created_at || '—' ]]</span>
+            </div>
+            <div class="col-6">
+              <label class="text-muted small d-block mb-1">{{ t('users.field_updated_at', 'Mis à jour le') }}</label>
+              <span class="small font-monospace">[[ user.updated_at || '—' ]]</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 

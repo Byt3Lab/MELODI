@@ -445,7 +445,13 @@ class Application:
         await self.inject_org_settings()
 
         # Synchroniser les permissions et les catégories du module de base
-        if hasattr(base_module, "sync_permissions"):
+        if self.hook_manager and hasattr(self.hook_manager, "action"):
+            await self.hook_manager.action.execute(
+                "base",
+                "sync_permissions",
+                {"module": "base", "permissions": getattr(base_module, "permissions", [])}
+            )
+        elif hasattr(base_module, "sync_permissions"):
             await base_module.sync_permissions()
         if hasattr(base_module, "sync_contact_categories"):
             await base_module.sync_contact_categories()

@@ -1,15 +1,12 @@
 // @ts-nocheck
 import { MelodiMediaPicker } from '/static/base/components/melodi-media-picker.js';
-import { MelodiBranchSelect } from '/static/base/components/melodi-branch-select.js';
 
 export const OrgSettingsView = {
   delimiters: ['[[', ']]'],
   template: { el: '#tpl-settings-org' },
   components: {
     'melodi-media-picker': MelodiMediaPicker,
-    'melodi-branch-select': MelodiBranchSelect,
     MelodiMediaPicker,
-    MelodiBranchSelect,
   },
   data() {
     return {
@@ -18,7 +15,6 @@ export const OrgSettingsView = {
       countries: [],
       timezones: [],
       currencies: [],
-      branches: [],
       logoPreview: '',
       faviconPreview: '',
       uploadingLogo: false,
@@ -32,7 +28,6 @@ export const OrgSettingsView = {
         org_website: '',
         org_country: 'CM',
         org_currency: 'XAF',
-        org_branch_id: '',
         org_tax_number: '',
         org_rccm: '',
         org_capital: '',
@@ -94,49 +89,10 @@ export const OrgSettingsView = {
         } catch (e) {
           console.warn('Erreur chargement devises', e);
         }
-
-        // 4. Succursales / Agences
-        try {
-          const brRes = await window.melodi.api.get('/api/base/branches?per_page=100');
-          const brList = (brRes && brRes.data && (brRes.data.items || (Array.isArray(brRes.data) ? brRes.data : [])))
-            || (brRes && (brRes.items || (Array.isArray(brRes) ? brRes : [])))
-            || [];
-          this.branches = brList;
-        } catch (e) {
-          console.warn('Erreur chargement branches', e);
-        }
       } catch (err) {
         console.error('Erreur chargement organisation', err);
       } finally {
         this.loading = false;
-      }
-    },
-
-    onBranchChange(event) {
-      const selectedId = this.form.org_branch_id;
-      if (!selectedId || !this.branches.length) return;
-      const b = this.branches.find(item => (item.branch_id === selectedId || item.id === selectedId));
-      if (!b) return;
-
-      // Auto-compléter les champs s'ils sont encore vides ou par défaut
-      if (!this.form.org_name || this.form.org_name === 'MELODI ERP') {
-        this.form.org_name = b.name || '';
-      }
-      if (!this.form.org_email && b.email) {
-        this.form.org_email = b.email;
-      }
-      if (!this.form.org_phone && b.phone) {
-        this.form.org_phone = b.phone;
-      }
-      if (!this.form.org_address) {
-        const addrParts = [b.street, b.city, b.state, b.zip_code].filter(Boolean);
-        if (addrParts.length) this.form.org_address = addrParts.join(', ');
-      }
-      if (b.currency_code) {
-        this.form.org_currency = b.currency_code;
-      }
-      if (b.timezone) {
-        this.form.timezone = b.timezone;
       }
     },
 

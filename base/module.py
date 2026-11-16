@@ -48,6 +48,10 @@ class Base(ApplicationModule):
         async with self.app.db.get_session() as session:
             try:
                 # Add columns to users
+                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS email VARCHAR(255);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS first_name VARCHAR(100);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS last_name VARCHAR(100);"))
+                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS phone VARCHAR(50);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);"))
                 await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS signature_data TEXT;"))
@@ -223,8 +227,10 @@ class Base(ApplicationModule):
 
     def _register_actions(self):
         """Fonction interne d'initialisation : enregistrement des hooks et actions."""
-        self.add_action("extend_permissions", self.action_extend_permissions)
-        self.add_action("extend_roles", self.action_extend_roles)
+        self.add_action("sync_permissions", self.action_sync_permissions)
+        self.add_action("extend_permissions", self.action_sync_permissions)
+        self.add_action("sync_roles", self.action_sync_roles)
+        self.add_action("extend_roles", self.action_sync_roles)
         self.add_action("extend_configuration", self.extend_configuration)
         self.add_action("register_storage_service", self.action_register_storage_service)
         self.add_action("unregister_storage_service", self.action_unregister_storage_service)
@@ -297,6 +303,8 @@ class Base(ApplicationModule):
         self.api_router.add_route("/sessions/regenerate-secret", UsersAPIController.regenerate_secret, methods=["POST"])
         self.api_router.add_route("/activity-logs", UsersAPIController.get_activity_logs, methods=["GET"])
         self.api_router.add_route("/settings", SettingsAPIController.get_settings, methods=["GET"])
+        self.api_router.add_route("/settings/geo-data", SettingsAPIController.get_geo_data, methods=["GET"])
+        self.api_router.add_route("/settings/currencies", SettingsAPIController.get_currencies, methods=["GET"])
         self.api_router.add_route("/settings", SettingsAPIController.save_settings, methods=["POST"])
         self.api_router.add_route("/settings/upload-logo", SettingsAPIController.upload_logo, methods=["POST"])
         self.api_router.add_route("/settings/upload-favicon", SettingsAPIController.upload_favicon, methods=["POST"])
@@ -321,9 +329,6 @@ class Base(ApplicationModule):
         self.api_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
         self.api_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
         self.api_router.add_route("/settings/server-workers", SettingsAPIController.save_server_workers, methods=["POST"])
-
-        self.api_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
-        self.api_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
 
         # Modules API Routes
         self.api_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
@@ -368,6 +373,8 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/sessions/regenerate-secret", UsersAPIController.regenerate_secret, methods=["POST"])
         self.api_admin_router.add_route("/activity-logs", UsersAPIController.get_activity_logs, methods=["GET"])
         self.api_admin_router.add_route("/settings", SettingsAPIController.get_settings, methods=["GET"])
+        self.api_admin_router.add_route("/settings/geo-data", SettingsAPIController.get_geo_data, methods=["GET"])
+        self.api_admin_router.add_route("/settings/currencies", SettingsAPIController.get_currencies, methods=["GET"])
         self.api_admin_router.add_route("/settings", SettingsAPIController.save_settings, methods=["POST"])
         self.api_admin_router.add_route("/settings/services", SettingsAPIController.get_services_status, methods=["GET"])
         self.api_admin_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
@@ -392,9 +399,6 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
         self.api_admin_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
         self.api_admin_router.add_route("/settings/server-workers", SettingsAPIController.save_server_workers, methods=["POST"])
-
-        self.api_admin_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
-        self.api_admin_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
 
         self.api_admin_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
         self.api_admin_router.add_route("/modules/dependencies", ModulesAPIController.get_module_dependencies_api, methods=["GET"])
@@ -434,112 +438,162 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/hub/report-bug", BaseHubAPIController.report_bug_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/submit-testimonial", BaseHubAPIController.submit_testimonial_api, methods=["POST"])
 
-    async def action_extend_permissions(self, payload: Any):
+    async def action_sync_permissions(self, payload: Any):
         """
-        Action hook pour étendre les permissions du système avec support i18n.
-        Payload attendu: liste de dicts ou dict contenant {"permissions": [...]}.
-        Chaque item :
-        - permission_name (ou name, ou code) : ex "vehicles:read"
-        - module_name : nom du module propriétaire (ex "fleet", optionnel si préfixé)
-        - title_key : clé i18n du titre (ex "fleet.perm_vehicles_read_title")
-        - description_key : clé i18n de la description (ex "fleet.perm_vehicles_read_desc")
-        - title : libellé de secours (optionnel)
-        - description : description de secours (optionnel)
+        Action hook d'enregistrement et de synchronisation des permissions RBAC.
+        Accessible exclusivement via :
+        await hook_manager.action.execute("base", "sync_permissions", payload)
+        (ou via alias 'extend_permissions')
+
+        Supporte :
+        - payload = list[Permission | dict]
+        - payload = {"module": "mod_name", "permissions": [...]}
+        - payload = {"permissions": [...]}
         """
         if isinstance(payload, dict) and "permissions" in payload:
             items = payload["permissions"]
+            mod_name = payload.get("module")
         elif isinstance(payload, list):
             items = payload
+            mod_name = None
         elif isinstance(payload, dict):
             items = [payload]
+            mod_name = payload.get("module")
         else:
             items = []
+            mod_name = None
 
         if not items:
             return {"success": True, "count": 0}
 
-        updated = False
-        from collections import namedtuple
-        MockModule = namedtuple('MockModule', ['dirname'])
+        from base.models.permission_model import PermissionModel
+        from core.orm import select
+        from core.module import Permission
 
-        for p_data in items:
-            if not isinstance(p_data, dict):
-                continue
-            perm_name = p_data.get("permission_name") or p_data.get("name") or p_data.get("code")
-            mod_name = p_data.get("module_name")
-            title_key = p_data.get("title_key")
-            desc_key = p_data.get("description_key")
-            title = p_data.get("title")
-            description = p_data.get("description")
+        parsed_items = []
+        for p in items:
+            if isinstance(p, Permission):
+                p_mod = getattr(getattr(p, "module", None), "dirname", None) or mod_name or self.dirname
+                parsed_items.append({
+                    "permission_name": getattr(p, "name", str(p)),
+                    "module_name": p_mod,
+                    "title_key": getattr(p, "title_key", None),
+                    "description_key": getattr(p, "description_key", None),
+                    "description": getattr(p, "description", None),
+                    "title": getattr(p, "title", None) or getattr(p, "name", None)
+                })
+            elif isinstance(p, dict):
+                p_dict = dict(p)
+                if mod_name and not p_dict.get("module_name"):
+                    p_dict["module_name"] = mod_name
+                parsed_items.append(p_dict)
+            elif isinstance(p, str):
+                parsed_items.append({
+                    "permission_name": p,
+                    "module_name": mod_name or self.dirname,
+                    "description": f"Permission {p}"
+                })
 
-            if not perm_name:
-                continue
+        if not parsed_items:
+            return {"success": True, "count": 0}
 
-            # Si perm_name contient déjà le point de module (ex: 'fleet.vehicles:read')
-            if "." in perm_name:
-                parts = perm_name.split(".", 1)
-                if not mod_name:
-                    mod_name = parts[0]
-                perm_name = parts[1]
+        async with self.app.db.get_session() as session:
+            stmt = select(PermissionModel)
+            res = await session.execute(stmt)
+            db_permissions = {p.permission_id: p for p in res.scalars().all()}
 
-            mod_instance = None
-            if self.app and hasattr(self.app, "module_manager"):
-                if hasattr(self.app.module_manager, "modules") and isinstance(self.app.module_manager.modules, dict):
-                    mod_instance = self.app.module_manager.modules.get(mod_name)
-                elif hasattr(self.app.module_manager, "get_module"):
-                    mod_instance = self.app.module_manager.get_module(mod_name)
+            target_modules = set()
+            declared_ids = set()
 
-            if not mod_instance or not getattr(mod_instance, "dirname", None) or not isinstance(getattr(mod_instance, "dirname", None), str):
-                mod_instance = MockModule(dirname=mod_name or self.dirname)
+            for p_data in parsed_items:
+                raw_name = p_data.get("permission_name") or p_data.get("name") or p_data.get("code") or ""
+                p_mod = p_data.get("module_name") or mod_name or self.dirname
+                t_key = p_data.get("title_key")
+                d_key = p_data.get("description_key")
+                desc = p_data.get("description")
+                title = p_data.get("title")
 
-            perm = Permission(
-                mod_instance,
-                perm_name,
-                description=description,
-                title_key=title_key,
-                description_key=desc_key,
-                title=title
-            )
+                if not raw_name:
+                    continue
 
-            # Recherche existant pour mise à jour
-            existing = next((p for p in self.permissions if p.id == perm.id), None)
-            if existing:
-                existing.title_key = title_key or existing.title_key
-                existing.description_key = desc_key or existing.description_key
-                if description:
-                    existing.description = description
-                if title:
-                    existing.title = title
-            else:
-                self.permissions.append(perm)
-            updated = True
+                if "." in raw_name:
+                    parts = raw_name.split(".", 1)
+                    if not p_data.get("module_name"):
+                        p_mod = parts[0]
+                    raw_name = parts[1]
 
-        if updated:
-            await self.sync_permissions()
+                perm_id = f"{p_mod}.{raw_name}"
+                target_modules.add(p_mod)
+                if perm_id in declared_ids:
+                    continue
+                declared_ids.add(perm_id)
 
-        return {"success": True, "count": len(items)}
+                resource_name = "unknown"
+                action_name = "unknown"
+                if ":" in raw_name:
+                    subparts = raw_name.split(":", 1)
+                    resource_name = subparts[0]
+                    action_name = subparts[1]
+                else:
+                    resource_name = raw_name
+                    action_name = "all"
 
-    async def action_extend_roles(self, payload: Any):
+                if perm_id in db_permissions:
+                    db_p = db_permissions[perm_id]
+                    if desc:
+                        db_p.description = desc
+                    if t_key:
+                        db_p.title_key = t_key
+                    if d_key:
+                        db_p.description_key = d_key
+                    db_p.resource_name = resource_name
+                    db_p.action_name = action_name
+                    db_p.module_name = p_mod
+                    db_p.is_active = True
+                else:
+                    new_p = PermissionModel(
+                        permission_id=perm_id,
+                        module_name=p_mod,
+                        resource_name=resource_name,
+                        action_name=action_name,
+                        title_key=t_key,
+                        description_key=d_key,
+                        description=desc or title or perm_id,
+                        is_active=True
+                    )
+                    session.add(new_p)
+
+            # Désactiver UNIQUEMENT les permissions des modules ciblés qui ne sont plus déclarées
+            for p_id, db_p in db_permissions.items():
+                if db_p.module_name in target_modules and p_id not in declared_ids and db_p.is_active:
+                    db_p.is_active = False
+
+            await session.commit()
+
+        # Rafraîchir le cache RBAC
+        await self.app.init_rbac_cache()
+
+        return {"success": True, "count": len(declared_ids)}
+
+    action_extend_permissions = action_sync_permissions
+
+    async def action_sync_roles(self, payload: Any):
         """
-        Action hook pour étendre les rôles métier avec support i18n et permissions associées.
+        Action hook pour synchroniser les rôles métier avec support i18n et permissions associées.
         Payload attendu: liste de dicts ou dict contenant {"roles": [...]}.
-        Chaque item :
-        - slug : identifiant unique (ex: "fleet_manager")
-        - name : nom convivial de secours (ex: "Gestionnaire de flotte")
-        - title_key : clé i18n du titre (ex: "fleet.role_manager_title")
-        - description_key : clé i18n de la description (ex: "fleet.role_manager_desc")
-        - description : description de secours (optionnel)
-        - module_name : nom du module propriétaire (optionnel)
-        - permissions : liste des IDs de permissions à attribuer par défaut
         """
         if isinstance(payload, dict) and "roles" in payload:
             items = payload["roles"]
+            mod_name = payload.get("module")
         elif isinstance(payload, list):
             items = payload
+            mod_name = None
         elif isinstance(payload, dict):
             items = [payload]
+            mod_name = payload.get("module")
         else:
             items = []
+            mod_name = None
 
         if not items:
             return {"success": True, "count": 0}
@@ -549,9 +603,23 @@ class Base(ApplicationModule):
         from core.orm import select
 
         async with self.app.db.get_session() as session:
-            for r_data in items:
-                if not isinstance(r_data, dict):
+            for r in items:
+                if hasattr(r, "slug"):
+                    r_data = {
+                        "slug": r.slug,
+                        "name": getattr(r, "name", r.slug),
+                        "title_key": getattr(r, "title_key", None),
+                        "description_key": getattr(r, "description_key", None),
+                        "description": getattr(r, "description", ""),
+                        "module_name": getattr(getattr(r, "module", None), "dirname", None) or mod_name or self.dirname,
+                        "permissions": getattr(r, "permissions", []),
+                        "is_system": getattr(r, "is_system", False)
+                    }
+                elif isinstance(r, dict):
+                    r_data = r
+                else:
                     continue
+
                 slug = (r_data.get("slug") or "").strip().lower()
                 if not slug:
                     continue
@@ -560,7 +628,7 @@ class Base(ApplicationModule):
                 title_key = r_data.get("title_key")
                 desc_key = r_data.get("description_key")
                 description = r_data.get("description") or ""
-                mod_name = r_data.get("module_name")
+                r_mod = r_data.get("module_name") or mod_name
                 perm_ids = r_data.get("permissions") or []
 
                 # Vérifier si le rôle existe déjà
@@ -578,8 +646,8 @@ class Base(ApplicationModule):
                         db_role.description_key = desc_key
                     if description:
                         db_role.description = description
-                    if mod_name:
-                        db_role.module_name = mod_name
+                    if r_mod:
+                        db_role.module_name = r_mod
                     role_id = db_role.role_id
                 else:
                     role_id = str(uuid.uuid4())
@@ -590,7 +658,7 @@ class Base(ApplicationModule):
                         title_key=title_key,
                         description_key=desc_key,
                         description=description,
-                        module_name=mod_name,
+                        module_name=r_mod,
                         is_system=True
                     )
                     session.add(db_role)
@@ -612,6 +680,8 @@ class Base(ApplicationModule):
         await self.app.init_rbac_cache()
 
         return {"success": True, "count": len(items)}
+
+    action_extend_roles = action_sync_roles
 
     async def extend_configuration(self, payload: dict):
         """Point d'entrée unifié pour l'extension de configuration (permissions, rôles)."""
@@ -977,86 +1047,14 @@ class Base(ApplicationModule):
 
 
     async def sync_permissions(self):
-        """Synchronise les permissions de la base de données."""
-        if not self.permissions:
-            return
-
-        from base.models.permission_model import PermissionModel
-        from core.orm import select
-
-        try:
-            async with self.app.db.get_session() as session:
-                # 1. Récupérer toutes les permissions existantes en base (centralisé pour base)
-                stmt = select(PermissionModel)
-                result = await session.execute(stmt)
-                db_permissions = {p.permission_id: p for p in result.scalars().all()}
-
-                # 2. Synchroniser les permissions déclarées
-                declared_permission_ids = set()
-                for p in self.permissions:
-                    permission_id = p.id
-                    description = p.description
-                    title_key = getattr(p, "title_key", None)
-                    description_key = getattr(p, "description_key", None)
-                    declared_permission_ids.add(permission_id)
-
-                    # Parser l'ID pour extraire la ressource et l'action
-                    # Format attendu : <module>.<resource>:<action>
-                    # Ex : base.users:read
-                    resource_name = "unknown"
-                    action_name = "unknown"
-                    
-                    parts = permission_id.split(".")
-                    actual_module_name = self.dirname
-                    if len(parts) >= 2:
-                        actual_module_name = parts[0]
-                        subparts = parts[1].split(":")
-                        if len(subparts) == 2:
-                            resource_name = subparts[0]
-                            action_name = subparts[1]
-
-                    if permission_id in db_permissions:
-                        # Mettre à jour si nécessaire
-                        db_p = db_permissions[permission_id]
-                        if (
-                            db_p.description != description
-                            or db_p.title_key != title_key
-                            or db_p.description_key != description_key
-                            or not db_p.is_active
-                            or db_p.resource_name != resource_name
-                            or db_p.action_name != action_name
-                            or db_p.module_name != actual_module_name
-                        ):
-                            db_p.description = description
-                            db_p.title_key = title_key
-                            db_p.description_key = description_key
-                            db_p.resource_name = resource_name
-                            db_p.action_name = action_name
-                            db_p.module_name = actual_module_name
-                            db_p.is_active = True
-                    else:
-                        # Créer une nouvelle permission
-                        new_p = PermissionModel(
-                            permission_id=permission_id,
-                            module_name=actual_module_name,
-                            resource_name=resource_name,
-                            action_name=action_name,
-                            title_key=title_key,
-                            description_key=description_key,
-                            description=description,
-                            is_active=True
-                        )
-                        session.add(new_p)
-
-                # 3. Désactiver les permissions qui ne sont plus déclarées
-                for p_id, db_p in db_permissions.items():
-                    if p_id not in declared_permission_ids and db_p.is_active:
-                        db_p.is_active = False
-
-                await session.commit()
-                print(f"Permissions synchronisées avec succès pour le module {self.dirname}")
-        except Exception as e:
-            print(f"Erreur lors de la synchronisation des permissions pour {self.dirname}: {e}")
+        """Synchronise les permissions de base via son propre hook action."""
+        if hasattr(self.app, "hook_manager") and self.app.hook_manager:
+            return await self.app.hook_manager.action.execute(
+                "base",
+                "sync_permissions",
+                {"module": self.dirname, "permissions": self.permissions}
+            )
+        return await self.action_sync_permissions({"module": self.dirname, "permissions": self.permissions})
 
     async def load_installer(self):
         self.init_load()

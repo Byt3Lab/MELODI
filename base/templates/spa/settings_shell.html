@@ -54,7 +54,16 @@
           </div>
           <div class="col-md-6">
             <label class="form-label fw-bold">{{ t('settings.timezone', 'Fuseau horaire par défaut') }}</label>
-            <input type="text" class="ds-input w-100" v-model="form.timezone" required />
+            <select class="ds-input w-100" id="system-timezone" name="timezone" v-model="form.timezone" required>
+              <option value="">{{ t('base.choisir_un_fuseau', '-- Sélectionner un fuseau horaire --') }}</option>
+              <option v-for="tz in timezones" :key="tz" :value="tz">
+                [[ tz ]]
+              </option>
+              <!-- Fallbacks si non encore chargé -->
+              <option v-if="!timezones.length" value="Africa/Douala">Africa/Douala</option>
+              <option v-if="!timezones.length" value="Europe/Paris">Europe/Paris</option>
+              <option v-if="!timezones.length" value="UTC">UTC</option>
+            </select>
           </div>
           <div class="col-md-6">
             <label class="form-label fw-bold">{{ t('settings.date_format', 'Format d\'affichage des dates') }}</label>
@@ -159,7 +168,7 @@
           </div>
           <div class="col-md-4">
             <label class="form-label fw-bold">{{ t('settings.org_timezone', 'Fuseau horaire *') }}</label>
-            <select class="ds-input w-100" v-model="form.timezone" required>
+            <select class="ds-input w-100" id="system-timezone" name="timezone" v-model="form.timezone" required>
               <option value="">{{ t('base.choisir_un_fuseau', '-- Sélectionner un fuseau --') }}</option>
               <option v-for="tz in timezones" :key="tz" :value="tz">
                 [[ tz ]]
@@ -174,18 +183,6 @@
                 [[ cur.code ]] - [[ cur.name ]] ([[ cur.symbol ]])
               </option>
             </select>
-          </div>
-          <div class="col-12">
-            <label class="form-label fw-bold">{{ t('settings.org_main_branch', 'Succursale Principale du Siège') }}</label>
-            <select class="ds-input w-100" v-model="form.org_branch_id" @change="onBranchChange">
-              <option value="">{{ t('base.choisir_l_agence_representative', '-- Choisir l\'agence représentative du siège --') }}</option>
-              <option v-for="b in branches" :key="b.branch_id || b.id" :value="b.branch_id || b.id">
-                [[ b.name ]] ([[ b.code || b.branch_id || b.id ]])
-              </option>
-            </select>
-            <div class="form-text small opacity-75 mt-1">
-              {{ t('base.toutes_les_informations_nom', 'Toutes les informations (Nom, adresse, devise, email) peuvent être synchronisées automatiquement depuis cette agence.') }}
-            </div>
           </div>
         </div>
 

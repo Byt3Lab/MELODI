@@ -27,6 +27,10 @@ def write_file(path_file: str, content: str, mode="w") -> None:
     if not (mode in ["w", "a", "wb", "ab"]):
         mode = "w"
 
+    parent = os.path.dirname(path_file)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
     with open(path_file, mode=mode) as file:
         file.write(content)
 

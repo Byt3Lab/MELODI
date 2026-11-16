@@ -2,8 +2,8 @@ import unittest
 from unittest.mock import MagicMock, AsyncMock
 
 from core.routing import Request, Response
-from base.controllers.api.branches import BranchesAPIController
-from base.controllers.web.branches import BranchesWebController
+from modules.melodi_branches.controllers.api import BranchesAPIController
+from modules.melodi_branches.controllers.web import BranchesWebController
 
 
 class TestBaseBranchesSPA(unittest.IsolatedAsyncioTestCase):

@@ -218,7 +218,7 @@
     <!-- MODE 1 : AFFICHAGE EN GRILLE DE CARTES (Card View)                -->
     <!-- ================================================================= -->
     <div v-if="viewMode === 'card'" class="row g-3">
-      <div v-for="m in filteredModules" :key="m.name || m.slug" class="col-md-6 col-lg-4">
+      <div v-for="m in filteredModules" :key="(m.name || m.slug) + '_' + (m.is_active ? '1' : '0') + '_' + (activeActions[m.name] || 'idle')" class="col-md-6 col-lg-4">
         <div
           class="ds-module-card p-3 h-100 d-flex flex-column justify-content-between position-relative shadow-sm"
           :class="{
@@ -388,7 +388,7 @@
           <tbody>
             <tr
               v-for="m in filteredModules"
-              :key="m.name || m.slug"
+              :key="(m.name || m.slug) + '_' + (m.is_active ? '1' : '0') + '_' + (activeActions[m.name] || 'idle')"
               :class="{
                 'table-active': selectedModules.includes(m.name),
                 'row-processing': activeActions[m.name],
