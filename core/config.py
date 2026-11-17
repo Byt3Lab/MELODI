@@ -52,6 +52,12 @@ class Config:
     jwt_secret_key = "default_secret_key"
     PORT = 5000
     ENV = "dev"
+    SERVER_MODE = "central"  # "central" ou "local"
+    CENTRAL_SERVER_URL = ""
+    LOCAL_API_KEY = ""
+    LOCAL_JWT_TOKEN = ""
+    LOCAL_NODE_ID = ""
+    LOCAL_NODE_NAME = ""
 
     def load_app_version(self):
         infos_path = join_paths(self.PATH_DIR_BASE_MODULE, "infos.json")
@@ -62,6 +68,20 @@ class Config:
                     self.APP_VERSION = data["version"]
             except Exception:
                 pass
+
+    def load_server_mode(self):
+        val = os.environ.get("MELODI_SERVER_MODE") or get_config("server_mode")
+        if val is not None and str(val).strip():
+            self.SERVER_MODE = str(val).strip().lower()
+        else:
+            self.SERVER_MODE = "central"
+
+    def load_local_server_config(self):
+        self.CENTRAL_SERVER_URL = str(get_config("central_server_url") or "").strip().rstrip("/")
+        self.LOCAL_API_KEY = str(get_config("local_api_key") or "").strip()
+        self.LOCAL_JWT_TOKEN = str(get_config("local_jwt_token") or "").strip()
+        self.LOCAL_NODE_ID = str(get_config("local_node_id") or "").strip()
+        self.LOCAL_NODE_NAME = str(get_config("local_node_name") or "").strip()
 
     def load_env(self):
         val = os.environ.get("MELODI_ENV") or get_config("env")
@@ -91,6 +111,8 @@ class Config:
         self.ensure_storage_directories()
         self.ensure_config_directories()
         self.ensure_modules_directories()
+        self.load_server_mode()
+        self.load_local_server_config()
         self.load_app_version()
         self.load_db_config()
         self.load_secret_key()
@@ -220,10 +242,13 @@ class Config:
             pass
 
     def get_db_url(self):
-        # Seul PostgreSQL est supporté
+        # En mode serveur local ou si le provider configuré est sqlite
+        if getattr(self, "SERVER_MODE", "central") == "local" or getattr(self, "DB_PROVIDER", "") == "sqlite":
+            db_path = join_paths(self.PATH_DIR_STORAGE, "melodi_local.db")
+            return f"sqlite+aiosqlite:///{db_path}"
+
         provider = "postgresql"
         lib = "+asyncpg"
-
         return f"{provider}{lib}://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
 
     def ensure_config_directories(self):

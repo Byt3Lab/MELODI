@@ -319,7 +319,8 @@ class UsersAPIController:
             role_repo = RoleRepository(module)
             roles = await role_repo.get_all_roles()
             active_lang = request.get_session("lang") or getattr(request, "lang", None) or getattr(request.app.config, "LANG", "fr")
-            search = request.query.get("search")
+            query_params = getattr(request, "query", {}) or {}
+            search = query_params.get("search") if isinstance(query_params, dict) else None
             if search:
                 search = search.lower().strip()
 
@@ -421,7 +422,8 @@ class UsersAPIController:
             role_repo = RoleRepository(module)
             perms = await role_repo.get_all_permissions()
             active_lang = request.get_session("lang") or getattr(request, "lang", None) or getattr(request.app.config, "LANG", "fr")
-            search = request.query.get("search")
+            query_params = getattr(request, "query", {}) or {}
+            search = query_params.get("search") if isinstance(query_params, dict) else None
             if search:
                 search = search.lower().strip()
 

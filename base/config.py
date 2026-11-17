@@ -38,3 +38,6 @@ class BaseTables(BaseModuleTables):
     GEO_ZONE_COUNTRY_REL = f"{PREFIX_TABLE}geo_zone_country_rel"
     # Media management
     MEDIA = f"{PREFIX_TABLE}media"
+    # Local servers & offline sync
+    LOCAL_SERVERS = f"{PREFIX_TABLE}local_servers"
+    SYNC_QUEUE = f"{PREFIX_TABLE}sync_queue"

@@ -157,6 +157,58 @@
         box-shadow: 0 0 16px rgba(59, 130, 246, 0.25);
     }
 
+    /* Server Mode Selection Cards */
+    .server-mode-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.85rem;
+    }
+
+    .mode-card {
+        background: var(--mw-surface-card);
+        border: 1px solid var(--mw-border);
+        border-radius: var(--mw-radius-md);
+        padding: 1rem 1.15rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.85rem;
+        cursor: pointer;
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        user-select: none;
+    }
+
+    .mode-card:hover {
+        border-color: var(--mw-border-hover);
+        background: var(--mw-surface-hover);
+        transform: translateY(-2px);
+    }
+
+    .mode-card.active {
+        border-color: #10b981;
+        background: rgba(16, 185, 129, 0.12);
+        box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+    }
+
+    .mode-icon-box {
+        font-size: 1.5rem;
+        line-height: 1;
+        margin-top: 0.15rem;
+    }
+
+    .mode-title {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0 0 0.25rem 0;
+    }
+
+    .mode-desc {
+        font-size: 0.76rem;
+        color: var(--mw-text-muted);
+        margin: 0;
+        line-height: 1.35;
+    }
+
     .lang-card-flag {
         font-size: 1.5rem;
         line-height: 1;
@@ -323,6 +375,35 @@
                     </div>
                 </div>
 
+                <div class="form-group">
+                    <label class="form-label">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px;">
+                            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                            <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                            <line x1="6" y1="18" x2="6.01" y2="18"></line>
+                        </svg>
+                        Type d'installation serveur
+                    </label>
+                    <div class="server-mode-grid" id="mode-cards-container">
+                        <div class="mode-card active" data-mode="central">
+                            <div class="mode-icon-box">☁️</div>
+                            <div>
+                                <p class="mode-title">Serveur Central (Master ERP)</p>
+                                <p class="mode-desc">Instance principale PostgreSQL, gestion complète de l'entreprise, des utilisateurs et du catalogue de modules.</p>
+                            </div>
+                        </div>
+                        <div class="mode-card" data-mode="local">
+                            <div class="mode-icon-box">⚡</div>
+                            <div>
+                                <p class="mode-title">Serveur Local (Caisse / POS / Offline)</p>
+                                <p class="mode-desc">Instance légère SQLite pour caisses et terminaux. Fonctionne même sans Internet et se synchronise avec le Central.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="selected_server_mode" value="central">
+                </div>
+
                 <div class="actions">
                     <a href="/" class="btn-back-home">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -479,13 +560,39 @@
                 console.warn('Fallback standard languages actif', err);
             });
 
+        // Gestion de la sélection du mode serveur (Central vs Local)
+        const modeCards = document.querySelectorAll('.mode-card');
+        const selectedModeInput = document.getElementById('selected_server_mode');
+        const runningServerMode = "{{ config.SERVER_MODE|default('central') }}".toLowerCase();
+
+        if (runningServerMode === 'local') {
+            modeCards.forEach(c => c.classList.remove('active'));
+            const localCard = document.querySelector('.mode-card[data-mode="local"]');
+            if (localCard) localCard.classList.add('active');
+            if (selectedModeInput) selectedModeInput.value = 'local';
+        }
+
+        modeCards.forEach(card => {
+            card.addEventListener('click', () => {
+                modeCards.forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                if (selectedModeInput) selectedModeInput.value = card.dataset.mode;
+            });
+        });
+
         const form = document.getElementById('lang-form');
         form.addEventListener('submit', (e) => {
             e.preventDefault();
             state.app_config.lang = selectedLangInput.value;
             state.app_config.time_zone = tzSelect.value;
             sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
-            window.location.href = '/install/step1';
+
+            const chosenMode = selectedModeInput ? selectedModeInput.value : 'central';
+            if (chosenMode === 'local') {
+                window.location.href = '/install/local';
+            } else {
+                window.location.href = '/install/step1';
+            }
         });
     });
 </script>

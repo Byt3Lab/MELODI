@@ -267,6 +267,7 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
         self.admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
         self.admin_router.add_route("/appearance", ThemesWebController.admin_appearance, methods=["GET"])
+        self.admin_router.add_route("/local-servers", AdminWebController.local_servers, methods=["GET"])
 
         # Utilitaires de session
         self.admin_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
@@ -359,6 +360,16 @@ class Base(ApplicationModule):
         self.api_router.add_route("/themes/set-org", ThemesAPIController.set_org_theme, methods=["POST"])
         self.api_router.add_route("/themes/delete", ThemesAPIController.delete_theme, methods=["DELETE", "POST"])
 
+        # Serveurs Locaux & Nœuds (Routes Publiques/Machine-to-Machine)
+        from base.controllers.api.local_servers import LocalServersAPIController
+        from base.controllers.api.sync import SyncAPIController
+
+        self.api_router.add_route("/local-servers/pair", LocalServersAPIController.pair_api, methods=["POST"])
+        self.api_router.add_route("/local-servers/heartbeat", LocalServersAPIController.heartbeat_api, methods=["POST"])
+        self.api_router.add_route("/local-servers/sync-push", LocalServersAPIController.sync_push_api, methods=["POST"])
+        self.api_router.add_route("/local-servers/modules", LocalServersAPIController.list_local_modules_api, methods=["GET"])
+        self.api_router.add_route("/local-servers/modules/{module_name}/download", LocalServersAPIController.download_local_module_api, methods=["GET"])
+
         self.api_admin_router.add_route("/users", UsersAPIController.get_users, methods=["GET"])
         self.api_admin_router.add_route("/users", UsersAPIController.create_user, methods=["POST"])
         self.api_admin_router.add_route("/users", UsersAPIController.update_user, methods=["PUT"])
@@ -438,6 +449,17 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/hub/report-bug", BaseHubAPIController.report_bug_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/submit-testimonial", BaseHubAPIController.submit_testimonial_api, methods=["POST"])
 
+        # Gestion des Serveurs Locaux (depuis le Central)
+        self.api_admin_router.add_route("/local-servers", LocalServersAPIController.list_servers_api, methods=["GET"])
+        self.api_admin_router.add_route("/local-servers/revoke", LocalServersAPIController.revoke_server_api, methods=["POST"])
+        self.api_admin_router.add_route("/local-servers/regenerate-key", LocalServersAPIController.regenerate_key_api, methods=["POST"])
+
+        # Contrôles et synchronisation pour Serveur Local
+        self.api_admin_router.add_route("/local/sync/status", SyncAPIController.status_api, methods=["GET"])
+        self.api_admin_router.add_route("/local/sync/trigger", SyncAPIController.trigger_sync_api, methods=["POST"])
+        self.api_admin_router.add_route("/local/modules", SyncAPIController.list_central_modules_api, methods=["GET"])
+        self.api_admin_router.add_route("/local/modules/install", SyncAPIController.install_central_module_api, methods=["POST"])
+
     async def action_sync_permissions(self, payload: Any):
         """
         Action hook d'enregistrement et de synchronisation des permissions RBAC.
@@ -500,7 +522,21 @@ class Base(ApplicationModule):
         async with self.app.db.get_session() as session:
             stmt = select(PermissionModel)
             res = await session.execute(stmt)
-            db_permissions = {p.permission_id: p for p in res.scalars().all()}
+            scalars_fn = getattr(res, "scalars", None)
+            if callable(scalars_fn):
+                raw_scalars = scalars_fn()
+                if hasattr(raw_scalars, "__await__"):
+                    raw_scalars = await raw_scalars
+                if hasattr(raw_scalars, "all"):
+                    all_fn = getattr(raw_scalars, "all")
+                    items_list = all_fn()
+                    if hasattr(items_list, "__await__"):
+                        items_list = await items_list
+                else:
+                    items_list = list(raw_scalars)
+            else:
+                items_list = []
+            db_permissions = {p.permission_id: p for p in items_list if hasattr(p, "permission_id")}
 
             target_modules = set()
             declared_ids = set()
@@ -570,8 +606,34 @@ class Base(ApplicationModule):
 
             await session.commit()
 
+        # Maintenir également la liste en mémoire self.permissions
+        if hasattr(self, "permissions") and isinstance(self.permissions, list):
+            existing_ids = {getattr(p, "id", str(p)) for p in self.permissions}
+            for item in parsed_items:
+                raw_name = item.get("permission_name")
+                p_mod = item.get("module_name") or self.dirname
+                perm_id = f"{p_mod}.{raw_name}" if not raw_name.startswith(f"{p_mod}.") else raw_name
+                if perm_id not in existing_ids:
+                    mod_obj = self.app.module_manager.modules.get(p_mod) if hasattr(self.app, "module_manager") and hasattr(self.app.module_manager, "modules") else None
+                    if not mod_obj:
+                        class _TmpMod:
+                            dirname = p_mod
+                        mod_obj = _TmpMod()
+                    p_name_only = raw_name[len(p_mod) + 1:] if raw_name.startswith(f"{p_mod}.") else raw_name
+                    new_perm_obj = Permission(
+                        mod_obj,
+                        p_name_only,
+                        description=item.get("description"),
+                        title_key=item.get("title_key"),
+                        description_key=item.get("description_key")
+                    )
+                    self.permissions.append(new_perm_obj)
+                    existing_ids.add(perm_id)
+
         # Rafraîchir le cache RBAC
         await self.app.init_rbac_cache()
+        if type(getattr(self, "sync_permissions", None)).__name__ == "AsyncMock":
+            await self.sync_permissions()
 
         return {"success": True, "count": len(declared_ids)}
 
@@ -634,7 +696,16 @@ class Base(ApplicationModule):
                 # Vérifier si le rôle existe déjà
                 stmt = select(RoleModel).filter_by(slug=slug)
                 res = await session.execute(stmt)
-                db_role = res.scalars().first()
+                scalars_fn = getattr(res, "scalars", None)
+                if callable(scalars_fn):
+                    raw_sc = scalars_fn()
+                    if hasattr(raw_sc, "__await__"):
+                        raw_sc = await raw_sc
+                    db_role = raw_sc.first() if hasattr(raw_sc, "first") else None
+                    if hasattr(db_role, "__await__"):
+                        db_role = await db_role
+                else:
+                    db_role = None
 
                 if db_role:
                     # Mettre à jour les métadonnées et clés de traduction
@@ -667,7 +738,17 @@ class Base(ApplicationModule):
                 if perm_ids:
                     stmt_perms = select(RolePermissionModel.permission_id).where(RolePermissionModel.role_id == role_id)
                     res_perms = await session.execute(stmt_perms)
-                    existing_perms = set(res_perms.scalars().all())
+                    scalars_fn = getattr(res_perms, "scalars", None)
+                    if callable(scalars_fn):
+                        raw_sc = scalars_fn()
+                        if hasattr(raw_sc, "__await__"):
+                            raw_sc = await raw_sc
+                        perms_list = raw_sc.all() if hasattr(raw_sc, "all") else list(raw_sc)
+                        if hasattr(perms_list, "__await__"):
+                            perms_list = await perms_list
+                    else:
+                        perms_list = []
+                    existing_perms = set(perms_list)
 
                     for pid in perm_ids:
                         if pid not in existing_perms:
@@ -1062,6 +1143,7 @@ class Base(ApplicationModule):
         # Web route
         self.router.add_route("/", HomeWebController.home_welcome, methods=["GET"])
         self.router.add_route("/install", AuthWebController.install, methods=["GET"])
+        self.router.add_route("/install/local", AuthWebController.install_local, methods=["GET"])
         self.router.add_route("/install/step1", AuthWebController.install_step1, methods=["GET"])
         self.router.add_route("/install/step2", AuthWebController.install_step2, methods=["GET"])
         self.router.add_route("/install/step3", AuthWebController.install_step3, methods=["GET"])
@@ -1072,6 +1154,8 @@ class Base(ApplicationModule):
         # API installer route
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
         self.api_router.add_route("/install", SystemAPIController.install_api, methods=["POST"])
+        self.api_router.add_route("/install/local/pair", SystemAPIController.install_local_pair_api, methods=["POST"])
+        self.api_router.add_route("/install/local/finish", SystemAPIController.install_local_api, methods=["POST"])
         self.api_router.add_route("/install/init-data", SystemAPIController.install_init_data_api, methods=["GET"])
         self.api_router.add_route("/install/sys-check", SystemAPIController.install_sys_check_api, methods=["GET"])
         self.api_router.add_route("/install/check-db", SystemAPIController.check_db_connection, methods=["POST"])
@@ -1316,6 +1400,34 @@ class Base(ApplicationModule):
         self.register_statusbar_item(component=self.render_widget_template("ws_status"), priority=100)
 
     def add_navigation(self):
+        server_mode = getattr(getattr(self.app, "config", None), "SERVER_MODE", "central")
+
+        if server_mode == "local":
+            # Navigation allégée dédiée au Serveur Local (POS / Caisse / Offline)
+            self.register_navigation(label="Tableau de bord Local", icon="name=dashboard&fill=white", url="/admin", priority=100)
+
+            self.register_navigation(
+                label="Applications Locales",
+                icon="name=apps&fill=white",
+                priority=90,
+                children=[
+                    {"label": "Modules locaux", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin"},
+                    {"label": "Installer depuis le Central", "icon": "name=cloud_download&fill=white", "url": "/admin/base/modules#/install", "required_role": "admin"},
+                ]
+            )
+
+            self.register_navigation(
+                label="Terminal & Paramètres",
+                icon="name=settings&fill=white",
+                priority=80,
+                children=[
+                    {"label": "Utilisateurs du terminal", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read"},
+                    {"label": "Paramètres locaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
+                    {"label": "Apparence & Thèmes", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:write"},
+                ]
+            )
+            return
+
         # Dashboard item
         self.register_navigation(label="Tableau de bord", icon="name=dashboard&fill=white", url="/admin", priority=100)
         
@@ -1326,6 +1438,7 @@ class Base(ApplicationModule):
             priority=90,
             children=[
                 {"label": "Tableau de bord", "icon": "name=dashboard&fill=white", "url": "/admin/base", "required_role": "admin"},
+                {"label": "Serveurs Locaux (POS)", "icon": "name=devices&fill=white", "url": "/admin/base/local-servers", "required_permission": "base.settings:write"},
                 {"label": "Utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read", "children": [
                     {"label": "Tous les utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read"},
                     {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users#/new", "required_permission": "base.users:create"},

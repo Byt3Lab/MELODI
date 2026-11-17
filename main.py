@@ -7,6 +7,13 @@ _venv_site = os.path.join(os.path.dirname(os.path.abspath(__file__)), "venv", "l
 if os.path.isdir(_venv_site) and _venv_site not in sys.path:
     sys.path.insert(0, _venv_site)
 
+# Parse optional --mode argument before initializing Application
+for idx, arg in enumerate(sys.argv):
+    if arg in ("--mode", "-m") and idx + 1 < len(sys.argv):
+        os.environ["MELODI_SERVER_MODE"] = sys.argv[idx + 1].strip().lower()
+    elif arg.startswith("--mode="):
+        os.environ["MELODI_SERVER_MODE"] = arg.split("=", 1)[1].strip().lower()
+
 from sqlalchemy import false
 from core import Application as Melodi
 from core.utils import get_config, get_local_ip, get_os_type
@@ -46,6 +53,7 @@ app.running_config = {
 }
 
 if __name__ == "__main__":
+    print(f"[MELODI] Démarrage en mode : {getattr(app.config, 'SERVER_MODE', 'central').upper()}")
     print(f"Adresse IP locale: http://{get_local_ip()}:{port}")
     app.run(host=host, port=port, debug=debug)
 else:

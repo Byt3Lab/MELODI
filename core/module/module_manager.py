@@ -108,6 +108,34 @@ class ModuleManager:
             
             self.list_modules_installs.append(current_module_dirname)
             
+    def check_module_distribution_compatibility(self, name_module: str) -> bool:
+        """
+        Vérifie la compatibilité de distribution du module avec le mode d'exécution du serveur :
+        - En mode Serveur Central : les modules de type 'local' sont interdits.
+        - En mode Serveur Local : les modules de type 'central' ou 'cloud' sont interdits.
+          Seuls les modules 'local', 'universal' ou core ('base') sont autorisés.
+        """
+        if name_module == "base":
+            return True
+
+        module_infos = self.get_module_infos(name_module)
+        if not module_infos:
+            return True
+
+        type_dist = str(module_infos.get("type_distribution", "central")).lower().strip()
+        server_mode = getattr(self.app.config, "SERVER_MODE", "central") if self.app and hasattr(self.app, "config") else "central"
+
+        if server_mode == "central":
+            if type_dist == "local":
+                print(f"[Melodi] Le module '{name_module}' est de type de distribution 'local' et ne peut pas être chargé sur un Serveur Central.")
+                return False
+        elif server_mode == "local":
+            if type_dist in ("central", "cloud"):
+                print(f"[Melodi] Le module '{name_module}' est de type de distribution '{type_dist}' et ne peut pas être chargé sur un Serveur Local.")
+                return False
+
+        return True
+
     def get_module(self, name: str):
         return self.modules.get(name)
 
@@ -183,10 +211,10 @@ class ModuleManager:
             print(f"Objet `module` dans {name_module} n'est pas une instance de Module, skipped.")
             return
 
-        module_infos = self.get_module_infos(name_module)
-        if module_infos and module_infos.get("type_distribution") == "local":
-            print(f"Le module {name_module} est de type de distribution 'local' et ne peut pas être chargé.")
+        if not self.check_module_distribution_compatibility(name_module):
             return
+
+        module_infos = self.get_module_infos(name_module)
 
         depends = self.get_module_dependencies(module_infos)
 
@@ -300,10 +328,10 @@ class ModuleManager:
         if not path_exist(path_file_module_py) or not path_exist(path_file_module_infos):
             return False
         
-        module_infos = self.get_module_infos(name_module)
-        if module_infos and module_infos.get("type_distribution") == "local":
-            print(f"Le module {name_module} est de type de distribution 'local' et ne peut pas être activé.")
+        if not self.check_module_distribution_compatibility(name_module):
             return False
+
+        module_infos = self.get_module_infos(name_module)
         
         depends = self.get_module_dependencies(module_infos)
         
@@ -456,6 +484,15 @@ class ModuleManager:
                     blockers.append(f"Conflit de version Python sur '{pdep.get('display_name')}' : {pdep.get('conflict_details')}")
                 elif not pdep.get("is_compatible"):
                     blockers.append(f"Bibliothèque Python '{pdep.get('display_name')}' incompatible (v{pdep.get('installed_version')}).")
+
+        # Vérification du mode de distribution
+        if not self.check_module_distribution_compatibility(module_name):
+            server_mode = getattr(self.app.config, "SERVER_MODE", "central") if self.app and hasattr(self.app, "config") else "central"
+            type_dist = str(infos.get("type_distribution", "central")).lower().strip()
+            if server_mode == "central" and type_dist == "local":
+                blockers.append("Ce module est de type 'local' et ne peut s'exécuter que sur un Serveur Local (POS/Edge).")
+            elif server_mode == "local" and type_dist in ("central", "cloud"):
+                blockers.append(f"Ce module est de type '{type_dist}' et nécessite un Serveur Central.")
 
         # Synthèse finale
         is_ready = len(blockers) == 0

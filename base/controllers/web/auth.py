@@ -5,7 +5,7 @@ from core.page_builder import Page
 from base.components import (
     layout_comp, login_page_comp, register_page_comp,
     forget_password_page_comp, reset_password_page_comp,
-    install_page_comp, install_step_1_page_comp, install_step_2_page_comp,
+    install_page_comp, install_local_page_comp, install_step_1_page_comp, install_step_2_page_comp,
     install_step_3_page_comp, install_step_4_page_comp, install_finish_page_comp
 )
 
@@ -396,8 +396,21 @@ class AuthWebController:
             return await response.render_page(AuthWebController._render_restart_required(request, "finish_install"))
         if is_finish_install and booted_mode == "finish_install":
             return response.redirect("/install/finish")
+
+        # Si le lanceur local a été explicitement utilisé, rediriger vers l'installation locale
+        if getattr(request.app.config, "SERVER_MODE", "central") == "local":
+            return response.redirect("/install/local")
+
         response.set_session("install_progress", 0)
         page = Page("melodi installation", layout_comp().add(install_page_comp()))
+        return await response.render_page(page)
+
+    @staticmethod
+    async def install_local(request: Request, response: Response):
+        is_installed = request.app.config.is_installed() and getattr(request.app, "app_is_installed", True)
+        if is_installed:
+            return response.redirect("/")
+        page = Page("melodi installation - serveur local", layout_comp().add(install_local_page_comp()))
         return await response.render_page(page)
 
     @staticmethod

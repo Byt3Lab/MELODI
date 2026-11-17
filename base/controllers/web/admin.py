@@ -77,6 +77,15 @@ class AdminWebController:
         return await response.render_page(page)
 
     @staticmethod
+    @require_permission("base.settings:write")
+    async def local_servers(request: Request, response: Response):
+        """Gestion des serveurs locaux connectés sur le Serveur Central."""
+        content = Component(module_name="base", name="local_servers", context={})
+        content.add_template("spa/local_servers_shell.html")
+        page = Page("Serveurs Locaux - MELODI", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
     @require_permission("base.users:read")
     async def admin_users(request: Request, response: Response):
         """

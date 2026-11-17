@@ -16,8 +16,11 @@ class DataBase():
         # Ensure the URL uses an async driver
         if url.startswith("postgresql://"):
             url = url.replace("postgresql://", "postgresql+asyncpg://")
-            
-        self.engine = create_async_engine(url)
+
+        if "sqlite" in url:
+            self.engine = create_async_engine(url, connect_args={"check_same_thread": False})
+        else:
+            self.engine = create_async_engine(url)
 
     async def create_all(self, model:BaseModel|list[BaseModel]):
         async with self.engine.begin() as conn:

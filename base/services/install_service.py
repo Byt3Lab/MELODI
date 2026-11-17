@@ -5,6 +5,154 @@ import json
 import os
 
 class InstallService(Service):
+    async def pair_central(self, data: dict | None) -> dict:
+        """
+        Contacte le serveur central pour valider les identifiants administrateur et récupérer la clé API.
+        """
+        if not data:
+            return self.response(data={"message": "Données manquantes"}, status_code=400)
+
+        central_url = str(data.get("central_url") or "").strip().rstrip("/")
+        admin_username = data.get("admin_username")
+        admin_password = data.get("admin_password")
+        node_name = data.get("node_name") or "Serveur Local"
+        node_code = data.get("node_code") or ""
+
+        if not central_url:
+            return self.response(data={"message": "L'adresse du serveur central est requise."}, status_code=400)
+        if not admin_username or not admin_password:
+            return self.response(data={"message": "Identifiant et mot de passe administrateur du serveur central requis."}, status_code=400)
+
+        import httpx
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                res = await client.post(
+                    f"{central_url}/api/base/local-servers/pair",
+                    json={
+                        "admin_username": admin_username,
+                        "admin_password": admin_password,
+                        "node_name": node_name,
+                        "node_code": node_code
+                    }
+                )
+                if res.status_code == 200:
+                    return self.response(data=res.json(), status_code=200)
+                else:
+                    err_data = res.json() if res.headers.get("content-type", "").startswith("application/json") else {}
+                    msg = err_data.get("message") or f"Échec de validation sur le serveur central (HTTP {res.status_code})"
+                    return self.response(data={"message": msg}, status_code=res.status_code)
+        except Exception as e:
+            return self.response(data={"message": f"Impossible de joindre le serveur central : {str(e)}"}, status_code=500)
+
+    async def install_local(self, data: dict | None) -> dict:
+        """
+        Finalise l'installation en mode Serveur Local (avec SQLite et appairage Central).
+        """
+        if not data:
+            return self.response(data={"message": "Données manquantes"}, status_code=400)
+
+        pairing = data.get("pairing") or {}
+        admin_user = data.get("admin_user") or {}
+        org_config = data.get("org_config") or {}
+
+        central_url = str(pairing.get("central_url") or "").strip().rstrip("/")
+        api_key = str(pairing.get("api_key") or "").strip()
+        jwt_token = str(pairing.get("jwt_token") or "").strip()
+        node_id = str(pairing.get("node_id") or "").strip()
+        node_name = str(pairing.get("node_name") or "Serveur Local").strip()
+        node_code = str(pairing.get("node_code") or "LOC-01").strip()
+
+        if not central_url or not api_key:
+            return self.response(data={"message": "Paramètres d'association au serveur central incomplets."}, status_code=400)
+
+        self.admin_username = admin_user.get("username")
+        self.admin_email = admin_user.get("email") or f"{self.admin_username}@local.melodi"
+        self.admin_password = admin_user.get("password")
+        self.admin_first_name = admin_user.get("first_name") or "Admin"
+        self.admin_last_name = admin_user.get("last_name") or "Local"
+
+        if not self.admin_username or not self.admin_password:
+            return self.response(data={"message": "Identifiant et mot de passe de l'administrateur local requis."}, status_code=400)
+
+        self.currency = org_config.get("currency") or "XAF"
+        self.lang = org_config.get("lang") or "fr"
+        self.time_zone = org_config.get("time_zone") or "UTC"
+        self.country = org_config.get("country") or "CM"
+        org_name = org_config.get("org_name") or node_name
+
+        # 1. Sauvegarde des configurations locales
+        try:
+            save_config("server_mode", "local")
+            save_config("central_server_url", central_url)
+            save_config("local_api_key", api_key)
+            save_config("local_jwt_token", jwt_token)
+            save_config("local_node_id", node_id)
+            save_config("local_node_name", node_name)
+            save_config("local_node_code", node_code)
+            save_config("db_conf", json.dumps({"db_provider": "sqlite"}, indent=4))
+            save_config("prefix_table", "ml_")
+
+            self.app.config.SERVER_MODE = "local"
+            self.app.config.DB_PROVIDER = "sqlite"
+            self.app.config.CENTRAL_SERVER_URL = central_url
+            self.app.config.LOCAL_API_KEY = api_key
+            self.app.config.LOCAL_JWT_TOKEN = jwt_token
+            self.app.config.LOCAL_NODE_ID = node_id
+            self.app.config.LOCAL_NODE_NAME = node_name
+            self.app.config.PREFIX_TABLE = "ml_"
+            self.app.config.CURRENCY = self.currency
+            self.app.config.LANG = self.lang
+            self.app.config.TIME_ZONE = self.time_zone
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors de la sauvegarde de la configuration locale: {str(e)}"}, status_code=500)
+
+        # 2. Initialisation de la base SQLite et création des tables
+        try:
+            await self._init_database()
+            await self._create_all_base_tables()
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors de la création de la base de données locale SQLite: {str(e)}"}, status_code=500)
+
+        # 3. Création du compte administrateur local
+        try:
+            await self._create_admin_user()
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors de la création de l'administrateur local: {str(e)}"}, status_code=500)
+
+        # 4. Enregistrement des paramètres dans la base SQLite locale
+        try:
+            from base.repositories.setting_repository import SettingRepository
+            setting_repo = SettingRepository(self.module)
+            await setting_repo.set_setting("org_name", org_name)
+            await setting_repo.set_setting("currency", self.currency)
+            await setting_repo.set_setting("org_currency", self.currency)
+            await setting_repo.set_setting("lang", self.lang)
+            await setting_repo.set_setting("org_default_language", self.lang)
+            await setting_repo.set_setting("time_zone", self.time_zone)
+            await setting_repo.set_setting("country", self.country)
+            await setting_repo.set_setting("server_mode", "local")
+            await setting_repo.set_setting("central_server_url", central_url)
+            await setting_repo.set_setting("local_node_id", node_id)
+            await setting_repo.set_setting("local_node_name", node_name)
+            await setting_repo.set_setting("local_node_code", node_code)
+            await setting_repo.set_setting("site_active", "base")
+            await setting_repo.set_setting("modules_on", json.dumps([]))
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors de l'enregistrement des paramètres locaux: {str(e)}"}, status_code=500)
+
+        # 5. Verrouillage de l'installation
+        try:
+            save_config("install", "finish")
+            self.app.config.__init__()
+            self.app.app_is_installed = True
+            self.app.app_is_finish_install = False
+            self.app.app_is_installing = False
+            self.app.user_sudo_exist = True
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors du verrouillage de l'installation: {str(e)}"}, status_code=500)
+
+        return self.response(data={"message": "Serveur Local installé avec succès !", "state": "installed"}, status_code=200)
+
     async def install(self, data: dict | None) -> dict:
         if not data:
             return self.response(data={"message": "Contenu JSON manquant ou invalide"}, status_code=400)

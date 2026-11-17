@@ -25,6 +25,22 @@ class SystemAPIController:
         return response.render_json(data=res.data), res.status_code
 
     @staticmethod
+    async def install_local_pair_api(request: Request, response: Response):
+        """Valide l'association avec le serveur central et récupère la clé API."""
+        data = request.json or {}
+        install_service = InstallService(request.module)
+        res = await install_service.pair_central(data)
+        return response.render_json(data=res.data), res.status_code
+
+    @staticmethod
+    async def install_local_api(request: Request, response: Response):
+        """Finalise l'installation d'un Serveur Local (avec SQLite)."""
+        data = request.json or {}
+        install_service = InstallService(request.module)
+        res = await install_service.install_local(data)
+        return response.render_json(data=res.data), res.status_code
+
+    @staticmethod
     async def check_db_connection(request: Request, response: Response):
         import asyncpg
         data = request.json or {}

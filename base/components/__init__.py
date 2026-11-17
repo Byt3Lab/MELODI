@@ -151,6 +151,11 @@ def install_page_comp(**context) -> Component:
     comp.add_template("install/install.html")
     return comp
 
+def install_local_page_comp(**context) -> Component:
+    comp = Component(module_name=MODULE_NAME, name="install_local", context=context)
+    comp.add_template("install/install_local.html")
+    return comp
+
 def install_step_1_page_comp(**context) -> Component:
     comp = Component(module_name=MODULE_NAME, name="install_step1", context=context)
     comp.add_template("install/step1.html")

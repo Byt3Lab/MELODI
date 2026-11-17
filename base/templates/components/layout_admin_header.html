@@ -28,6 +28,69 @@ Inclus depuis layout_admin.html uniquement.
         <img class="icon-closed" src="/static_base_icons?name=menu" style="width:20px;height:20px;">
     </button>
 
+    {# ── Badge Mode Serveur Local & Statut Synchro ── #}
+    {% if config.SERVER_MODE == "local" %}
+    <div class="d-flex align-items-center gap-2 ms-2 me-auto">
+        <span class="ds-badge ds-badge-success d-flex align-items-center gap-1 py-1 px-2" style="font-size: 0.75rem;">
+            <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 6px #10b981;"></span>
+            Serveur Local (POS)
+        </span>
+        <button id="local-sync-btn" class="ds-badge ds-badge-neutral d-none d-md-inline-flex align-items-center gap-1 py-1 px-2 border-0" style="font-size: 0.72rem; cursor: pointer;" title="Cliquer pour synchroniser maintenant">
+            <span id="sync-dot" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#94a3b8;"></span>
+            <span id="sync-text">Vérification...</span>
+        </button>
+    </div>
+    <script>
+        (function() {
+            async function checkSync() {
+                const dot = document.getElementById('sync-dot');
+                const txt = document.getElementById('sync-text');
+                if (!dot || !txt) return;
+                try {
+                    const res = await fetch('/api/admin/base/local/sync/status');
+                    const data = await res.json();
+                    if (data.online) {
+                        dot.style.background = '#10b981';
+                        dot.style.boxShadow = '0 0 4px #10b981';
+                        if (data.pending_count > 0) {
+                            txt.textContent = data.pending_count + ' en attente (cliquer pour synchro)';
+                        } else {
+                            txt.textContent = 'En ligne (Tout est synchronisé)';
+                        }
+                    } else {
+                        dot.style.background = '#f59e0b';
+                        dot.style.boxShadow = '0 0 4px #f59e0b';
+                        txt.textContent = 'Hors-ligne (Mode autonome' + (data.pending_count > 0 ? ' - ' + data.pending_count + ' en attente' : '') + ')';
+                    }
+                } catch(e) {
+                    if (dot) dot.style.background = '#ef4444';
+                    if (txt) txt.textContent = 'Hors-ligne';
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                checkSync();
+                setInterval(checkSync, 30000);
+                const btn = document.getElementById('local-sync-btn');
+                if (btn) {
+                    btn.addEventListener('click', async () => {
+                        const txt = document.getElementById('sync-text');
+                        if (txt) txt.textContent = 'Synchronisation...';
+                        try {
+                            const res = await fetch('/api/admin/base/local/sync/trigger', { method: 'POST' });
+                            const d = await res.json();
+                            alert(d.pushed !== undefined ? 'Synchronisation réussie (' + d.pushed + ' opérations envoyées)' : (d.message || 'Terminé'));
+                        } catch(e) {
+                            alert('Erreur de synchro: ' + e.message);
+                        }
+                        checkSync();
+                    });
+                }
+            });
+        })();
+    </script>
+    {% endif %}
+
     {# ── Actions header (droite) ── #}
     <div class="ms-auto d-flex align-items-center gap-3 header-actions">
 
