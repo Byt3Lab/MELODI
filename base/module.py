@@ -39,9 +39,8 @@ class Base(ApplicationModule):
         """
         Exécute la création des tables et les migrations de schéma de développement (ALTER TABLE) pour le module base.
         """
-        from base.models.smtp_model import SmtpAccountModel
         from base.models import SettingModel
-        await self.app.db.create_all([SmtpAccountModel, SettingModel])
+        await self.app.db.create_all([SettingModel])
 
         from sqlalchemy import text
         from base.config import BaseTables
@@ -97,8 +96,6 @@ class Base(ApplicationModule):
         self.permissions = self._get_permissions()
         
         self._register_actions()
-        self._register_default_storage_services()
-        self._register_default_email_services()
         self._register_default_cache_services()
         self._register_default_task_services()
         self._register_public_routes()
@@ -111,64 +108,6 @@ class Base(ApplicationModule):
         for tool_dict in self._get_mcp_tools_definitions():
             self.register_contribution("mcp_tools", tool_dict)
         await self.integration_with_module("melodi_mcp", self._register_mcp_tools)
-
-    def _register_default_storage_services(self):
-        """Enregistre les trois services de stockage natifs du système MELODI."""
-        from base.services.storage_service_registry import StorageServiceRegistry
-        registry = StorageServiceRegistry.get_instance(self.app)
-        registry.register_service({
-            "id": "local",
-            "name": "Stockage Local",
-            "description": "Stockage physique direct des fichiers et médias sur le disque du serveur.",
-            "icon": "folder_open",
-            "config_url": "/admin/base/settings/storage/local",
-            "module": "base"
-        })
-        registry.register_service({
-            "id": "s3",
-            "name": "Amazon S3",
-            "description": "Stockage d'objets cloud haute disponibilité Amazon Web Services S3.",
-            "icon": "cloud_upload",
-            "config_url": "/admin/base/settings/storage/s3",
-            "module": "base"
-        })
-        registry.register_service({
-            "id": "gcstorage",
-            "name": "Google Cloud Storage",
-            "description": "Stockage d'objets sécurisé haute performance Google Cloud Storage (GCS).",
-            "icon": "cloud",
-            "config_url": "/admin/base/settings/storage/gcs",
-            "module": "base"
-        })
-
-    def _register_default_email_services(self):
-        """Enregistre les trois services de transport d'e-mails natifs du système MELODI."""
-        from base.services.email_service_registry import EmailServiceRegistry
-        registry = EmailServiceRegistry.get_instance(self.app)
-        registry.register_service({
-            "id": "smtp",
-            "name": "Serveurs SMTP Multi-comptes",
-            "description": "Transport SMTP natif avec quotas mensuels et rotation de serveurs.",
-            "icon": "email",
-            "config_url": "/admin/base/settings/smtp",
-            "module": "base"
-        })
-        registry.register_service({
-            "id": "ses",
-            "name": "Amazon Simple Email Service (SES)",
-            "description": "Envoi d'e-mails haute délivrabilité dans le cloud AWS via API/boto3.",
-            "icon": "cloud_upload",
-            "config_url": "/admin/base/settings/email/ses",
-            "module": "base"
-        })
-        registry.register_service({
-            "id": "postfix",
-            "name": "Postfix / Sendmail Local",
-            "description": "Agent de transfert de courrier local (MTA) sur le serveur.",
-            "icon": "dns",
-            "config_url": "/admin/base/settings/email/postfix",
-            "module": "base"
-        })
 
     def _register_default_cache_services(self):
         """Enregistre les trois services de cache natifs du système MELODI."""
@@ -305,27 +244,19 @@ class Base(ApplicationModule):
         self.api_router.add_route("/activity-logs", UsersAPIController.get_activity_logs, methods=["GET"])
         self.api_router.add_route("/settings", SettingsAPIController.get_settings, methods=["GET"])
         self.api_router.add_route("/settings/geo-data", SettingsAPIController.get_geo_data, methods=["GET"])
-        self.api_router.add_route("/settings/currencies", SettingsAPIController.get_currencies, methods=["GET"])
         self.api_router.add_route("/settings", SettingsAPIController.save_settings, methods=["POST"])
         self.api_router.add_route("/settings/upload-logo", SettingsAPIController.upload_logo, methods=["POST"])
         self.api_router.add_route("/settings/upload-favicon", SettingsAPIController.upload_favicon, methods=["POST"])
         self.api_router.add_route("/settings/services", SettingsAPIController.get_services_status, methods=["GET"])
         self.api_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
         self.api_router.add_route("/settings/cache/stats", SettingsAPIController.get_cache_stats, methods=["GET"])
-        self.api_router.add_route("/settings/email/test", SettingsAPIController.test_email, methods=["POST"])
         self.api_router.add_route("/settings/web-sites", SettingsAPIController.get_web_sites, methods=["GET"])
         self.api_router.add_route("/settings/web-sites/set-active", SettingsAPIController.set_active_web_site, methods=["POST"])
         self.api_router.add_route("/settings/web-sites/set-default", SettingsAPIController.set_active_web_site, methods=["POST"])
         self.api_router.add_route("/settings/web-sites/clear", SettingsAPIController.clear_active_web_site, methods=["POST"])
-        self.api_router.add_route("/settings/smtp-accounts", SettingsAPIController.get_smtp_accounts, methods=["GET"])
-        self.api_router.add_route("/settings/smtp-accounts", SettingsAPIController.save_smtp_account, methods=["POST"])
-        self.api_router.add_route("/settings/smtp-accounts/delete", SettingsAPIController.delete_smtp_account, methods=["POST", "DELETE"])
-        self.api_router.add_route("/settings/storage", SettingsAPIController.get_storage_settings, methods=["GET"])
-        self.api_router.add_route("/settings/storage", SettingsAPIController.save_storage_settings, methods=["POST"])
         self.api_router.add_route("/settings/server-metrics", SettingsAPIController.get_server_metrics, methods=["GET"])
-        self.api_router.add_route("/settings/license", SettingsAPIController.get_license, methods=["GET"])
-        self.api_router.add_route("/settings/license/activate", SettingsAPIController.activate_license, methods=["POST"])
-        self.api_router.add_route("/settings/hub/sync", SettingsAPIController.sync_hub, methods=["POST"])
+        self.api_router.add_route("/hub/config", BaseHubAPIController.get_hub_config_api, methods=["GET"])
+        self.api_router.add_route("/hub/config", BaseHubAPIController.save_hub_config_api, methods=["POST"])
         self.api_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
         self.api_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
         self.api_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
@@ -344,6 +275,12 @@ class Base(ApplicationModule):
         self.api_router.add_route("/modules/vendor/clean-orphans", ModulesAPIController.vendor_clean_orphans_api, methods=["POST"])
         self.api_router.add_route("/modules/vendor/uninstall", ModulesAPIController.vendor_uninstall_api, methods=["POST"])
         self.api_router.add_route("/modules/vendor/install", ModulesAPIController.vendor_install_api, methods=["POST"])
+        self.api_router.add_route("/install-module", ModulesAPIController.upload_module_to_install, methods=["POST"])
+        self.api_router.add_route("/update-module", ModulesAPIController.upload_module_to_update, methods=["POST"])
+        self.api_router.add_route("/update-core", ModulesAPIController.upload_core_to_update, methods=["POST"])
+        self.api_router.add_route("/install-remote-module", BaseHubAPIController.install_remote_module_api, methods=["POST"])
+        self.api_router.add_route("/hub/install-remote-module", BaseHubAPIController.install_remote_module_api, methods=["POST"])
+        self.api_router.add_route("/hub/update-remote-core", BaseHubAPIController.update_remote_core_api, methods=["POST"])
         self.api_router.add_route("/on-module", ModulesAPIController.on_module_api, methods=["GET", "POST"])
         self.api_router.add_route("/off-module", ModulesAPIController.off_module_api, methods=["GET", "POST"])
         self.api_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET", "POST", "DELETE"])
@@ -353,6 +290,11 @@ class Base(ApplicationModule):
         self.api_router.add_route("/languages/all", LanguagesAPIController.get_all_world_languages_api, methods=["GET"])
         self.api_router.add_route("/languages/translations", LanguagesAPIController.get_translations_api, methods=["GET"])
         self.api_router.add_route("/languages/switch", LanguagesAPIController.switch_language_api, methods=["POST"])
+        self.api_router.add_route("/languages/modules", LanguagesAPIController.list_languages_api, methods=["GET"])
+        self.api_router.add_route("/languages/hub", LanguagesAPIController.search_hub_languages_api, methods=["GET"])
+        self.api_router.add_route("/languages/upload", LanguagesAPIController.upload_language_zip_api, methods=["POST"])
+        self.api_router.add_route("/languages/install-from-hub", LanguagesAPIController.install_from_hub_api, methods=["POST"])
+        self.api_router.add_route("/languages/delete", LanguagesAPIController.delete_language_api, methods=["POST", "DELETE"])
 
         # Themes API Routes
         self.api_router.add_route("/themes", ThemesAPIController.get_themes, methods=["GET"])
@@ -385,27 +327,17 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/activity-logs", UsersAPIController.get_activity_logs, methods=["GET"])
         self.api_admin_router.add_route("/settings", SettingsAPIController.get_settings, methods=["GET"])
         self.api_admin_router.add_route("/settings/geo-data", SettingsAPIController.get_geo_data, methods=["GET"])
-        self.api_admin_router.add_route("/settings/currencies", SettingsAPIController.get_currencies, methods=["GET"])
         self.api_admin_router.add_route("/settings", SettingsAPIController.save_settings, methods=["POST"])
         self.api_admin_router.add_route("/settings/services", SettingsAPIController.get_services_status, methods=["GET"])
         self.api_admin_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
         self.api_admin_router.add_route("/settings/cache/stats", SettingsAPIController.get_cache_stats, methods=["GET"])
-        self.api_admin_router.add_route("/settings/email/test", SettingsAPIController.test_email, methods=["POST"])
         self.api_admin_router.add_route("/settings/web-sites", SettingsAPIController.get_web_sites, methods=["GET"])
         self.api_admin_router.add_route("/settings/web-sites/set-active", SettingsAPIController.set_active_web_site, methods=["POST"])
         self.api_admin_router.add_route("/settings/web-sites/set-default", SettingsAPIController.set_active_web_site, methods=["POST"])
         self.api_admin_router.add_route("/settings/web-sites/clear", SettingsAPIController.clear_active_web_site, methods=["POST"])
         self.api_admin_router.add_route("/settings/upload-logo", SettingsAPIController.upload_logo, methods=["POST"])
         self.api_admin_router.add_route("/settings/upload-favicon", SettingsAPIController.upload_favicon, methods=["POST"])
-        self.api_admin_router.add_route("/settings/smtp-accounts", SettingsAPIController.get_smtp_accounts, methods=["GET"])
-        self.api_admin_router.add_route("/settings/smtp-accounts", SettingsAPIController.save_smtp_account, methods=["POST"])
-        self.api_admin_router.add_route("/settings/smtp-accounts/delete", SettingsAPIController.delete_smtp_account, methods=["POST", "DELETE"])
-        self.api_admin_router.add_route("/settings/storage", SettingsAPIController.get_storage_settings, methods=["GET"])
-        self.api_admin_router.add_route("/settings/storage", SettingsAPIController.save_storage_settings, methods=["POST"])
         self.api_admin_router.add_route("/settings/server-metrics", SettingsAPIController.get_server_metrics, methods=["GET"])
-        self.api_admin_router.add_route("/settings/license", SettingsAPIController.get_license, methods=["GET"])
-        self.api_admin_router.add_route("/settings/license/activate", SettingsAPIController.activate_license, methods=["POST"])
-        self.api_admin_router.add_route("/settings/hub/sync", SettingsAPIController.sync_hub, methods=["POST"])
         self.api_admin_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
         self.api_admin_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
         self.api_admin_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
@@ -431,6 +363,7 @@ class Base(ApplicationModule):
 
         # Languages Admin API Routes
         self.api_admin_router.add_route("/languages", LanguagesAPIController.list_languages_api, methods=["GET"])
+        self.api_admin_router.add_route("/languages/hub", LanguagesAPIController.search_hub_languages_api, methods=["GET"])
         self.api_admin_router.add_route("/languages/upload", LanguagesAPIController.upload_language_zip_api, methods=["POST"])
         self.api_admin_router.add_route("/languages/install-from-hub", LanguagesAPIController.install_from_hub_api, methods=["POST"])
         self.api_admin_router.add_route("/languages/delete", LanguagesAPIController.delete_language_api, methods=["POST", "DELETE"])
@@ -446,6 +379,8 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/hub/config", BaseHubAPIController.save_hub_config_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/check-updates", BaseHubAPIController.check_updates_api, methods=["GET", "POST"])
         self.api_admin_router.add_route("/hub/module-details", BaseHubAPIController.get_module_details_api, methods=["GET"])
+        self.api_admin_router.add_route("/hub/install-remote-module", BaseHubAPIController.install_remote_module_api, methods=["POST"])
+        self.api_admin_router.add_route("/hub/update-remote-core", BaseHubAPIController.update_remote_core_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/report-bug", BaseHubAPIController.report_bug_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/submit-testimonial", BaseHubAPIController.submit_testimonial_api, methods=["POST"])
 
@@ -1453,14 +1388,11 @@ class Base(ApplicationModule):
                 ]},
                 {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write", "children": [
                     {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
-                    {"label": "MELODI Hub & Distribution", "icon": "name=cloud_download&fill=white", "url": "/admin/base/settings#/hub", "required_permission": "base.settings:write"},
-                    {"label": "Organisation", "icon": "name=business&fill=white", "url": "/admin/base/settings#/organization", "required_permission": "base.settings:write"},
+                    {"label": "Sites Web", "icon": "name=language&fill=white", "url": "/admin/base/settings#/websites", "required_permission": "base.settings:write"},
                     {"label": "Sécurité & Auth", "icon": "name=security&fill=white", "url": "/admin/base/settings#/auth-extensions", "required_permission": "base.settings:write"},
-                    {"label": "Serveurs SMTP", "icon": "name=mail&fill=white", "url": "/admin/base/settings#/email", "required_permission": "base.settings:write"},
-                    {"label": "Stockage", "icon": "name=inventory_2&fill=white", "url": "/admin/base/settings#/storage", "required_permission": "base.settings:write"},
+                    {"label": "Serveur ASGI & Workers", "icon": "name=dns&fill=white", "url": "/admin/base/settings#/server", "required_permission": "base.settings:write"},
                     {"label": "Performances & Cache", "icon": "name=speed&fill=white", "url": "/admin/base/settings#/cache", "required_permission": "base.settings:write"},
                     {"label": "Tâches planifiées", "icon": "name=schedule&fill=white", "url": "/admin/base/settings#/tasks", "required_permission": "base.settings:write"},
-                    {"label": "Serveur ASGI & Workers", "icon": "name=dns&fill=white", "url": "/admin/base/settings#/server", "required_permission": "base.settings:write"},
                     {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:write"},
                     {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/appearance#/languages", "required_permission": "base.settings:write"},
                 ]},

@@ -413,9 +413,10 @@ class HubClientService(Service):
         """
         return True
 
-    async def search_languages(self, module_slug: str | None = None, lang_code: str | None = None) -> list[dict]:
+    async def search_languages_catalog(self, module_slug: str | None = None, lang_code: str | None = None) -> dict:
         """
-        Interroge l'API du Hub pour trouver des langues publiées pour un module ou langue donnée.
+        Interroge l'API du Hub pour trouver des langues publiées pour un module ou langue donnée,
+        en retournant le statut de connexion et l'URL du Hub.
         """
         hub_url = await self.get_hub_url()
         endpoint = f"{hub_url}/api/melodi_hub/v1/languages/store"
@@ -431,10 +432,31 @@ class HubClientService(Service):
                 res = await client.get(endpoint, params=params)
                 if res.status_code == 200:
                     data = res.json()
-                    return data.get("languages", [])
+                    return {
+                        "status": "success",
+                        "hub_url": hub_url,
+                        "languages": data.get("languages", [])
+                    }
+                return {
+                    "status": "error",
+                    "hub_url": hub_url,
+                    "languages": [],
+                    "error": f"Le Hub a renvoyé le statut HTTP {res.status_code}."
+                }
         except Exception as e:
-            print(f"Error querying languages from Hub: {e}")
-        return []
+            return {
+                "status": "error",
+                "hub_url": hub_url,
+                "languages": [],
+                "error": f"Impossible de contacter le Hub ({hub_url}) : {str(e)}"
+            }
+
+    async def search_languages(self, module_slug: str | None = None, lang_code: str | None = None) -> list[dict]:
+        """
+        Interroge l'API du Hub pour trouver des langues publiées pour un module ou langue donnée.
+        """
+        res = await self.search_languages_catalog(module_slug=module_slug, lang_code=lang_code)
+        return res.get("languages", [])
 
     async def download_and_install_language(self, download_url: str, target_module: str, signature_hash: str | None = None) -> tuple[bool, str]:
         """

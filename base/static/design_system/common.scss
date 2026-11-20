@@ -382,7 +382,7 @@ body {
 .small { font-size: var(--ds-font-size-xs) !important; }
 
 .text-primary { color: var(--ds-color-primary) !important; }
-.text-secondary, .text-muted { color: var(--ds-color-text-subtle) !important; }
+.text-secondary, .text-muted { color: var(--ds-color-text-muted) !important; }
 .text-success { color: var(--ds-color-success) !important; }
 .text-danger { color: var(--ds-color-danger) !important; }
 .text-warning { color: var(--ds-color-warning) !important; }
@@ -444,3 +444,94 @@ body {
 .bg-danger { background-color: var(--ds-color-danger) !important; color: #fff !important; }
 .bg-warning { background-color: var(--ds-color-warning) !important; color: #000 !important; }
 .bg-info { background-color: var(--ds-color-info) !important; color: #fff !important; }
+
+/* ── 10. Accessibilité (WCAG 2.1 AA), Focus Clavier & Ergonomie Tactile ──── */
+.ds-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100000;
+  padding: 0.65rem 1.15rem;
+  background-color: var(--ds-color-primary, #002a4e);
+  color: #ffffff !important;
+  font-size: var(--ds-font-size-sm, 0.875rem);
+  font-weight: var(--ds-font-weight-semibold, 600);
+  border-radius: var(--ds-radius-md, 8px);
+  box-shadow: var(--ds-shadow-lg);
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+
+.ds-skip-link:focus,
+.ds-skip-link:focus-visible {
+  top: 1rem;
+  outline: 3px solid var(--ds-color-accent, #3b82f6);
+  outline-offset: 2px;
+}
+
+.sr-only,
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--ds-color-accent, #3b82f6);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .ds-btn:not(.ds-btn-xs),
+  .ds-icon-btn:not(.ds-icon-btn-sm),
+  .nav-link,
+  .ds-dropdown-item,
+  .dropdown-item {
+    min-height: var(--ds-touch-target-min, 42px);
+  }
+}
+
+/* ── 11. Utilitaires Responsives Complémentaires ──────────────────────────── */
+@media (min-width: 576px) {
+  .w-sm-auto { width: auto !important; }
+  .flex-sm-row { flex-direction: row !important; }
+  .gap-sm-2 { gap: var(--ds-space-2) !important; }
+  .gap-sm-3 { gap: var(--ds-space-3) !important; }
+  .p-sm-3 { padding: var(--ds-space-3) !important; }
+  .p-sm-4 { padding: var(--ds-space-4) !important; }
+}
+
+@media (min-width: 768px) {
+  .w-md-auto { width: auto !important; }
+  .gap-md-3 { gap: var(--ds-space-3) !important; }
+  .p-md-2 { padding: var(--ds-space-2) !important; }
+  .p-md-3 { padding: var(--ds-space-3) !important; }
+  .p-md-4 { padding: var(--ds-space-4) !important; }
+}
+
+@media (min-width: 992px) {
+  .p-lg-4 { padding: var(--ds-space-4) !important; }
+  .p-lg-5 { padding: var(--ds-space-6) !important; }
+}

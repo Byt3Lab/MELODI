@@ -5,7 +5,8 @@ import { store } from './store.js';
 
 function iconUrl(name, fill = '#475569') {
   if (typeof window._url === 'function') {
-    return window._url('static_base_icons', { name, fill });
+    const u = window._url('static_base_icons', { name, fill });
+    if (u) return u;
   }
   return `/static_base_icons?name=${encodeURIComponent(name)}&fill=${encodeURIComponent(fill)}`;
 }
@@ -65,96 +66,63 @@ function startSettingsApp() {
             <img :src="icon('check_circle', '#16a34a')" style="width: 18px; height: 18px;" />
             <span>[[ $store.state.successMessage ]]</span>
           </div>
-          <button type="button" class="btn-close" @click="$store.commit('SET_SUCCESS_MESSAGE', null)"></button>
+          <button type="button" class="btn-close" aria-label="Fermer" @click="$store.commit('SET_SUCCESS_MESSAGE', null)"></button>
         </div>
         <div v-if="$store.state.error" class="ds-alert ds-alert-danger mb-3 d-flex justify-content-between align-items-center">
           <div class="d-flex align-items-center gap-2">
-            <img :src="icon('error', '#dc2626')" style="width: 18px; height: 18px;" />
+            <img :src="icon('error', '#dc2626')" style="width: 18px; height: 18px;" alt="" />
             <span>[[ $store.state.error ]]</span>
           </div>
-          <button type="button" class="btn-close" @click="$store.commit('SET_ERROR', null)"></button>
+          <button type="button" class="btn-close" aria-label="Fermer" @click="$store.commit('SET_ERROR', null)"></button>
         </div>
 
         <div class="row g-4">
-          <!-- Sidebar Navigation Catégorisée -->
+          <!-- Sidebar Navigation Catégorisée (Desktop) / Barre Horizontale (Mobile) -->
           <div class="col-xl-3 col-lg-4">
-            <div class="ds-card p-3 shadow-sm sticky-top" style="top: 80px;">
+            <div class="ds-card p-2 p-lg-3 shadow-sm settings-nav-card">
 
-              <!-- Catégorie 1: Général & Organisation -->
-              <div class="text-uppercase fw-bold text-muted small px-2 mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
-                Général & Organisation
+              <!-- Catégorie 1: Général & Instance -->
+              <div class="settings-nav-group-label text-uppercase fw-bold text-muted small px-2 mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+                Général & Instance
               </div>
-              <div class="d-flex flex-column gap-1 mb-3">
+              <div class="settings-nav-group d-flex flex-column gap-1 mb-lg-3">
                 <a href="#/general" class="ds-sidebar-item" :class="{ active: currentHash === 'general' }" @click="navTo('general')">
-                  <img :src="icon('tune', '#475569')" class="nav-icon" />
+                  <img :src="icon('tune', '#475569')" class="nav-icon" alt="" />
                   <span>Vue d'ensemble</span>
                 </a>
-                <a href="#/organization" class="ds-sidebar-item" :class="{ active: currentHash === 'organization' }" @click="navTo('organization')">
-                  <img :src="icon('business', '#475569')" class="nav-icon" />
-                  <span>Organisation & Siège</span>
+                <a href="#/websites" class="ds-sidebar-item" :class="{ active: currentHash === 'websites' }" @click="navTo('websites')">
+                  <img :src="icon('language', '#475569')" class="nav-icon" alt="" />
+                  <span>Sites Web</span>
                 </a>
               </div>
 
               <!-- Catégorie 2: Sécurité & Authentification -->
-              <div class="text-uppercase fw-bold text-muted small px-2 mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+              <div class="settings-nav-group-label text-uppercase fw-bold text-muted small px-2 mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
                 Sécurité & Authentification
               </div>
-              <div class="d-flex flex-column gap-1 mb-3">
+              <div class="settings-nav-group d-flex flex-column gap-1 mb-lg-3">
                 <a href="#/auth-extensions" class="ds-sidebar-item" :class="{ active: currentHash === 'auth-extensions' }" @click="navTo('auth-extensions')">
-                  <img :src="icon('security', '#475569')" class="nav-icon" />
+                  <img :src="icon('security', '#475569')" class="nav-icon" alt="" />
                   <span>Extensions & Auth</span>
                 </a>
               </div>
 
-              <!-- Catégorie 3: Système & Scalabilité -->
-              <div class="text-uppercase fw-bold text-muted small px-2 mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
-                Système & Scalabilité
+              <!-- Catégorie 3: Système & Performance -->
+              <div class="settings-nav-group-label text-uppercase fw-bold text-muted small px-2 mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+                Système & Performance
               </div>
-              <div class="d-flex flex-column gap-1 mb-3">
-                <a href="#/services" class="ds-sidebar-item" :class="{ active: ['services', 'websocket', 'server', 'process-manager'].includes(currentHash) }" @click="navTo('services')">
-                  <img :src="icon('hub', '#475569')" class="nav-icon" />
-                  <span>Architecture & Services</span>
-                </a>
-              </div>
-
-              <!-- Catégorie 4: Données & Performance -->
-              <div class="text-uppercase fw-bold text-muted small px-2 mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
-                Données & Performance
-              </div>
-              <div class="d-flex flex-column gap-1 mb-3">
-                <a href="#/storage" class="ds-sidebar-item" :class="{ active: currentHash === 'storage' }" @click="navTo('storage')">
-                  <img :src="icon('inventory_2', '#475569')" class="nav-icon" />
-                  <span>Stockage Fichiers</span>
+              <div class="settings-nav-group d-flex flex-column gap-1">
+                <a href="#/services" class="ds-sidebar-item" :class="{ active: ['services', 'server'].includes(currentHash) }" @click="navTo('services')">
+                  <img :src="icon('dns', '#475569')" class="nav-icon" alt="" />
+                  <span>Serveur ASGI & Workers</span>
                 </a>
                 <a href="#/cache" class="ds-sidebar-item" :class="{ active: currentHash === 'cache' }" @click="navTo('cache')">
-                  <img :src="icon('speed', '#475569')" class="nav-icon" />
+                  <img :src="icon('speed', '#475569')" class="nav-icon" alt="" />
                   <span>Performance & Cache</span>
                 </a>
                 <a href="#/tasks" class="ds-sidebar-item" :class="{ active: currentHash === 'tasks' }" @click="navTo('tasks')">
-                  <img :src="icon('schedule', '#475569')" class="nav-icon" />
+                  <img :src="icon('schedule', '#475569')" class="nav-icon" alt="" />
                   <span>Tâches Asynchrones</span>
-                </a>
-              </div>
-
-              <!-- Catégorie 5: Communications & Email -->
-              <div class="text-uppercase fw-bold text-muted small px-2 mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
-                Communications & Email
-              </div>
-              <div class="d-flex flex-column gap-1 mb-3">
-                <a href="#/email" class="ds-sidebar-item" :class="{ active: currentHash === 'email' }" @click="navTo('email')">
-                  <img :src="icon('mail', '#475569')" class="nav-icon" />
-                  <span>Serveurs SMTP & Email</span>
-                </a>
-              </div>
-
-              <!-- Catégorie 6: Écosystème & Hub -->
-              <div class="text-uppercase fw-bold text-muted small px-2 mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
-                Écosystème & Hub
-              </div>
-              <div class="d-flex flex-column gap-1">
-                <a href="#/hub" class="ds-sidebar-item" :class="{ active: currentHash === 'hub' }" @click="navTo('hub')">
-                  <img :src="icon('cloud_sync', '#475569')" class="nav-icon" />
-                  <span>Melodi Hub & Licence</span>
                 </a>
               </div>
 

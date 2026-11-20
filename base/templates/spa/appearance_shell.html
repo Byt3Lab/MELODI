@@ -35,7 +35,7 @@
         <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('themes.title', 'Thèmes & Personnalisation Visuelle') }}</h2>
         <p class="text-muted small mb-0">{{ t('themes.subtitle', 'Choisissez un thème pour votre session ou concevez une charte graphique sur mesure.') }}</p>
       </div>
-      <div class="d-flex gap-2">
+      <div class="d-flex flex-wrap gap-2">
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToLanguages">
           {{ t('themes.languages_btn', 'Langues & Internationalisation') }}
         </button>
@@ -123,7 +123,7 @@
 <!-- 2. VUE ÉDITEUR DE DESIGN TOKENS AVEC LIVE PREVIEW 2 COLONNES -->
 <template id="tpl-appearance-customize">
   <div class="appearance-customize-view">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
         <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('themes.customize_title', 'Éditeur de Design Tokens') }}</h2>
         <p class="text-muted small mb-0">Personnalisez votre palette de couleurs avec prévisualisation interactive en temps réel.</p>
@@ -223,7 +223,7 @@
 
       <!-- COLONNE DROITE : APERÇU INTERACTIF TEMPS RÉEL (LIVE PREVIEW) -->
       <div class="col-lg-6">
-        <div class="ds-card p-4 sticky-top" style="top: 20px;">
+        <div class="ds-card p-4" style="position: sticky; top: 85px;">
           <h5 class="fw-bold mb-3 border-bottom pb-2">Aperçu en Direct (Live Interactive Preview)</h5>
           <p class="text-muted small">Les modifications de couleurs ci-contre s'appliquent immédiatement sur cette maquette.</p>
 
@@ -285,109 +285,252 @@
   </div>
 </template>
 
-<!-- 3. VUE GESTION DES LANGUES & DICTIONNAIRE -->
+<!-- 3. VUE GESTION DES LANGUES & DICTIONNAIRE PAR MODULE -->
 <template id="tpl-appearance-languages">
   <div class="appearance-languages-view">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <!-- En-tête -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
-        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('languages.title', 'Langues & Internationalisation') }}</h2>
-        <p class="text-muted small mb-0">{{ t('languages.subtitle', 'Packages de langues installés et dictionnaires de traduction du système.') }}</p>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+          {{ t('languages.title', 'Langues & Internationalisation') }}
+        </h2>
+        <p class="text-muted small mb-0">
+          {{ t('languages.subtitle', 'Gérez les packs de langues installés par module, explorez les dictionnaires et installez de nouvelles langues depuis le Hub ou via une archive ZIP.') }}
+        </p>
       </div>
-      <div class="d-flex gap-2">
+      <div class="d-flex flex-wrap gap-2 align-items-center">
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
           {{ t('languages.back', 'Retour aux Thèmes') }}
         </button>
-        <button type="button" class="ds-btn ds-btn-primary" @click="showInstallModal = true">
-          + Télécharger un Pack de Langue
-        </button>
       </div>
     </div>
 
-    <!-- Tableau des langues installées -->
-    <div class="ds-card p-4 mb-4">
-      <h5 class="fw-bold mb-3 border-bottom pb-2">Langues Disponibles sur le Système</h5>
-      <div v-if="loading" class="text-center py-4">
-        <span class="spinner-border text-primary"></span>
-      </div>
-      <div v-else class="table-responsive">
-        <table class="ds-table table mb-0">
-          <thead>
-            <tr>
-              <th>Code ISO</th>
-              <th>Nom de la langue</th>
-              <th>Statut en session</th>
-              <th class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="l in languages" :key="l.code">
-              <td class="font-monospace fw-bold">[[ l.code ]]</td>
-              <td>[[ l.name ]]</td>
-              <td>
-                <span v-if="l.is_active" class="badge bg-success">Active en session</span>
-                <span v-else class="badge bg-secondary">Disponible</span>
-              </td>
-              <td class="text-end">
-                <button
-                  type="button"
-                  class="ds-btn ds-btn-sm ds-btn-outline-primary me-2"
-                  @click="viewTranslations(l.code)"
-                >
-                  📖 Dictionnaire
-                </button>
-                <button
-                  v-if="!l.is_active"
-                  type="button"
-                  class="ds-btn ds-btn-sm ds-btn-primary"
-                  :disabled="switching"
-                  @click="switchLanguage(l.code)"
-                >
-                  Activer
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <!-- Alertes globales -->
+    <div v-if="successMessage" class="ds-alert ds-alert-success mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ successMessage ]]</span>
+      <button type="button" class="btn-close" @click="successMessage = null"></button>
+    </div>
+    <div v-if="errorMessage" class="ds-alert ds-alert-danger mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ errorMessage ]]</span>
+      <button type="button" class="btn-close" @click="errorMessage = null"></button>
     </div>
 
-    <!-- Complétude des traductions par module -->
-    <div class="ds-card p-4">
-      <h5 class="fw-bold mb-3 border-bottom pb-2">Taux de Complétude des Traductions par Module</h5>
-      <div class="row g-3">
-        <div v-for="st in moduleStats" :key="st.module" class="col-md-6">
-          <div class="p-3 bg-light rounded border">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-              <span class="fw-semibold">[[ st.name ]]</span>
-              <span class="small font-monospace fw-bold">[[ st.completion ]]%</span>
-            </div>
-            <div class="progress" style="height: 8px;">
-              <div
-                class="progress-bar"
-                :class="st.completion === 100 ? 'bg-success' : 'bg-primary'"
-                role="progressbar"
-                :style="{ width: st.completion + '%' }"
-              ></div>
-            </div>
-          </div>
+    <!-- Barre de session active & filtres modules -->
+    <div class="ds-card p-3 mb-4">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-5">
+          <input
+            type="search"
+            class="ds-input w-100"
+            v-model="moduleSearch"
+            placeholder="Rechercher un module (ex: base, crm, stock...)"
+          />
+        </div>
+        <div class="col-md-3">
+          <select class="ds-input w-100" v-model="moduleFilter">
+            <option value="all">Tous les modules ([[ totalModulesCount ]])</option>
+            <option value="active">Modules actifs uniquement</option>
+            <option value="with_langs">Avec packs installés</option>
+          </select>
+        </div>
+        <div class="col-md-4 d-flex flex-wrap justify-content-md-end align-items-center gap-2">
+          <span class="small text-muted">Langue de session :</span>
+          <select
+            class="ds-input"
+            style="width: auto; min-width: 150px;"
+            :value="activeLang"
+            :disabled="switching || !systemLanguages.length"
+            @change="switchLanguage($event.target.value)"
+          >
+            <option v-for="sl in systemLanguages" :key="sl.code" :value="sl.code">
+              [[ sl.flag || '🌐' ]] [[ sl.name || sl.code ]] ([[ sl.code ]])
+            </option>
+          </select>
         </div>
       </div>
     </div>
 
-    <!-- Modal Dictionnaire des Traductions -->
+    <!-- Chargement -->
+    <div v-if="loading" class="ds-card p-5 text-center">
+      <div class="spinner-border text-primary mb-2" role="status"></div>
+      <div class="text-muted small">Chargement des modules et packs de langues...</div>
+    </div>
+
+    <!-- Liste vide après filtre -->
+    <div v-else-if="!filteredModules.length" class="ds-card p-5 text-center text-muted">
+      Aucun module ne correspond à votre recherche.
+    </div>
+
+    <!-- Cartes par module -->
+    <div v-else class="d-flex flex-column gap-4">
+      <div v-for="mod in filteredModules" :key="mod.name" class="ds-card p-4">
+        <!-- En-tête du module -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h5 class="fw-bold mb-0">[[ mod.title ]]</h5>
+            <span class="badge bg-light text-dark border font-monospace">[[ mod.name ]]</span>
+            <span class="badge bg-light text-secondary border font-monospace">v[[ mod.version ]]</span>
+            <span v-if="mod.is_active" class="badge bg-success-subtle text-success border border-success-subtle">Actif</span>
+            <span v-else class="badge bg-secondary-subtle text-secondary border">Inactif</span>
+            <span class="small text-muted ms-1">
+              • [[ mod.langs_count ]] langue[[ mod.langs_count > 1 ? 's' : '' ]] installée[[ mod.langs_count > 1 ? 's' : '' ]]
+            </span>
+          </div>
+          <div class="d-flex gap-2">
+            <button
+              type="button"
+              class="ds-btn ds-btn-sm ds-btn-primary"
+              @click="openInstallModal(mod, 'hub')"
+            >
+              + Installer une langue
+            </button>
+          </div>
+        </div>
+
+        <!-- Aucune langue pour ce module -->
+        <div v-if="!mod.langs || !mod.langs.length" class="py-3 px-3 bg-light rounded border d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span class="text-muted small">
+            Aucun pack de langue spécifique installé pour ce module.
+          </span>
+          <div class="d-flex gap-2">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" @click="openInstallModal(mod, 'hub')">
+              Parcourir le Hub
+            </button>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="openInstallModal(mod, 'upload')">
+              Importer un ZIP
+            </button>
+          </div>
+        </div>
+
+        <!-- Tableau des langues installées pour ce module -->
+        <div v-else class="table-responsive">
+          <table class="ds-table table align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Langue</th>
+                <th>Version & Compatibilité</th>
+                <th style="min-width: 180px;">Couverture</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="l in mod.langs" :key="mod.name + ':' + l.code">
+                <td>
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span style="font-size: 1.25rem; line-height: 1;">[[ l.flag || '🌐' ]]</span>
+                    <div>
+                      <div class="fw-semibold">
+                        [[ l.name || l.code ]]
+                        <span v-if="l.native_name && l.native_name !== l.name" class="text-muted fw-normal small ms-1">
+                          ([[ l.native_name ]])
+                        </span>
+                      </div>
+                      <div class="d-flex align-items-center gap-1 mt-1">
+                        <span class="badge bg-light text-dark border font-monospace">[[ l.code ]]</span>
+                        <span v-if="mod.name === 'base' && l.code === defaultLang" class="badge bg-primary">Défaut système</span>
+                        <span v-if="l.code === activeLang" class="badge bg-success">Session active</span>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="small font-monospace mb-1">v[[ l.version || '1.0.0' ]]</div>
+                  <span
+                    v-if="l.is_compatible"
+                    class="badge bg-success-subtle text-success border border-success-subtle"
+                    :title="l.compatibility_msg"
+                  >
+                    Compatible
+                  </span>
+                  <span
+                    v-else
+                    class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle"
+                    :title="l.compatibility_msg"
+                  >
+                    Incompatible : [[ l.compatibility_msg ]]
+                  </span>
+                </td>
+                <td>
+                  <div class="d-flex justify-content-between align-items-center small mb-1">
+                    <span class="text-muted">[[ l.files_count || 0 ]] fichier(s) • [[ l.keys_count || 0 ]] clé(s)</span>
+                    <span class="font-monospace fw-bold">[[ l.completion ?? 0 ]]%</span>
+                  </div>
+                  <div class="progress" style="height: 6px;">
+                    <div
+                      class="progress-bar"
+                      :class="(l.completion ?? 0) === 100 ? 'bg-success' : 'bg-primary'"
+                      role="progressbar"
+                      :style="{ width: (l.completion ?? 0) + '%' }"
+                    ></div>
+                  </div>
+                </td>
+                <td class="text-end">
+                  <div class="d-inline-flex gap-2">
+                    <button
+                      type="button"
+                      class="ds-btn ds-btn-sm ds-btn-outline-primary"
+                      @click="viewTranslations(mod, l.code)"
+                    >
+                      Dictionnaire
+                    </button>
+                    <button
+                      v-if="l.code !== activeLang"
+                      type="button"
+                      class="ds-btn ds-btn-sm ds-btn-outline-secondary"
+                      :disabled="switching"
+                      @click="switchLanguage(l.code)"
+                      title="Activer cette langue pour votre session"
+                    >
+                      Activer
+                    </button>
+                    <button
+                      v-if="!(mod.name === 'base' && l.code === defaultLang)"
+                      type="button"
+                      class="ds-btn ds-btn-sm ds-btn-outline-danger"
+                      :disabled="deletingKey === (mod.name + ':' + l.code)"
+                      @click="deleteModuleLanguage(mod, l)"
+                    >
+                      [[ deletingKey === (mod.name + ':' + l.code) ? '...' : 'Supprimer' ]]
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Dictionnaire des Traductions (scopé au module & langue) -->
     <div v-if="showTranslationsModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
     <div v-if="showTranslationsModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
       <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content ds-card p-4 border shadow">
           <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-            <h5 class="fw-bold m-0">Explorateur du Dictionnaire de Traductions</h5>
+            <div>
+              <h5 class="fw-bold m-0">
+                Dictionnaire — [[ dictModuleTitle ]]
+                <span class="badge bg-primary ms-2 font-monospace">[[ dictLangCode.toUpperCase() ]]</span>
+              </h5>
+              <div class="small text-muted mt-1">
+                [[ Object.keys(filteredTranslations).length ]] clé(s) affichée(s) sur [[ Object.keys(translations).length ]]
+              </div>
+            </div>
             <button type="button" class="btn-close" @click="showTranslationsModal = false"></button>
           </div>
           <div class="mb-3">
-            <input type="search" class="ds-input w-100" placeholder="Rechercher par clé technique ou texte..." v-model="translationSearch" />
+            <input
+              type="search"
+              class="ds-input w-100"
+              placeholder="Rechercher par clé technique ou texte traduit..."
+              v-model="translationSearch"
+            />
           </div>
           <div v-if="loadingTranslations" class="text-center py-4">
             <div class="spinner-border text-primary"></div>
+          </div>
+          <div v-else-if="!Object.keys(filteredTranslations).length" class="text-center py-4 text-muted small">
+            Aucune clé de traduction trouvée.
           </div>
           <div v-else class="table-responsive" style="max-height: 400px; overflow-y: auto;">
             <table class="ds-table table table-sm mb-0">
@@ -412,30 +555,174 @@
       </div>
     </div>
 
-    <!-- Modal Téléchargement de Pack de Langue Hub -->
-    <div v-if="showInstallModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
-    <div v-if="showInstallModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
-      <div class="modal-dialog modal-dialog-centered">
+    <!-- Modal Installation de Langue pour un Module (Hub OU Upload ZIP) -->
+    <div v-if="showInstallModal && installTargetModule" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showInstallModal && installTargetModule" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content ds-card p-4 border shadow">
           <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-            <h5 class="fw-bold m-0">Packs de Langues Melodi Hub</h5>
-            <button type="button" class="btn-close" @click="showInstallModal = false"></button>
-          </div>
-          <p class="text-muted small">Téléchargez et installez instantanément les packs de langue communautaires certifiés.</p>
-          <div class="list-group mb-3">
-            <div v-for="p in availablePacks" :key="p.code" class="list-group-item d-flex justify-content-between align-items-center">
-              <div>
-                <span class="me-2" style="font-size: 1.2rem;">[[ p.flag ]]</span>
-                <strong>[[ p.name ]]</strong>
-                <span class="badge bg-light text-dark border ms-2 font-monospace">[[ p.code ]]</span>
+            <div>
+              <h5 class="fw-bold m-0">
+                Installer une langue pour « [[ installTargetModule.title ]] »
+              </h5>
+              <div class="small text-muted mt-1">
+                Module cible : <span class="font-monospace fw-semibold">[[ installTargetModule.name ]]</span> (v[[ installTargetModule.version ]])
               </div>
-              <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" :disabled="installingPack" @click="installPack(p)">
-                Installer
+            </div>
+            <button type="button" class="btn-close" @click="closeInstallModal"></button>
+          </div>
+
+          <!-- Onglets Hub / Upload ZIP -->
+          <div class="d-flex gap-2 border-bottom pb-3 mb-3">
+            <button
+              type="button"
+              class="ds-btn ds-btn-sm"
+              :class="installTab === 'hub' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'"
+              @click="switchInstallTab('hub')"
+            >
+              Depuis Melodi Hub
+            </button>
+            <button
+              type="button"
+              class="ds-btn ds-btn-sm"
+              :class="installTab === 'upload' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'"
+              @click="switchInstallTab('upload')"
+            >
+              Importer un fichier (.zip)
+            </button>
+          </div>
+
+          <!-- Alerte dans la modale -->
+          <div v-if="modalError" class="ds-alert ds-alert-danger mb-3 small">
+            [[ modalError ]]
+          </div>
+          <div v-if="modalSuccess" class="ds-alert ds-alert-success mb-3 small">
+            [[ modalSuccess ]]
+          </div>
+
+          <!-- TAB 1 : MELODI HUB -->
+          <div v-if="installTab === 'hub'">
+            <div class="d-flex gap-2 mb-3">
+              <input
+                type="search"
+                class="ds-input w-100"
+                v-model="hubSearch"
+                placeholder="Filtrer les packs du Hub par nom ou code ISO..."
+              />
+              <button
+                type="button"
+                class="ds-btn ds-btn-sm ds-btn-outline-secondary"
+                :disabled="loadingHub"
+                @click="fetchHubLanguages"
+              >
+                Actualiser
+              </button>
+            </div>
+
+            <div v-if="loadingHub" class="text-center py-4">
+              <div class="spinner-border text-primary mb-2"></div>
+              <div class="small text-muted">Recherche des packs de langues sur Melodi Hub...</div>
+            </div>
+
+            <div v-else-if="hubError" class="p-3 bg-light rounded border text-center">
+              <div class="text-danger small fw-semibold mb-1">[[ hubError ]]</div>
+              <div class="text-muted small mb-3">
+                Vous pouvez tout de même installer une langue manuellement en important une archive ZIP.
+              </div>
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" @click="switchInstallTab('upload')">
+                Importer un fichier ZIP
+              </button>
+            </div>
+
+            <div v-else-if="!filteredHubPacks.length" class="p-4 bg-light rounded border text-center">
+              <div class="text-muted small mb-3">
+                Aucun pack de langue disponible sur le Hub pour le module <strong class="font-monospace">[[ installTargetModule.name ]]</strong>.
+              </div>
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" @click="switchInstallTab('upload')">
+                Importer un fichier ZIP manuellement
+              </button>
+            </div>
+
+            <div v-else class="list-group mb-2" style="max-height: 360px; overflow-y: auto;">
+              <div
+                v-for="p in filteredHubPacks"
+                :key="(p.code || p.lang_code) + ':' + (p.version || '1.0.0')"
+                class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2"
+              >
+                <div>
+                  <div class="d-flex align-items-center gap-2">
+                    <span style="font-size: 1.25rem;">[[ p.flag || '🌐' ]]</span>
+                    <strong>[[ p.name || p.native_name || p.code ]]</strong>
+                    <span class="badge bg-light text-dark border font-monospace">[[ p.code || p.lang_code ]]</span>
+                    <span v-if="p.version" class="badge bg-light text-secondary border font-monospace">v[[ p.version ]]</span>
+                    <span v-if="isLangInstalledOnTarget(p.code || p.lang_code)" class="badge bg-success-subtle text-success border border-success-subtle">
+                      Déjà installée
+                    </span>
+                  </div>
+                  <div v-if="p.description" class="small text-muted mt-1">[[ p.description ]]</div>
+                </div>
+                <button
+                  type="button"
+                  class="ds-btn ds-btn-sm"
+                  :class="isLangInstalledOnTarget(p.code || p.lang_code) ? 'ds-btn-outline-primary' : 'ds-btn-primary'"
+                  :disabled="installingPack"
+                  @click="installFromHub(p)"
+                >
+                  [[ installingCode === (p.code || p.lang_code) ? 'Installation...' : (isLangInstalledOnTarget(p.code || p.lang_code) ? 'Réinstaller / MàJ' : 'Installer') ]]
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2 : UPLOAD FICHIER ZIP -->
+          <div v-if="installTab === 'upload'">
+            <div class="p-3 bg-light rounded border mb-3">
+              <label class="form-label fw-semibold small mb-2">
+                Sélectionner une archive de pack de langue (.zip)
+              </label>
+              <input
+                ref="zipFileInput"
+                type="file"
+                accept=".zip,application/zip"
+                class="ds-input w-100"
+                :disabled="uploadingZip"
+                @change="onZipFileSelected"
+              />
+              <div v-if="selectedZipFile" class="small text-primary mt-2 fw-semibold">
+                Fichier sélectionné : [[ selectedZipFile.name ]] ([[ formatBytes(selectedZipFile.size) ]])
+              </div>
+              <div class="small text-muted mt-2">
+                L'archive doit contenir un fichier <code class="font-monospace">infos.json</code> (avec <code class="font-monospace">code</code>, <code class="font-monospace">name</code>, <code class="font-monospace">version</code>) ainsi que les fichiers de traduction <code class="font-monospace">*.json</code>.
+              </div>
+            </div>
+
+            <div class="form-check mb-3">
+              <input
+                id="lang-force-install"
+                type="checkbox"
+                class="form-check-input"
+                v-model="forceUploadInstall"
+                :disabled="uploadingZip"
+              />
+              <label for="lang-force-install" class="form-check-label small">
+                Forcer l'installation même en cas d'incompatibilité de version avec le module
+              </label>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+              <button
+                type="button"
+                class="ds-btn ds-btn-sm ds-btn-primary"
+                :disabled="!selectedZipFile || uploadingZip"
+                @click="uploadLanguageZip"
+              >
+                [[ uploadingZip ? 'Installation en cours...' : 'Installer l\'archive ZIP' ]]
               </button>
             </div>
           </div>
-          <div class="d-flex justify-content-end">
-            <button type="button" class="ds-btn ds-btn-sm ds-btn-secondary" @click="showInstallModal = false">Fermer</button>
+
+          <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-secondary" @click="closeInstallModal">Fermer</button>
           </div>
         </div>
       </div>

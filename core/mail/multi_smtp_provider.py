@@ -31,7 +31,7 @@ class MultiSmtpMailProvider(MailProvider):
 
     async def get_available_account(self) -> Any:
         try:
-            from base.models.smtp_model import SmtpAccountModel
+            from modules.melodi_mail.models.smtp_model import SmtpAccountModel
         except ImportError:
             return None
         from sqlalchemy import select
@@ -85,9 +85,9 @@ class MultiSmtpMailProvider(MailProvider):
             raise SendException("Aucun compte SMTP actif n'est disponible (limite d'envoi atteinte ou aucun compte configuré).")
 
         try:
-            from base.models.smtp_model import SmtpAccountModel
+            from modules.melodi_mail.models.smtp_model import SmtpAccountModel
         except ImportError:
-            pass
+            SmtpAccountModel = None
         from sqlalchemy import select
 
         msg = EmailMessage()

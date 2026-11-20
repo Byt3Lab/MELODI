@@ -52,7 +52,7 @@ class TestBaseSettingsSPA(unittest.IsolatedAsyncioTestCase):
             data, status = await SettingsAPIController.get_services_status(req, res)
             self.assertEqual(status, 200)
             self.assertTrue(data["success"])
-            self.assertGreaterEqual(len(data["data"]), 3)
+            self.assertGreaterEqual(len(data["data"]), 2)
 
     async def test_03_web_controller_serves_spa_shell(self):
         """Vérifie que SettingsWebController.admin_settings sert la coquille SPA sans requêtes SQL directes."""
@@ -80,8 +80,11 @@ class TestBaseSettingsSPA(unittest.IsolatedAsyncioTestCase):
         self.assertIn('/static/base/spa/settings/app.js', html)
         self.assertIn('id="tpl-settings-general"', html)
         self.assertIn('id="tpl-settings-services"', html)
-        self.assertIn('id="tpl-settings-storage"', html)
         self.assertIn('id="tpl-settings-cache"', html)
+        self.assertNotIn('id="tpl-settings-storage"', html)
+        self.assertNotIn('id="tpl-settings-hub"', html)
+        self.assertNotIn('id="tpl-settings-email"', html)
+        self.assertNotIn('id="tpl-settings-org"', html)
         self.assertIn('Paramètres Système', html)
 
 

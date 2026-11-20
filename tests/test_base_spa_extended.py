@@ -60,6 +60,8 @@ class TestBaseSPAExtended:
         """Vérifie la régénération de clé secrète via l'API REST."""
         req = MagicMock(spec=Request)
         req.app = MagicMock()
+        req.module = MagicMock()
+        req.module.app = req.app
         req.app.config = MagicMock()
         req.app.cache = MagicMock()
         res = DummyResponse()
@@ -69,21 +71,18 @@ class TestBaseSPAExtended:
         assert "Régénérée" in result.get("message", "") or "régénérée" in result.get("message", "")
 
     @pytest.mark.anyio
-    async def test_04_settings_cache_clear_and_email_test(self):
-        """Vérifie les endpoints de vidage de cache et test d'email."""
+    async def test_04_settings_cache_clear(self):
+        """Vérifie l'endpoint de vidage de cache."""
         req = MagicMock(spec=Request)
         req.app = MagicMock()
+        req.module = MagicMock()
+        req.module.app = req.app
         req.app.cache = MagicMock()
         req.app.cache.clear = AsyncMock()
-        req.json = {"email": "test@melodi.local"}
         res = DummyResponse()
 
         cache_res = await SettingsAPIController.clear_cache(req, res)
         assert cache_res.get("success") is True
-
-        email_res = await SettingsAPIController.test_email(req, res)
-        assert email_res.get("success") is True
-        assert "test@melodi.local" in email_res.get("message", "")
 
     @pytest.mark.anyio
     async def test_05_shells_contain_skeletons(self):
@@ -124,20 +123,9 @@ class TestBaseSPAExtended:
             assert "cpu_count" in metrics_res["data"]
             assert "ram_total_gb" in metrics_res["data"]
 
-            lic_res = await SettingsAPIController.get_license(req, res)
-            assert lic_res.get("success") is True
-            assert "license_status" in lic_res["data"]
-
-            from modules.melodi_pm.controllers.api import ProcessManagerAPIController
-            pm_res = await ProcessManagerAPIController.get_status(req, res)
-            assert pm_res.get("success") is True
-
-            from modules.melodi_ws.controllers.api import WebSocketAPIController
-            ws_res = await WebSocketAPIController.get_status(req, res)
-            assert ws_res.get("success") is True
-
-            ping_res = await WebSocketAPIController.test_ping(req, res)
-            assert "success" in ping_res
+            assert not hasattr(SettingsAPIController, "get_license")
+            assert not hasattr(SettingsAPIController, "get_storage_settings")
+            assert not hasattr(SettingsAPIController, "get_smtp_accounts")
 
     @pytest.mark.anyio
     async def test_07_modules_hub_catalog_and_bulk_action(self):
@@ -145,6 +133,8 @@ class TestBaseSPAExtended:
         from base.controllers.api.modules import ModulesAPIController
         req = MagicMock(spec=Request)
         req.app = MagicMock()
+        req.module = MagicMock()
+        req.module.app = req.app
         req.app.module_manager = MagicMock()
         req.app.module_manager.isInstall = MagicMock(return_value=False)
         req.app.module_manager.on_module = AsyncMock()
@@ -153,8 +143,12 @@ class TestBaseSPAExtended:
         res = DummyResponse()
         res.render_json = lambda d, status_code=200: d
 
-        catalog_res = await ModulesAPIController.get_hub_catalog_api(req, res)
-        assert catalog_res.get("success") is True
+        with pytest.MonkeyPatch.context() as mp:
+            hub_mock = MagicMock()
+            hub_mock.fetch_store = AsyncMock(return_value={"success": True, "modules": [{"name": "melodi_commerce", "category": "commerce", "title": "Commerce"}]})
+            mp.setattr("base.services.hub_client_service.HubClientService", lambda m: hub_mock)
+            catalog_res = await ModulesAPIController.get_hub_catalog_api(req, res)
+            assert catalog_res.get("success") is True
         assert len(catalog_res["data"]) > 0
         assert catalog_res["data"][0]["category"] == "commerce"
 

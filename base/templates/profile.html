@@ -196,7 +196,7 @@
 
     <!-- Déconnexion -->
     <div class="card shadow-sm border-0 border-danger">
-      <div class="card-body p-4 d-flex align-items-center justify-content-between">
+      <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div>
           <h6 class="fw-bold mb-1 text-danger">{{ t('base.se_deconnecter', 'Se déconnecter') }}</h6>
           <p class="text-muted small mb-0">{{ t('base.mettre_fin_a_votre', 'Mettre fin à votre session actuelle.') }}</p>
@@ -219,13 +219,19 @@
     penColor: 'rgb(0, 0, 0)'
   });
 
-  // Handle responsive canvas
+  // Handle responsive canvas without clearing on mobile scroll-resize
+  let lastCanvasWidth = 0;
   function resizeCanvas() {
+    const currentWidth = canvas.offsetWidth;
+    if (currentWidth === lastCanvasWidth) return;
+    lastCanvasWidth = currentWidth;
     const ratio = Math.max(window.devicePixelRatio || 1, 1);
-    canvas.width = canvas.offsetWidth * ratio;
+    const data = signaturePad.isEmpty() ? null : signaturePad.toData();
+    canvas.width = currentWidth * ratio;
     canvas.height = canvas.offsetHeight * ratio;
     canvas.getContext("2d").scale(ratio, ratio);
-    signaturePad.clear(); // otherwise drawing will be distorted
+    signaturePad.clear();
+    if (data) signaturePad.fromData(data);
   }
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();

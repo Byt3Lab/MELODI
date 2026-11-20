@@ -22,6 +22,17 @@
 
   <title> {{ title }} </title>
 
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('melodi_theme');
+        if (savedTheme) {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <link rel="shortcut icon" href="{{ org_favicon_url|default(org_logo_path|default(_url('static', {'module': 'base', 'path': 'icon.png'}))) }}" type="image/x-icon">
   <link rel="icon" href="{{ org_favicon_url|default(org_logo_path|default(_url('static', {'module': 'base', 'path': 'icon.png'}))) }}">
 
@@ -31,9 +42,9 @@
   <link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': 'base.css'}) }}">
   <link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': ['components', 'melodi-filters.css']}) }}">
   <script src="{{ _url('static', {'module': 'base', 'path': 'base.js'}) }}" defer></script>
-  <script src="{{ _url('static', {'module': 'base', 'path': ['utils', 'url.js']}) }}" defer></script>
-  <script src="{{ _url('static', {'module': 'base', 'path': ['utils', 'api.js']}) }}" defer></script>
-  <script src="{{ _url('static', {'module': 'base', 'path': ['utils', 'user_permission.js']}) }}" defer></script>
+  <script type="module" src="{{ _url('static', {'module': 'base', 'path': ['utils', 'url.js']}) }}"></script>
+  <script type="module" src="{{ _url('static', {'module': 'base', 'path': ['utils', 'api.js']}) }}"></script>
+  <script type="module" src="{{ _url('static', {'module': 'base', 'path': ['utils', 'user_permission.js']}) }}"></script>
 
   {# ── Design System & Dynamic Assets gérés par AssetManager (déduplication automatique) ── #}
   <!-- MELODI_HEAD_STYLES -->
@@ -57,6 +68,7 @@
 </head>
 
 <body class="preload">
+  <a href="#main-content" class="ds-skip-link">{{ t('base.aller_au_contenu', 'Aller au contenu principal') }}</a>
   <script>
     if (localStorage.getItem('sidebar-collapsed') === 'true') {
       document.body.classList.add('sidebar-collapsed');

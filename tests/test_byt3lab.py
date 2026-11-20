@@ -71,3 +71,60 @@ async def test_contact_service_honeypot():
     )
     assert ok2 is False
     assert "renseigner" in msg2
+
+
+def test_byt3lab_rbac_roles_and_permissions():
+    """Vérifie les 6 permissions granulaires et les 3 rôles par défaut (Lecteur, Éditeur, Admin)."""
+    permissions = byt3lab_module._get_permissions()
+    perm_names = {p.id.split(".", 1)[-1] for p in permissions}
+    expected_perms = {
+        "byt3lab_app:read",
+        "byt3lab_app:write",
+        "byt3lab_app:publish",
+        "byt3lab_app:delete",
+        "byt3lab_app:settings",
+        "byt3lab_app:admin",
+    }
+    assert expected_perms.issubset(perm_names)
+
+    roles = byt3lab_module._get_roles()
+    roles_by_slug = {r.slug: r for r in roles}
+    assert set(roles_by_slug.keys()) == {"byt3lab_reader", "byt3lab_editor", "byt3lab_admin"}
+
+    # Lecteur : uniquement read
+    reader_perms = [p.split(".", 1)[-1] for p in roles_by_slug["byt3lab_reader"].permissions]
+    assert reader_perms == ["byt3lab_app:read"]
+
+    # Éditeur : read, write, publish
+    editor_perms = {p.split(".", 1)[-1] for p in roles_by_slug["byt3lab_editor"].permissions}
+    assert editor_perms == {"byt3lab_app:read", "byt3lab_app:write", "byt3lab_app:publish"}
+
+    # Admin : toutes les permissions
+    admin_perms = {p.split(".", 1)[-1] for p in roles_by_slug["byt3lab_admin"].permissions}
+    assert expected_perms.issubset(admin_perms)
+
+
+def test_sanitize_model_data():
+    """Vérifie le filtrage strict des colonnes dans les repositories."""
+    from modules.byt3lab_app.repositories.utils import sanitize_model_data
+    from modules.byt3lab_app.models.models import Byt3labProjectModel
+
+    dirty = {
+        "id": 99,
+        "slug": "projet-test",
+        "title_fr": "Projet Test",
+        "title_en": "Test Project",
+        "stack": "Python / MelodiJS",
+        "impact_fr": "Gain 50%",
+        "url": "https://example.com",
+        "unknown_field": "malicious_or_computed",
+        "created_at": "2026-01-01",
+    }
+    clean = sanitize_model_data(Byt3labProjectModel, dirty)
+    assert "slug" in clean
+    assert "stack" in clean
+    assert "impact_fr" in clean
+    assert "url" in clean
+    assert "id" not in clean
+    assert "unknown_field" not in clean
+    assert "created_at" not in clean

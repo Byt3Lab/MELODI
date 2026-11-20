@@ -149,7 +149,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #fff;
+    background: var(--ds-color-surface, #fff);
     padding: 2.5rem;
   }
 
@@ -160,7 +160,7 @@
 
   .auth-right__title {
     font-size: 1.9rem;
-    color: var(--lp-primary);
+    color: var(--ds-color-text, var(--lp-primary));
     letter-spacing: -.02em;
     margin-bottom: .35rem;
   }
@@ -176,7 +176,7 @@
     display: block;
     font-size: .79rem;
     font-weight: 700;
-    color: var(--lp-primary);
+    color: var(--ds-color-text, var(--lp-primary));
     margin-bottom: .42rem;
     letter-spacing: .03em;
   }
@@ -185,8 +185,8 @@
     display: flex;
     align-items: center;
     gap: .7rem;
-    background: var(--lp-surface);
-    border: 1.5px solid var(--lp-border);
+    background: var(--ds-color-surface-subtle, var(--lp-surface));
+    border: 1.5px solid var(--ds-color-border, var(--lp-border));
     border-radius: .875rem;
     padding: .72rem 1rem;
     transition: border-color .2s, box-shadow .2s;
@@ -207,7 +207,7 @@
     border: none;
     background: transparent;
     font-size: .92rem;
-    color: #1a2233;
+    color: var(--ds-color-text, #1a2233);
     outline: none;
     min-width: 0;
   }
@@ -360,11 +360,14 @@
   <div class="auth-right">
     <div class="auth-right__inner">
 
-      <!-- Mobile logo -->
-      <div class="d-flex d-md-none align-items-center gap-2 mb-4">
-        <img src="{{ org_logo_path }}" width="30" height="30" alt="{{ org_name }}"
-          style="border-radius:8px; object-fit: contain;" class="bg-white p-0.5">
-        <strong class="f-beyonders" style="color:var(--lp-primary);font-size:1rem;">{{ org_name }}</strong>
+      <!-- Mobile logo & Home link -->
+      <div class="d-flex d-md-none align-items-center justify-content-between gap-2 mb-4">
+        <a href="/" class="d-flex align-items-center gap-2 text-decoration-none">
+          <img src="{{ org_logo_path }}" width="30" height="30" alt="{{ org_name }}"
+            style="border-radius:8px; object-fit: contain;" class="bg-white p-0.5">
+          <strong class="f-beyonders" style="color:var(--ds-color-text, var(--lp-primary));font-size:1rem;">{{ org_name }}</strong>
+        </a>
+        <a href="/" class="ds-btn ds-btn-ghost ds-btn-sm">{{ t('base.accueil', 'Accueil') }}</a>
       </div>
 
       <h1 class="f-beyonders auth-right__title">{{ t('auth.login_title', 'Connexion') }}</h1>
@@ -428,6 +431,11 @@
             </svg>
             <input type="password" id="password" name="password" class="lp-field__input" placeholder="••••••••"
               required>
+            <button type="button" class="btn-password-toggle border-0 bg-transparent p-0 text-muted"
+              aria-label="{{ t('auth.toggle_password', 'Afficher ou masquer le mot de passe') }}"
+              onclick="var p=document.getElementById('password');var show=p.type==='password';p.type=show?'text':'password';this.setAttribute('aria-pressed',show);">
+              <img src="/static_base_icons?name=visibility" alt="" style="width:18px;height:18px;opacity:0.6;">
+            </button>
           </div>
         </div>
 

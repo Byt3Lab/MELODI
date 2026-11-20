@@ -35,6 +35,44 @@
         return getElement(selector);
     }
 
+    const FOCUSABLE_SELECTOR = [
+        'a[href]',
+        'button:not([disabled])',
+        'input:not([disabled]):not([type="hidden"])',
+        'select:not([disabled])',
+        'textarea:not([disabled])',
+        '[tabindex]:not([tabindex="-1"])'
+    ].join(', ');
+
+    function getFocusableElements(container) {
+        if (!container) return [];
+        return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(el => {
+            return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+        });
+    }
+
+    function trapFocusKeydown(container, e) {
+        if (e.key !== 'Tab') return;
+        const focusables = getFocusableElements(container);
+        if (focusables.length === 0) {
+            e.preventDefault();
+            return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+            if (document.activeElement === first || !container.contains(document.activeElement)) {
+                e.preventDefault();
+                last.focus();
+            }
+        } else {
+            if (document.activeElement === last || !container.contains(document.activeElement)) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+    }
+
     /* ── 1. Native Modal ──────────────────────────────────────────────────────── */
     class Modal {
         constructor(elementOrId, options = {}) {
@@ -77,6 +115,7 @@
             if (!this.el || this.isShown) return;
             this.el.dispatchEvent(new CustomEvent('show.bs.modal', { bubbles: true }));
 
+            this.previousActiveElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             this.isShown = true;
             document.body.classList.add('modal-open');
 
@@ -94,8 +133,23 @@
             this.el.removeAttribute('aria-hidden');
             this.el.setAttribute('aria-modal', 'true');
             this.el.setAttribute('role', 'dialog');
+            if (!this.el.hasAttribute('tabindex')) {
+                this.el.setAttribute('tabindex', '-1');
+            }
             void this.el.offsetWidth; // Reflow
             this.el.classList.add('show');
+
+            this._focusTrapHandler = (e) => trapFocusKeydown(this.el, e);
+            this.el.addEventListener('keydown', this._focusTrapHandler);
+
+            setTimeout(() => {
+                const focusables = getFocusableElements(this.el);
+                if (focusables.length > 0) {
+                    focusables[0].focus();
+                } else {
+                    this.el.focus();
+                }
+            }, 30);
 
             this.el.dispatchEvent(new CustomEvent('shown.bs.modal', { bubbles: true }));
         }
@@ -105,6 +159,10 @@
             this.el.dispatchEvent(new CustomEvent('hide.bs.modal', { bubbles: true }));
 
             this.isShown = false;
+            if (this._focusTrapHandler) {
+                this.el.removeEventListener('keydown', this._focusTrapHandler);
+                this._focusTrapHandler = null;
+            }
             this.el.classList.remove('show');
             this.el.setAttribute('aria-hidden', 'true');
             this.el.removeAttribute('aria-modal');
@@ -123,6 +181,9 @@
                     // Only remove modal-open if no other open modals exist
                     if (!document.querySelector('.modal.show, .ds-modal.show')) {
                         document.body.classList.remove('modal-open');
+                    }
+                    if (this.previousActiveElement && typeof this.previousActiveElement.focus === 'function') {
+                        this.previousActiveElement.focus();
                     }
                     this.el.dispatchEvent(new CustomEvent('hidden.bs.modal', { bubbles: true }));
                 }
@@ -302,13 +363,21 @@
 
         toggle() {
             if (!this.el) return;
-            const menu = this.el.nextElementSibling || this.el.parentElement.querySelector('.dropdown-menu, .ds-dropdown-menu');
+            const menu = this.el.nextElementSibling || (this.el.parentElement && this.el.parentElement.querySelector('.dropdown-menu, .ds-dropdown-menu'));
             if (menu) {
                 const isShown = menu.classList.contains('show');
-                // Close all other dropdowns
-                document.querySelectorAll('.dropdown-menu.show, .ds-dropdown-menu.show').forEach(m => m.classList.remove('show'));
+                // Close all other dropdowns and reset aria-expanded
+                document.querySelectorAll('.dropdown-menu.show, .ds-dropdown-menu.show').forEach(m => {
+                    m.classList.remove('show');
+                    const container = m.closest('.dropdown, .ds-dropdown');
+                    const trig = container && container.querySelector('[data-bs-toggle="dropdown"], [data-ds-dropdown], [data-toggle="dropdown"]');
+                    if (trig) trig.setAttribute('aria-expanded', 'false');
+                });
                 if (!isShown) {
                     menu.classList.add('show');
+                    this.el.setAttribute('aria-expanded', 'true');
+                } else {
+                    this.el.setAttribute('aria-expanded', 'false');
                 }
             }
         }
@@ -353,6 +422,7 @@
             if (!this.el || this.isShown) return;
             this.el.dispatchEvent(new CustomEvent('show.bs.offcanvas', { bubbles: true }));
 
+            this.previousActiveElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             this.isShown = true;
             document.body.classList.add('offcanvas-open');
 
@@ -370,6 +440,21 @@
             this.el.removeAttribute('aria-hidden');
             this.el.setAttribute('aria-modal', 'true');
             this.el.setAttribute('role', 'dialog');
+            if (!this.el.hasAttribute('tabindex')) {
+                this.el.setAttribute('tabindex', '-1');
+            }
+
+            this._focusTrapHandler = (e) => trapFocusKeydown(this.el, e);
+            this.el.addEventListener('keydown', this._focusTrapHandler);
+
+            setTimeout(() => {
+                const focusables = getFocusableElements(this.el);
+                if (focusables.length > 0) {
+                    focusables[0].focus();
+                } else {
+                    this.el.focus();
+                }
+            }, 50);
 
             this.el.dispatchEvent(new CustomEvent('shown.bs.offcanvas', { bubbles: true }));
         }
@@ -379,6 +464,10 @@
             this.el.dispatchEvent(new CustomEvent('hide.bs.offcanvas', { bubbles: true }));
 
             this.isShown = false;
+            if (this._focusTrapHandler) {
+                this.el.removeEventListener('keydown', this._focusTrapHandler);
+                this._focusTrapHandler = null;
+            }
             this.el.classList.remove('show');
             this.el.setAttribute('aria-hidden', 'true');
             this.el.removeAttribute('aria-modal');
@@ -396,6 +485,9 @@
             setTimeout(() => {
                 if (!document.querySelector('.offcanvas.show, .ds-offcanvas.show')) {
                     document.body.classList.remove('offcanvas-open');
+                }
+                if (this.previousActiveElement && typeof this.previousActiveElement.focus === 'function') {
+                    this.previousActiveElement.focus();
                 }
                 this.el.dispatchEvent(new CustomEvent('hidden.bs.offcanvas', { bubbles: true }));
             }, 200);
@@ -491,6 +583,9 @@
             document.querySelectorAll('.dropdown-menu.show, .ds-dropdown-menu.show, .ds-dropdown-menu[style*="block"]').forEach(m => {
                 m.classList.remove('show');
                 if (m.style.display === 'block') m.style.display = 'none';
+                const container = m.closest('.dropdown, .ds-dropdown');
+                const trig = container && container.querySelector('[data-bs-toggle="dropdown"], [data-ds-dropdown], [data-toggle="dropdown"]');
+                if (trig) trig.setAttribute('aria-expanded', 'false');
             });
         }
 
@@ -519,7 +614,7 @@
         }
     });
 
-    // Close modal & offcanvas on Escape
+    // Close modal, offcanvas & dropdowns on Escape + Arrow navigation inside dropdowns
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' || e.keyCode === 27) {
             const openModals = document.querySelectorAll('.modal.show, .ds-modal.show');
@@ -538,12 +633,34 @@
                     inst.hide();
                 }
             }
+            document.querySelectorAll('.dropdown-menu.show, .ds-dropdown-menu.show').forEach(m => {
+                m.classList.remove('show');
+                const container = m.closest('.dropdown, .ds-dropdown');
+                const trig = container && container.querySelector('[data-bs-toggle="dropdown"], [data-ds-dropdown], [data-toggle="dropdown"]');
+                if (trig) {
+                    trig.setAttribute('aria-expanded', 'false');
+                    if (typeof trig.focus === 'function') trig.focus();
+                }
+            });
             document.querySelectorAll('.ds-drawer-backdrop, .ds-modal-backdrop:has(.ds-modal-dialog)').forEach(el => {
                 if (el.style.display !== 'none') {
                     el.style.display = 'none';
                     document.body.style.overflow = '';
                 }
             });
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            const activeMenu = document.querySelector('.dropdown-menu.show, .ds-dropdown-menu.show');
+            if (activeMenu) {
+                const items = Array.from(activeMenu.querySelectorAll('.dropdown-item:not(.disabled), .ds-dropdown-item:not(.disabled)'));
+                if (items.length > 0) {
+                    e.preventDefault();
+                    const idx = items.indexOf(document.activeElement);
+                    const nextIdx = e.key === 'ArrowDown'
+                        ? (idx + 1) % items.length
+                        : (idx - 1 + items.length) % items.length;
+                    items[nextIdx].focus();
+                }
+            }
         }
     });
 
@@ -791,9 +908,9 @@
         document.querySelectorAll('.ds-theme-switcher select').forEach(sel => {
             if (sel.value !== theme) sel.value = theme;
         });
-        // Persist to user session via API/route
+        // Persist to user session via registered route
         try {
-            fetch('/admin/design-system/set-theme?theme=' + encodeURIComponent(theme), {
+            fetch('/set-theme?theme=' + encodeURIComponent(theme), {
                 method: 'POST',
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             }).catch(function () {});

@@ -615,6 +615,7 @@ Système de Mises à jour du Core | MELODI ERP
                         try {
                             const payload = {
                                 download_url: downloadUrl,
+                                module_hash: hash,
                                 hash: hash,
                                 allow_backup: document.getElementById('backupCheckbox').checked,
                                 allow_upgrade: document.getElementById('upgradeCheckbox').checked

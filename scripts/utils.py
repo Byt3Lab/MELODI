@@ -57,6 +57,24 @@ def is_windows_service_installed(service_name):
         print("[!] Erreur : Impossible d'exécuter la commande 'sc'.", file=sys.stderr)
         return False
 
+
+def is_windows_task_installed(service_name):
+    """
+    Vérifie si une tâche planifiée Windows existe pour ce service.
+    Renvoie True si elle existe, False sinon.
+    """
+    try:
+        result = subprocess.run(
+            ["schtasks", "/Query", "/TN", service_name],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        return result.returncode == 0
+    except FileNotFoundError:
+        return False
+
+
 def is_linux_service_installed(service_name):
     """
     Vérifie si un service systemctl est installé sur le système.
@@ -65,7 +83,11 @@ def is_linux_service_installed(service_name):
     # Ajoute l'extension .service si elle a été oubliée
     if not service_name.endswith('.service'):
         service_name += '.service'
-        
+
+    unit_path = f"/etc/systemd/system/{service_name}"
+    if os.path.exists(unit_path):
+        return True
+
     try:
         # On exécute la commande de vérification sans afficher le résultat à l'écran
         result = subprocess.run(

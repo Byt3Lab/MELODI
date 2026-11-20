@@ -6,7 +6,7 @@ class HomeWebController:
     @staticmethod
     async def home(request: Request, response: Response):
         component = layout_comp().add(home_page_comp())
-        component.add(header_comp(), "header").add(footer_comp(), "footer")
+        component.add(header_comp(), "header")
         page = Page("melodi erp", component)
         return await response.render_page(page)
 

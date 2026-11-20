@@ -12,7 +12,40 @@ class LanguagesAPIController:
     async def list_languages_api(request: Request, response: Response):
         lang_service = LanguageService(request.module)
         modules_data = lang_service.get_installed_languages_by_module()
-        return response.render_json({"modules": modules_data}, status_code=200)
+        app_obj = getattr(request, "app", None)
+        default_lang = "fr"
+        if app_obj and getattr(app_obj, "config", None):
+            default_lang = (getattr(app_obj.config, "LANG", None) or "fr").strip().lower()
+        session_obj = getattr(request, "session", None)
+        current_lang = default_lang
+        if session_obj and hasattr(session_obj, "get") and session_obj.get("lang"):
+            current_lang = str(session_obj.get("lang")).strip().lower()
+        return response.render_json({
+            "success": True,
+            "modules": modules_data,
+            "default_lang": default_lang,
+            "current_lang": current_lang
+        }, status_code=200)
+
+    @staticmethod
+    async def search_hub_languages_api(request: Request, response: Response):
+        """Recherche les packs de langues disponibles sur le Hub pour un module."""
+        query_obj = getattr(request, "query", None) or {}
+        module_slug = (query_obj.get("module") or "").strip() or None
+        lang_code = (query_obj.get("lang") or "").strip() or None
+
+        hub_service = HubClientService(request.module)
+        result = await hub_service.search_languages_catalog(
+            module_slug=module_slug,
+            lang_code=lang_code
+        )
+        return response.render_json({
+            "success": result.get("status") == "success",
+            "status": result.get("status"),
+            "hub_url": result.get("hub_url"),
+            "languages": result.get("languages", []),
+            "error": result.get("error")
+        }, status_code=200)
 
     @staticmethod
     async def upload_language_zip_api(request: Request, response: Response):

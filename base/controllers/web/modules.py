@@ -44,6 +44,7 @@ class ModulesWebController:
             "system_platform": platform_info["full_name"],
             "target_platform": platform_info["target_platform"],
             "is_docker": is_docker_env,
+            "is_docker_active": is_docker_env,
         })
         page = Page("Mise à jour de l'application", admin_layout(content))
         return await response.render_page(page)

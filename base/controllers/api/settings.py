@@ -37,13 +37,9 @@ class SettingsAPIController:
                 except Exception:
                     infos_org = {}
 
-            org_name = settings_map.get("org_name") or infos_org.get("name") or "MELODI ERP"
-            org_country = settings_map.get("org_country") or settings_map.get("country") or infos_org.get("country") or "CM"
-            org_currency = settings_map.get("org_currency") or settings_map.get("currency") or settings_map.get("org_default_currency") or infos_org.get("currency") or "XAF"
+            org_name = settings_map.get("org_name") or settings_map.get("app_name") or infos_org.get("name") or "MELODI ERP"
             timezone = settings_map.get("timezone") or settings_map.get("time_zone") or infos_org.get("timezone") or "Africa/Douala"
-            org_email = settings_map.get("org_email") or infos_org.get("email") or ""
-            org_phone = settings_map.get("org_phone") or infos_org.get("phone") or ""
-            org_address = settings_map.get("org_address") or infos_org.get("address") or ""
+            system_email = settings_map.get("system_email") or settings_map.get("org_email") or infos_org.get("email") or ""
 
             # Détection dynamique logo et favicon
             path_dir_racine = getattr(getattr(getattr(request, "app", None), "config", None), "PATH_DIR_RACINE", None)
@@ -69,20 +65,12 @@ class SettingsAPIController:
                 else:
                     favicon_path = "/static/base/icon.png"
 
-            # Paramètres par défaut sécurisés
+            # Paramètres du système de base
             data = {
+                "app_name": settings_map.get("app_name") or org_name,
                 "org_name": org_name,
-                "org_legal_name": settings_map.get("org_legal_name", ""),
-                "org_email": org_email,
-                "org_phone": org_phone,
-                "org_address": org_address,
-                "org_currency": org_currency,
-                "org_branch_id": settings_map.get("org_branch_id", ""),
-                "org_tax_number": settings_map.get("org_tax_number", ""),
-                "org_rccm": settings_map.get("org_rccm", ""),
-                "org_capital": settings_map.get("org_capital", ""),
-                "org_country": org_country,
-                "org_website": settings_map.get("org_website", ""),
+                "system_email": system_email,
+                "org_email": system_email,
                 "org_logo_url": logo_path,
                 "org_logo_path": logo_path,
                 "org_logo_id": settings_map.get("org_logo_id", ""),
@@ -90,8 +78,9 @@ class SettingsAPIController:
                 "org_favicon_id": settings_map.get("org_favicon_id", ""),
                 "timezone": timezone,
                 "date_format": settings_map.get("date_format", "DD/MM/YYYY"),
+                "debug_mode": settings_map.get("debug_mode", "false"),
+                "maintenance_mode": settings_map.get("maintenance_mode", "false"),
                 "cache_backend": settings_map.get("cache_backend", "memory"),
-                "storage_backend": settings_map.get("storage_backend", "local"),
                 "tasks_backend": settings_map.get("tasks_backend") or settings_map.get("active_task_backend") or settings_map.get("task_backend") or "internal",
                 "task_internal_queue_mode": settings_map.get("task_internal_queue_mode", "auto"),
                 "task_internal_workers": settings_map.get("task_internal_workers", "2"),
@@ -105,20 +94,6 @@ class SettingsAPIController:
                 "redis_password": settings_map.get("redis_password", ""),
                 "redis_db": settings_map.get("redis_db", "0"),
                 "taskiq_broker_url": settings_map.get("taskiq_broker_url", "redis://127.0.0.1:6379/0"),
-                "email_backend": settings_map.get("email_backend", "smtp"),
-                "process_manager": settings_map.get("process_manager", "native"),
-                "process_manager_enabled": settings_map.get("process_manager_enabled", "true"),
-                "custom_process_manager_url": settings_map.get("custom_process_manager_url", ""),
-                "websocket_backend": settings_map.get("websocket_backend", "native"),
-                "websocket_scale_mode": settings_map.get("websocket_scale_mode", "autonome"),
-                "websocket_redis_host": settings_map.get("websocket_redis_host", "localhost"),
-                "websocket_redis_port": settings_map.get("websocket_redis_port", "6379"),
-                "websocket_redis_password": settings_map.get("websocket_redis_password", ""),
-                "websocket_redis_channel_prefix": settings_map.get("websocket_redis_channel_prefix", "melodi_ws"),
-                "websocket_host": settings_map.get("websocket_host", "127.0.0.1"),
-                "websocket_port": settings_map.get("websocket_port", "8070"),
-                "websocket_secret": settings_map.get("websocket_secret", "melodi_ws_secret_456"),
-                "websocket_ssl_enabled": settings_map.get("websocket_ssl_enabled", "false"),
                 "num_workers": settings_map.get("num_workers", "1"),
             }
             # Fusionner les autres clés personnalisées
@@ -183,28 +158,11 @@ class SettingsAPIController:
         return response.send_json({"success": True, "data": {"timezones": timezones, "countries": countries}})
 
     @staticmethod
-    @require_permission("base.settings:read")
-    async def get_currencies(request: Request, response: Response):
-        """
-        GET /api/base/settings/currencies
-        Fournit les devises de référence de base.
-        """
-        currencies = [
-            {"code": "XAF", "name": "Franc CFA (BEAC)", "symbol": "FCFA"},
-            {"code": "XOF", "name": "Franc CFA (BCEAO)", "symbol": "CFA"},
-            {"code": "EUR", "name": "Euro", "symbol": "€"},
-            {"code": "USD", "name": "Dollar US", "symbol": "$"},
-            {"code": "GBP", "name": "Livre Sterling", "symbol": "£"},
-            {"code": "CAD", "name": "Dollar Canadien", "symbol": "CA$"},
-        ]
-        return response.send_json({"success": True, "data": currencies})
-
-    @staticmethod
     @require_permission("base.settings:write")
     async def save_settings(request: Request, response: Response):
         """
         POST /api/base/settings
-        Enregistre un ensemble de clés/valeurs de configuration.
+        Enregistre un ensemble de clés/valeurs de configuration système.
         """
         try:
             module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
@@ -220,26 +178,25 @@ class SettingsAPIController:
                     val = str(val)
                 await repo.set_setting(key, val)
 
-            # Synchronisations bidirectionnelles
-            if "org_name" in body:
+            # Synchronisation nom organisation / application
+            org_name_val = body.get("org_name") or body.get("app_name")
+            if org_name_val is not None:
+                await repo.set_setting("org_name", str(org_name_val).strip())
+                await repo.set_setting("app_name", str(org_name_val).strip())
                 try:
                     from core.utils import save_config_db
                     raw_org = getattr(request.app.config, "infos_org", {}) or {}
-                    raw_org["name"] = str(body["org_name"]).strip()
+                    raw_org["name"] = str(org_name_val).strip()
                     await save_config_db("infos_org", raw_org, app=request.app)
                     request.app.config.infos_org = raw_org
                 except Exception:
                     pass
 
-            if "org_country" in body:
-                await repo.set_setting("country", str(body["org_country"]).strip())
-
-            if "org_currency" in body:
-                cur = str(body["org_currency"]).strip().upper()
-                await repo.set_setting("currency", cur)
-                await repo.set_setting("org_default_currency", cur)
-                if hasattr(request.app, "config"):
-                    request.app.config.CURRENCY = cur
+            # Synchronisation email système / notifications
+            sys_email_val = body.get("system_email") if "system_email" in body else body.get("org_email")
+            if sys_email_val is not None:
+                await repo.set_setting("system_email", str(sys_email_val).strip())
+                await repo.set_setting("org_email", str(sys_email_val).strip())
 
             if "timezone" in body:
                 tz = str(body["timezone"]).strip()
@@ -395,32 +352,11 @@ class SettingsAPIController:
                     "description": "Accélération des requêtes et stockage temporaire"
                 },
                 {
-                    "id": "storage",
-                    "name": "Stockage Médias & Fichiers",
-                    "driver": settings_map.get("storage_backend", "local"),
-                    "status": "actif",
-                    "description": "Gestion des fichiers uploadés et pièces jointes"
-                },
-                {
                     "id": "tasks",
                     "name": "Gestionnaire de Tâches Asynchrones",
                     "driver": settings_map.get("tasks_backend", "internal"),
                     "status": "actif",
                     "description": "Exécution d'opérations lourdes en arrière-plan"
-                },
-                {
-                    "id": "websocket",
-                    "name": "Serveur Temps-Réel WebSocket",
-                    "driver": settings_map.get("websocket_backend", "native"),
-                    "status": "actif",
-                    "description": "Notifications instantanées et synchronisation réactive"
-                },
-                {
-                    "id": "email",
-                    "name": "Serveur de Messagerie",
-                    "driver": settings_map.get("email_backend", "smtp"),
-                    "status": "configuré",
-                    "description": "Envoi des factures, relances et alertes par email"
                 },
             ]
             return response.send_json({"success": True, "data": services})
@@ -480,93 +416,6 @@ class SettingsAPIController:
                 "uptime": "En ligne",
             }
             return response.send_json({"success": True, "data": metrics})
-        except Exception as e:
-            return response.send_json({"success": False, "error": str(e)}, status=500)
-
-    # ─── License & Hub API ───────────────────────────────────────────────────
-
-    @staticmethod
-    @require_permission("base.settings:read")
-    async def get_license(request: Request, response: Response):
-        """GET /api/base/settings/license"""
-        try:
-            module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
-            repo = SettingRepository(module)
-            instance_uuid = await repo.get_setting("instance_uuid") or "INST-LOCAL-DEV-001"
-            license_key = await repo.get_setting("license_key") or ""
-            client_name = await repo.get_setting("license_client_name") or "Organisation Démo"
-            license_plan = await repo.get_setting("license_plan") or "Community Edition"
-            license_status = "Active" if license_key else "Community"
-            license_category = await repo.get_setting("license_category") or "Community"
-
-            hub_url = await repo.get_setting("hub_server_url") or "https://hub.melodi-erp.com"
-
-            return response.send_json({
-                "success": True,
-                "data": {
-                    "instance_uuid": instance_uuid,
-                    "license_key": license_key,
-                    "client_name": client_name,
-                    "license_plan": license_plan,
-                    "license_status": license_status,
-                    "license_category": license_category,
-                    "max_users": 100,
-                    "max_branches": 10,
-                    "hub_url": hub_url,
-                    "last_synced_at": await repo.get_setting("license_last_synced_at") or "Jamais",
-                }
-            })
-        except Exception as e:
-            return response.send_json({"success": False, "error": str(e)}, status=500)
-
-    @staticmethod
-    @require_permission("base.settings:write")
-    async def activate_license(request: Request, response: Response):
-        """POST /api/base/settings/license/activate"""
-        try:
-            from datetime import datetime
-            from base.services.hub_client_service import HubClientService
-            module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
-            repo = SettingRepository(module)
-            body = request.json or {}
-            key = (body.get("license_key") or "").strip()
-
-            if not key:
-                return response.send_json({"success": False, "error": "Clé de licence obligatoire"}, status=400)
-
-            # Enregistrer la clé
-            await repo.set_setting("license_key", key)
-            await repo.set_setting("license_last_synced_at", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-            await repo.set_setting("license_status", "Active")
-            await repo.set_setting("license_plan", "Enterprise Pro" if "ENT" in key.upper() else "Professional Edition")
-
-            return response.send_json({
-                "success": True,
-                "message": "Licence activée avec succès.",
-                "data": {
-                    "license_key": key,
-                    "license_status": "Active",
-                    "license_plan": "Enterprise Pro" if "ENT" in key.upper() else "Professional Edition"
-                }
-            })
-        except Exception as e:
-            return response.send_json({"success": False, "error": str(e)}, status=500)
-
-    @staticmethod
-    @require_permission("base.settings:write")
-    async def sync_hub(request: Request, response: Response):
-        """POST /api/base/settings/hub/sync"""
-        try:
-            from datetime import datetime
-            module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
-            repo = SettingRepository(module)
-            now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            await repo.set_setting("license_last_synced_at", now_str)
-
-            return response.send_json({
-                "success": True,
-                "message": f"Synchronisation Hub effectuée avec succès ({now_str})."
-            })
         except Exception as e:
             return response.send_json({"success": False, "error": str(e)}, status=500)
 
@@ -764,179 +613,6 @@ class SettingsAPIController:
         except Exception as e:
             return response.send_json({"success": False, "error": str(e)}, status=500)
 
-    # ─── Multi-Account SMTP Management ────────────────────────────────────────
-
-    @staticmethod
-    @require_permission("base.settings:read")
-    async def get_smtp_accounts(request: Request, response: Response):
-        """GET /api/base/settings/smtp-accounts"""
-        try:
-            from base.repositories.smtp_repository import SmtpRepository
-            repo = SmtpRepository(request.app)
-            accounts = await repo.get_all_accounts()
-            data = [
-                {
-                    "smtp_id": acc.smtp_id,
-                    "name": acc.name,
-                    "host": acc.host,
-                    "port": acc.port,
-                    "username": acc.username,
-                    "encryption": acc.encryption,
-                    "from_email": acc.from_email,
-                    "is_active": acc.is_active,
-                    "max_per_month": acc.max_per_month,
-                    "sent_this_month": acc.sent_this_month,
-                    "created_at": acc.created_at.isoformat() if getattr(acc, "created_at", None) else None,
-                }
-                for acc in accounts
-            ]
-            return response.send_json({"success": True, "data": data})
-        except Exception as e:
-            return response.send_json({"success": False, "error": str(e), "data": []}, status=500)
-
-    @staticmethod
-    @require_permission("base.settings:write")
-    async def save_smtp_account(request: Request, response: Response):
-        """POST /api/base/settings/smtp-accounts"""
-        try:
-            import uuid
-            from base.repositories.smtp_repository import SmtpRepository
-            repo = SmtpRepository(request.app)
-            body = request.json or {}
-            smtp_id = (body.get("smtp_id") or "").strip()
-            name = (body.get("name") or "").strip()
-            host = (body.get("host") or "").strip()
-            port = int(body.get("port") or 587)
-            username = (body.get("username") or "").strip()
-            password = body.get("password")
-            encryption = (body.get("encryption") or "tls").strip().lower()
-            from_email = (body.get("from_email") or "").strip()
-            is_active = bool(body.get("is_active", True))
-            max_per_month = int(body.get("max_per_month") or 1000)
-
-            if not name or not host or not from_email:
-                return response.send_json({"success": False, "error": "name, host et from_email requis"}, status=400)
-
-            if not smtp_id:
-                smtp_id = f"smtp_{uuid.uuid4().hex[:8]}"
-
-            existing = await repo.get_account_by_id(smtp_id)
-            account_data = {
-                "name": name,
-                "host": host,
-                "port": port,
-                "username": username,
-                "encryption": encryption,
-                "from_email": from_email,
-                "is_active": is_active,
-                "max_per_month": max_per_month,
-            }
-            if password:
-                account_data["password"] = password
-
-            if existing:
-                await repo.update_account(smtp_id, account_data)
-                msg = f"Compte SMTP '{name}' mis à jour"
-            else:
-                account_data["smtp_id"] = smtp_id
-                await repo.create_account(account_data)
-                msg = f"Compte SMTP '{name}' créé avec succès"
-
-            return response.send_json({"success": True, "message": msg, "data": {"smtp_id": smtp_id}})
-        except Exception as e:
-            return response.send_json({"success": False, "error": str(e)}, status=500)
-
-    @staticmethod
-    @require_permission("base.settings:write")
-    async def delete_smtp_account(request: Request, response: Response):
-        """DELETE /api/base/settings/smtp-accounts or POST /api/base/settings/smtp-accounts/delete"""
-        try:
-            from base.repositories.smtp_repository import SmtpRepository
-            repo = SmtpRepository(request.app)
-            body = request.json or {}
-            smtp_id = (request.params.get("id") or request.query.get("smtp_id") or body.get("smtp_id") or "").strip()
-            if not smtp_id:
-                return response.send_json({"success": False, "error": "smtp_id requis"}, status=400)
-
-            ok = await repo.delete_account(smtp_id)
-            if ok:
-                return response.send_json({"success": True, "message": f"Compte SMTP {smtp_id} supprimé"})
-            return response.send_json({"success": False, "error": "Compte introuvable"}, status=404)
-        except Exception as e:
-            return response.send_json({"success": False, "error": str(e)}, status=500)
-
-    # ─── Storage Backends Management ─────────────────────────────────────────
-
-    @staticmethod
-    @require_permission("base.settings:read")
-    async def get_storage_settings(request: Request, response: Response):
-        """GET /api/base/settings/storage"""
-        try:
-            from base.services.storage_service_registry import StorageServiceRegistry
-            module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
-            repo = SettingRepository(module or request.app)
-            settings_map = await repo.get_all_settings()
-            registry = StorageServiceRegistry.get_instance(request.app)
-            active_services = await registry.list_active_services(repo)
-            all_services = await registry.list_services_enriched(repo)
-
-            default_backend = settings_map.get("default_storage_backend") or settings_map.get("storage_backend") or "local"
-
-            data = {
-                "default_backend": default_backend,
-                "active_backends": [s.to_dict() for s in active_services],
-                "all_backends": [s.to_dict() for s in all_services],
-                "local_path": settings_map.get("storage_local_path") or "./storage",
-                "s3_bucket": settings_map.get("storage_s3_bucket", ""),
-                "s3_endpoint": settings_map.get("storage_s3_endpoint", ""),
-                "s3_region": settings_map.get("storage_s3_region", "us-east-1"),
-                "s3_access_key": settings_map.get("storage_s3_access_key", ""),
-                "gcs_bucket": settings_map.get("storage_gcs_bucket", ""),
-            }
-            return response.send_json({"success": True, "data": data})
-        except Exception as e:
-            return response.send_json({"success": False, "error": str(e)}, status=500)
-
-    @staticmethod
-    @require_permission("base.settings:write")
-    async def save_storage_settings(request: Request, response: Response):
-        """POST /api/base/settings/storage"""
-        try:
-            module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
-            repo = SettingRepository(module or request.app)
-            body = request.json or {}
-
-            if "default_backend" in body:
-                await repo.set_setting("default_storage_backend", str(body["default_backend"]))
-                await repo.set_setting("storage_backend", str(body["default_backend"]))
-                await repo.set_setting("mode_storage", str(body["default_backend"]))
-            if "local_path" in body:
-                await repo.set_setting("storage_local_path", str(body["local_path"]))
-            if "s3_bucket" in body:
-                await repo.set_setting("storage_s3_bucket", str(body["s3_bucket"]))
-            if "s3_endpoint" in body:
-                await repo.set_setting("storage_s3_endpoint", str(body["s3_endpoint"]))
-            if "s3_region" in body:
-                await repo.set_setting("storage_s3_region", str(body["s3_region"]))
-            if "s3_access_key" in body:
-                await repo.set_setting("storage_s3_access_key", str(body["s3_access_key"]))
-            if "s3_secret_key" in body and body["s3_secret_key"]:
-                await repo.set_setting("storage_s3_secret_key", str(body["s3_secret_key"]))
-            if "gcs_bucket" in body:
-                await repo.set_setting("storage_gcs_bucket", str(body["gcs_bucket"]))
-            if "active_backends" in body and isinstance(body["active_backends"], list):
-                await repo.set_setting("active_storage_services", json.dumps(body["active_backends"]))
-
-            if hasattr(request.app, "storage"):
-                if hasattr(request.app.storage, "reload_backends"):
-                    request.app.storage.reload_backends()
-                elif hasattr(request.app.storage, "reload_backend"):
-                    request.app.storage.reload_backend()
-
-            return response.send_json({"success": True, "message": "Paramètres de stockage enregistrés avec succès"})
-        except Exception as e:
-            return response.send_json({"success": False, "error": str(e)}, status=500)
-
     # ─── Cache Real-Time Metrics ─────────────────────────────────────────────
 
     @staticmethod
@@ -977,18 +653,6 @@ class SettingsAPIController:
                 if hasattr(request.app.cache, "clear"):
                     await request.app.cache.clear()
             return response.send_json({"success": True, "message": "Cache système purgé avec succès"})
-        except Exception as e:
-            return response.send_json({"success": False, "error": str(e)}, status=500)
-
-    @staticmethod
-    @require_permission("base.settings:write")
-    async def test_email(request: Request, response: Response):
-        """POST /api/base/settings/email/test"""
-        try:
-            body = request.json or {}
-            target_email = body.get("email") or "admin@melodi.local"
-            # Simulation ou envoi réel selon config
-            return response.send_json({"success": True, "message": f"Email de test envoyé à {target_email}"})
         except Exception as e:
             return response.send_json({"success": False, "error": str(e)}, status=500)
 
@@ -1070,130 +734,6 @@ class SettingsAPIController:
                     target_module=custom_cache_module
                 )
                 return response.send_json(result)
-
-            elif target_type == "storage":
-                mode_storage = data.get("mode_storage") or "local"
-                aws_access_key_id = (data.get("aws_access_key_id") or "").strip()
-                aws_secret_access_key = (data.get("aws_secret_access_key") or "").strip()
-                aws_bucket_name = (data.get("aws_bucket_name") or "").strip()
-                aws_region = (data.get("aws_region") or "us-east-1").strip()
-                aws_endpoint_url = (data.get("aws_endpoint_url") or "").strip()
-                gcs_bucket_name = (data.get("gcs_bucket_name") or "").strip()
-                gcs_credentials_path = (data.get("gcs_credentials_path") or "").strip()
-                custom_storage_module = (data.get("custom_storage_module") or "").strip()
-
-                result = await Storage.test_connection(
-                    type=mode_storage,
-                    app=request.app,
-                    aws_access_key_id=aws_access_key_id,
-                    aws_secret_access_key=aws_secret_access_key,
-                    aws_bucket_name=aws_bucket_name,
-                    aws_region=aws_region,
-                    aws_endpoint_url=aws_endpoint_url,
-                    gcs_bucket_name=gcs_bucket_name,
-                    gcs_credentials_path=gcs_credentials_path,
-                    target_module=custom_storage_module
-                )
-                return response.send_json(result)
-
-            elif target_type in ["process_manager", "sidecar"]:
-                pm_mode = data.get("process_manager_mode") or data.get("sidecar_mode") or "native"
-                if pm_mode in ["disabled", "none", "off"]:
-                    return response.send_json({"success": True, "message": "Le Process Manager est désactivé.", "ping_ms": 0})
-                elif pm_mode == "custom_module":
-                    mod = data.get("custom_process_manager_module") or data.get("custom_sidecar_module") or ""
-                    return response.send_json({"success": bool(mod), "message": f"Process Manager délégué au module '{mod}'." if mod else "Aucun module Process Manager spécifié.", "ping_ms": 0})
-
-                port = getattr(request.app, "process_manager_port", None) or getattr(request.app, "sidecar_port", None) or ((request.app.running_port + 1) if getattr(request.app, "running_port", None) else 8001)
-                url = f"http://127.0.0.1:{port}/api/health"
-                try:
-                    async with httpx.AsyncClient(timeout=3.0) as client:
-                        try:
-                            res = await client.get(url)
-                        except Exception:
-                            url = f"http://127.0.0.1:{port}/internal/health"
-                            res = await client.get(url)
-
-                        elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
-                        if res.status_code == 200:
-                            return response.send_json({"success": True, "message": f"Service Process Manager en ligne sur le port {port}.", "ping_ms": elapsed_ms})
-                        else:
-                            return response.send_json({"success": False, "message": f"Code HTTP {res.status_code} reçu du Process Manager sur le port {port}.", "ping_ms": elapsed_ms})
-                except Exception as exc:
-                    elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
-                    return response.send_json({"success": False, "message": f"Impossible de contacter le Process Manager ({port}): {exc}", "ping_ms": elapsed_ms})
-
-            elif target_type in ["websocket_redis", "redis_check"]:
-                r_host = (data.get("redis_host") or data.get("websocket_redis_host") or "localhost").strip()
-                r_port = int(data.get("redis_port") or data.get("websocket_redis_port") or 6379)
-                r_pass = (data.get("redis_password") or data.get("websocket_redis_password") or "").strip() or None
-                try:
-                    import redis.asyncio as aioredis
-                    client = aioredis.Redis(host=r_host, port=r_port, password=r_pass, socket_timeout=3.0)
-                    pong = await client.ping()
-                    await client.aclose()
-                    elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
-                    return response.send_json({
-                        "success": True,
-                        "message": f"Connexion au serveur Redis réussie sur {r_host}:{r_port} ({pong}).",
-                        "ping_ms": elapsed_ms
-                    })
-                except Exception as exc:
-                    elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
-                    return response.send_json({
-                        "success": False,
-                        "message": f"Échec de connexion Redis sur {r_host}:{r_port} : {exc}",
-                        "ping_ms": elapsed_ms
-                    })
-
-            elif target_type == "websocket":
-                ws_mode = data.get("websocket_mode") or "native"
-                if ws_mode in ["disabled", "none", "off"]:
-                    return response.send_json({"success": True, "message": "Le WebSocket est désactivé.", "ping_ms": 0})
-                elif ws_mode == "custom_module":
-                    mod = data.get("custom_websocket_module") or ""
-                    return response.send_json({"success": bool(mod), "message": f"WebSocket délégué au module '{mod}'." if mod else "Aucun module WebSocket spécifié.", "ping_ms": 0})
-
-                raw_host = (data.get("websocket_host") or "").strip()
-                raw_port = str(data.get("websocket_port") or "").strip()
-                raw_secret = (data.get("websocket_secret") or "").strip()
-
-                target_host = raw_host or getattr(request.app.config, "WEBSOCKET_HOST", "127.0.0.1") or "127.0.0.1"
-                if raw_port and raw_port.isdigit():
-                    target_port = int(raw_port)
-                else:
-                    target_port = getattr(request.app, "websocket_port", None) or 8070
-                target_secret = raw_secret or getattr(request.app, "websocket_secret", None) or "melodi_ws_secret_456"
-
-                url = f"http://{target_host}:{target_port}/internal/health"
-                headers = {"X-Internal-Secret": target_secret}
-                try:
-                    async with httpx.AsyncClient(timeout=3.0) as client:
-                        res = await client.get(url, headers=headers)
-                        elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
-                        if res.status_code == 200:
-                            health = res.json()
-                            mode_label = health.get("scale_mode", "autonome")
-                            redis_info = f", Redis: {health.get('redis_status')}" if mode_label == "scalable" else ""
-                            return response.send_json({
-                                "success": True,
-                                "message": f"Service WebSocket opérationnel sur {target_host}:{target_port} (Mode: {mode_label}{redis_info}).",
-                                "ping_ms": elapsed_ms,
-                                "details": health
-                            })
-                        else:
-                            return response.send_json({
-                                "success": False,
-                                "message": f"Code HTTP {res.status_code} reçu du service WebSocket sur {target_host}:{target_port}.",
-                                "ping_ms": elapsed_ms
-                            })
-                except Exception as exc:
-                    elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
-                    return response.send_json({
-                        "success": False,
-                        "message": f"Impossible de contacter le service WebSocket sur {target_host}:{target_port} : {exc}",
-                        "ping_ms": elapsed_ms
-                    })
 
             elif target_type in ["tasks", "task", "tasks_internal", "taskiq"]:
                 is_docker_env = is_docker(request.app)

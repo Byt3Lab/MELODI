@@ -105,12 +105,21 @@ class ModuleService(Service):
 
             # Determine official module name (slug) and strip version suffixes (ex: nomdumodule_v1.0.0 -> nomdumodule)
             import re
-            raw_name = options.get('module_name') or infos_data.get("name") or infos_data.get("slug")
-            if not raw_name:
+            expected_module_name = options.get('module_name')
+            archive_name = infos_data.get("name") or infos_data.get("slug")
+            if not archive_name:
                 dirname = os.path.basename(module_source_dir) if module_source_dir != extract_dir else filename.replace('.zip', '')
-                raw_name = dirname
+                archive_name = dirname
 
-            module_name = re.sub(r'[-_]v?\d+(\.\d+)*$', '', str(raw_name).strip(), flags=re.IGNORECASE)
+            detected_module_name = re.sub(r'[-_]v?\d+(\.\d+)*$', '', str(archive_name).strip(), flags=re.IGNORECASE)
+            if expected_module_name:
+                clean_expected = re.sub(r'[-_]v?\d+(\.\d+)*$', '', str(expected_module_name).strip(), flags=re.IGNORECASE)
+                if detected_module_name and detected_module_name != clean_expected:
+                    return False, f"L'archive fournie correspond au module '{detected_module_name}' et non au module ciblé '{clean_expected}'."
+                module_name = clean_expected
+            else:
+                module_name = detected_module_name
+
             if not module_name:
                 return False, "Impossible de déterminer le nom du module."
 
@@ -123,11 +132,13 @@ class ModuleService(Service):
             target_dir = join_paths(module_dir, module_name)
             backup_dir = None
             
+            is_updating = False
             try:
                 if os.path.exists(target_dir):
                     if not allow_update:
                         return False, f"Un module nommé '{module_name}' existe déjà."
 
+                    is_updating = True
                     # Check version compatibility
                     old_infos = self.app.module_manager.get_module_infos(module_name)
                     if old_infos:
@@ -145,10 +156,11 @@ class ModuleService(Service):
                         if not is_superior and not allow_upgrade:
                             return False, f"La version du module ({new_version}) doit être supérieure à la version installée ({old_version})."
 
-                    backup_dir = join_paths(self.app.config.PATH_DIR_STORAGE_BACKUPS, "module_backup_" + module_name + "_v" + (old_infos.get("version", "0.0.0") if old_infos else "0.0.0"))
+                    old_ver_label = old_infos.get("version", "0.0.0") if old_infos else "0.0.0"
+                    backup_dir = join_paths(self.app.config.PATH_DIR_STORAGE_BACKUPS, f"module_backup_{module_name}_v{old_ver_label}_{temp_id[:8]}")
 
                     if not os.path.exists(backup_dir):
-                        create_dir_if_not_exist(backup_dir, permissions={"read":True,"write":True,"execute":True})
+                        create_dir_if_not_exist(os.path.dirname(backup_dir), permissions={"read":True,"write":True,"execute":True})
                         shutil.move(target_dir, backup_dir)
                     else:
                         backup_already_exist = True
@@ -168,6 +180,8 @@ class ModuleService(Service):
                 await self.app.migration._run_migrations_for_module(module_name, target_dir)
             except Exception as e:
                 if backup_dir and os.path.exists(backup_dir):
+                    if os.path.exists(target_dir):
+                        shutil.rmtree(target_dir, ignore_errors=True)
                     shutil.move(backup_dir, target_dir)
                 return False, f"Erreur système lors de l'installation : {str(e)}"
             finally:
@@ -176,8 +190,11 @@ class ModuleService(Service):
 
             if module_name not in self.app.module_manager.list_modules_installs:
                 self.app.module_manager.list_modules_installs.append(module_name)
-            
-            return True, f"Module '{module_name}' installé avec succès."
+
+            new_ver = infos_data.get("version", "1.0.0")
+            if is_updating:
+                return True, f"Module '{module_name}' mis à jour vers la version {new_ver} avec succès."
+            return True, f"Module '{module_name}' (v{new_ver}) installé avec succès."
         except zipfile.BadZipFile:
             return False, "Le fichier ZIP est corrompu."
         except Exception as e:

@@ -37,7 +37,7 @@
         <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('users.title', 'Utilisateurs & Sécurité') }}</h2>
         <p class="text-muted small mb-0">{{ t('users.subtitle', 'Contrôlez les accès, comptes d\'utilisateurs, rôles RBAC et sessions actives.') }}</p>
       </div>
-      <div class="d-flex gap-2">
+      <div class="d-flex flex-wrap gap-2">
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToRoles">
           {{ t('users.roles_btn', 'Rôles & Permissions') }}
         </button>
@@ -149,7 +149,7 @@
                 </span>
               </td>
               <td class="text-end">
-                <div class="btn-group btn-group-sm">
+                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
                   <a :href="'#/detail/' + u.user_id" class="ds-btn ds-btn-sm ds-btn-outline-primary">
                     {{ t('users.detail_btn', 'Détails') }}
                   </a>

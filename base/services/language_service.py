@@ -97,7 +97,8 @@ class LanguageService(Service):
             "name": "base",
             "title": "Système & Core",
             "version": base_version,
-            "langs": base_langs,
+            "is_active": True,
+            "langs": self._compute_langs_completion(base_langs),
             "langs_count": len(base_langs)
         }
 
@@ -127,11 +128,32 @@ class LanguageService(Service):
                 "title": mod_title,
                 "version": mod_version,
                 "is_active": mod.get("is_active", False) if isinstance(mod, dict) else False,
-                "langs": mod_langs,
+                "langs": self._compute_langs_completion(mod_langs),
                 "langs_count": len(mod_langs)
             }
 
         return result
+
+    def _compute_langs_completion(self, langs: list[dict]) -> list[dict]:
+        """Calcule le taux de complétude réel de chaque langue par rapport à la langue de référence du module."""
+        if not langs:
+            return langs
+        default_lang = getattr(self.app.config, "LANG", "fr")
+        ref_keys = 0
+        for l in langs:
+            if l.get("code") == default_lang and l.get("keys_count", 0) > 0:
+                ref_keys = l["keys_count"]
+                break
+        if ref_keys == 0:
+            ref_keys = max((l.get("keys_count", 0) for l in langs), default=0)
+
+        for l in langs:
+            kc = l.get("keys_count", 0)
+            if ref_keys > 0:
+                l["completion"] = min(100, round((kc / ref_keys) * 100))
+            else:
+                l["completion"] = 100 if kc > 0 else 0
+        return langs
 
     def _inspect_language_folder(self, lang_dir: str, lang_code: str, module_name: str, module_version: str) -> dict:
         infos_path = join_paths(lang_dir, "infos.json")
@@ -147,7 +169,8 @@ class LanguageService(Service):
             "description": "",
             "is_compatible": True,
             "compatibility_msg": "Compatible",
-            "files_count": 0
+            "files_count": 0,
+            "keys_count": 0
         }
 
         if path_exist(infos_path):
@@ -158,12 +181,22 @@ class LanguageService(Service):
             except Exception:
                 pass
 
-        # Compter les fichiers .json de traduction
+        # Compter les fichiers .json de traduction et le nombre total de clés
         try:
             files = [f for f in os.listdir(lang_dir) if f.endswith(".json") and f != "infos.json"]
             info["files_count"] = len(files)
+            total_keys = 0
+            for fname in files:
+                try:
+                    data = json.loads(read_file(join_paths(lang_dir, fname)))
+                    if isinstance(data, dict):
+                        total_keys += len(data)
+                except Exception:
+                    pass
+            info["keys_count"] = total_keys
         except Exception:
             info["files_count"] = 0
+            info["keys_count"] = 0
 
         # Vérifier compatibilité
         is_compat, msg = self.check_version_compatibility(

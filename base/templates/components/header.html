@@ -40,9 +40,17 @@
                     </li>
                 </ul>
                 <div class="d-flex align-items-center gap-2 mel-header-actions">
+                    <!-- Quick Theme Switcher -->
+                    <button type="button" class="btn btn-sm mel-lang-btn d-flex align-items-center justify-content-center"
+                        aria-label="{{ t('base.changer_de_theme', 'Basculer le thème clair/sombre') }}"
+                        title="{{ t('base.changer_de_theme', 'Basculer le thème clair/sombre') }}"
+                        onclick="setDsTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'melodi' : 'dark')">
+                        <img src="/static_base_icons?name=dark_mode" alt="" style="width:16px;height:16px;">
+                    </button>
+
                     <!-- Quick Language Switcher -->
                     <div class="dropdown">
-                        <button class="btn btn-sm mel-lang-btn d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-label="Langue" title="Langue">
+                        <button class="btn btn-sm mel-lang-btn d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="{{ t('base.changer_de_langue', 'Langue') }}" title="Langue">
                             <span class="mel-lang-flag">{{ '🇫🇷' if (current_lang|default('fr') == 'fr') else '🇬🇧' }}</span>
                             <span class="small fw-bold text-uppercase">{{ current_lang|default('fr')|upper }}</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>

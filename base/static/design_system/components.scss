@@ -3992,3 +3992,133 @@ body.sidebar-collapsed #admin-main {
   color: var(--ds-color-text-muted, #475569);
   margin-top: 0.15rem;
 }
+
+/* ── 34. Compatibilité Native Bootstrap Legacy (Dark Mode & Responsive) ──── */
+.card {
+  background-color: var(--ds-color-surface, #ffffff);
+  color: var(--ds-color-text, #0f172a);
+  border: var(--ds-card-border, 1px solid var(--ds-color-border, #e2e8f0));
+  border-radius: var(--ds-card-radius, 12px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  word-wrap: break-word;
+}
+
+.card-header {
+  padding: var(--ds-space-4, 1rem) var(--ds-space-5, 1.25rem);
+  background-color: var(--ds-color-surface, #ffffff);
+  border-bottom: 1px solid var(--ds-color-border-subtle, #f1f5f9);
+  color: var(--ds-color-text, #0f172a);
+}
+
+.card-body {
+  padding: var(--ds-space-4, 1rem) var(--ds-space-5, 1.25rem);
+  flex: 1 1 auto;
+  color: var(--ds-color-text, #0f172a);
+}
+
+.card-footer {
+  padding: var(--ds-space-3, 0.75rem) var(--ds-space-5, 1.25rem);
+  background-color: var(--ds-color-surface-subtle, #f8fafc);
+  border-top: 1px solid var(--ds-color-border-subtle, #f1f5f9);
+  color: var(--ds-color-text, #0f172a);
+}
+
+.list-group {
+  display: flex;
+  flex-direction: column;
+  padding-left: 0;
+  margin-bottom: 0;
+  border-radius: var(--ds-radius-md, 8px);
+}
+
+.list-group-item {
+  position: relative;
+  display: block;
+  padding: 0.75rem 1rem;
+  color: var(--ds-color-text, #0f172a);
+  text-decoration: none;
+  background-color: var(--ds-color-surface, #ffffff);
+  border-bottom: 1px solid var(--ds-color-border-subtle, #f1f5f9);
+}
+
+.list-group-item:last-child {
+  border-bottom: none;
+}
+
+.list-group-item-action {
+  width: 100%;
+  text-align: inherit;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.list-group-item-action:hover,
+.list-group-item-action:focus {
+  background-color: var(--ds-color-surface-hover, #f1f5f9);
+  color: var(--ds-color-text, #0f172a);
+}
+
+.table-light,
+.table-light > th,
+.table-light > td {
+  background-color: var(--ds-table-header-bg, var(--ds-color-surface-subtle, #f8fafc)) !important;
+  color: var(--ds-color-text-muted, #64748b) !important;
+}
+
+.bg-body,
+.bg-light-subtle {
+  background-color: var(--ds-color-surface, #ffffff) !important;
+  color: var(--ds-color-text, #0f172a) !important;
+}
+
+.bg-dark-subtle {
+  background-color: var(--ds-color-surface-hover, #e2e8f0) !important;
+  color: var(--ds-color-text, #0f172a) !important;
+}
+
+.text-primary-emphasis { color: var(--ds-color-primary, #1e40af) !important; }
+.text-warning-emphasis { color: var(--ds-color-warning, #b45309) !important; }
+.text-info-emphasis { color: var(--ds-color-info, #0369a1) !important; }
+
+[data-theme="dark"] .text-primary-emphasis,
+[data-theme="nigth"] .text-primary-emphasis,
+[data-theme="night"] .text-primary-emphasis {
+  color: #93c5fd !important;
+}
+
+[data-theme="dark"] .text-warning-emphasis,
+[data-theme="nigth"] .text-warning-emphasis,
+[data-theme="night"] .text-warning-emphasis {
+  color: #fcd34d !important;
+}
+
+[data-theme="dark"] .text-info-emphasis,
+[data-theme="nigth"] .text-info-emphasis,
+[data-theme="night"] .text-info-emphasis {
+  color: #7dd3fc !important;
+}
+
+[data-theme="dark"] .ds-sticky-action-bar,
+[data-theme="nigth"] .ds-sticky-action-bar,
+[data-theme="night"] .ds-sticky-action-bar {
+  background: rgba(21, 28, 46, 0.92);
+}
+
+[data-theme="dark"] .ds-callout-info,
+[data-theme="nigth"] .ds-callout-info,
+[data-theme="night"] .ds-callout-info {
+  background: var(--ds-color-info-bg);
+}
+
+[data-theme="dark"] .ds-callout-warning,
+[data-theme="nigth"] .ds-callout-warning,
+[data-theme="night"] .ds-callout-warning {
+  background: var(--ds-color-warning-bg);
+}
+
+[data-theme="dark"] .ds-callout-success,
+[data-theme="nigth"] .ds-callout-success,
+[data-theme="night"] .ds-callout-success {
+  background: var(--ds-color-success-bg);
+}

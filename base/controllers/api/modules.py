@@ -112,8 +112,8 @@ class ModulesAPIController:
 
         if success:
             request.app.reload()
-            return response.render_json({"message": message}, status_code=200)
-        return response.render_json({"error": message}, status_code=400)
+            return response.render_json({"success": True, "message": message}, status_code=200)
+        return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
     async def upload_module_to_update(request: Request, response: Response):
@@ -148,8 +148,8 @@ class ModulesAPIController:
         )
         if success:
             request.app.reload()
-            return response.render_json({"message": message})
-        return response.render_json({"error": message}), 400
+            return response.render_json({"success": True, "message": message})
+        return response.render_json({"success": False, "error": message}), 400
 
     @staticmethod
     async def upload_core_to_update(request: Request, response: Response):
@@ -180,8 +180,8 @@ class ModulesAPIController:
         )
         if success:
             request.app.reload()
-            return response.render_json({"message": message})
-        return response.render_json({"error": message}), 400
+            return response.render_json({"success": True, "message": message})
+        return response.render_json({"success": False, "error": message}), 400
 
     @staticmethod
     async def on_module_api(request: Request, response: Response):
@@ -360,143 +360,126 @@ class ModulesAPIController:
 
     @staticmethod
     async def get_hub_catalog_api(request: Request, response: Response):
-        """GET /api/base/modules/hub-catalog"""
+        """GET /api/base/modules/hub-catalog — Récupère le catalogue réel depuis Melodi Hub."""
+        from base.services.hub_client_service import HubClientService
         category = request.query.get("category")
         search = (request.query.get("search") or "").lower().strip()
 
-        # Catalog standard Melodi Hub
-        catalog = [
-            {
-                "slug": "melodi_invoicing",
-                "name": "Facturation & Devis",
-                "category": "commerce",
-                "category_label": "Commerce & Vente",
-                "version": "2.1.0",
-                "author": "MELODI Core Team",
-                "price": "Gratuit",
-                "rating": 4.9,
-                "downloads": 12450,
-                "description": "Émission des factures d'acompte, avoirs, devis et suivi des paiements.",
-                "icon": _url("icons", {"name": "receipt_long", "fill": "#0b5ed7"}),
-                "installed": request.app.module_manager.isInstall("melodi_invoicing"),
-                "download_url": "https://hub.melodi-erp.com/packages/melodi_invoicing.zip"
-            },
-            {
-                "slug": "melodi_crm",
-                "name": "CRM & Pipeline Commercial",
-                "category": "crm",
-                "category_label": "Relation Client",
-                "version": "1.8.4",
-                "author": "MELODI Core Team",
-                "price": "Gratuit",
-                "rating": 4.8,
-                "downloads": 8200,
-                "description": "Gestion des opportunités d'affaires, prospection et entonnoir de vente.",
-                "icon": _url("icons", {"name": "support_agent", "fill": "#10b981"}),
-                "installed": request.app.module_manager.isInstall("melodi_crm"),
-                "download_url": "https://hub.melodi-erp.com/packages/melodi_crm.zip"
-            },
-            {
-                "slug": "melodi_stock",
-                "name": "Stocks & Entrepôts",
-                "category": "stock",
-                "category_label": "Logistique",
-                "version": "1.5.0",
-                "author": "MELODI Core Team",
-                "price": "Gratuit",
-                "rating": 4.7,
-                "downloads": 6120,
-                "description": "Gestion multi-dépôts, mouvements d'entrées/sorties et alertes d'inventaire.",
-                "icon": _url("icons", {"name": "inventory_2", "fill": "#f59e0b"}),
-                "installed": request.app.module_manager.isInstall("melodi_stock"),
-                "download_url": "https://hub.melodi-erp.com/packages/melodi_stock.zip"
-            },
-            {
-                "slug": "melodi_pos",
-                "name": "Point de Vente (POS / Caisse)",
-                "category": "pos",
-                "category_label": "Point de Vente",
-                "version": "2.0.1",
-                "author": "MELODI Core Team",
-                "price": "Gratuit",
-                "rating": 4.9,
-                "downloads": 9540,
-                "description": "Terminal de caisse tactile ultra-rapide pour vente au comptoir et tickets de caisse.",
-                "icon": _url("icons", {"name": "point_of_sale", "fill": "#6366f1"}),
-                "installed": request.app.module_manager.isInstall("melodi_pos"),
-                "download_url": "https://hub.melodi-erp.com/packages/melodi_pos.zip"
-            },
-            {
-                "slug": "melodi_restaurant",
-                "name": "Restauration & Cuisine KDS",
-                "category": "restaurant",
-                "category_label": "Métiers Spécifiques",
-                "version": "1.3.2",
-                "author": "MELODI Core Team",
-                "price": "Gratuit",
-                "rating": 4.9,
-                "downloads": 4310,
-                "description": "Plan de salle interactif, commandes à table et écran cuisine KDS.",
-                "icon": _url("icons", {"name": "restaurant", "fill": "#ec4899"}),
-                "installed": request.app.module_manager.isInstall("melodi_restaurant"),
-                "download_url": "https://hub.melodi-erp.com/packages/melodi_restaurant.zip"
-            },
-            {
-                "slug": "melodi_accounting",
-                "name": "Comptabilité Générale OHADA",
-                "category": "accounting",
-                "category_label": "Comptabilité & Finance",
-                "version": "1.9.0",
-                "author": "Byt3Lab Finance",
-                "price": "Gratuit",
-                "rating": 4.8,
-                "downloads": 5740,
-                "description": "Grand livre, balance générale, journaux comptables et bilan OHADA conforme.",
-                "icon": _url("icons", {"name": "account_balance", "fill": "#14b8a6"}),
-                "installed": request.app.module_manager.isInstall("melodi_accounting"),
-                "download_url": "https://hub.melodi-erp.com/packages/melodi_accounting.zip"
-            },
-            {
-                "slug": "melodi_hr",
-                "name": "Ressources Humaines & Paie",
-                "category": "hr",
-                "category_label": "Ressources Humaines",
-                "version": "1.2.0",
-                "author": "MELODI Community",
-                "price": "Gratuit",
-                "rating": 4.6,
-                "downloads": 3890,
-                "description": "Gestion des contrats, congés, fiches de paie et organigramme.",
-                "icon": _url("icons", {"name": "badge", "fill": "#8b5cf6"}),
-                "installed": request.app.module_manager.isInstall("melodi_hr"),
-                "download_url": "https://hub.melodi-erp.com/packages/melodi_hr.zip"
-            }
-        ]
+        hub_service = HubClientService(request.module)
+        store_data = await hub_service.fetch_store()
+        if store_data.get("status") == "error":
+            return response.render_json({
+                "success": False,
+                "error": store_data.get("error", "Impossible de contacter Melodi Hub."),
+                "hub_url": store_data.get("hub_url"),
+                "data": [],
+            }, status_code=200)
 
-        filtered = []
-        for m in catalog:
-            if category and category != 'all' and m["category"] != category:
+        raw_modules = store_data.get("modules") or []
+        catalog = []
+        for mod in raw_modules:
+            slug = mod.get("slug") or ""
+            name = mod.get("name") or slug
+            description = mod.get("description") or ""
+            mod_category = mod.get("category") or mod.get("type_distribution") or "standard"
+            if category and category != "all" and mod_category != category:
                 continue
-            if search and search not in m["name"].lower() and search not in m["description"].lower():
+            if search and search not in name.lower() and search not in slug.lower() and search not in description.lower():
                 continue
-            filtered.append(m)
 
-        return response.render_json({"success": True, "data": filtered})
+            publisher = mod.get("publisher") or {}
+            commercial = mod.get("commercial") or {}
+            catalog.append({
+                "module_id": mod.get("module_id"),
+                "slug": slug,
+                "name": name,
+                "category": mod_category,
+                "category_label": mod.get("type_distribution", "central").capitalize(),
+                "version": mod.get("latest_version") or "1.0.0",
+                "author": publisher.get("name") or mod.get("author") or "Éditeur tiers",
+                "publisher": publisher,
+                "commercial": commercial,
+                "documentation_url": mod.get("documentation_url"),
+                "support_url": mod.get("support_url"),
+                "description": description,
+                "icon": mod.get("logo_path") or _url("icons", {"name": "extension", "fill": "#4f46e5"}),
+                "installed": request.app.module_manager.isInstall(slug) if slug else False,
+                "download_url": mod.get("download_url") or "",
+                "signature_hash": mod.get("signature_hash") or "",
+                "releases": mod.get("releases") or [],
+            })
+
+        return response.render_json({
+            "success": True,
+            "hub_url": store_data.get("hub_url"),
+            "data": catalog,
+        })
 
     @staticmethod
     async def get_updates_api(request: Request, response: Response):
-        """GET /api/base/modules/updates"""
+        """GET /api/base/modules/updates — Vérifie les mises à jour réelles Core & Modules via Melodi Hub."""
+        from base.services.hub_client_service import HubClientService
+        target_platform = request.query.get("target_platform") or request.query.get("platform")
+        hub_service = HubClientService(request.module)
+        updates_data = await hub_service.check_updates(target_platform=target_platform)
+
+        base_infos = request.app.module_manager.get_module_infos("base") or {}
+        current_core = base_infos.get("version") or getattr(request.app.config, "APP_VERSION", "0.1.0")
+
+        if updates_data.get("status") == "error":
+            return response.render_json({
+                "success": False,
+                "error": updates_data.get("error", "Impossible de contacter Melodi Hub."),
+                "hub_url": updates_data.get("hub_url"),
+                "core": {
+                    "current_version": current_core,
+                    "latest_version": current_core,
+                    "is_up_to_date": True,
+                    "is_docker": is_docker(request.app),
+                    "release_notes": "",
+                    "download_url": "",
+                    "signature_hash": "",
+                },
+                "modules": [],
+            })
+
+        core_update = updates_data.get("core_update")
+        core_releases = updates_data.get("core_releases") or []
+        latest_core = (
+            (core_update or {}).get("version")
+            or (core_releases[0].get("version") if core_releases else None)
+            or current_core
+        )
         core_info = {
-            "current_version": "2.0.0",
-            "latest_version": "2.0.0",
-            "is_up_to_date": True,
-            "release_notes": "Version stable de MELODI avec architecture Module-as-SPA complète."
+            "current_version": current_core,
+            "latest_version": latest_core,
+            "is_up_to_date": core_update is None,
+            "is_docker": is_docker(request.app),
+            "release_notes": (core_update or {}).get("release_notes") or "",
+            "download_url": (core_update or {}).get("download_url") or "",
+            "signature_hash": (core_update or {}).get("signature_hash") or "",
         }
+
         module_updates = []
+        for up in (updates_data.get("module_updates") or []):
+            module_updates.append({
+                "module": up.get("module_slug") or up.get("name"),
+                "module_slug": up.get("module_slug") or up.get("name"),
+                "name": up.get("name") or up.get("module_slug"),
+                "current": up.get("current_version", "0.0.0"),
+                "current_version": up.get("current_version", "0.0.0"),
+                "latest": up.get("latest_version", "0.0.0"),
+                "latest_version": up.get("latest_version", "0.0.0"),
+                "release_notes": up.get("release_notes") or "",
+                "download_url": up.get("download_url") or "",
+                "signature_hash": up.get("signature_hash") or "",
+            })
+
         return response.render_json({
             "success": True,
+            "hub_url": updates_data.get("hub_url"),
             "core": core_info,
-            "modules": module_updates
+            "modules": module_updates,
         })
 
 __all__ = ["ModulesAPIController"]

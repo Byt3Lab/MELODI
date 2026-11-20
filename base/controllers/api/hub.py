@@ -91,13 +91,20 @@ class BaseHubAPIController:
         json_body = request.json or {}
         form = request.form or {}
         download_url = json_body.get("download_url") or form.get("download_url")
-        module_hash = json_body.get("module_hash") or form.get("module_hash")
+        module_hash = (
+            json_body.get("module_hash")
+            or json_body.get("hash")
+            or json_body.get("signature_hash")
+            or form.get("module_hash")
+            or form.get("hash")
+            or form.get("signature_hash")
+        )
         allow_update = str(json_body.get("allow_update", form.get("allow_update", "true"))).lower() == "true"
         allow_upgrade = str(json_body.get("allow_upgrade", form.get("allow_upgrade", "true"))).lower() == "true"
         allow_backup = str(json_body.get("allow_backup", form.get("allow_backup", "true"))).lower() == "true"
 
         if not download_url:
-            return response.render_json({"error": "URL de téléchargement du module manquante."}, status_code=400)
+            return response.render_json({"success": False, "error": "URL de téléchargement du module manquante."}, status_code=400)
 
         service = HubClientService(request.module)
         success, message = await service.download_and_install_module(
@@ -108,8 +115,8 @@ class BaseHubAPIController:
 
         if success:
             request.app.reload()
-            return response.render_json({"message": message}, status_code=200)
-        return response.render_json({"error": message}, status_code=400)
+            return response.render_json({"success": True, "message": message}, status_code=200)
+        return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
     async def update_remote_core_api(request: Request, response: Response):
@@ -118,17 +125,24 @@ class BaseHubAPIController:
                 "base.docker_core_update_blocked",
                 "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker."
             )
-            return response.render_json({"error": error_msg}, status_code=403)
+            return response.render_json({"success": False, "error": error_msg}, status_code=403)
 
         json_body = request.json or {}
         form = request.form or {}
         download_url = json_body.get("download_url") or form.get("download_url")
-        module_hash = json_body.get("module_hash") or form.get("module_hash")
+        module_hash = (
+            json_body.get("module_hash")
+            or json_body.get("hash")
+            or json_body.get("signature_hash")
+            or form.get("module_hash")
+            or form.get("hash")
+            or form.get("signature_hash")
+        )
         allow_upgrade = str(json_body.get("allow_upgrade", form.get("allow_upgrade", "false"))).lower() == "true"
         allow_backup = str(json_body.get("allow_backup", form.get("allow_backup", "true"))).lower() == "true"
 
         if not download_url:
-            return response.render_json({"error": "URL de téléchargement du Core manquante."}, status_code=400)
+            return response.render_json({"success": False, "error": "URL de téléchargement du Core manquante."}, status_code=400)
 
         service = HubClientService(request.module)
         success, message = await service.download_and_update_core(
@@ -139,8 +153,8 @@ class BaseHubAPIController:
 
         if success:
             request.app.reload()
-            return response.render_json({"message": message}, status_code=200)
-        return response.render_json({"error": message}, status_code=400)
+            return response.render_json({"success": True, "message": message}, status_code=200)
+        return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
     async def generate_token_api(request: Request, response: Response):

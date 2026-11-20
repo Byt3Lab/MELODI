@@ -1,14 +1,11 @@
 // @ts-nocheck
 import { MelodiRouter } from '/static/base/melodiJS/index.js';
 import { GeneralSettingsView } from './views/GeneralSettingsView.js';
-import { OrgSettingsView } from './views/OrgSettingsView.js';
+import { WebSitesSettingsView } from './views/WebSitesSettingsView.js';
 import { AuthExtensionsSettingsView } from './views/AuthExtensionsSettingsView.js';
 import { ServicesSettingsView } from './views/ServicesSettingsView.js';
-import { StorageSettingsView } from './views/StorageSettingsView.js';
 import { CacheSettingsView } from './views/CacheSettingsView.js';
 import { TasksSettingsView } from './views/TasksSettingsView.js';
-import { EmailSettingsView } from './views/EmailSettingsView.js';
-import { HubSettingsView } from './views/HubSettingsView.js';
 
 export const router = new MelodiRouter({
   mode: 'hash',
@@ -24,9 +21,14 @@ export const router = new MelodiRouter({
       component: GeneralSettingsView,
     },
     {
-      path: '/organization',
-      name: 'settings-organization',
-      component: OrgSettingsView,
+      path: '/websites',
+      name: 'settings-websites',
+      component: WebSitesSettingsView,
+    },
+    {
+      path: '/web-sites',
+      name: 'settings-web-sites',
+      component: WebSitesSettingsView,
     },
     {
       path: '/auth-extensions',
@@ -39,24 +41,9 @@ export const router = new MelodiRouter({
       component: ServicesSettingsView,
     },
     {
-      path: '/process-manager',
-      name: 'settings-process-manager',
-      component: ServicesSettingsView,
-    },
-    {
-      path: '/websocket',
-      name: 'settings-websocket',
-      component: ServicesSettingsView,
-    },
-    {
       path: '/server',
       name: 'settings-server',
       component: ServicesSettingsView,
-    },
-    {
-      path: '/storage',
-      name: 'settings-storage',
-      component: StorageSettingsView,
     },
     {
       path: '/cache',
@@ -67,16 +54,6 @@ export const router = new MelodiRouter({
       path: '/tasks',
       name: 'settings-tasks',
       component: TasksSettingsView,
-    },
-    {
-      path: '/email',
-      name: 'settings-email',
-      component: EmailSettingsView,
-    },
-    {
-      path: '/hub',
-      name: 'settings-hub',
-      component: HubSettingsView,
     },
     {
       path: '*',

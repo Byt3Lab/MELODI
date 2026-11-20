@@ -3,6 +3,44 @@
 // =============================================================================
 
 .settings-spa-root {
+  .settings-nav-card {
+    @media (min-width: 992px) {
+      position: sticky;
+      top: 85px;
+    }
+
+    @media (max-width: 991.98px) {
+      display: flex;
+      flex-direction: row !important;
+      align-items: center;
+      gap: 0.35rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+
+      .settings-nav-group-label {
+        display: none !important;
+      }
+
+      .settings-nav-group {
+        flex-direction: row !important;
+        margin-bottom: 0 !important;
+        gap: 0.35rem !important;
+        flex-shrink: 0;
+      }
+
+      .ds-sidebar-item {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 0.45rem 0.75rem;
+      }
+    }
+  }
+
   .ds-sidebar-item {
     display: flex;
     align-items: center;

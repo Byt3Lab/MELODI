@@ -168,11 +168,14 @@
   --ds-color-info-subtle:    var(--ds-primitive-sky-50);
   --ds-color-info-border:    #bae6fd;
 
-  /* ── 8. Tokens de Composants Spécifiques ───────────────────────────────── */
+  /* ── 8. Tokens de Composants & Ergonomie Mobile ────────────────────────── */
   --ds-btn-height-sm: 32px;
   --ds-btn-height-md: 40px;
   --ds-btn-height-lg: 48px;
   --ds-btn-radius:    var(--ds-radius-md);
+  --ds-touch-target-min: 42px;
+  --ds-bottom-nav-height: 62px;
+  --ds-safe-area-bottom: env(safe-area-inset-bottom, 0px);
 
   --ds-card-radius:   var(--ds-radius-lg);
   --ds-card-shadow:   var(--ds-shadow-sm);
@@ -190,9 +193,9 @@
 }
 
 /* ── 9. Support Natif du Thème Sombre (Dark Mode) dans Tokens ────────────── */
-[data-theme="dark"],
-[data-theme="nigth"],
-[data-theme="night"] {
+html[data-theme="dark"],
+html[data-theme="nigth"],
+html[data-theme="night"] {
   --ds-color-primary:        #3b82f6;
   --ds-color-primary-hover:  #60a5fa;
   --ds-color-primary-active: #2563eb;
@@ -210,8 +213,8 @@
   --ds-color-surface-active: #2d3f5b;
 
   --ds-color-text:           #f8fafc;
-  --ds-color-text-muted:     #94a3b8;
-  --ds-color-text-subtle:    #64748b;
+  --ds-color-text-muted:     #a3b3c9;
+  --ds-color-text-subtle:    #8496ae;
   --ds-color-text-inverse:   #0f172a;
 
   --ds-color-border:         #2d3b55;
@@ -249,7 +252,7 @@
 }
 
 /* ── 10. Support du Thème Clair (Light Mode) dans Tokens ─────────────────── */
-[data-theme="light"] {
+html[data-theme="light"] {
   --ds-color-primary:        #1d4ed8;
   --ds-color-primary-hover:  #1e40af;
   --ds-color-primary-active: #172554;

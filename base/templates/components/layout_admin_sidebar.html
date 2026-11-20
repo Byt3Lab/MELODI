@@ -19,12 +19,12 @@ Macro : icône d'un item de navigation
 Paramètres : item (dict), size (px string, ex. "20px")
 ───────────────────────────────────────────────────────────────── #}
 {% macro nav_icon(item, size="18px") %}
-<span class="ds-nav-icon-wrapper d-inline-flex align-items-center justify-content-center me-2" style="width:20px;height:20px;flex-shrink:0;">
+<span class="ds-nav-icon-wrapper d-inline-flex align-items-center justify-content-center me-2" style="width:20px;height:20px;flex-shrink:0;" aria-hidden="true">
 {% if item.get('icon_url') %}
-<img src="{{ item.icon_url }}" class="ds-sidebar-icon-img" style="width:{{ size }};height:{{ size }};object-fit:contain;">
+<img src="{{ item.icon_url }}" alt="" class="ds-sidebar-icon-img" style="width:{{ size }};height:{{ size }};object-fit:contain;">
 {% elif item.get('icon') %}
 {% if 'name=' in item.icon %}
-<img src="/static_base_icons?{{ item.icon }}" class="ds-sidebar-icon-img"
+<img src="/static_base_icons?{{ item.icon }}" alt="" class="ds-sidebar-icon-img"
     style="width:{{ size }};height:{{ size }};object-fit:contain;">
 {% else %}
 <i class="{{ item.icon }}" style="font-size:{{ size }};"></i>
@@ -213,6 +213,14 @@ SIDEBAR MOBILE (Offcanvas / Drawer)
     </div>
 
     <div class="offcanvas-body ds-offcanvas-body p-0 d-flex flex-column">
+        <div class="px-3 pt-3 pb-2 border-bottom border-secondary">
+            <div class="position-relative">
+                <input type="search" id="mobileMenuSearch" class="ds-input ds-input-sm w-100 ps-4 mobile-menu-search-input"
+                    placeholder="{{ t('base.rechercher_menu', 'Rechercher un menu...') }}"
+                    aria-label="{{ t('base.rechercher_menu', 'Rechercher un menu...') }}">
+                <img src="/static_base_icons?name=search&fill=%2394a3b8" alt="" class="position-absolute top-50 start-0 translate-middle-y ms-2" style="width:15px;height:15px;pointer-events:none;">
+            </div>
+        </div>
         <div class="sidebar-menu ds-sidebar-menu">
             {{ nav_menu(registry.get_zone('navigation', user=user), 'mob_') }}
         </div>

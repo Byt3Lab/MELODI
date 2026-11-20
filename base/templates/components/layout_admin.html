@@ -20,7 +20,7 @@ admin_content → contenu principal de la page
 
 {# Variables de session/contexte #}
 {% set user = current_user %}
-{% set theme = "light" %}
+{% set theme = active_theme|default('melodi') %}
 
 
 {% if user_is_authenticated %}
@@ -30,15 +30,15 @@ admin_content → contenu principal de la page
     <div id="admin-main">
         <!-- MELODI_CHILDREN:header -->
 
-        <main class="p-lg-4 p-md-2">
+        <main id="main-content" tabindex="-1" class="admin-content">
             <!-- MELODI_CHILDREN:admin_content -->
         </main>
 
-        <footer class="mt-auto py-3 px-4 border-top bg-white">
+        <footer class="admin-footer mt-auto py-3 px-3 px-md-4 border-top">
             {% if running_config is defined and running_config %}
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom" style="font-size: 0.76rem;">
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <span class="d-inline-flex align-items-center gap-1 fw-semibold text-secondary">
+                    <span class="d-inline-flex align-items-center gap-1 fw-semibold text-muted">
                         <span class="badge rounded-pill {% if running_config.env == 'prod' %}bg-success{% else %}bg-primary{% endif %} px-2 py-1" style="font-size: 0.65rem; letter-spacing: 0.03em;">
                             {{ (running_config.env|default('dev'))|upper }}
                         </span>
@@ -94,6 +94,31 @@ admin_content → contenu principal de la page
         </footer>
     </div>
 </div>
+
+{# ── Barre de navigation basse mobile (< 992px) ── #}
+{% set cur_path = request.path if request else '' %}
+<nav class="admin-mobile-bottom-nav d-lg-none" aria-label="{{ t('base.navigation_mobile', 'Navigation rapide mobile') }}">
+    <a href="/admin" class="mobile-nav-item {% if cur_path == '/admin' or cur_path == '/admin/' %}active{% endif %}">
+        <img src="/static_base_icons?name=dashboard" alt="" class="mobile-nav-icon">
+        <span>{{ t('common.dashboard', 'Accueil') }}</span>
+    </a>
+    <a href="/admin/base/modules" class="mobile-nav-item {% if '/modules' in cur_path %}active{% endif %}">
+        <img src="/static_base_icons?name=extension" alt="" class="mobile-nav-icon">
+        <span>{{ t('common.modules', 'Modules') }}</span>
+    </a>
+    <button type="button" class="mobile-nav-item mobile-nav-menu-btn" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="{{ t('base.ouvrir_le_menu', 'Ouvrir le menu complet') }}">
+        <img src="/static_base_icons?name=menu" alt="" class="mobile-nav-icon">
+        <span>{{ t('common.menu', 'Menu') }}</span>
+    </button>
+    <a href="/admin/base/settings" class="mobile-nav-item {% if '/settings' in cur_path %}active{% endif %}">
+        <img src="/static_base_icons?name=settings" alt="" class="mobile-nav-icon">
+        <span>{{ t('common.settings', 'Paramètres') }}</span>
+    </a>
+    <a href="/admin/base/profile" class="mobile-nav-item {% if '/profile' in cur_path %}active{% endif %}">
+        <img src="/static_base_icons?name=person" alt="" class="mobile-nav-icon">
+        <span>{{ t('base.profil', 'Profil') }}</span>
+    </a>
+</nav>
 
 {% if user and user.branches %}
 {# Modal de sélection d'agence #}

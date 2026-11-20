@@ -938,13 +938,14 @@
                   <h6 class="fw-bold mb-0">[[ m.name ]]</h6>
                   <div class="small text-muted">Par [[ m.author ]]</div>
                 </div>
-                <span class="badge bg-success-subtle text-success-emphasis">[[ m.price ]]</span>
-              </div>
-              <p class="text-muted small mb-3" style="min-height: 48px;">[[ m.description ]]</p>
-              <div class="d-flex justify-content-between align-items-center small text-muted mb-3">
-                <span>⭐ [[ m.rating ]]</span>
-                <span>📥 [[ m.downloads ]] tél.</span>
                 <span class="badge bg-light text-dark border">v[[ m.version ]]</span>
+              </div>
+              <p class="text-muted small mb-2" style="min-height: 48px;">[[ m.description ]]</p>
+              <div v-if="m.commercial && (m.commercial.terms || m.commercial.pricing_url)" class="small text-muted mb-3 p-2 rounded bg-light border">
+                <div v-if="m.commercial.terms" class="mb-1">[[ m.commercial.terms ]]</div>
+                <a v-if="m.commercial.pricing_url" :href="m.commercial.pricing_url" target="_blank" rel="noopener noreferrer" class="text-primary fw-semibold text-decoration-none">
+                  Infos éditeur &rarr;
+                </a>
               </div>
             </div>
             <div class="pt-3 border-top d-flex justify-content-between align-items-center">
@@ -1062,24 +1063,40 @@
     <div class="ds-card p-4 mb-4 shadow-sm">
       <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
         <h5 class="fw-bold m-0">MELODI ERP Core Platform</h5>
-        <span class="badge bg-success">Version Stable à Jour</span>
+        <span v-if="coreInfo.is_up_to_date" class="badge bg-success">Version Stable à Jour</span>
+        <span v-else class="badge bg-warning text-dark">Mise à jour disponible (v[[ coreInfo.latest_version ]])</span>
       </div>
       <div class="row g-3 align-items-center">
-        <div class="col-md-4">
+        <div class="col-md-3">
           <div class="text-muted small">Version Installée</div>
           <div class="fw-bold font-monospace">[[ coreInfo.current_version ]]</div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
           <div class="text-muted small">Dernière Version Disponible</div>
           <div class="fw-bold font-monospace">[[ coreInfo.latest_version ]]</div>
         </div>
-        <div class="col-md-4 text-end">
+        <div class="col-md-6 text-end d-flex justify-content-end gap-2 flex-wrap">
           <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" :disabled="checking" @click="checkUpdates">
             <span v-if="checking">
               <span class="spinner-border spinner-border-sm me-1"></span> Vérification...
             </span>
             <span v-else>🔄 Vérifier maintenant</span>
           </button>
+          <button
+            v-if="!coreInfo.is_up_to_date && !coreInfo.is_docker && coreInfo.download_url"
+            type="button"
+            class="ds-btn ds-btn-sm ds-btn-primary"
+            :disabled="updatingTarget === 'core'"
+            @click="runCoreUpdate"
+          >
+            <span v-if="updatingTarget === 'core'">
+              <span class="spinner-border spinner-border-sm me-1"></span> Mise à jour Core...
+            </span>
+            <span v-else>Mettre à jour le Core (v[[ coreInfo.latest_version ]])</span>
+          </button>
+          <a href="/admin/base/update" class="ds-btn ds-btn-sm ds-btn-outline-secondary text-decoration-none">
+            Console Core / Upload ZIP
+          </a>
         </div>
       </div>
     </div>
@@ -1103,18 +1120,18 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="up in modulesUpdates" :key="up.module">
-              <td>[[ up.module ]]</td>
-              <td class="font-monospace">[[ up.current ]]</td>
-              <td class="font-monospace fw-bold text-success">[[ up.latest ]]</td>
+            <tr v-for="up in modulesUpdates" :key="up.module_slug || up.module">
+              <td>[[ up.name || up.module_slug || up.module ]]</td>
+              <td class="font-monospace">[[ up.current_version || up.current ]]</td>
+              <td class="font-monospace fw-bold text-success">[[ up.latest_version || up.latest ]]</td>
               <td class="text-end">
                 <button
                   type="button"
                   class="ds-btn ds-btn-sm ds-btn-primary"
-                  :disabled="updatingTarget === up.module"
-                  @click="runUpdate(up.module)"
+                  :disabled="updatingTarget === (up.module_slug || up.module)"
+                  @click="runUpdate(up)"
                 >
-                  <span v-if="updatingTarget === up.module">
+                  <span v-if="updatingTarget === (up.module_slug || up.module)">
                     <span class="spinner-border spinner-border-sm me-1"></span> Mise à jour...
                   </span>
                   <span v-else>Mettre à jour</span>

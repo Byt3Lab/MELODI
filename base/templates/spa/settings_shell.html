@@ -31,35 +31,40 @@
 <!-- Templates serveur pré-traduits via Jinja2 pour MelodiJS                 -->
 <!-- ======================================================================= -->
 
-<!-- 1. VUE GÉNÉRALE & SYSTÈME -->
+<!-- 1. VUE D'ENSEMBLE & CONFIGURATION INSTANCE -->
 <template id="tpl-settings-general">
   <div class="settings-view">
     <div class="ds-card p-4 shadow-sm mb-4">
       <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
         <div>
           <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
-            {{ t('settings.general_title', 'Vue d\'Ensemble & Configuration Système') }}
+            {{ t('settings.general_title', 'Vue d\'Ensemble & Configuration de l\'Instance') }}
           </h4>
           <p class="text-muted small mb-0">
-            {{ t('settings.general_subtitle', 'Définissez les paramètres généraux de l\'application et l\'environnement de production.') }}
+            {{ t('settings.general_subtitle', 'Définissez le nom de votre organisation, l\'identité visuelle, l\'e-mail des alertes système et les paramètres généraux.') }}
           </p>
         </div>
       </div>
 
       <form @submit.prevent="save">
-        <div class="row g-3">
+        <h6 class="fw-bold text-primary mb-3">1. {{ t('settings.instance_identity', 'Identification & Notifications Système') }}</h6>
+        <div class="row g-3 mb-4">
           <div class="col-md-6">
-            <label class="form-label fw-bold">{{ t('settings.app_name', 'Nom de l\'application ERP') }}</label>
-            <input type="text" class="ds-input w-100" v-model="form.app_name" required />
+            <label class="form-label fw-bold">{{ t('settings.org_name', 'Nom de l\'organisation / ERP') }}</label>
+            <input type="text" class="ds-input w-100" v-model="form.org_name" required placeholder="Ex: MELODI ERP" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">{{ t('settings.system_email', 'Email notifications système') }}</label>
+            <input type="email" class="ds-input w-100" v-model="form.system_email" placeholder="alertes@entreprise.com" />
+            <div class="form-text small text-muted">
+              {{ t('settings.system_email_help', 'Utilisé pour recevoir les alertes critiques et informations système importantes.') }}
+            </div>
           </div>
           <div class="col-md-6">
             <label class="form-label fw-bold">{{ t('settings.timezone', 'Fuseau horaire par défaut') }}</label>
             <select class="ds-input w-100" id="system-timezone" name="timezone" v-model="form.timezone" required>
               <option value="">{{ t('base.choisir_un_fuseau', '-- Sélectionner un fuseau horaire --') }}</option>
-              <option v-for="tz in timezones" :key="tz" :value="tz">
-                [[ tz ]]
-              </option>
-              <!-- Fallbacks si non encore chargé -->
+              <option v-for="tz in timezones" :key="tz" :value="tz">[[ tz ]]</option>
               <option v-if="!timezones.length" value="Africa/Douala">Africa/Douala</option>
               <option v-if="!timezones.length" value="Europe/Paris">Europe/Paris</option>
               <option v-if="!timezones.length" value="UTC">UTC</option>
@@ -69,8 +74,8 @@
             <label class="form-label fw-bold">{{ t('settings.date_format', 'Format d\'affichage des dates') }}</label>
             <input type="text" class="ds-input w-100" v-model="form.date_format" required />
           </div>
-          <div class="col-md-6 d-flex align-items-center mt-4">
-            <div class="form-check form-switch me-4">
+          <div class="col-12 d-flex flex-wrap align-items-center gap-4 mt-2">
+            <div class="form-check form-switch">
               <input class="form-check-input" type="checkbox" id="debugModeSwitch" v-model="form.debug_mode" />
               <label class="form-check-label fw-semibold" for="debugModeSwitch">
                 {{ t('settings.debug_mode', 'Mode Débogage (Debug)') }}
@@ -85,6 +90,57 @@
           </div>
         </div>
 
+        <h6 class="fw-bold text-primary mb-3 pt-3 border-top">2. {{ t('settings.org_media_info', 'Identité Visuelle') }}</h6>
+        <div class="row g-4 mb-4">
+          <div class="col-md-6">
+            <div class="ds-card p-3 border rounded-3 h-100" style="background-color: var(--ds-color-bg-subtle, #f8fafc);">
+              <label class="form-label fw-bold d-block mb-2">
+                {{ t('settings.org_logo', 'Logo de l\'Organisation') }}
+              </label>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="border rounded p-2 bg-white d-flex align-items-center justify-content-center shadow-sm" style="width: 110px; height: 80px; overflow: hidden;">
+                  <img :src="form.org_logo_url || '/static/base/melodi.png'" alt="Logo Preview" class="img-fluid" style="max-height: 100%; object-fit: contain;" />
+                </div>
+                <div class="d-flex flex-column gap-2">
+                  <label class="ds-btn ds-btn-sm ds-btn-outline-primary mb-0 cursor-pointer d-inline-flex align-items-center gap-1" :class="{ disabled: uploadingLogo }" style="cursor: pointer;">
+                    <span v-if="uploadingLogo" class="spinner-border spinner-border-sm"></span>
+                    <img v-else src="/static_base_icons?name=upload&fill=%230284c7" style="width: 14px; height: 14px;" />
+                    <span>{{ t('base.televerser_un_logo', 'Téléverser un logo') }}</span>
+                    <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="d-none" @change="uploadLogo($event)" :disabled="uploadingLogo" />
+                  </label>
+                </div>
+              </div>
+              <p class="text-muted small mb-0" style="font-size: 0.78rem;">
+                Format recommandé : PNG ou SVG transparent, dimensions minimales 250×80 px.
+              </p>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="ds-card p-3 border rounded-3 h-100" style="background-color: var(--ds-color-bg-subtle, #f8fafc);">
+              <label class="form-label fw-bold d-block mb-2">
+                {{ t('settings.org_favicon', 'Favicon (Icône de navigation)') }}
+              </label>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="border rounded p-2 bg-white d-flex align-items-center justify-content-center shadow-sm" style="width: 70px; height: 70px; overflow: hidden;">
+                  <img :src="form.org_favicon_url || '/static/base/icon.png'" alt="Favicon Preview" style="width: 36px; height: 36px; object-fit: contain;" />
+                </div>
+                <div class="d-flex flex-column gap-2">
+                  <label class="ds-btn ds-btn-sm ds-btn-outline-primary mb-0 cursor-pointer d-inline-flex align-items-center gap-1" :class="{ disabled: uploadingFavicon }" style="cursor: pointer;">
+                    <span v-if="uploadingFavicon" class="spinner-border spinner-border-sm"></span>
+                    <img v-else src="/static_base_icons?name=upload&fill=%230284c7" style="width: 14px; height: 14px;" />
+                    <span>{{ t('base.televerser_un_favicon', 'Téléverser une icône') }}</span>
+                    <input type="file" accept="image/png,image/x-icon,image/svg+xml,image/webp" class="d-none" @change="uploadFavicon($event)" :disabled="uploadingFavicon" />
+                  </label>
+                </div>
+              </div>
+              <p class="text-muted small mb-0" style="font-size: 0.78rem;">
+                Format recommandé : ICO ou PNG carré (32×32 ou 64×64 px).
+              </p>
+            </div>
+          </div>
+        </div>
+
         <div class="d-flex justify-content-end mt-4 pt-3 border-top">
           <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
             <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
@@ -94,11 +150,10 @@
       </form>
     </div>
 
-    <!-- Aperçu rapide des services actifs -->
     <div class="ds-card p-4 shadow-sm">
       <h5 class="fw-bold mb-3">{{ t('settings.services_overview', 'Statut des Moteurs de Base') }}</h5>
       <div class="row g-3">
-        <div class="col-md-4" v-for="srv in services" :key="srv.id">
+        <div class="col-md-6" v-for="srv in services" :key="srv.id">
           <div class="stat-card h-100">
             <div class="d-flex justify-content-between align-items-start mb-2">
               <span class="fw-bold">[[ srv.name ]]</span>
@@ -112,174 +167,6 @@
     </div>
   </div>
 </template>
-
-<!-- 2. VUE ORGANISATION & SIÈGE -->
-<template id="tpl-settings-org">
-  <div class="settings-view">
-    <div class="ds-card p-4 shadow-sm">
-      <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
-        <div>
-          <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
-            {{ t('settings.org_title', 'Organisation & Siège Social') }}
-          </h4>
-          <p class="text-muted small mb-0">
-            {{ t('settings.org_subtitle', 'Renseignez l\'identité juridique, le siège, les coordonnées et les éléments visuels de votre entreprise.') }}
-          </p>
-        </div>
-      </div>
-
-      <form @submit.prevent="save">
-        <!-- Identité Commerciale & Juridique -->
-        <h5 class="fw-bold text-primary mb-3">1. {{ t('settings.org_legal_info', 'Identité & Données Légales') }}</h5>
-        <div class="row g-3 mb-4">
-          <div class="col-md-6">
-            <label class="form-label fw-bold">{{ t('settings.org_name', 'Nom commercial / Raison sociale *') }}</label>
-            <input type="text" class="ds-input w-100" v-model="form.org_name" required />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-bold">{{ t('settings.org_legal_name', 'Dénomination légale officielle') }}</label>
-            <input type="text" class="ds-input w-100" v-model="form.org_legal_name" placeholder="Ex: Melodi Technologies SARL" />
-          </div>
-          <div class="col-md-4">
-            <label class="form-label fw-bold">{{ t('settings.org_tax_number', 'Numéro d\'Identifiant Fiscal (NIF)') }}</label>
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.org_tax_number" />
-          </div>
-          <div class="col-md-4">
-            <label class="form-label fw-bold">{{ t('settings.org_rccm', 'Registre du Commerce (RCCM)') }}</label>
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.org_rccm" />
-          </div>
-          <div class="col-md-4">
-            <label class="form-label fw-bold">{{ t('settings.org_capital', 'Capital social') }}</label>
-            <input type="text" class="ds-input w-100 font-monospace" v-model="form.org_capital" placeholder="Ex: 10 000 000 XAF" />
-          </div>
-        </div>
-
-        <!-- Localisation & Paramètres Régionaux -->
-        <h5 class="fw-bold text-primary mb-3">2. {{ t('settings.org_geo_info', 'Localisation & Référentiel Régional') }}</h5>
-        <div class="row g-3 mb-4">
-          <div class="col-md-4">
-            <label class="form-label fw-bold">{{ t('settings.org_country', 'Pays du siège *') }}</label>
-            <select class="ds-input w-100" v-model="form.org_country" required>
-              <option value="">{{ t('base.choisir_un_pays', '-- Sélectionner un pays --') }}</option>
-              <option v-for="c in countries" :key="c.country_code || c.code_iso" :value="c.country_code || c.code_iso">
-                [[ c.name ]] ([[ c.country_code || c.code_iso ]])
-              </option>
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label class="form-label fw-bold">{{ t('settings.org_timezone', 'Fuseau horaire *') }}</label>
-            <select class="ds-input w-100" id="system-timezone" name="timezone" v-model="form.timezone" required>
-              <option value="">{{ t('base.choisir_un_fuseau', '-- Sélectionner un fuseau --') }}</option>
-              <option v-for="tz in timezones" :key="tz" :value="tz">
-                [[ tz ]]
-              </option>
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label class="form-label fw-bold">{{ t('settings.org_currency', 'Devise principale de référence *') }}</label>
-            <select class="ds-input w-100 font-monospace" v-model="form.org_currency" required>
-              <option value="">{{ t('base.choisir_une_devise', '-- Sélectionner une devise --') }}</option>
-              <option v-for="cur in currencies" :key="cur.code" :value="cur.code">
-                [[ cur.code ]] - [[ cur.name ]] ([[ cur.symbol ]])
-              </option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Coordonnées de Contact -->
-        <h5 class="fw-bold text-primary mb-3">3. {{ t('settings.org_contact_info', 'Coordonnées & Siège Social') }}</h5>
-        <div class="row g-3 mb-4">
-          <div class="col-md-6">
-            <label class="form-label fw-bold">{{ t('settings.org_email', 'Adresse e-mail officielle') }}</label>
-            <input type="email" class="ds-input w-100" v-model="form.org_email" placeholder="contact@entreprise.com" />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-bold">{{ t('settings.org_phone', 'Téléphone principal') }}</label>
-            <input type="text" class="ds-input w-100" v-model="form.org_phone" placeholder="+237 600 000 000" />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-bold">{{ t('settings.org_website', 'Site web officiel') }}</label>
-            <input type="url" class="ds-input w-100" v-model="form.org_website" placeholder="https://entreprise.com" />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-bold">{{ t('settings.org_address', 'Adresse géographique complète du siège') }}</label>
-            <input type="text" class="ds-input w-100" v-model="form.org_address" placeholder="Rue, Quartier, Ville, Boîte Postale" />
-          </div>
-        </div>
-
-        <!-- Identité Graphique & Visuelle -->
-        <h5 class="fw-bold text-primary mb-3">4. {{ t('settings.org_media_info', 'Identité Visuelle') }}</h5>
-        <div class="row g-4 mb-4">
-          <!-- Carte Logo -->
-          <div class="col-md-6">
-            <div class="ds-card p-3 border rounded-3 h-100" style="background-color: var(--ds-color-bg-subtle, #f8fafc);">
-              <label class="form-label fw-bold d-block mb-2">
-                {{ t('settings.org_logo', 'Logo de l\'Organisation') }}
-              </label>
-              <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="border rounded p-2 bg-white d-flex align-items-center justify-content-center shadow-sm" style="width: 110px; height: 80px; overflow: hidden;">
-                  <img :src="logoPreview || '/static/base/melodi.png'" alt="Logo Preview" class="img-fluid" style="max-height: 100%; object-fit: contain;" />
-                </div>
-                <div class="d-flex flex-column gap-2">
-                  <label class="ds-btn ds-btn-sm ds-btn-outline-primary mb-0 cursor-pointer d-inline-flex align-items-center gap-1" :class="{ disabled: uploadingLogo }" style="cursor: pointer;">
-                    <span v-if="uploadingLogo" class="spinner-border spinner-border-sm"></span>
-                    <img v-else src="/static_base_icons?name=upload&fill=%230284c7" style="width: 14px; height: 14px;" />
-                    <span>{{ t('base.televerser_un_logo', 'Téléverser un logo') }}</span>
-                    <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="d-none" @change="onLogoSelected" :disabled="uploadingLogo" />
-                  </label>
-                  <button v-if="form.org_logo_url || form.org_logo_id" type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger d-inline-flex align-items-center gap-1" @click="removeLogo">
-                    <img src="/static_base_icons?name=delete&fill=%23dc2626" style="width: 14px; height: 14px;" />
-                    <span>{{ t('base.reinitialiser_logo', 'Réinitialiser') }}</span>
-                  </button>
-                </div>
-              </div>
-              <p class="text-muted small mb-0" style="font-size: 0.78rem;">
-                Format recommandé : PNG ou SVG transparent, dimensions minimales 250×80 px.
-              </p>
-            </div>
-          </div>
-
-          <!-- Carte Favicon -->
-          <div class="col-md-6">
-            <div class="ds-card p-3 border rounded-3 h-100" style="background-color: var(--ds-color-bg-subtle, #f8fafc);">
-              <label class="form-label fw-bold d-block mb-2">
-                {{ t('settings.org_favicon', 'Favicon (Icône de navigation)') }}
-              </label>
-              <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="border rounded p-2 bg-white d-flex align-items-center justify-content-center shadow-sm" style="width: 70px; height: 70px; overflow: hidden;">
-                  <img :src="faviconPreview || '/static/base/icon.png'" alt="Favicon Preview" style="width: 36px; height: 36px; object-fit: contain;" />
-                </div>
-                <div class="d-flex flex-column gap-2">
-                  <label class="ds-btn ds-btn-sm ds-btn-outline-primary mb-0 cursor-pointer d-inline-flex align-items-center gap-1" :class="{ disabled: uploadingFavicon }" style="cursor: pointer;">
-                    <span v-if="uploadingFavicon" class="spinner-border spinner-border-sm"></span>
-                    <img v-else src="/static_base_icons?name=upload&fill=%230284c7" style="width: 14px; height: 14px;" />
-                    <span>{{ t('base.televerser_un_favicon', 'Téléverser une icône') }}</span>
-                    <input type="file" accept="image/png,image/x-icon,image/svg+xml,image/webp" class="d-none" @change="onFaviconSelected" :disabled="uploadingFavicon" />
-                  </label>
-                  <button v-if="form.org_favicon_url || form.org_favicon_id" type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger d-inline-flex align-items-center gap-1" @click="removeFavicon">
-                    <img src="/static_base_icons?name=delete&fill=%23dc2626" style="width: 14px; height: 14px;" />
-                    <span>{{ t('base.reinitialiser_favicon', 'Réinitialiser') }}</span>
-                  </button>
-                </div>
-              </div>
-              <p class="text-muted small mb-0" style="font-size: 0.78rem;">
-                Format recommandé : ICO ou PNG carré (32×32 ou 64×64 px).
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div class="d-flex justify-content-end pt-3 border-top">
-          <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
-            <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
-            {{ t('settings.save_org_btn', 'Enregistrer l\'Organisation') }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-</template>
-
 
 <!-- 4. VUE EXTENSIONS D'AUTHENTIFICATION & SÉCURITÉ -->
 <template id="tpl-settings-auth">
@@ -397,7 +284,7 @@
             {{ t('settings.services_title', 'Architecture Système, Scalabilité & Services') }}
           </h4>
           <p class="text-muted small mb-0">
-            {{ t('settings.services_subtitle', 'Pilotez le cluster temps-réel WebSocket, le dimensionnement des workers Hypercorn et le superviseur de processus.') }}
+            {{ t('settings.services_subtitle', 'Consultez les moteurs actifs et pilotez le dimensionnement des workers Hypercorn (ASGI).') }}
           </p>
         </div>
         <div class="d-flex gap-2">
@@ -416,21 +303,11 @@
           </button>
         </li>
         <li class="nav-item">
-          <button class="nav-link fw-semibold" :class="{ active: activeTab === 'ws' }" @click="setTab('ws')">
-            WebSocket & Cluster Redis
-          </button>
-        </li>
-        <li class="nav-item">
           <button class="nav-link fw-semibold" :class="{ active: activeTab === 'server' }" @click="setTab('server')">
             Serveur ASGI & Workers Hypercorn
           </button>
         </li>
-        <li class="nav-item">
-          <button class="nav-link fw-semibold" :class="{ active: activeTab === 'pm' }" @click="setTab('pm')">
-            Superviseur Process
-          </button>
-        </li>
-      </ul>
+        </ul>
 
       <!-- Tab 1: Vue d'ensemble -->
       <div v-if="activeTab === 'overview'">
@@ -446,152 +323,6 @@
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- Tab 2: WebSocket & Cluster Scalable -->
-      <div v-if="activeTab === 'ws'">
-        <form @submit.prevent="saveWsConfig">
-          <!-- Architecture & Scalabilité -->
-          <div class="ds-card p-3 mb-4 bg-light border">
-            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
-              <img src="/static_base_icons?name=hub&fill=%230284c7" style="width: 20px; height: 20px;" />
-              Architecture & Scalabilité WebSocket
-            </h5>
-            <p class="text-muted small mb-3">
-              Choisissez le modèle d'exécution selon votre déploiement : instance standalone ou cluster distribué synchronisé par Redis Pub/Sub.
-            </p>
-
-            <div class="row g-3 mb-3">
-              <div class="col-md-6">
-                <div class="card p-3 h-100 border cursor-pointer" :class="{ 'border-primary bg-white shadow-sm': wsForm.websocket_scale_mode === 'autonome' }" @click="wsForm.websocket_scale_mode = 'autonome'">
-                  <div class="form-check">
-                    <input class="form-check-input" type="radio" value="autonome" v-model="wsForm.websocket_scale_mode" id="wsModeAutonome">
-                    <label class="form-check-label fw-bold" for="wsModeAutonome">
-                      Mode Autonome (Défaut)
-                    </label>
-                  </div>
-                  <p class="text-muted small mt-2 mb-0">
-                    Instance unique de MELODI. Gestion 100% autonome en mémoire locale, sans aucune dépendance externe. Idéal pour le développement et la plupart des PME.
-                  </p>
-                </div>
-              </div>
-
-              <div class="col-md-6">
-                <div class="card p-3 h-100 border cursor-pointer" :class="{ 'border-primary bg-white shadow-sm': wsForm.websocket_scale_mode === 'scalable' }" @click="wsForm.websocket_scale_mode = 'scalable'">
-                  <div class="form-check">
-                    <input class="form-check-input" type="radio" value="scalable" v-model="wsForm.websocket_scale_mode" id="wsModeScalable">
-                    <label class="form-check-label fw-bold text-primary" for="wsModeScalable">
-                      Mode Scalable (Cluster Multi-Instances)
-                    </label>
-                  </div>
-                  <p class="text-muted small mt-2 mb-0">
-                    Multiples instances MELODI réparties derrière un load balancer. Les événements et diffusions WebSocket sont propagés instantanément via Redis Pub/Sub.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Configuration Redis pour le Mode Scalable -->
-            <div v-if="wsForm.websocket_scale_mode === 'scalable'" class="p-3 border rounded bg-white mt-3">
-              <h6 class="fw-bold mb-3 d-flex align-items-center gap-2 text-primary">
-                <img src="/static_base_icons?name=cloud_sync&fill=%230284c7" style="width: 18px; height: 18px;" />
-                Paramètres du Cluster Redis Pub/Sub
-              </h6>
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold">Hôte Redis (Host)</label>
-                  <input type="text" class="ds-input w-100 font-monospace" v-model="wsForm.websocket_redis_host" placeholder="localhost ou host.docker.internal" required />
-                  <div class="form-text small text-muted">Sous Docker, utilisez <code>host.docker.internal</code> si Redis tourne sur la machine hôte.</div>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold">Port Redis</label>
-                  <input type="number" class="ds-input w-100 font-monospace" v-model.number="wsForm.websocket_redis_port" placeholder="6379" required />
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold">Mot de passe Redis</label>
-                  <input type="password" class="ds-input w-100 font-monospace" v-model="wsForm.websocket_redis_password" placeholder="Laisser vide si aucun" />
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold">Préfixe de canal Redis</label>
-                  <input type="text" class="ds-input w-100 font-monospace" v-model="wsForm.websocket_redis_channel_prefix" placeholder="melodi_ws" required />
-                </div>
-              </div>
-
-              <div class="mt-3 d-flex align-items-center gap-3">
-                <button type="button" class="ds-btn ds-btn-outline-primary ds-btn-sm d-flex align-items-center gap-2" @click="testRedisConnection" :disabled="testingRedis">
-                  <span v-if="testingRedis" class="spinner-border spinner-border-sm"></span>
-                  <img v-else src="/static_base_icons?name=speed&fill=%230284c7" style="width: 16px; height: 16px;" />
-                  Tester la connexion Redis Pub/Sub
-                </button>
-                <div v-if="redisTestResult" class="small">
-                  <span v-if="redisTestResult.success" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
-                    <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 14px; height: 14px;" />
-                    [[ redisTestResult.message ]] ([[ redisTestResult.ping_ms ]] ms)
-                  </span>
-                  <span v-else class="ds-badge ds-badge-danger d-inline-flex align-items-center gap-1">
-                    <img src="/static_base_icons?name=error&fill=%23dc2626" style="width: 14px; height: 14px;" />
-                    [[ redisTestResult.message ]]
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Réseau & Sécurité WebSocket -->
-          <div class="ds-card p-3 mb-4">
-            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
-              <img src="/static_base_icons?name=security&fill=%23475569" style="width: 20px; height: 20px;" />
-              Réseau & Sécurité du Serveur WebSocket
-            </h5>
-            <div class="row g-3">
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">Hôte d'écoute (Bind Host)</label>
-                <input type="text" class="ds-input w-100 font-monospace" v-model="wsForm.websocket_host" required />
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">Port d'écoute (WS Port)</label>
-                <input type="number" class="ds-input w-100 font-monospace" v-model.number="wsForm.websocket_port" required />
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">Jeton Secret Interne (Shared Secret)</label>
-                <input type="password" class="ds-input w-100 font-monospace" v-model="wsForm.websocket_secret" required />
-              </div>
-              <div class="col-12">
-                <div class="form-check form-switch mt-2">
-                  <input class="form-check-input" type="checkbox" id="wsSslSwitch" v-model="wsForm.websocket_ssl_enabled">
-                  <label class="form-check-label fw-semibold" for="wsSslSwitch">
-                    Activer le Chiffrement SSL/WSS direct (Désactivé si géré par Nginx/Caddy en reverse proxy)
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div class="mt-3 d-flex align-items-center gap-3">
-              <button type="button" class="ds-btn ds-btn-outline-secondary ds-btn-sm d-flex align-items-center gap-2" @click="testWsConnection" :disabled="testingWs">
-                <span v-if="testingWs" class="spinner-border spinner-border-sm"></span>
-                <img v-else src="/static_base_icons?name=sync_alt&fill=%23475569" style="width: 16px; height: 16px;" />
-                Tester la santé du serveur WebSocket (/internal/health)
-              </button>
-              <div v-if="wsTestResult" class="small">
-                <span v-if="wsTestResult.success" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
-                  <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 14px; height: 14px;" />
-                  [[ wsTestResult.message ]] ([[ wsTestResult.ping_ms ]] ms)
-                </span>
-                <span v-else class="ds-badge ds-badge-danger d-inline-flex align-items-center gap-1">
-                  <img src="/static_base_icons?name=error&fill=%23dc2626" style="width: 14px; height: 14px;" />
-                  [[ wsTestResult.message ]]
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div class="d-flex justify-content-end">
-            <button type="submit" class="ds-btn ds-btn-primary" :disabled="savingWs">
-              <span v-if="savingWs" class="spinner-border spinner-border-sm me-1"></span>
-              Enregistrer la configuration WebSocket
-            </button>
-          </div>
-        </form>
       </div>
 
       <!-- Tab 3: Serveur ASGI Hypercorn & Workers (Scaling CPU) -->
@@ -705,7 +436,7 @@
           <div class="col-md-6">
             <div class="ds-card p-3 h-100 border-start border-4 border-danger">
               <h6 class="fw-bold mb-2 text-danger d-flex align-items-center gap-2">
-                <img src="/static_base_icons?name=database&fill=%23dc2626" style="width: 18px; height: 18px;" />
+                <img src="/static_base_icons?name=dns&fill=%23dc2626" style="width: 18px; height: 18px;" />
                 Saturation des Connexions PostgreSQL
               </h6>
               <p class="text-muted small mb-0">
@@ -717,174 +448,10 @@
         </div>
       </div>
 
-      <!-- Tab 4: Superviseur Process (Process Manager) -->
-      <div v-if="activeTab === 'pm'">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="fw-bold mb-0 d-flex align-items-center gap-2">
-            <img src="/static_base_icons?name=terminal&fill=%23475569" style="width: 20px; height: 20px;" />
-            Superviseur de Processus (Process Manager)
-          </h5>
-          <button type="button" class="ds-btn ds-btn-sm ds-btn-warning" @click="reloadPm" :disabled="reloadingPm">
-            <span v-if="reloadingPm" class="spinner-border spinner-border-sm me-1"></span>
-            Recharger les Workers à chaud
-          </button>
-        </div>
-
-        <form @submit.prevent="savePmConfig">
-          <div class="ds-card p-3 mb-4">
-            <div class="form-check form-switch mb-3">
-              <input class="form-check-input" type="checkbox" id="pmEnabledSwitch" v-model="pmForm.process_manager_enabled">
-              <label class="form-check-label fw-bold" for="pmEnabledSwitch">
-                Activer la communication avec le Superviseur de Processus
-              </label>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label fw-semibold">URL personnalisée de supervision (optionnel)</label>
-              <input type="text" class="ds-input w-100 font-monospace" v-model="pmForm.custom_process_manager_url" placeholder="http://127.0.0.1:8001 (laisser vide pour la détection automatique)">
-              <div class="form-text small text-muted">Utilisé lorsque le gestionnaire de processus est déporté sur un service tiers ou un conteneur dédié.</div>
-            </div>
-
-            <div class="d-flex align-items-center gap-3 mt-3">
-              <button type="button" class="ds-btn ds-btn-outline-secondary ds-btn-sm d-flex align-items-center gap-2" @click="testPmConnection" :disabled="testingPm">
-                <span v-if="testingPm" class="spinner-border spinner-border-sm"></span>
-                <img v-else src="/static_base_icons?name=speed&fill=%23475569" style="width: 16px; height: 16px;" />
-                Tester la santé du superviseur
-              </button>
-              <div v-if="pmTestResult" class="small">
-                <span v-if="pmTestResult.success" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
-                  <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 14px; height: 14px;" />
-                  [[ pmTestResult.message ]] ([[ pmTestResult.ping_ms ]] ms)
-                </span>
-                <span v-else class="ds-badge ds-badge-danger d-inline-flex align-items-center gap-1">
-                  <img src="/static_base_icons?name=error&fill=%23dc2626" style="width: 14px; height: 14px;" />
-                  [[ pmTestResult.message ]]
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div class="d-flex justify-content-end">
-            <button type="submit" class="ds-btn ds-btn-primary" :disabled="savingPm">
-              <span v-if="savingPm" class="spinner-border spinner-border-sm me-1"></span>
-              Enregistrer les paramètres du superviseur
-            </button>
-          </div>
-        </form>
       </div>
-    </div>
   </div>
 </template>
 
-
-<!-- 7. VUE STOCKAGE DE FICHIERS -->
-<template id="tpl-settings-storage">
-  <div class="settings-view">
-    <div class="ds-card p-4 shadow-sm mb-4">
-      <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
-        <div>
-          <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
-            {{ t('settings.storage_title', 'Stockage Médias & Fichiers Multi-Backend') }}
-          </h4>
-          <p class="text-muted small mb-0">
-            {{ t('settings.storage_subtitle', 'Configurez le stockage sur disque local ou vers des buckets cloud sécurisés (Amazon S3, Google Cloud Storage, Azure Blob).') }}
-          </p>
-        </div>
-      </div>
-
-      <form @submit.prevent="save">
-        <!-- Choix du backend principal -->
-        <h5 class="fw-bold text-primary mb-3">1. {{ t('settings.storage_default', 'Backend de Stockage Principal par Défaut') }}</h5>
-        <div class="row g-3 mb-4">
-          <div class="col-md-4">
-            <div class="stat-card d-flex align-items-center gap-3 cursor-pointer" :class="{ 'border-primary bg-light': form.default_backend === 'local' }" @click="form.default_backend = 'local'">
-              <input type="radio" value="local" v-model="form.default_backend" class="form-check-input mt-0" />
-              <div>
-                <strong class="d-block">Système Local</strong>
-                <span class="text-muted small">Stockage sur disque serveur</span>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="stat-card d-flex align-items-center gap-3 cursor-pointer" :class="{ 'border-primary bg-light': form.default_backend === 's3' }" @click="form.default_backend = 's3'">
-              <input type="radio" value="s3" v-model="form.default_backend" class="form-check-input mt-0" />
-              <div>
-                <strong class="d-block">Amazon S3 / Compatible</strong>
-                <span class="text-muted small">AWS, MinIO, Wasabi, Cloudflare R2</span>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="stat-card d-flex align-items-center gap-3 cursor-pointer" :class="{ 'border-primary bg-light': form.default_backend === 'gcs' }" @click="form.default_backend = 'gcs'">
-              <input type="radio" value="gcs" v-model="form.default_backend" class="form-check-input mt-0" />
-              <div>
-                <strong class="d-block">Google Cloud Storage</strong>
-                <span class="text-muted small">GCS Buckets haute disponibilité</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Paramètres Local -->
-        <div v-if="form.default_backend === 'local'" class="mb-4">
-          <h5 class="fw-bold text-primary mb-3">2. {{ t('settings.storage_local_cfg', 'Configuration du Stockage Local') }}</h5>
-          <div class="row g-3">
-            <div class="col-12">
-              <label class="form-label fw-bold">Chemin absolu ou relatif du répertoire de stockage</label>
-              <input type="text" class="ds-input w-100 font-monospace" v-model="form.local_path" required />
-              <div class="form-text">Défaut : <code>./storage</code> (pièces jointes, documents légaux, factures).</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Paramètres S3 -->
-        <div v-if="form.default_backend === 's3'" class="mb-4">
-          <h5 class="fw-bold text-primary mb-3">2. {{ t('settings.storage_s3_cfg', 'Configuration Amazon S3 & Buckets Compatibles') }}</h5>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label fw-bold">Nom du Bucket S3 *</label>
-              <input type="text" class="ds-input w-100 font-monospace" v-model="form.s3_bucket" required placeholder="mon-bucket-melodi" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold">Région *</label>
-              <input type="text" class="ds-input w-100 font-monospace" v-model="form.s3_region" required placeholder="eu-west-1" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold">Endpoint personnalisé (Optionnel si AWS)</label>
-              <input type="text" class="ds-input w-100 font-monospace" v-model="form.s3_endpoint" placeholder="https://s3.eu-west-1.amazonaws.com ou MinIO URL" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold">Access Key ID *</label>
-              <input type="text" class="ds-input w-100 font-monospace" v-model="form.s3_access_key" required />
-            </div>
-            <div class="col-12">
-              <label class="form-label fw-bold">Secret Access Key *</label>
-              <input type="password" class="ds-input w-100 font-monospace" v-model="form.s3_secret_key" placeholder="••••••••••••••••••••" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Paramètres GCS -->
-        <div v-if="form.default_backend === 'gcs'" class="mb-4">
-          <h5 class="fw-bold text-primary mb-3">2. {{ t('settings.storage_gcs_cfg', 'Configuration Google Cloud Storage') }}</h5>
-          <div class="row g-3">
-            <div class="col-12">
-              <label class="form-label fw-bold">Nom du Bucket GCS *</label>
-              <input type="text" class="ds-input w-100 font-monospace" v-model="form.gcs_bucket" required />
-            </div>
-          </div>
-        </div>
-
-        <div class="d-flex justify-content-end pt-3 border-top">
-          <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
-            <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
-            {{ t('settings.save_storage_btn', 'Enregistrer les paramètres de stockage') }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-</template>
 
 <!-- 7. VUE PERFORMANCES & CACHE -->
 <template id="tpl-settings-cache">
@@ -1234,220 +801,258 @@
   </div>
 </template>
 
-<!-- 9. VUE EMAIL & SERVEURS MULTI-SMTP -->
-<template id="tpl-settings-email">
+<!-- 12. VUE MELODI HUB & LICENCE -->
+<template id="tpl-settings-websites">
   <div class="settings-view">
     <div class="ds-card p-4 shadow-sm mb-4">
+      <!-- En-tête avec titre, sous-titre et actions -->
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 border-bottom pb-3">
         <div>
           <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
-            {{ t('settings.email_title', 'Messagerie & Comptes Multi-SMTP') }}
+            {{ t('base.gestion_des_sites_web', 'Gestion des sites web') }}
           </h4>
           <p class="text-muted small mb-0">
-            {{ t('settings.email_subtitle', 'Configurez vos serveurs SMTP sortants, expéditeurs officiels et testez l\'envoi en direct.') }}
+            {{ t('base.selectionnez_le_site_web', 'Sélectionnez le site web à activer ou réinitialisez vers le site par défaut.') }}
           </p>
         </div>
-        <div class="d-flex gap-2">
-          <button type="button" class="ds-btn ds-btn-outline-primary" @click="showTestModal = true">
-            <img src="/static_base_icons?name=send&fill=%230b5ed7" style="width: 16px; height: 16px;" class="me-1" />
-            Tester un envoi
-          </button>
-          <button type="button" class="ds-btn ds-btn-primary" @click="openNewAccountModal">
-            + Ajouter un compte SMTP
-          </button>
-        </div>
-      </div>
-
-      <!-- Comptes SMTP Enregistrés -->
-      <h5 class="fw-bold text-primary mb-3">Comptes SMTP Configurés (SmtpRepository)</h5>
-      <div class="ds-table-responsive mb-4" v-if="smtpAccounts.length">
-        <table class="ds-table w-100">
-          <thead>
-            <tr>
-              <th>Nom du Compte</th>
-              <th>Serveur Hôte</th>
-              <th>Port</th>
-              <th>Chiffrement</th>
-              <th>Adresse d'Expédition</th>
-              <th>Quota / Mois</th>
-              <th>Statut</th>
-              <th class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="acc in smtpAccounts" :key="acc.smtp_id">
-              <td class="fw-bold">[[ acc.name ]]</td>
-              <td class="font-monospace">[[ acc.host ]]</td>
-              <td>[[ acc.port ]]</td>
-              <td><span class="ds-badge ds-badge-info font-monospace text-uppercase">[[ acc.encryption ]]</span></td>
-              <td>[[ acc.from_email ]]</td>
-              <td>[[ acc.sent_this_month || 0 ]] / [[ acc.max_per_month ]]</td>
-              <td>
-                <span v-if="acc.is_active" class="ds-badge ds-badge-success">Actif</span>
-                <span v-else class="ds-badge ds-badge-danger">Inactif</span>
-              </td>
-              <td class="text-end">
-                <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary me-1" @click="editAccount(acc)">
-                  Éditer
-                </button>
-                <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteAccount(acc)">
-                  Supprimer
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div v-else class="p-3 text-muted border rounded mb-4 text-center">
-        Aucun compte SMTP configuré. Cliquez sur "+ Ajouter un compte SMTP" pour configurer votre premier serveur.
-      </div>
-
-      <!-- Paramètres Globaux d'Expédition -->
-      <form @submit.prevent="saveGlobalEmail">
-        <h5 class="fw-bold text-primary mb-3">Paramètres Globaux d'Expédition</h5>
-        <div class="row g-3 mb-4">
-          <div class="col-md-6">
-            <label class="form-label fw-bold">Nom d'expéditeur par défaut</label>
-            <input type="text" class="ds-input w-100" v-model="form.email_from_name" required />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-bold">Adresse e-mail d'expédition par défaut</label>
-            <input type="email" class="ds-input w-100" v-model="form.email_from_address" required />
-          </div>
-        </div>
-
-        <div class="d-flex justify-content-end pt-3 border-top">
-          <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
-            <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
-            Enregistrer les paramètres d'expédition
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <!-- Modal Compte SMTP -->
-    <div v-if="showAccountModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
-    <div v-if="showAccountModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
-      <div class="modal-dialog modal-dialog-centered">
-        <form @submit.prevent="saveAccount" class="modal-content ds-card p-4 border shadow">
-          <h5 class="fw-bold mb-3">[[ accountForm.smtp_id ? 'Éditer le Compte SMTP' : 'Nouveau Compte SMTP' ]]</h5>
-          <div class="row g-3 mb-3">
-            <div class="col-md-6">
-              <label class="form-label small fw-bold">Nom du compte *</label>
-              <input type="text" class="ds-input w-100" v-model="accountForm.name" required placeholder="Ex: Support Principal" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-bold">Serveur Hôte *</label>
-              <input type="text" class="ds-input w-100 font-monospace" v-model="accountForm.host" required placeholder="smtp.gmail.com" />
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-bold">Port *</label>
-              <input type="number" class="ds-input w-100 font-monospace" v-model="accountForm.port" required />
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-bold">Chiffrement *</label>
-              <select class="ds-input w-100" v-model="accountForm.encryption" required>
-                <option value="tls">STARTTLS</option>
-                <option value="ssl">SSL / TLS</option>
-                <option value="none">Aucun (Non sécurisé)</option>
-              </select>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-bold">Quota / Mois</label>
-              <input type="number" class="ds-input w-100 font-monospace" v-model="accountForm.max_per_month" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-bold">Nom d'utilisateur (Username)</label>
-              <input type="text" class="ds-input w-100 font-monospace" v-model="accountForm.username" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-bold">Mot de passe SMTP</label>
-              <input type="password" class="ds-input w-100 font-monospace" v-model="accountForm.password" placeholder="••••••••••••" />
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-bold">Adresse Email d'Expédition *</label>
-              <input type="email" class="ds-input w-100" v-model="accountForm.from_email" required />
-            </div>
-          </div>
-          <div class="d-flex justify-content-end gap-2 pt-2 border-top">
-            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showAccountModal = false">Annuler</button>
-            <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary">Enregistrer le compte</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Modal Test Email -->
-    <div v-if="showTestModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
-    <div v-if="showTestModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
-      <div class="modal-dialog modal-dialog-centered">
-        <form @submit.prevent="sendTest" class="modal-content ds-card p-4 border shadow">
-          <h5 class="fw-bold mb-3">Tester l'Envoi d'un Email</h5>
-          <div class="mb-3">
-            <label class="form-label small fw-bold">Adresse de destination *</label>
-            <input type="email" class="ds-input w-100" v-model="testEmailAddress" required placeholder="votre-email@domaine.com" />
-          </div>
-          <div class="d-flex justify-content-end gap-2">
-            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showTestModal = false">Fermer</button>
-            <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary" :disabled="testing">
-              <span v-if="testing" class="spinner-border spinner-border-sm me-1"></span>
-              Envoyer l'email test
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <!-- Switch Table / Grille -->
+          <div class="btn-group me-1" role="group">
+            <button
+              type="button"
+              class="ds-btn ds-btn-sm"
+              :class="viewMode === 'table' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'"
+              @click="setViewMode('table')"
+              title="Vue Tableau"
+            >
+              <img src="/static_base_icons?name=list&fill=%23ffffff" v-if="viewMode === 'table'" style="width: 14px; height: 14px;" />
+              <img src="/static_base_icons?name=list&fill=%23475569" v-else style="width: 14px; height: 14px;" />
+              <span class="d-none d-sm-inline ms-1">{{ t('base.tableau', 'Tableau') }}</span>
+            </button>
+            <button
+              type="button"
+              class="ds-btn ds-btn-sm"
+              :class="viewMode === 'grid' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'"
+              @click="setViewMode('grid')"
+              title="Vue Cartes"
+            >
+              <img src="/static_base_icons?name=dashboard&fill=%23ffffff" v-if="viewMode === 'grid'" style="width: 14px; height: 14px;" />
+              <img src="/static_base_icons?name=dashboard&fill=%23475569" v-else style="width: 14px; height: 14px;" />
+              <span class="d-none d-sm-inline ms-1">{{ t('base.cartes', 'Cartes') }}</span>
             </button>
           </div>
-        </form>
-      </div>
-    </div>
-  </div>
-</template>
 
+          <a
+            href="/"
+            target="_blank"
+            class="ds-btn ds-btn-outline-primary ds-btn-sm"
+            title="Ouvrir le site public actuellement actif dans un nouvel onglet"
+          >
+            <img src="/static_base_icons?name=open_in_new&fill=%230b5ed7" style="width: 14px; height: 14px;" class="me-1" />
+            {{ t('base.ouvrir_site_public', 'Ouvrir le site public') }}
+          </a>
 
+          <button type="button" class="ds-btn ds-btn-outline-secondary ds-btn-sm" @click="refresh">
+            <img src="/static_base_icons?name=refresh&fill=%23475569" style="width: 14px; height: 14px;" class="me-1" />
+            {{ t('base.actualiser', 'Actualiser') }}
+          </button>
 
-<!-- 12. VUE MELODI HUB & LICENCE -->
-<template id="tpl-settings-hub">
-  <div class="settings-view">
-    <div class="ds-card p-4 shadow-sm mb-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 border-bottom pb-3">
-        <div>
-          <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
-            {{ t('settings.hub_title', 'MELODI Hub & Distribution') }}
-          </h4>
-          <p class="text-muted small mb-0">
-            {{ t('settings.hub_subtitle', 'Connectez votre instance au réseau de distribution MELODI Hub pour recevoir les mises à jour et installer les modules de l\'écosystème.') }}
-          </p>
-        </div>
-        <div class="d-flex gap-2">
-          <button type="button" class="ds-btn ds-btn-outline-primary" @click="syncHub" :disabled="syncing">
-            <span v-if="syncing" class="spinner-border spinner-border-sm me-1"></span>
-            Synchroniser avec le Hub
+          <button
+            type="button"
+            class="ds-btn ds-btn-outline-danger ds-btn-sm"
+            @click="clearActiveSite"
+            :disabled="switching"
+            title="Réinitialiser pour forcer le module base comme site par défaut"
+          >
+            <img src="/static_base_icons?name=refresh&fill=%23dc2626" style="width: 14px; height: 14px;" class="me-1" />
+            {{ t('base.retablir_base_defaut', 'Rétablir base par défaut') }}
           </button>
         </div>
       </div>
 
-      <div class="row g-4 mb-4">
+      <!-- Résumé et État (Stat Cards) -->
+      <div class="row g-3 mb-4">
         <div class="col-md-6">
-          <div class="stat-card h-100">
-            <span class="text-muted small d-block mb-1">Statut de l'Instance & Écosystème</span>
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <span class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
-                <img src="/static_base_icons?name=verified&fill=%2316a34a" style="width: 14px; height: 14px;" />
-                [[ (licenseInfo && licenseInfo.status) || 'Édition Communautaire Active' ]]
-              </span>
+          <div class="ds-card p-3 d-flex align-items-center justify-content-between stat-card">
+            <div>
+              <span class="text-muted d-block small mb-1">{{ t('base.nombre_de_sites_enregistres', 'Nombre de sites enregistrés') }}</span>
+              <strong class="fs-4 text-primary">[[ sitesCount ]]</strong>
             </div>
-            <div class="small text-muted mb-2">Organisation : <strong class="text-dark">[[ (licenseInfo && licenseInfo.holder) || 'Instance Locale MELODI' ]]</strong></div>
-            <div class="small text-muted">Écosystème : <strong class="text-dark">Modules Libres & Souveraineté Éditeurs</strong></div>
+            <span class="ds-badge ds-badge-primary">{{ t('base.actifs_amp_disponibles', 'Actifs &amp; Disponibles') }}</span>
           </div>
         </div>
         <div class="col-md-6">
-          <div class="stat-card h-100">
-            <span class="text-muted small d-block mb-1">Clé d'Instance / Partenaire</span>
-            <form @submit.prevent="activateLicense" class="d-flex gap-2 mt-2">
-              <input type="text" class="ds-input flex-grow-1 font-monospace" v-model="licenseKeyInput" placeholder="MELODI-XXXX-XXXX-XXXX" required />
-              <button type="submit" class="ds-btn ds-btn-primary" :disabled="activating">
-                <span v-if="activating" class="spinner-border spinner-border-sm me-1"></span>
-                Enregistrer
-              </button>
-            </form>
+          <div class="ds-card p-3 d-flex align-items-center justify-content-between stat-card">
+            <div>
+              <span class="text-muted d-block small mb-1">{{ t('base.site_par_defaut_actuel', 'Site par défaut actuel') }}</span>
+              <strong class="fs-5 text-success font-monospace">[[ activeWebSite ]]</strong>
+            </div>
+            <span class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+              <span class="badge-dot" style="width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+              {{ t('base.en_ligne', 'En ligne') }}
+            </span>
           </div>
+        </div>
+      </div>
+
+      <!-- Info Banner sur le Site Actif -->
+      <div class="alert alert-info d-flex align-items-center gap-2 mb-4">
+        <img src="/static_base_icons?name=web&fill=%230284c7" style="width: 20px; height: 20px;" />
+        <div class="small">
+          Site actuellement défini par défaut sur la racine publique : <strong class="text-primary font-monospace">[[ activeWebSite ]]</strong>.
+          Toutes les requêtes vers le domaine public sont actuellement distribuées par ce module.
+        </div>
+      </div>
+
+      <!-- Barre de Recherche et Filtre -->
+      <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="input-group" style="max-width: 360px;">
+          <span class="input-group-text bg-white border-end-0">
+            <img src="/static_base_icons?name=search&fill=%2394a3b8" style="width: 16px; height: 16px;" />
+          </span>
+          <input
+            type="text"
+            class="ds-input form-control border-start-0 ps-0"
+            placeholder="{{ t('base.rechercher_un_site', 'Rechercher un site web...') }}"
+            v-model="searchQuery"
+          />
+        </div>
+        <span class="text-muted small">
+          [[ filteredWebsites.length ]] {{ t('base.site_s_affiche_s', 'site(s) affiché(s)') }}
+        </span>
+      </div>
+
+      <!-- Mode 1 : Tableau des Sites (Parité 100% admin_web_sites.html) -->
+      <div v-show="viewMode === 'table'" class="ds-card overflow-hidden shadow-none border">
+        <div class="ds-card-header bg-transparent py-3 border-bottom d-flex justify-content-between align-items-center">
+          <h5 class="ds-card-title mb-0 fs-6 fw-bold">
+            {{ t('base.liste_des_sites_declares', 'Liste des sites déclarés par les modules') }}
+          </h5>
+        </div>
+        <div class="table-responsive">
+          <table class="ds-table table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th class="ps-4" style="width: 180px;">{{ t('base.module', 'Module') }}</th>
+                <th>{{ t('base.titre_nom_descriptif', 'Titre / Nom descriptif') }}</th>
+                <th>{{ t('base.domaine_theme', 'Domaine &amp; Thème') }}</th>
+                <th>{{ t('base.description', 'Description') }}</th>
+                <th class="pe-4 text-end" style="width: 200px;">{{ t('base.actions', 'Actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="site in filteredWebsites"
+                :key="site.module_name"
+                :class="{ 'table-success-light': site.is_active }"
+              >
+                <td class="ps-4 font-monospace fw-bold text-secondary">
+                  [[ site.module_name ]]
+                </td>
+                <td>
+                  <span class="fw-semibold">[[ site.title || site.name ]]</span>
+                  <span v-show="site.is_active" class="ds-badge ds-badge-success ms-2">
+                    {{ t('base.actif', 'Actif') }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge bg-light text-dark font-monospace small border me-1">[[ site.domain ]]</span>
+                  <span class="text-muted small">([[ site.theme ]])</span>
+                </td>
+                <td class="text-muted small">
+                  [[ site.description || 'Aucune description fournie.' ]]
+                </td>
+                <td class="pe-4 text-end">
+                  <div class="d-inline-flex align-items-center justify-content-end gap-2 flex-wrap">
+                    <button
+                      v-show="!site.is_active"
+                      type="button"
+                      class="ds-btn ds-btn-primary ds-btn-sm"
+                      @click="activateSite(site)"
+                      :disabled="switching"
+                      :title="'Activer ' + (site.title || site.name) + ' comme site web public par défaut'"
+                    >
+                      <span v-show="switching && switchingSite === site.module_name" class="spinner-border spinner-border-sm me-1"></span>
+                      <img v-show="!switching || switchingSite !== site.module_name" src="/static_base_icons?name=check_circle&fill=%23ffffff" style="width: 14px; height: 14px;" class="me-1" />
+                      {{ t('base.activer', 'Activer') }}
+                    </button>
+                    <span v-show="site.is_active" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+                      <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 14px; height: 14px;" />
+                      {{ t('base.actif', 'Actif') }}
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div v-show="filteredWebsites.length === 0" class="p-4 text-center">
+            <p class="text-muted mb-0">{{ t('base.aucun_site_enregistre_dans', 'Aucun site enregistré dans le gestionnaire.') }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 2 : Grille de Cartes -->
+      <div v-show="viewMode === 'grid'">
+        <div class="row g-4">
+          <div class="col-md-6 col-lg-4" v-for="site in filteredWebsites" :key="site.module_name">
+            <div class="ds-site-card p-4 h-100 d-flex flex-column justify-content-between" :class="{ 'is-active-site': site.is_active }">
+              <div>
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                  <div class="d-flex align-items-center gap-2">
+                    <img src="/static_base_icons?name=web&fill=%230b5ed7" style="width: 24px; height: 24px;" />
+                    <h5 class="fw-bold mb-0">[[ site.title || site.name ]]</h5>
+                  </div>
+                  <span v-show="site.is_active" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+                    <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 12px; height: 12px;" />
+                    {{ t('base.actif', 'Actif') }}
+                  </span>
+                  <span v-show="!site.is_active" class="ds-badge ds-badge-secondary">{{ t('base.inactif', 'Inactif') }}</span>
+                </div>
+
+                <p class="text-muted small mb-3">[[ site.description || 'Aucune description disponible pour ce site web.' ]]</p>
+
+                <div class="ds-card p-2 bg-light mb-3 font-monospace small">
+                  <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Module :</span>
+                    <span class="fw-bold">[[ site.module_name ]]</span>
+                  </div>
+                  <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Domaine :</span>
+                    <span>[[ site.domain ]]</span>
+                  </div>
+                  <div class="d-flex justify-content-between py-1">
+                    <span class="text-muted">Thème :</span>
+                    <span>[[ site.theme ]]</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span class="text-muted small">v[[ site.version ]]</span>
+                <div class="d-flex align-items-center gap-2">
+                  <button
+                    v-show="!site.is_active"
+                    type="button"
+                    class="ds-btn ds-btn-sm ds-btn-primary"
+                    @click="activateSite(site)"
+                    :disabled="switching"
+                    :title="'Activer ' + (site.title || site.name) + ' comme site web public par défaut'"
+                  >
+                    <span v-show="switching && switchingSite === site.module_name" class="spinner-border spinner-border-sm me-1"></span>
+                    <img v-show="!switching || switchingSite !== site.module_name" src="/static_base_icons?name=check_circle&fill=%23ffffff" style="width: 14px; height: 14px;" class="me-1" />
+                    {{ t('base.activer', 'Activer') }}
+                  </button>
+                  <span v-show="site.is_active" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+                    <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 12px; height: 12px;" />
+                    {{ t('base.actif', 'Actif') }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div v-show="filteredWebsites.length === 0" class="p-4 text-center ds-card">
+          <p class="text-muted mb-0">{{ t('base.aucun_site_enregistre_dans', 'Aucun site enregistré dans le gestionnaire.') }}</p>
         </div>
       </div>
     </div>

@@ -148,6 +148,13 @@
     max-width: 420px;
     pointer-events: none;
 
+    @media (max-width: 575.98px) {
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      max-width: none;
+    }
+
     .modules-toast {
       pointer-events: auto;
       display: flex;

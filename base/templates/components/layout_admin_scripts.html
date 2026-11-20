@@ -226,5 +226,37 @@ Inclus en bas de body depuis layout_admin.html.
                 closeFlyoutsFromDepth(0);
             });
         }
+
+        // ── Recherche rapide et auto-fermeture du menu mobile (#mobileSidebar) ──
+        const mobileSidebar = document.getElementById('mobileSidebar');
+        const mobileSearch = document.getElementById('mobileMenuSearch');
+        if (mobileSidebar && mobileSearch) {
+            mobileSearch.addEventListener('input', function () {
+                const q = this.value.toLowerCase().trim();
+                const items = mobileSidebar.querySelectorAll('.sidebar-menu > ul > li.nav-item');
+                items.forEach(item => {
+                    const text = (item.textContent || '').toLowerCase();
+                    if (!q || text.includes(q)) {
+                        item.style.display = '';
+                        if (q) {
+                            item.querySelectorAll('.collapse').forEach(c => c.classList.add('show'));
+                        }
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+            });
+        }
+        if (mobileSidebar) {
+            mobileSidebar.addEventListener('click', function (e) {
+                const link = e.target.closest('a.nav-link:not([data-bs-toggle="collapse"])');
+                if (link && link.getAttribute('href') && link.getAttribute('href') !== '#') {
+                    if (window.melodi && window.melodi.Offcanvas) {
+                        const inst = window.melodi.Offcanvas.getInstance(mobileSidebar);
+                        if (inst) inst.hide();
+                    }
+                }
+            });
+        }
     });
 </script>

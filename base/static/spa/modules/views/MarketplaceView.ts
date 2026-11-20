@@ -83,7 +83,7 @@ export const MarketplaceView = {
       try {
         const res = await window.melodi.api.post('/api/base/install-remote-module', {
           download_url: m.download_url,
-          module_hash: '',
+          module_hash: m.signature_hash || '',
           allow_update: true,
           allow_upgrade: true,
           allow_backup: true,
