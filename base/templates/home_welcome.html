@@ -464,7 +464,11 @@
 
             <h1 class="melodi-hero-title">{{ t('base.initialisation_de_votre_erp', 'Initialisation de votre ERP') }}</h1>
             <p class="melodi-hero-subtitle">
+                {% if config is defined and config and config.SERVER_MODE == 'local' %}
+                {{ t('base.votre_environnement_est_pret_local', 'Votre environnement est prêt. Lancez l\'installation guidée pour appairer ce terminal au Serveur Central, initialiser votre base SQLite locale et créer votre compte administrateur.') }}
+                {% else %}
                 {{ t('base.votre_environnement_est_pret_3steps', 'Votre environnement est prêt. Lancez l\'installation guidée pour configurer vos diagnostics, votre base PostgreSQL et votre compte administrateur.') }}
+                {% endif %}
             </p>
         </div>
 
@@ -498,7 +502,11 @@
                     <span class="melodi-step-num">2</span>
                 </div>
                 <h3 class="melodi-step-title">{{ t('base.base_de_donnees', 'Base de Données') }}</h3>
+                {% if config is defined and config and config.SERVER_MODE == 'local' %}
+                <p class="melodi-step-desc">{{ t('base.desc_sqlite_local', 'Base SQLite embarquée (offline-first) et appairage sécurisé avec le Serveur Central.') }}</p>
+                {% else %}
                 <p class="melodi-step-desc">{{ t('base.desc_postgresql', 'Connexion PostgreSQL asyncpg, schémas relationnels et tables de base.') }}</p>
+                {% endif %}
             </div>
 
             <!-- Step 3 -->

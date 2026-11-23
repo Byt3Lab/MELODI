@@ -28,7 +28,10 @@ class ModuleService(Service):
             if hasattr(self.app, "vendor_manager") and self.app.vendor_manager:
                 self.app.vendor_manager.unregister_module(module_name)
 
-            self.app.migration.remove_tracking_migration_for_module(module_name)
+            import inspect
+            rem_res = self.app.migration.remove_tracking_migration_for_module(module_name)
+            if inspect.isawaitable(rem_res):
+                await rem_res
             
             if module_name in self.app.module_manager.list_modules_installs:
                 self.app.module_manager.list_modules_installs.remove(module_name)
@@ -158,6 +161,17 @@ class ModuleService(Service):
 
                     old_ver_label = old_infos.get("version", "0.0.0") if old_infos else "0.0.0"
                     backup_dir = join_paths(self.app.config.PATH_DIR_STORAGE_BACKUPS, f"module_backup_{module_name}_v{old_ver_label}_{temp_id[:8]}")
+
+                    if allow_backup:
+                        try:
+                            from base.services.backup_service import BackupService
+                            await BackupService(self.app).create_module_backup(
+                                module_name,
+                                note="Auto-sauvegarde avant mise à jour",
+                                include_db=bool(options.get("include_db", False)),
+                            )
+                        except Exception as be:
+                            print(f"Notice: Auto-sauvegarde versionnée ignorée pour {module_name}: {be}")
 
                     if not os.path.exists(backup_dir):
                         create_dir_if_not_exist(os.path.dirname(backup_dir), permissions={"read":True,"write":True,"execute":True})
@@ -344,6 +358,16 @@ class ModuleService(Service):
             backed_items = [] # (backup_path, original_path, type)
 
             try:
+                if allow_backup:
+                    try:
+                        from base.services.backup_service import BackupService
+                        await BackupService(self.app).create_core_backup(
+                            note="Auto-sauvegarde avant mise à jour Core",
+                            include_db=bool(options.get("include_db", False)),
+                        )
+                    except Exception as be:
+                        print(f"Notice: Auto-sauvegarde versionnée Core ignorée: {be}")
+
                 # Backup core, base, and scripts (if present)
                 for name in ["core", "base", "scripts"]:
                     src = join_paths(racine_dir, name)

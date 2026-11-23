@@ -41,17 +41,18 @@ class DataBase():
     async def execute(self, query: str | Any, params: dict = None, query_type: str = "read", session:AsyncSession|None=None):
         if isinstance(query, str):
             query = text(query)
-            
-        if session == None:
-            session = self.get_session()
 
-        async with session:
+        if session is not None:
             result = await session.execute(query, params or {})
-            
             if query_type == "read":
                 return [dict(row._mapping) for row in result]
-            
-            await session.commit()
+            return result
+
+        async with self.get_session() as new_session:
+            result = await new_session.execute(query, params or {})
+            if query_type == "read":
+                return [dict(row._mapping) for row in result]
+            await new_session.commit()
             return result
         
     async def close_engine(self):

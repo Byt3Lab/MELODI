@@ -731,8 +731,15 @@ Système de Mises à jour du Core | MELODI ERP
                     body: formData
                 });
 
-                const data = await response.json();
-                if (response.ok) {
+                const rawText = await response.text();
+                let data = null;
+                try {
+                    data = rawText ? JSON.parse(rawText) : null;
+                } catch (_) {
+                    data = null;
+                }
+
+                if (response.ok && data) {
                     logMsg(data.message || 'Mise à jour du Core réussie !', 'success');
                     logMsg("Redémarrage du serveur en cours...", 'process');
 
@@ -743,11 +750,27 @@ Système de Mises à jour du Core | MELODI ERP
                         () => window.location.reload(),
                         () => window.location.reload()
                     );
+                } else if (!rawText || response.status >= 500) {
+                    logMsg("Le serveur redémarre suite au déploiement des nouveaux fichiers Core...", 'process');
+                    const pinger = new PingSever({
+                        message: "Redémarrage du serveur en cours après mise à jour du Core..."
+                    });
+                    pinger.ping(
+                        () => window.location.reload(),
+                        () => window.location.reload()
+                    );
                 } else {
-                    logMsg(`Erreur : ${data.error || data.message}`, 'error');
+                    logMsg(`Erreur : ${(data && (data.error || data.message)) || ('HTTP ' + response.status)}`, 'error');
                 }
             } catch (error) {
-                logMsg(`Erreur système critique : ${error.message}`, 'error');
+                logMsg("Connexion interrompue pendant le redémarrage du serveur, vérification en cours...", 'process');
+                const pinger = new PingSever({
+                    message: "Reconnexion au serveur après mise à jour du Core..."
+                });
+                pinger.ping(
+                    () => window.location.reload(),
+                    () => window.location.reload()
+                );
             } finally {
                 resetBtn();
             }

@@ -53,6 +53,7 @@ class Migration:
         if len(parsed_files) == 0:
             return
         
+        await self._create_tracking_table()
         current_db_version = await self._get_current_module_version(module_name)
         files_to_run = [f for f in parsed_files if f[0] > current_db_version]
         
@@ -84,19 +85,16 @@ class Migration:
     async def _update_tracking_version(self, session, module_name: str, version: int):
         """Met à jour ou insère la nouvelle version atteinte par le module dans la base."""
         query = f"SELECT 1 FROM {self.schema_migrations_table} WHERE module_name = :m"
-        check_res = await self.app.db.execute(query = query, params = {"m": module_name})
+        check_res = await self.app.db.execute(query=query, params={"m": module_name}, session=session)
 
-        if len(check_res) == 1:
-            exists = True
-        else:
-            exists = False
+        exists = len(check_res) == 1
 
         if exists:
             query = f"UPDATE {self.schema_migrations_table} SET current_version = :v, last_update = CURRENT_TIMESTAMP WHERE module_name = :m"
-            await self.app.db.execute(query = query, params = {"v": version, "m": module_name}, query_type="write")
+            await self.app.db.execute(query=query, params={"v": version, "m": module_name}, session=session, query_type="write")
         else:
             query = f"INSERT INTO {self.schema_migrations_table} (module_name, current_version) VALUES (:m, :v)"
-            await self.app.db.execute(query = query, params = {"m": module_name, "v": version}, query_type="write")
+            await self.app.db.execute(query=query, params={"m": module_name, "v": version}, session=session, query_type="write")
 
     async def _get_current_module_version(self, module_name: str) -> int:
         """Récupère la version actuelle du module depuis la base de données."""
@@ -133,8 +131,9 @@ class Migration:
                 continue
             
             infos = self.app.module_manager.get_module_infos(m)
-            if infos and "depends" in infos and "modules" in infos["depends"]:
-                for dep in infos["depends"]["modules"]:
+            if infos:
+                raw_deps = self.app.module_manager.get_module_dependencies(infos)
+                for dep in raw_deps:
                     try:
                         dep_name = self.app.module_manager.parse_module_name(dep).get("name")
                         if dep_name in modules_paths and dep_name != m:
@@ -271,10 +270,25 @@ class Migration:
         sql_content = self._format_sql_query(sql_content, migrations_dir, version)
 
         if sql_content.strip():
-            await self.app.db.execute(query=sql_content, session=session, query_type="write")
+            # SQLite n'accepte qu'une seule instruction par appel execute()
+            db_provider = str(getattr(getattr(self.app, "config", None), "DB_PROVIDER", "postgresql") or "postgresql").lower()
+            if db_provider == "sqlite":
+                statements = [s.strip() for s in sql_content.split(";") if s.strip()]
+                for stmt in statements:
+                    await self.app.db.execute(query=stmt, session=session, query_type="write")
+            else:
+                await self.app.db.execute(query=sql_content, session=session, query_type="write")
 
-    async def remove_tracking_migration_for_module(self):
-        pass
+    async def remove_tracking_migration_for_module(self, module_name: str):
+        """Supprime l'entrée de suivi de migration pour un module désinstallé."""
+        if not module_name:
+            return
+        try:
+            await self._create_tracking_table()
+            query = f"DELETE FROM {self.schema_migrations_table} WHERE module_name = :m"
+            await self.app.db.execute(query=query, params={"m": module_name}, query_type="write")
+        except Exception as e:
+            print(f"Notice: Impossible de supprimer le suivi de migration pour {module_name}: {e}")
 
     async def remove_all_tracking_migrations(self):
         pass

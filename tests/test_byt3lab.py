@@ -128,3 +128,52 @@ def test_sanitize_model_data():
     assert "id" not in clean
     assert "unknown_field" not in clean
     assert "created_at" not in clean
+
+
+def test_byt3lab_v1_metadata_and_no_rd_route():
+    """Vérifie la version 1.0.0 et la suppression complète de la page R&D."""
+    import json
+    import os
+    from modules.byt3lab_app.controllers.public_web import PublicWebController
+
+    infos_path = os.path.join("modules", "byt3lab_app", "infos.json")
+    with open(infos_path, "r", encoding="utf-8") as f:
+        infos = json.load(f)
+    assert infos["version"] == "1.0.0"
+    assert infos["name"] == "byt3lab_app"
+
+    assert not hasattr(PublicWebController, "recherche_innovation")
+    assert not os.path.exists(os.path.join("modules", "byt3lab_app", "templates", "public", "recherche_innovation.html"))
+
+
+def test_blog_service_and_seo_routes():
+    """Vérifie BlogService (temps de lecture, JSON-LD) et les routes /lg-fr et /lg-en."""
+    import json
+    from modules.byt3lab_app.services.blog_service import BlogService
+    from modules.byt3lab_app.services.seo_service import SeoService
+    from modules.byt3lab_app.models.models import Byt3labTables
+
+    assert Byt3labTables.BLOG_CATEGORIES == "ml_byt3lab_blog_categories"
+
+    words_450 = "<p>" + " ".join(["melodi"] * 450) + "</p>"
+    assert BlogService.compute_reading_time(words_450) == 3
+
+    json_ld_str = BlogService.build_blog_posting_jsonld(
+        {
+            "title": "MELODI ERP Core",
+            "summary": "Architecture modulaire",
+            "author_name": "Byt3Lab",
+            "category": "Ingénierie",
+            "tags_list": ["MELODI", "ERP"],
+        },
+        canonical_url="https://byt3lab.com/lg-fr/blog/melodi-erp/",
+        base_url="https://byt3lab.com",
+    )
+    parsed = json.loads(json_ld_str)
+    assert parsed["@type"] == "BlogPosting"
+    assert parsed["headline"] == "MELODI ERP Core"
+    assert parsed["mainEntityOfPage"]["@id"] == "https://byt3lab.com/lg-fr/blog/melodi-erp/"
+
+    robots = SeoService.generate_robots_txt("https://byt3lab.com")
+    assert "Sitemap: https://byt3lab.com/sitemap.xml" in robots
+    assert "Disallow: /admin/" in robots

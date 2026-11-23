@@ -79,11 +79,20 @@ Inclus depuis layout_admin.html uniquement.
                         try {
                             const res = await fetch('/api/admin/base/local/sync/trigger', { method: 'POST' });
                             const d = await res.json();
-                            alert(d.pushed !== undefined ? 'Synchronisation réussie (' + d.pushed + ' opérations envoyées)' : (d.message || 'Terminé'));
+                            const msg = d.pushed !== undefined ? 'Synchronisation réussie (' + d.pushed + ' opérations envoyées)' : (d.message || 'Terminé');
+                            if (window.melodi && typeof window.melodi.toast === 'function') {
+                                window.melodi.toast(msg, 'success');
+                            } else if (txt) {
+                                txt.textContent = msg;
+                            }
                         } catch(e) {
-                            alert('Erreur de synchro: ' + e.message);
+                            if (window.melodi && typeof window.melodi.toast === 'function') {
+                                window.melodi.toast('Erreur de synchro: ' + e.message, 'danger');
+                            } else if (txt) {
+                                txt.textContent = 'Erreur de synchro';
+                            }
                         }
-                        checkSync();
+                        setTimeout(checkSync, 2500);
                     });
                 }
             });
@@ -120,10 +129,13 @@ Inclus depuis layout_admin.html uniquement.
 
         {# Contributions dynamiques (StatusBar) #}
         {% for item in registry.get_zone('statusbar') %}
+        {% if item.component %}
         {% if item.component is callable %}
-        {{ item.component() | safe }}
+        {% set rendered_item = item.component() %}
+        {% if rendered_item %}{{ rendered_item | safe }}{% endif %}
         {% else %}
         {{ item.component | safe }}
+        {% endif %}
         {% endif %}
         {% endfor %}
 

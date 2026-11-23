@@ -61,6 +61,7 @@ class TestBaseModulesSPA(unittest.IsolatedAsyncioTestCase):
         self.assertIn('id="tpl-modules-installed"', html)
         self.assertIn('id="tpl-modules-marketplace"', html)
         self.assertIn('id="tpl-modules-updates"', html)
+        self.assertIn('id="tpl-modules-relations"', html)
         self.assertIn('modules-view-switcher', html)
         self.assertIn('modules-toast-container', html)
         self.assertIn('Gestion des Modules', html)

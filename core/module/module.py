@@ -352,6 +352,48 @@ class Module:
         # On exige le module cible
         return await self.app.hook_manager.action.execute(target_module, action_name, payload)
 
+    async def register_virtual_fk(
+        self,
+        target_module: str,
+        hook_name: str,
+        source_table: str,
+        source_column: str,
+        target_table: str = "",
+        target_column: str = "id",
+        on_delete: str = "RESTRICT",
+        description: str = "",
+        contraints: str | None = None,
+    ) -> None:
+        """
+        Déclare une clé étrangère virtuelle en RAM vers un autre module et
+        attache automatiquement le Filter Hook transactionnel `before_delete`.
+        """
+        if target_module == self.dirname:
+            raise ValueError("Une clé étrangère virtuelle inter-modules doit cibler un autre module.")
+
+        if not hasattr(self.app, "virtual_fks") or self.app.virtual_fks is None:
+            from core.db.virtual_fk import VirtualFKRegistry
+            self.app.virtual_fks = VirtualFKRegistry(self.app)
+
+        resolved_target_table = target_table or hook_name.split(".")[0]
+        fk = self.app.virtual_fks.register(
+            source_module=self.dirname,
+            source_table=source_table,
+            source_column=source_column,
+            target_module=target_module,
+            target_table=resolved_target_table,
+            target_column=target_column,
+            on_delete=on_delete,
+            hook_name=hook_name,
+            description=description,
+        )
+        handler = self.app.virtual_fks.build_delete_handler(fk)
+
+        async def _attach_virtual_fk():
+            self.add_filter(target_module, hook_name, handler)
+
+        await self.integration_with_module(target_module, _attach_virtual_fk, contraints=contraints)
+
     def translate(self, filename:list[str]|str, keys:list[str]|str, lang:str|None = None, ):
         if self.translation == None:
             return {}

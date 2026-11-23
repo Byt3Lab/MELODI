@@ -44,25 +44,38 @@ class Base(ApplicationModule):
 
         from sqlalchemy import text
         from base.config import BaseTables
+
+        async def _ensure_column(session, is_sqlite: bool, table_name: str, column_name: str, col_def: str):
+            if is_sqlite:
+                res = await session.execute(text(f"PRAGMA table_info({table_name})"))
+                existing_cols = {row[1] for row in res.fetchall()}
+                if column_name not in existing_cols:
+                    await session.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {col_def};"))
+            else:
+                await session.execute(text(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {column_name} {col_def};"))
+
+        db_provider = getattr(self.app.config, "DB_PROVIDER", "postgresql")
+        is_sqlite = str(db_provider).lower() == "sqlite"
+
         async with self.app.db.get_session() as session:
             try:
                 # Add columns to users
-                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS email VARCHAR(255);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS first_name VARCHAR(100);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS last_name VARCHAR(100);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS phone VARCHAR(50);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS signature_data TEXT;"))
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "email", "VARCHAR(255)")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "first_name", "VARCHAR(100)")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "last_name", "VARCHAR(100)")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "phone", "VARCHAR(50)")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "language_code", "VARCHAR(10) DEFAULT 'fr'")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "timezone", "VARCHAR(50)")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "signature_data", "TEXT")
 
                 # Add i18n & metadata columns to permissions and roles
-                await session.execute(text(f"ALTER TABLE {BaseTables.PERMISSIONS} ADD COLUMN IF NOT EXISTS title_key VARCHAR(255);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.PERMISSIONS} ADD COLUMN IF NOT EXISTS description_key VARCHAR(255);"))
+                await _ensure_column(session, is_sqlite, BaseTables.PERMISSIONS, "title_key", "VARCHAR(255)")
+                await _ensure_column(session, is_sqlite, BaseTables.PERMISSIONS, "description_key", "VARCHAR(255)")
 
-                await session.execute(text(f"ALTER TABLE {BaseTables.ROLES} ADD COLUMN IF NOT EXISTS title_key VARCHAR(255);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.ROLES} ADD COLUMN IF NOT EXISTS description_key VARCHAR(255);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.ROLES} ADD COLUMN IF NOT EXISTS module_name VARCHAR(100);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.ROLES} ADD COLUMN IF NOT EXISTS is_system BOOLEAN DEFAULT FALSE;"))
+                await _ensure_column(session, is_sqlite, BaseTables.ROLES, "title_key", "VARCHAR(255)")
+                await _ensure_column(session, is_sqlite, BaseTables.ROLES, "description_key", "VARCHAR(255)")
+                await _ensure_column(session, is_sqlite, BaseTables.ROLES, "module_name", "VARCHAR(100)")
+                await _ensure_column(session, is_sqlite, BaseTables.ROLES, "is_system", "BOOLEAN DEFAULT FALSE")
 
                 await session.commit()
             except Exception as e:
@@ -204,6 +217,8 @@ class Base(ApplicationModule):
         # SPAs MelodiJS du module base
         self.admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
+        from base.controllers.web.system_status import SystemStatusWebController
+        self.admin_router.add_route("/system-status", SystemStatusWebController.index, methods=["GET"])
         self.admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
         self.admin_router.add_route("/appearance", ThemesWebController.admin_appearance, methods=["GET"])
         self.admin_router.add_route("/local-servers", AdminWebController.local_servers, methods=["GET"])
@@ -264,10 +279,20 @@ class Base(ApplicationModule):
 
         # Modules API Routes
         self.api_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
+        from base.controllers.api.backups import BackupsAPIController
+        from base.controllers.api.system_status import SystemStatusAPIController
+        self.api_router.add_route("/system/status", SystemStatusAPIController.get_status, methods=["GET"])
+        self.api_router.add_route("/backups", BackupsAPIController.list_backups, methods=["GET"])
+        self.api_router.add_route("/backups/create", BackupsAPIController.create_backup, methods=["POST"])
+        self.api_router.add_route("/backups/<backup_id>/restore", BackupsAPIController.restore_backup, methods=["POST"])
+        self.api_router.add_route("/backups/<backup_id>/pin", BackupsAPIController.toggle_pin, methods=["POST"])
+        self.api_router.add_route("/backups/<backup_id>/download", BackupsAPIController.download_backup, methods=["GET"])
+        self.api_router.add_route("/backups/<backup_id>", BackupsAPIController.delete_backup, methods=["DELETE"])
         self.api_router.add_route("/modules/hub-catalog", ModulesAPIController.get_hub_catalog_api, methods=["GET"])
         self.api_router.add_route("/modules/bulk-action", ModulesAPIController.bulk_action_api, methods=["POST"])
         self.api_router.add_route("/modules/updates", ModulesAPIController.get_updates_api, methods=["GET"])
         self.api_router.add_route("/modules/dependencies", ModulesAPIController.get_module_dependencies_api, methods=["GET"])
+        self.api_router.add_route("/modules/virtual-fks", ModulesAPIController.get_virtual_fks_api, methods=["GET"])
         self.api_router.add_route("/modules/activate-cascade", ModulesAPIController.activate_cascade_api, methods=["POST", "GET"])
         self.api_router.add_route("/modules/vendor/status", ModulesAPIController.vendor_status_api, methods=["GET"])
         self.api_router.add_route("/modules/vendor/isolate", ModulesAPIController.vendor_isolate_api, methods=["POST"])
@@ -310,7 +335,7 @@ class Base(ApplicationModule):
         self.api_router.add_route("/local-servers/heartbeat", LocalServersAPIController.heartbeat_api, methods=["POST"])
         self.api_router.add_route("/local-servers/sync-push", LocalServersAPIController.sync_push_api, methods=["POST"])
         self.api_router.add_route("/local-servers/modules", LocalServersAPIController.list_local_modules_api, methods=["GET"])
-        self.api_router.add_route("/local-servers/modules/{module_name}/download", LocalServersAPIController.download_local_module_api, methods=["GET"])
+        self.api_router.add_route("/local-servers/modules/<module_name>/download", LocalServersAPIController.download_local_module_api, methods=["GET"])
 
         self.api_admin_router.add_route("/users", UsersAPIController.get_users, methods=["GET"])
         self.api_admin_router.add_route("/users", UsersAPIController.create_user, methods=["POST"])
@@ -345,6 +370,7 @@ class Base(ApplicationModule):
 
         self.api_admin_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
         self.api_admin_router.add_route("/modules/dependencies", ModulesAPIController.get_module_dependencies_api, methods=["GET"])
+        self.api_admin_router.add_route("/modules/virtual-fks", ModulesAPIController.get_virtual_fks_api, methods=["GET"])
         self.api_admin_router.add_route("/modules/activate-cascade", ModulesAPIController.activate_cascade_api, methods=["POST", "GET"])
         self.api_admin_router.add_route("/modules/vendor/status", ModulesAPIController.vendor_status_api, methods=["GET"])
         self.api_admin_router.add_route("/modules/vendor/isolate", ModulesAPIController.vendor_isolate_api, methods=["POST"])
@@ -1408,6 +1434,7 @@ class Base(ApplicationModule):
             required_role="admin",
             children=[
                 {"label": "Paramètres", "icon": "name=settings&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
+                {"label": "État du serveur", "icon": "name=monitor_heart&fill=white", "url": "/admin/base/system-status", "required_role": "admin"},
                 {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/users#/logs", "required_role": "admin"},
                 {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system", "required_role": "admin"}
             ]

@@ -6,7 +6,7 @@ export const UpdatesView = {
       checking: false,
       updatingTarget: null,
       backupBeforeUpdate: true,
-      coreInfo: { current_version: '2.0.0', latest_version: '2.0.0', is_up_to_date: true, release_notes: '' },
+      coreInfo: { current_version: '0.1.0', latest_version: '0.1.0', is_up_to_date: true, release_notes: '' },
       modulesUpdates: [],
       toasts: [],
     };

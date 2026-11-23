@@ -5,6 +5,17 @@ export const store = new MelodiStore({
   state: {
     modules: [],
     vendorStatus: null,
+    virtualFksGraph: {
+      nodes: [],
+      edges: [],
+      stats: {
+        total_relations: 0,
+        total_modules: 0,
+        restrict_count: 0,
+        set_null_count: 0,
+        cascade_count: 0,
+      },
+    },
     loading: false,
     error: null,
     successMessage: null,
@@ -16,6 +27,19 @@ export const store = new MelodiStore({
     },
     SET_VENDOR_STATUS(state, data) {
       state.vendorStatus = data || null;
+    },
+    SET_VIRTUAL_FKS_GRAPH(state, data) {
+      state.virtualFksGraph = data || {
+        nodes: [],
+        edges: [],
+        stats: {
+          total_relations: 0,
+          total_modules: 0,
+          restrict_count: 0,
+          set_null_count: 0,
+          cascade_count: 0,
+        },
+      };
     },
     SET_LOADING(state, val) {
       state.loading = !!val;
@@ -210,6 +234,32 @@ export const store = new MelodiStore({
         return { success: true, message: res.message, version: res.version };
       } catch (e) {
         const errMsg = (e.data && e.data.error) || e.message || `Échec de l'installation du paquet`;
+        commit('SET_ERROR', errMsg);
+        return { success: false, error: errMsg };
+      }
+    },
+
+    async fetchVirtualFks({ commit }, moduleFilter = '') {
+      try {
+        const query = moduleFilter ? `?module=${encodeURIComponent(moduleFilter)}` : '';
+        const res = await window.melodi.api.get(`/api/base/modules/virtual-fks${query}`);
+        if (res && res.success) {
+          commit('SET_VIRTUAL_FKS_GRAPH', {
+            nodes: res.nodes || [],
+            edges: res.edges || [],
+            stats: res.stats || {
+              total_relations: 0,
+              total_modules: 0,
+              restrict_count: 0,
+              set_null_count: 0,
+              cascade_count: 0,
+            },
+          });
+          return { success: true, data: res };
+        }
+        return { success: false, error: (res && res.error) || 'Erreur lors du chargement des relations' };
+      } catch (e) {
+        const errMsg = (e.data && e.data.error) || e.message || 'Erreur lors du chargement des relations';
         commit('SET_ERROR', errMsg);
         return { success: false, error: errMsg };
       }

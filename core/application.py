@@ -5,7 +5,7 @@ from core.utils import TimerManager, HookManager, MiddlewareManager, path_exist,
 from core.component import Registry
 from core.module import ModuleManager
 from core.server import Server
-from core.db import DataBase
+from core.db import DataBase, VirtualFKRegistry
 from core.config import Config
 from core.file_management import Storage
 from core.cache import Cache
@@ -64,6 +64,7 @@ class Application:
         self.entitlement_manager = EntitlementManager(app=self)
 
         self.hook_manager = HookManager()
+        self.virtual_fks = VirtualFKRegistry(self)
         self.timer_manager = TimerManager()
         self.module_manager = ModuleManager(app=self)
         self.middleware_manager = MiddlewareManager()
@@ -94,7 +95,8 @@ class Application:
             "booted_mode": getattr(self, "booted_mode", "unknown"),
             "os_type": get_os_type(self),
             "is_docker": is_docker(self),
-            "restart_command": get_restart_command(self)
+            "restart_command": get_restart_command(self),
+            "running_config": self.running_config or {},
         }
 
         self.server.before_serving(self.build)
@@ -259,8 +261,7 @@ class Application:
             org_theme = "melodi"
             pass
         self.default_global_template_context.update(dict(org_name=org_name, org_logo_path=logo_path, org_favicon_url=favicon_url, org_theme=org_theme))
-        if getattr(self, "running_config", None):
-            self.default_global_template_context["running_config"] = self.running_config
+        self.default_global_template_context["running_config"] = getattr(self, "running_config", None) or {}
 
     async def _migrate_file_configs_to_db(self, repo, settings: dict):
         """

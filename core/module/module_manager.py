@@ -380,14 +380,6 @@ class ModuleManager:
         if hasattr(self.app, 'registry'):
             self.app.registry.unregister(name_module)
 
-        for depend in depends:
-            try:
-                name = self.parse_module_name(depend).get("name", "")
-            except:
-                return False
-            
-            await self.off_module(name)
-
         return True
 
     def check_module_readiness(self, module_name: str) -> dict[str, Any]:

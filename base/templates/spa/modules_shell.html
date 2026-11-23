@@ -1,4 +1,5 @@
 <link rel="stylesheet" href="/static/base/spa/modules/modules.css">
+<script>window.MELODI_SERVER_MODE = "{{ config.SERVER_MODE|default('central') if config is defined and config else 'central' }}";</script>
 
 <div class="container-fluid py-3">
   <!-- Ancrage racine de la SPA Modules & Marketplace MelodiJS -->
@@ -80,6 +81,14 @@
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToVendor">
           <img src="/static_base_icons?name=hub" alt="" style="width: 14px; height: 14px;" class="me-1" />
           <span>{{ t('modules.vendor_nav', 'Dépendances & Vendor Python') }}</span>
+        </button>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToRelations">
+          <img src="/static_base_icons?name=account_tree" alt="" style="width: 14px; height: 14px;" class="me-1" />
+          <span>{{ t('modules.relations_nav', 'Relations & FK Virtuelles') }}</span>
+        </button>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToBackups">
+          <img src="/static_base_icons?name=settings_backup_restore" alt="" style="width: 14px; height: 14px;" class="me-1" />
+          <span>{{ t('modules.backups_nav', 'Sauvegardes & Versions') }}</span>
         </button>
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToUpdates">
           <img src="/static_base_icons?name=sync" alt="" style="width: 14px; height: 14px;" class="me-1" />
@@ -274,10 +283,10 @@
                     ✓ {{ t('modules.readiness_ready', 'Prêt à l\'emploi') }}
                   </span>
                   <span v-else-if="m.readiness.status === 'inactive_deps'" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-1 cursor-pointer" style="font-size: 0.72rem;" @click="openDetails(m, 'modules')" title="Dépendances installées mais inactives">
-                    ⚠️ {{ t('modules.readiness_inactive_deps', 'Dépendances inactives') }} ([[ m.readiness.inactive_dependencies.length ]])
+                    ⚠️ {{ t('modules.readiness_inactive_deps', 'Dépendances inactives').replace(' ({count})', '') }} ([[ m.readiness.inactive_dependencies.length ]])
                   </span>
                   <span v-else-if="m.readiness.status === 'missing_deps'" class="badge bg-danger-subtle text-danger border border-danger-subtle py-1 cursor-pointer" style="font-size: 0.72rem;" @click="openDetails(m, 'modules')" title="Dépendances requises non installées">
-                    ⛔ {{ t('modules.readiness_missing_deps', 'Dépendances manquantes') }} ([[ m.readiness.missing_dependencies.length ]])
+                    ⛔ {{ t('modules.readiness_missing_deps', 'Dépendances manquantes').replace(' ({count})', '') }} ([[ m.readiness.missing_dependencies.length ]])
                   </span>
                   <span v-else-if="m.readiness.status === 'python_conflict'" class="badge bg-danger-subtle text-danger border border-danger-subtle py-1 cursor-pointer" style="font-size: 0.72rem;" @click="openDetails(m, 'python')" title="Conflit de version Python">
                     ⚠️ {{ t('modules.readiness_python_conflict', 'Conflit Python') }}
@@ -884,22 +893,78 @@
       </div>
     </div>
 
-    <!-- Navigation Onglets : Magasin Hub vs Upload ZIP -->
-    <ul class="nav nav-pills mb-4">
+    <!-- Navigation Onglets : Serveur Central (si local) / Magasin Hub / Upload ZIP -->
+    <ul class="nav nav-pills gap-2 mb-4">
+      <li class="nav-item" v-if="isLocalMode">
+        <button class="nav-link" :class="activeTab === 'central' ? 'active' : 'text-body bg-body-secondary'" type="button" @click="setTab('central')">
+          🏢 Modules du Serveur Central
+        </button>
+      </li>
       <li class="nav-item">
-        <button class="nav-link" :class="{ active: activeTab === 'hub' }" type="button" @click="setTab('hub')">
+        <button class="nav-link" :class="activeTab === 'hub' ? 'active' : 'text-body bg-body-secondary'" type="button" @click="setTab('hub')">
           🌐 Magasin Melodi Hub en ligne
         </button>
       </li>
       <li class="nav-item">
-        <button class="nav-link" :class="{ active: activeTab === 'upload' }" type="button" @click="setTab('upload')">
+        <button class="nav-link" :class="activeTab === 'upload' ? 'active' : 'text-body bg-body-secondary'" type="button" @click="setTab('upload')">
           📦 Téléverser une Archive ZIP
         </button>
       </li>
     </ul>
 
+    <!-- 2.0 : MODULES DU SERVEUR CENTRAL (MODE LOCAL) -->
+    <div v-if="activeTab === 'central'">
+      <div class="ds-card p-3 mb-4 shadow-sm d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="fw-bold mb-0">Catalogue du Serveur Central</h6>
+          <div class="small text-muted">Téléchargez et installez directement les modules locaux publiés sur votre Serveur Central.</div>
+        </div>
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="loadCentralModules" :disabled="loadingCentral">
+          Rafraîchir
+        </button>
+      </div>
+
+      <div v-if="loadingCentral" class="text-center py-5">
+        <div class="spinner-border text-primary me-2"></div>
+        <div class="text-muted small mt-2">Connexion au Serveur Central...</div>
+      </div>
+      <div v-else-if="centralModules.length === 0" class="ds-card p-4 text-center text-muted">
+        Aucun module local disponible sur le Serveur Central.
+      </div>
+      <div v-else class="row g-3">
+        <div v-for="m in centralModules" :key="m.name" class="col-md-6 col-lg-4">
+          <div class="ds-card p-3 h-100 d-flex flex-column justify-content-between shadow-sm">
+            <div>
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <h6 class="fw-bold mb-0">[[ m.title || m.name ]]</h6>
+                  <div class="small text-muted font-monospace">@[[ m.name ]]</div>
+                </div>
+                <span class="badge bg-light text-dark border">v[[ m.version || '1.0.0' ]]</span>
+              </div>
+              <p class="text-muted small mb-2">[[ m.description || 'Module local prêt pour déploiement.' ]]</p>
+            </div>
+            <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+              <span class="badge bg-info-subtle text-info-emphasis">[[ m.type_distribution || 'local' ]]</span>
+              <button
+                type="button"
+                class="ds-btn ds-btn-sm ds-btn-primary"
+                :disabled="installingCentralName === m.name"
+                @click="installFromCentral(m)"
+              >
+                <span v-if="installingCentralName === m.name">
+                  <span class="spinner-border spinner-border-sm me-1"></span> Installation...
+                </span>
+                <span v-else>Installer depuis le Central</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 2.A : MAGASIN MELODI HUB EN LIGNE -->
-    <div v-if="activeTab === 'hub'">
+    <div v-else-if="activeTab === 'hub'">
       <!-- Barre de recherche et catégories -->
       <div class="ds-card p-3 mb-4 shadow-sm">
         <div class="row g-3 align-items-center mb-3">
@@ -988,7 +1053,7 @@
         <div class="fw-semibold mt-2">Glissez et déposez l'archive ZIP ici</div>
         <div class="small text-muted">ou cliquez pour parcourir vos fichiers</div>
         <div v-if="selectedFile" class="mt-3 badge bg-primary font-monospace py-2 px-3">
-          [[ selectedFile.name ]] ([[ (selectedFile.size / 1024 / 1024).toFixed(2) ]] Mo)
+          [[ selectedFile.name ]] ([[ formatFileSize(selectedFile.size) ]])
         </div>
       </div>
 
@@ -1000,10 +1065,14 @@
             <label class="form-label small fw-bold">Empreinte SHA256 (Optionnel pour contrôle d'intégrité)</label>
             <input type="text" class="ds-input w-100 font-monospace" v-model="moduleHash" placeholder="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" />
           </div>
-          <div class="col-md-6 d-flex align-items-end">
-            <div class="form-check form-switch mb-2">
+          <div class="col-md-6 d-flex flex-column justify-content-end gap-2">
+            <div class="form-check form-switch">
               <input class="form-check-input" type="checkbox" id="backupBeforeInstall" v-model="allowBackup">
               <label class="form-check-label fw-semibold" for="backupBeforeInstall">Créer une sauvegarde automatique avant d'installer</label>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="allowUpdateExisting" v-model="allowUpdate">
+              <label class="form-check-label fw-semibold" for="allowUpdateExisting">Mettre à jour si le module est déjà installé (v1 &rarr; v2)</label>
             </div>
           </div>
         </div>
@@ -1442,6 +1511,345 @@
             <span>Installer</span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 5. VUE GRAPHE DES RELATIONS & CLÉS ÉTRANGÈRES VIRTUELLES -->
+<template id="tpl-modules-relations">
+  <div class="modules-relations-view">
+    <!-- En-tête -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h2 class="h4 fw-bold mb-0" style="color: var(--ds-color-text, #0f172a);">
+            {{ t('modules.relations_title', 'Relations & Clés Étrangères Virtuelles') }}
+          </h2>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+            [[ stats.total_relations ]] relation(s)
+          </span>
+        </div>
+        <p class="text-muted small mb-0">
+          {{ t('modules.relations_subtitle', 'Aperçu en temps réel des dépendances logiques inter-modules enregistrées en mémoire.') }}
+        </p>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="ds-btn ds-btn-outline-secondary" :disabled="loading" @click="refresh">
+          <span v-if="loading" class="spinner-border spinner-border-sm me-1"></span>
+          <img v-else src="/static_base_icons?name=refresh" alt="" style="width: 14px; height: 14px;" class="me-1" />
+          <span>{{ t('modules.refresh', 'Rafraîchir') }}</span>
+        </button>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
+          <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;" class="me-1" />
+          <span>{{ t('modules.back_to_list', 'Retour aux modules') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="ds-card p-3">
+          <div class="text-muted small">Modules liés</div>
+          <div class="fs-4 fw-bold">[[ stats.total_modules ]]</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="ds-card p-3">
+          <div class="text-muted small">RESTRICT</div>
+          <div class="fs-4 fw-bold text-danger">[[ stats.restrict_count ]]</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="ds-card p-3">
+          <div class="text-muted small">SET_NULL</div>
+          <div class="fs-4 fw-bold text-warning">[[ stats.set_null_count ]]</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="ds-card p-3">
+          <div class="text-muted small">CASCADE</div>
+          <div class="fs-4 fw-bold text-primary">[[ stats.cascade_count ]]</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="ds-card p-3 mb-4">
+      <div class="row g-3 align-items-center">
+        <div class="col-12 col-md-5">
+          <input
+            type="search"
+            class="ds-input w-100"
+            placeholder="Rechercher par module, table, colonne..."
+            v-model="searchQuery"
+          />
+        </div>
+        <div class="col-12 col-md-4">
+          <select class="ds-input w-100" v-model="actionFilter">
+            <option value="ALL">Toutes les actions ([[ stats.total_relations ]])</option>
+            <option value="RESTRICT">RESTRICT ([[ stats.restrict_count ]])</option>
+            <option value="SET_NULL">SET_NULL ([[ stats.set_null_count ]])</option>
+            <option value="CASCADE">CASCADE ([[ stats.cascade_count ]])</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex justify-content-md-end gap-2">
+          <button
+            v-if="selectedModule || searchQuery || actionFilter !== 'ALL'"
+            type="button"
+            class="ds-btn ds-btn-outline-secondary btn-sm"
+            @click="clearSelection"
+          >
+            Réinitialiser filtres
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Graphe Visuel SVG -->
+    <div class="ds-card p-3 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h3 class="h6 fw-bold mb-0">Graphe des dépendances inter-modules</h3>
+        <div class="d-flex flex-wrap align-items-center gap-3 small">
+          <span><span class="vfk-legend-dot vfk-restrict"></span> RESTRICT</span>
+          <span><span class="vfk-legend-dot vfk-setnull"></span> SET_NULL</span>
+          <span><span class="vfk-legend-dot vfk-cascade"></span> CASCADE</span>
+        </div>
+      </div>
+
+      <div v-if="svgLayout.nodes.length === 0" class="text-center py-5 text-muted">
+        Aucune clé étrangère virtuelle enregistrée pour le moment.
+      </div>
+
+      <div v-else class="vfk-graph-container">
+        <svg class="vfk-svg" :viewBox="'0 0 ' + svgLayout.width + ' ' + svgLayout.height">
+          <defs>
+            <marker id="vfk-arrow-restrict" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#dc2626"></polygon>
+            </marker>
+            <marker id="vfk-arrow-setnull" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#d97706"></polygon>
+            </marker>
+            <marker id="vfk-arrow-cascade" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#2563eb"></polygon>
+            </marker>
+          </defs>
+
+          <g v-for="edge in svgLayout.edges" :key="edge.id">
+            <path
+              :d="edge.path"
+              :stroke="edge.color"
+              stroke-width="2"
+              fill="none"
+              :marker-end="edge.marker"
+              opacity="0.85"
+            ></path>
+            <text
+              :x="edge.labelX"
+              :y="edge.labelY"
+              text-anchor="middle"
+              class="vfk-edge-label"
+              :fill="edge.color"
+            >
+              [[ edge.on_delete ]]
+            </text>
+          </g>
+
+          <g
+            v-for="node in svgLayout.nodes"
+            :key="node.id"
+            class="vfk-node"
+            :class="{ 'is-selected': node.isSelected }"
+            @click="selectNode(node.id)"
+          >
+            <circle :cx="node.x" :cy="node.y" r="30" class="vfk-node-circle"></circle>
+            <text :x="node.x" :y="node.y + 4" text-anchor="middle" class="vfk-node-label">
+              [[ node.label ]]
+            </text>
+          </g>
+        </svg>
+        <div v-if="selectedModule" class="small text-muted mt-2">
+          Module sélectionné : <strong>[[ selectedModule ]]</strong> (cliquez à nouveau pour tout afficher)
+        </div>
+      </div>
+    </div>
+
+    <!-- Tableau détaillé -->
+    <div class="ds-card p-3">
+      <h3 class="h6 fw-bold mb-3">Détail des relations ([[ filteredEdges.length ]])</h3>
+      <div class="table-responsive" style="max-width: 100%; overflow-x: auto;">
+        <table class="ds-table w-100" style="font-size: 0.85rem;">
+          <thead>
+            <tr>
+              <th>Module Source</th>
+              <th>Table / Colonne Source</th>
+              <th>Module Cible</th>
+              <th>Table / Colonne Cible</th>
+              <th>Action (on_delete)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="filteredEdges.length === 0">
+              <td colspan="5" class="text-center text-muted py-4">
+                Aucune relation correspondante.
+              </td>
+            </tr>
+            <tr v-for="edge in filteredEdges" :key="edge.id">
+              <td class="fw-semibold">[[ edge.source_module ]]</td>
+              <td><code>[[ edge.source_table ]].[[ edge.source_column ]]</code></td>
+              <td class="fw-semibold">[[ edge.target_module ]]</td>
+              <td><code>[[ edge.target_table ]].[[ edge.target_column ]]</code></td>
+              <td>
+                <span :class="badgeClass(edge.on_delete)">[[ edge.on_delete ]]</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 6. VUE SAUVEGARDES DE VERSIONS & ROLLBACK (MODULES, CORE, BASE DE DONNÉES) -->
+<template id="tpl-modules-backups">
+  <div class="modules-backups-view">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">Sauvegardes de Versions &amp; Rollback</h2>
+        <p class="text-muted small mb-0">Créez des instantanés de vos modules, du Core MELODI ou de la base de données PostgreSQL avant toute mise à jour, puis restaurez vers une version antérieure ou ultérieure.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="loadBackups" :disabled="loading">
+          Rafraîchir
+        </button>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goBack">
+          ← Retour aux modules
+        </button>
+      </div>
+    </div>
+
+    <div v-if="error" class="ds-alert ds-alert-danger mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ error ]]</span>
+      <button type="button" class="btn-close" @click="error = null"></button>
+    </div>
+    <div v-if="successMessage" class="ds-alert ds-alert-success mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ successMessage ]]</span>
+      <button type="button" class="btn-close" @click="successMessage = null"></button>
+    </div>
+    <div v-if="requiresRestart" class="ds-alert ds-alert-warning mb-3">
+      Un redémarrage du serveur MELODI est recommandé pour appliquer complètement la version restaurée en mémoire.
+    </div>
+
+    <!-- Création de sauvegarde -->
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <h6 class="fw-bold mb-3">Créer une nouvelle sauvegarde</h6>
+      <form @submit.prevent="createBackup" class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label fw-semibold small">Type de cible</label>
+          <select class="ds-input w-100" v-model="form.target_type">
+            <option value="module">Module</option>
+            <option value="core">Core MELODI</option>
+            <option value="database">Base de données</option>
+          </select>
+        </div>
+
+        <div class="col-md-3" v-if="form.target_type === 'module'">
+          <label class="form-label fw-semibold small">Module</label>
+          <select class="ds-input w-100" v-model="form.target_name">
+            <option v-for="m in modules" :key="m.name" :value="m.name">
+              [[ m.display_name || m.name ]] (v[[ m.version || '1.0.0' ]])
+            </option>
+          </select>
+        </div>
+
+        <div :class="form.target_type === 'module' ? 'col-md-4' : 'col-md-6'">
+          <label class="form-label fw-semibold small">Note / Description (optionnel)</label>
+          <input type="text" class="ds-input w-100" v-model="form.note" placeholder="Ex: Avant mise à jour v1.2.0" />
+        </div>
+
+        <div class="col-md-2 d-flex flex-column gap-2">
+          <div v-if="form.target_type !== 'database'" class="form-check">
+            <input class="form-check-input" type="checkbox" id="chkIncludeDb" v-model="form.include_db" />
+            <label class="form-check-label small" for="chkIncludeDb">+ BDD</label>
+          </div>
+          <button type="submit" class="ds-btn ds-btn-primary w-100" :disabled="creating">
+            <span v-if="creating" class="spinner-border spinner-border-sm me-1"></span>
+            Sauvegarder
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Filtres & Liste -->
+    <div class="ds-card p-3 shadow-sm">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="ds-btn btn-sm" :class="filterType === 'all' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="filterType = 'all'">Tout</button>
+          <button type="button" class="ds-btn btn-sm" :class="filterType === 'module' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="filterType = 'module'">Modules</button>
+          <button type="button" class="ds-btn btn-sm" :class="filterType === 'core' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="filterType = 'core'">Core</button>
+          <button type="button" class="ds-btn btn-sm" :class="filterType === 'database' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="filterType = 'database'">Base de données</button>
+        </div>
+        <input type="search" class="ds-input" style="max-width: 280px;" v-model="searchQuery" placeholder="Filtrer par nom, version, note..." />
+      </div>
+
+      <div class="table-responsive" style="max-width: 100%; overflow-x: auto;">
+        <table class="ds-table w-100" style="font-size: 0.85rem;">
+          <thead>
+            <tr>
+              <th>Cible</th>
+              <th>Type</th>
+              <th>Version</th>
+              <th>Date</th>
+              <th>Taille</th>
+              <th>Note</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="loading">
+              <td colspan="7" class="text-center text-muted py-4">Chargement des sauvegardes...</td>
+            </tr>
+            <tr v-else-if="!filteredBackups.length">
+              <td colspan="7" class="text-center text-muted py-4">Aucune sauvegarde enregistrée pour le moment.</td>
+            </tr>
+            <tr v-for="b in filteredBackups" :key="b.backup_id">
+              <td>
+                <div class="fw-semibold">[[ b.target_name ]]</div>
+                <div class="text-muted small font-monospace">[[ b.backup_id ]]</div>
+              </td>
+              <td>
+                <span :class="typeBadge(b.target_type)">[[ typeLabel(b.target_type) ]]</span>
+                <span v-if="b.pinned" class="ds-badge ds-badge-secondary ms-1">Épinglée</span>
+              </td>
+              <td><code>[[ b.version ]]</code></td>
+              <td class="small">[[ formatDate(b.created_at) ]]</td>
+              <td class="small">[[ formatSize(b.size_bytes) ]]</td>
+              <td class="small text-muted">[[ b.note || '-' ]]</td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <button
+                    type="button"
+                    class="ds-btn ds-btn-primary btn-sm"
+                    :disabled="restoringId === b.backup_id"
+                    @click="restoreBackup(b)"
+                    title="Restaurer cette version (Rollback / Roll-forward)"
+                  >
+                    <span v-if="restoringId === b.backup_id" class="spinner-border spinner-border-sm"></span>
+                    <span v-else>Restaurer</span>
+                  </button>
+                  <a :href="downloadUrl(b)" class="ds-btn ds-btn-outline-secondary btn-sm" title="Télécharger l'archive">⬇</a>
+                  <button type="button" class="ds-btn ds-btn-outline-secondary btn-sm" @click="togglePin(b)" :title="b.pinned ? 'Désépingler' : 'Épingler'">
+                    [[ b.pinned ? '★' : '☆' ]]
+                  </button>
+                  <button type="button" class="ds-btn ds-btn-outline-secondary btn-sm text-danger" :disabled="b.pinned" @click="deleteBackup(b)" title="Supprimer">
+                    ✕
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>

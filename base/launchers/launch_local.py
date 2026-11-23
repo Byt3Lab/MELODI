@@ -33,6 +33,24 @@ if __name__ == "__main__":
     plateform = raw_plateform if (raw_plateform and str(raw_plateform).strip() not in ("", "auto")) else get_os_type()
     debug = False if env == "prod" else True
 
+    ws_port_env = os.environ.get("MELODI_WEBSOCKET_PORT") or os.environ.get("WEBSOCKET_PORT")
+    try:
+        ws_port = int(ws_port_env) if ws_port_env else (int(port) + 2)
+    except (ValueError, TypeError):
+        ws_port = int(port) + 2
+
+    app.running_port = int(port)
+    app.websocket_port = ws_port
+    app.running_config = {
+        "host": host,
+        "port": int(port),
+        "websocket_port": ws_port,
+        "env": env,
+        "plateform": plateform,
+        "debug": debug,
+        "workers": 1,
+    }
+
     central_url = getattr(app.config, "CENTRAL_SERVER_URL", "") or "Non configuré (en attente d'installation)"
     node_name = getattr(app.config, "LOCAL_NODE_NAME", "") or "Nœud Local"
 

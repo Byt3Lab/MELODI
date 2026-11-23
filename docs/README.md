@@ -43,6 +43,7 @@ flowchart TD
 | **07** | [Référence Complète de l'API Core](07_core_api_reference.md) | Dictionnaire technique exhaustif : chaque classe, gestionnaire et méthode avec son rôle en ingénierie logicielle, sa signature exacte et un snippet d'exemple. |
 | **08** | [Gestion des Dépendances & Vendor](08_dependency_and_vendor_management.md) | Gestion centralisée des dépendances Python par module via `CentralVendorManager`, dossier `/vendor/`, isolation automatique des conflits et métadonnées `depends_python`. |
 | **09** | [Modules d'Infrastructure & Métier Découplés](09_infrastructure_and_business_modules.md) | Organisation des 7 modules autonomes extraits du noyau et de base : `melodi_ws`, `melodi_pm`, `melodi_contacts`, `melodi_branches`, `melodi_currency`, `melodi_taxation`, `melodi_geo`. |
+| **10** | [Déploiement (Central & Local), Migrations BD, Backups & Mises à Jour](10_deployment_local_mode_and_updates.md) | Installation Serveur Central (PostgreSQL) et Serveur Local (SQLite + appairage), distribution de modules Central → Local, migrations BD `v1 → v2`, `BackupService` complet et mise à jour du Core. |
 
 ---
 

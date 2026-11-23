@@ -268,12 +268,15 @@ Consultez [AGENTS.md](AGENTS.md) pour les règles architecturales détaillées e
 
 ```bash
 PYTHONPATH=. venv/bin/pytest tests/test_design_system.py tests/test_language_system.py
+# Tests E2E Installation (Central & Local), Migrations BD v1->v2, Backups & Core Update :
+PYTHONPATH=. venv/bin/pytest tests/test_e2e_central_install_and_migrations.py tests/test_e2e_local_mode_and_core_update.py -v
 ```
 
 ---
 
 ## 📚 Documentation Complémentaire
 
+- 🚀 [Déploiement (Central & Local), Migrations BD, Backups & Mises à Jour Core](docs/10_deployment_local_mode_and_updates.md)
 - 📦 [Gestion Centralisée & Hybride des Dépendances Vendor](docs/08_dependency_and_vendor_management.md)
 - 🔌 [Guide Technique de l'Architecture API-First & Multi-Clients](docs/api_first_architecture.md)
 - 🎨 [Documentation Technique du Design System](docs/design_system.md)

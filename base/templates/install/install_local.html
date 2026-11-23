@@ -325,7 +325,7 @@
                 </div>
 
                 <div class="actions">
-                    <a href="/install" class="btn-custom btn-secondary">Retour au choix</a>
+                    <a href="/" class="btn-custom btn-secondary">Retour à l'accueil</a>
                     <button type="button" class="btn-custom btn-primary-green" id="btn-pair">
                         <span>Associer au Central</span>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
@@ -383,16 +383,19 @@
 
             <!-- ÉTAPE 3 : FINALISATION & DÉMARRAGE -->
             <div class="wizard-step" id="step-3">
-                <div style="text-align: center; padding: 2rem 1rem;">
-                    <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: #10b981; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+                <div style="text-align: center; padding: 1.5rem 1rem;">
+                    <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: #10b981; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem;">
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
                     </div>
                     <h2 style="font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; color: #fff;">Installation Locale Terminée !</h2>
-                    <p style="font-size: 0.88rem; color: var(--mw-text-muted); max-width: 450px; margin: 0 auto 2rem;">
-                        La base de données SQLite locale a été générée et votre terminal est prêt à fonctionner en mode autonome avec synchronisation continue.
+                    <p style="font-size: 0.88rem; color: var(--mw-text-muted); max-width: 480px; margin: 0 auto 1rem;">
+                        La base de données SQLite locale a été générée. <strong>Veuillez redémarrer le serveur local</strong> pour activer l'interface d'administration.
                     </p>
-                    <a href="/admin" class="btn-custom btn-primary-green" style="padding: 0.85rem 2.5rem; font-size: 1rem;">
-                        <span>Accéder à l'Administration Locale</span>
+                    <p id="local-restart-status" style="font-size: 0.82rem; color: #fbbf24; margin: 0 auto 1.5rem;">
+                        En attente du redémarrage du serveur local...
+                    </p>
+                    <a href="/admin" id="btn-goto-local-admin" class="btn-custom btn-primary-green" style="padding: 0.85rem 2.5rem; font-size: 1rem; opacity: 0.5; pointer-events: none;">
+                        <span>En attente du redémarrage...</span>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
                     </a>
                 </div>
@@ -521,6 +524,31 @@
                 document.getElementById('step-3').classList.add('active');
                 document.getElementById('pill-step-2').classList.add('passed');
                 document.getElementById('pill-step-3').classList.add('active');
+
+                const initialBootId = "{{ boot_id|default('') }}";
+                const statusEl = document.getElementById('local-restart-status');
+                const gotoBtn = document.getElementById('btn-goto-local-admin');
+                const pollRestart = setInterval(async () => {
+                    try {
+                        const pingRes = await fetch('/api/base/ping', { cache: 'no-store' });
+                        if (pingRes.ok) {
+                            const pingData = await pingRes.json();
+                            if (pingData.boot_id && pingData.boot_id !== initialBootId && pingData.booted_mode === 'normal') {
+                                clearInterval(pollRestart);
+                                if (statusEl) {
+                                    statusEl.style.color = '#34d399';
+                                    statusEl.textContent = 'Serveur local redémarré ! Redirection en cours...';
+                                }
+                                if (gotoBtn) {
+                                    gotoBtn.style.opacity = '1';
+                                    gotoBtn.style.pointerEvents = 'auto';
+                                    gotoBtn.querySelector('span').textContent = "Accéder à l'Administration Locale";
+                                }
+                                setTimeout(() => { window.location.href = '/admin'; }, 800);
+                            }
+                        }
+                    } catch (_) {}
+                }, 2000);
             } else {
                 showError(data.message || "Erreur lors de la finalisation.");
                 btn.disabled = false;

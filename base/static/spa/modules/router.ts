@@ -4,6 +4,8 @@ import { InstalledModulesView } from './views/InstalledModulesView.js';
 import { MarketplaceView } from './views/MarketplaceView.js';
 import { UpdatesView } from './views/UpdatesView.js';
 import { VendorDependenciesView } from './views/VendorDependenciesView.js';
+import { VirtualFKView } from './views/VirtualFKView.js';
+import { BackupsView } from './views/BackupsView.js';
 
 export const router = new MelodiRouter({
   mode: 'hash',
@@ -47,6 +49,16 @@ export const router = new MelodiRouter({
       path: '/dependencies',
       name: 'modules-dependencies-alias',
       component: VendorDependenciesView,
+    },
+    {
+      path: '/relations',
+      name: 'modules-relations',
+      component: VirtualFKView,
+    },
+    {
+      path: '/backups',
+      name: 'modules-backups',
+      component: BackupsView,
     },
     {
       path: '*',

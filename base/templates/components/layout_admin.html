@@ -35,53 +35,6 @@ admin_content → contenu principal de la page
         </main>
 
         <footer class="admin-footer mt-auto py-3 px-3 px-md-4 border-top">
-            {% if running_config is defined and running_config %}
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom" style="font-size: 0.76rem;">
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <span class="d-inline-flex align-items-center gap-1 fw-semibold text-muted">
-                        <span class="badge rounded-pill {% if running_config.env == 'prod' %}bg-success{% else %}bg-primary{% endif %} px-2 py-1" style="font-size: 0.65rem; letter-spacing: 0.03em;">
-                            {{ (running_config.env|default('dev'))|upper }}
-                        </span>
-                        <span class="text-dark">{{ t('base.running_config', 'Running Config :') }}</span>
-                    </span>
-
-                    {% if running_config.host is defined %}
-                    <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Hôte d'écoute">
-                        <span class="text-muted">{{ t('base.host', 'Host:') }}</span> {{ running_config.host }}
-                    </span>
-                    {% endif %}
-
-                    {% if running_config.port is defined %}
-                    <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Port d'écoute">
-                        <span class="text-muted">{{ t('base.port', 'Port:') }}</span> <strong class="text-primary">{{ running_config.port }}</strong>
-                    </span>
-                    {% endif %}
-
-                    {% if running_config.plateform is defined %}
-                    <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Système d'exploitation">
-                        <span class="text-muted">{{ t('base.os', 'OS:') }}</span> {{ running_config.plateform }}
-                    </span>
-                    {% endif %}
-
-                    {% if running_config.workers is defined %}
-                    <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Nombre de workers Hypercorn paramétrés">
-                        <span class="text-muted">{{ t('base.workers', 'Workers:') }}</span> <strong class="text-success">{{ running_config.workers }}</strong>
-                    </span>
-                    {% endif %}
-
-                    {% if running_config.debug is defined %}
-                    <span class="badge bg-light text-dark border font-monospace px-2 py-1" title="Mode Debug">
-                        <span class="text-muted">{{ t('base.debug', 'Debug:') }}</span> <span class="{% if running_config.debug %}text-warning fw-bold{% else %}text-muted{% endif %}">{{ "ON" if running_config.debug else "OFF" }}</span>
-                    </span>
-                    {% endif %}
-                </div>
-
-                <div class="text-muted font-monospace" style="font-size: 0.72rem;">
-                    {{ t('base.melodi_erp', 'MELODI ERP') }}
-                </div>
-            </div>
-            {% endif %}
-
             <div class="row align-items-center">
                 <div class="col-md-6 text-center text-md-start text-muted small f-nasalization">
                     &copy; {{ current_year if current_year else "2026" }} MELODI | BYT3LAB. {{ t('base.tous_droits_reserves', 'Tous droits réservés.') }}

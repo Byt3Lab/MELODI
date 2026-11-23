@@ -100,10 +100,14 @@ class ModulesAPIController:
         except Exception:
             pass
 
+        form_allow_update = str(form.get("allow_update", "false")).lower() == "true" if form else False
+        form_allow_upgrade = str(form.get("allow_upgrade", "false")).lower() == "true" if form else False
+        form_allow_backup = str(form.get("allow_backup", "false")).lower() == "true" if form else False
+
         resolved = {
-            "allow_update": options.get("allow_update", False),
-            "allow_upgrade": options.get("allow_upgrade", False),
-            "allow_backup": options.get("allow_backup", False),
+            "allow_update": options.get("allow_update", False) or form_allow_update,
+            "allow_upgrade": options.get("allow_upgrade", False) or form_allow_upgrade,
+            "allow_backup": options.get("allow_backup", False) or form_allow_backup,
             "module_hash": module_hash,
         }
 
@@ -250,6 +254,34 @@ class ModulesAPIController:
             request.app.reload()
             return response.render_json({"success": True, "message": message, "version": ver})
         return response.render_json({"success": False, "error": message}, status_code=400)
+
+    @staticmethod
+    async def get_virtual_fks_api(request: Request, response: Response):
+        """GET /api/base/modules/virtual-fks — Graphe des clés étrangères virtuelles en RAM."""
+        registry = getattr(request.app, "virtual_fks", None)
+        if not registry:
+            return response.render_json({
+                "success": True,
+                "nodes": [],
+                "edges": [],
+                "stats": {
+                    "total_relations": 0,
+                    "total_modules": 0,
+                    "restrict_count": 0,
+                    "set_null_count": 0,
+                    "cascade_count": 0,
+                },
+            })
+
+        module_filter = None
+        if hasattr(request, "query") and request.query:
+            module_filter = request.query.get("module")
+
+        graph = registry.get_graph(module_filter=module_filter)
+        return response.render_json({
+            "success": True,
+            **graph,
+        })
 
     @staticmethod
     async def vendor_unisolate_api(request: Request, response: Response):

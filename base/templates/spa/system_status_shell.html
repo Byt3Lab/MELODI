@@ -1,0 +1,273 @@
+<link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': ['spa', 'system_status', 'system_status.css']}) }}">
+
+<div class="container-fluid py-3 melodi-system-status">
+  <div id="melodi-system-status-app">
+    <div class="ds-card p-4 shadow-sm">
+      <div class="ds-skeleton-line mb-3" style="width: 260px; height: 32px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 120px;"></div>
+    </div>
+  </div>
+</div>
+
+<template id="tpl-system-status-spa">
+  <div>
+    <!-- En-tête -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">État du Serveur &amp; Ressources</h2>
+        <p class="text-muted small mb-0">
+          Supervision en temps réel (CPU, RAM, Stockage disque &amp; ERP, Réseau, PostgreSQL, Python).
+          <span v-if="lastUpdated" class="ms-2">Dernière mise à jour : <strong>[[ lastUpdated ]]</strong></span>
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="/admin/modules#/backups" class="ds-btn ds-btn-outline-secondary">
+          Sauvegardes &amp; Versions
+        </a>
+        <button type="button" class="ds-btn" :class="autoRefresh ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="toggleAutoRefresh">
+          Auto-refresh (10s) : [[ autoRefresh ? 'ON' : 'OFF' ]]
+        </button>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="fetchStatus" :disabled="loading">
+          <span v-if="loading" class="spinner-border spinner-border-sm me-1"></span>
+          Rafraîchir
+        </button>
+      </div>
+    </div>
+
+    <div v-if="error" class="ds-alert ds-alert-danger mb-3">[[ error ]]</div>
+
+    <div v-if="status">
+      <!-- Barre Running Config (déplacée depuis le footer admin) -->
+      <div v-if="status.running_config" class="ds-card px-3 py-2 shadow-sm mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 0.8rem;">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="d-inline-flex align-items-center gap-1 fw-semibold">
+              <span
+                class="ds-badge"
+                :class="status.running_config.env === 'prod' ? 'ds-badge-success' : 'ds-badge-primary'"
+              >
+                [[ (status.running_config.env || 'dev').toUpperCase() ]]
+              </span>
+              <span>Running Config :</span>
+            </span>
+            <span class="ds-badge ds-badge-secondary font-monospace">
+              Host: <strong>[[ status.running_config.host || '0.0.0.0' ]]</strong>
+            </span>
+            <span v-if="status.running_config.port" class="ds-badge ds-badge-secondary font-monospace">
+              Port: <strong>[[ status.running_config.port ]]</strong>
+            </span>
+            <span class="ds-badge ds-badge-secondary font-monospace">
+              OS: <strong>[[ status.running_config.plateform || '-' ]]</strong>
+            </span>
+            <span class="ds-badge ds-badge-secondary font-monospace">
+              Workers: <strong>[[ status.running_config.workers ?? 1 ]]</strong>
+            </span>
+            <span class="ds-badge ds-badge-secondary font-monospace">
+              Debug:
+              <strong :class="status.running_config.debug ? 'text-warning' : 'text-muted'">
+                [[ status.running_config.debug ? 'ON' : 'OFF' ]]
+              </strong>
+            </span>
+          </div>
+          <div class="text-muted font-monospace small">MELODI ERP</div>
+        </div>
+      </div>
+
+      <!-- 4 Cartes KPI principales -->
+      <div class="row g-3 mb-4">
+        <!-- CPU -->
+        <div class="col-md-6 col-xl-3">
+          <div class="ds-card p-3 shadow-sm status-kpi-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-muted small fw-semibold">CPU</span>
+              <span class="ds-badge ds-badge-secondary">[[ status.cpu.cores_logical ]] cœurs</span>
+            </div>
+            <div class="status-kpi-value mb-2">[[ status.cpu.percent ]]%</div>
+            <div class="status-progress mb-2">
+              <div class="status-progress-bar" :class="levelClass(status.cpu.percent)" :style="{ width: status.cpu.percent + '%' }"></div>
+            </div>
+            <div class="small text-muted">
+              Load : [[ status.cpu.load_avg.length ? status.cpu.load_avg.join(' / ') : 'N/A' ]]
+              <span v-if="status.cpu.freq_mhz"> • [[ status.cpu.freq_mhz ]] MHz</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RAM -->
+        <div class="col-md-6 col-xl-3">
+          <div class="ds-card p-3 shadow-sm status-kpi-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-muted small fw-semibold">Mémoire RAM</span>
+              <span class="ds-badge ds-badge-secondary">[[ fmtBytes(status.memory.total_bytes) ]]</span>
+            </div>
+            <div class="status-kpi-value mb-2">[[ status.memory.percent ]]%</div>
+            <div class="status-progress mb-2">
+              <div class="status-progress-bar" :class="levelClass(status.memory.percent)" :style="{ width: status.memory.percent + '%' }"></div>
+            </div>
+            <div class="small text-muted">
+              Utilisée : [[ fmtBytes(status.memory.used_bytes) ]] • Processus ERP : [[ fmtBytes(status.memory.process_rss_bytes) ]]
+            </div>
+          </div>
+        </div>
+
+        <!-- Disque Global -->
+        <div class="col-md-6 col-xl-3">
+          <div class="ds-card p-3 shadow-sm status-kpi-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-muted small fw-semibold">Stockage Disque</span>
+              <span class="ds-badge ds-badge-secondary">[[ fmtBytes(status.storage.total_bytes) ]]</span>
+            </div>
+            <div class="status-kpi-value mb-2">[[ status.storage.percent ]]%</div>
+            <div class="status-progress mb-2">
+              <div class="status-progress-bar" :class="levelClass(status.storage.percent)" :style="{ width: status.storage.percent + '%' }"></div>
+            </div>
+            <div class="small text-muted">
+              Disponible : <strong>[[ fmtBytes(status.storage.free_bytes) ]]</strong> • Utilisé : [[ fmtBytes(status.storage.used_bytes) ]]
+            </div>
+          </div>
+        </div>
+
+        <!-- Empreinte ERP -->
+        <div class="col-md-6 col-xl-3">
+          <div class="ds-card p-3 shadow-sm status-kpi-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-muted small fw-semibold">Utilisé par MELODI ERP</span>
+              <span class="ds-badge ds-badge-primary">BDD + Fichiers</span>
+            </div>
+            <div class="status-kpi-value mb-2">[[ fmtBytes(status.storage.erp_total_bytes) ]]</div>
+            <div class="small text-muted">
+              Base PostgreSQL : <strong>[[ fmtBytes(status.storage.database_bytes) ]]</strong><br />
+              Sauvegardes : [[ fmtBytes(status.storage.backups_bytes) ]]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Détails Stockage ERP & Environnement Runtime -->
+      <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+          <div class="ds-card p-4 shadow-sm h-100">
+            <h6 class="fw-bold mb-3">Répartition du stockage utilisé par l'ERP</h6>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Code, Modules &amp; Vendor Python</span>
+                <strong>[[ fmtBytes(status.storage.code_and_modules_bytes) ]] ([[ erpStoragePercent(status.storage.code_and_modules_bytes) ]]%)</strong>
+              </div>
+              <div class="status-progress">
+                <div class="status-progress-bar level-ok" :style="{ width: erpStoragePercent(status.storage.code_and_modules_bytes) + '%' }"></div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Base de données PostgreSQL ([[ status.database.name || '-' ]])</span>
+                <strong>[[ fmtBytes(status.storage.database_bytes) ]] ([[ erpStoragePercent(status.storage.database_bytes) ]]%)</strong>
+              </div>
+              <div class="status-progress">
+                <div class="status-progress-bar level-ok" :style="{ width: erpStoragePercent(status.storage.database_bytes) + '%' }"></div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Fichiers &amp; Médias (storage/)</span>
+                <strong>[[ fmtBytes(status.storage.storage_bytes) ]] ([[ erpStoragePercent(status.storage.storage_bytes) ]]%)</strong>
+              </div>
+              <div class="status-progress">
+                <div class="status-progress-bar level-warn" :style="{ width: erpStoragePercent(status.storage.storage_bytes) + '%' }"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Sauvegardes de versions &amp; BDD (storage/backups/)</span>
+                <strong>[[ fmtBytes(status.storage.backups_bytes) ]] ([[ erpStoragePercent(status.storage.backups_bytes) ]]%)</strong>
+              </div>
+              <div class="status-progress">
+                <div class="status-progress-bar level-warn" :style="{ width: erpStoragePercent(status.storage.backups_bytes) + '%' }"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="ds-card p-4 shadow-sm h-100">
+            <h6 class="fw-bold mb-3">Environnement &amp; Runtime</h6>
+            <div class="status-kv-row">
+              <span class="kv-label">Version MELODI</span>
+              <span class="kv-val">v[[ status.runtime.melodi_version ]] ([[ status.runtime.env.toUpperCase() ]] / [[ status.runtime.server_mode.toUpperCase() ]])</span>
+            </div>
+            <div class="status-kv-row">
+              <span class="kv-label">Version Python</span>
+              <span class="kv-val">[[ status.runtime.python_implementation ]] [[ status.runtime.python_version ]]</span>
+            </div>
+            <div class="status-kv-row">
+              <span class="kv-label">Système d'exploitation</span>
+              <span class="kv-val">[[ status.runtime.os ]] ([[ status.runtime.architecture ]])</span>
+            </div>
+            <div class="status-kv-row">
+              <span class="kv-label">Base de données</span>
+              <span class="kv-val">
+                <span :class="['ds-badge me-1', status.database.connected ? 'ds-badge-success' : 'ds-badge-danger']">
+                  [[ status.database.connected ? 'Connectée' : 'Déconnectée' ]]
+                </span>
+                [[ status.database.version || '-' ]]
+              </span>
+            </div>
+            <div class="status-kv-row">
+              <span class="kv-label">Modules (actifs / installés)</span>
+              <span class="kv-val">[[ status.runtime.modules_loaded ]] / [[ status.runtime.modules_installed ]]</span>
+            </div>
+            <div class="status-kv-row">
+              <span class="kv-label">Uptime Système / Processus</span>
+              <span class="kv-val">[[ fmtUptime(status.uptime.system_seconds) ]] / [[ fmtUptime(status.uptime.process_seconds) ]]</span>
+            </div>
+            <div class="status-kv-row">
+              <span class="kv-label">Workers / PID</span>
+              <span class="kv-val">[[ status.runtime.workers ]] worker(s) • PID [[ status.runtime.pid ]]</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Réseau & Interfaces -->
+      <div class="ds-card p-4 shadow-sm">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0">Réseau &amp; Interfaces</h6>
+          <div class="d-flex flex-wrap gap-2 small">
+            <span class="ds-badge ds-badge-secondary">Host : [[ status.network.hostname ]]</span>
+            <span class="ds-badge ds-badge-primary">IP locale : [[ status.network.local_ip ]]</span>
+            <span v-if="status.network.http_port" class="ds-badge ds-badge-secondary">HTTP : [[ status.network.http_port ]]</span>
+            <span v-if="status.network.websocket_port" class="ds-badge ds-badge-secondary">WS : [[ status.network.websocket_port ]]</span>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="ds-table w-100">
+            <thead>
+              <tr>
+                <th>Interface</th>
+                <th>Adresse IPv4</th>
+                <th>Reçu (RX)</th>
+                <th>Envoyé (TX)</th>
+                <th>Paquets RX / TX</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="iface in status.network.interfaces" :key="iface.name">
+                <td class="fw-semibold font-monospace">[[ iface.name ]]</td>
+                <td class="font-monospace">[[ iface.ipv4 || '-' ]]</td>
+                <td>[[ fmtBytes(iface.rx_bytes) ]]</td>
+                <td>[[ fmtBytes(iface.tx_bytes) ]]</td>
+                <td class="small text-muted">[[ iface.packets_recv ]] / [[ iface.packets_sent ]]</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script type="module" src="{{ _url('static', {'module': 'base', 'path': ['spa', 'system_status', 'app.js']}) }}"></script>

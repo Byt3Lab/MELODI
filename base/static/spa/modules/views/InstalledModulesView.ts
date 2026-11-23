@@ -168,6 +168,13 @@ export const InstalledModulesView = {
       this.$router.push('/vendor');
     },
 
+    goToRelations() {
+      this.$router.push('/relations');
+    },
+    goToBackups() {
+      this.$router.push('/backups');
+    },
+
     notify(message, type = 'success', title = null) {
       const defaultTitle = type === 'success' ? 'Opération réussie' : (type === 'danger' ? 'Erreur' : 'Information');
       const toast = {

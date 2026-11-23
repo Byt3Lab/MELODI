@@ -156,10 +156,11 @@
         </div>
 
         <div class="install-body">
+            <div id="step2-error" style="display:none; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; padding:0.75rem 1rem; border-radius:0.5rem; margin-bottom:1rem; font-size:0.875rem;"></div>
             <form id="step2-form">
                 <div class="form-group">
                     <label class="form-label">{{ t('base.type_de_base_de', 'Type de base de données') }}</label>
-                    <select id="db_provider" class="form-control" disabled>
+                    <select id="db_provider" class="form-control" disabled style="appearance: none; -webkit-appearance: none; background: #f8fafc; color: #334155; cursor: not-allowed;">
                         <option value="postgresql" selected>{{ t('base.postgresql', 'PostgreSQL') }}</option>
                     </select>
                 </div>
@@ -263,9 +264,17 @@
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const errEl = document.getElementById('step2-error');
+            const showStep2Error = (msg) => {
+                if (errEl) {
+                    errEl.textContent = msg;
+                    errEl.style.display = msg ? 'block' : 'none';
+                }
+            };
+            showStep2Error('');
 
             if (dbPass.value !== dbPassConfirm.value) {
-                alert("Les mots de passe de la base de données ne correspondent pas.");
+                showStep2Error("Les mots de passe de la base de données ne correspondent pas.");
                 return;
             }
 
