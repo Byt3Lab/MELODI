@@ -2,6 +2,7 @@ from core.routing.request import Request
 from core.routing.response import Response
 from base.services.module_service import ModuleService
 from core.routing import Request, Response
+from core.module.module_manager import ModuleManager
 from core.utils import is_docker
 from core.utils.url import _url
 
@@ -23,9 +24,10 @@ MODULE_ICONS_MAP = {
     "melodi_communication": "/static_base_icons?name=campaign&fill=0284c7",
     "melodi_fastfood": "/static_base_icons?name=fastfood&fill=ea580c",
     "melodi_restaurant": "/static_base_icons?name=restaurant&fill=e11d48",
-    "suku_school": "/static_base_icons?name=school&fill=7c3aed",
+    "byt3lab_suku": "/static_base_icons?name=school&fill=7c3aed",
+    "byt3lab_soko": "/static_base_icons?name=storefront&fill=059669",
+    "byt3lab_app": "/static_base_icons?name=business&fill=475569",
     "bobo_distribution": "/static_base_icons?name=shopping_cart&fill=059669",
-    "byt3lab": "/static_base_icons?name=business&fill=475569",
     "example_supplier": "/static_base_icons?name=local_shipping&fill=0891b2",
     "base": "/static_base_icons?name=extension&fill=4f46e5",
 }
@@ -59,9 +61,16 @@ class ModulesAPIController:
                 icon_url = f"/static_base_icons?name=extension&fill=4f46e5"
 
             readiness = request.app.module_manager.check_module_readiness(mod_name)
+            ns = ModuleManager.parse_module_namespace(mod_name)
+            publisher = ns["publisher"]
+            if mod_name == "base" and not publisher:
+                publisher = "melodi"
 
             result.append({
                 "name": mod_name,
+                "publisher": publisher,
+                "short_name": ns["short_name"],
+                "is_namespaced": ns["is_namespaced"],
                 "is_active": is_active,
                 "enabled": is_active,
                 "display_name": display_name,

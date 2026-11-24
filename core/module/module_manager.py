@@ -819,16 +819,47 @@ class ModuleManager:
         # Si toutes les contraintes ont été vérifiées et satisfaites
         return True
 
-    def is_valid_module_name(self, name: str) -> bool:
+    @staticmethod
+    def parse_module_namespace(name: str) -> dict:
         """
-        Vérifie que le nom du module :
-        - commence obligatoirement par une lettre
-        - contient uniquement des lettres, des chiffres et des underscores (_)
-        - ne contient aucun caractère spécial (espaces, tirets, accents)
+        Analyse un nom de module selon la convention normalisée `<editeur>_<nom>`.
+        Découpe sur le premier '_' :
+          - 'melodi_sale' -> {'publisher': 'melodi', 'short_name': 'sale', 'is_namespaced': True}
+          - 'byt3lab_suku' -> {'publisher': 'byt3lab', 'short_name': 'suku', 'is_namespaced': True}
+          - 'melodi_assets_management' -> {'publisher': 'melodi', 'short_name': 'assets_management', 'is_namespaced': True}
+          - 'base' -> {'publisher': None, 'short_name': 'base', 'is_namespaced': False}
         """
+        clean = (name or "").strip()
+        if "_" in clean:
+            publisher, short_name = clean.split("_", 1)
+            if publisher and short_name:
+                return {
+                    "publisher": publisher.lower(),
+                    "short_name": short_name,
+                    "is_namespaced": True,
+                }
+        return {
+            "publisher": None,
+            "short_name": clean,
+            "is_namespaced": False,
+        }
+
+    @staticmethod
+    def is_namespaced_module_name(name: str) -> bool:
+        """Vérifie la conformité stricte au standard `<editeur>_<nom>` en minuscules."""
         import re
 
-        pattern = r"^[A-Za-z][A-Za-z0-9_]*$"
-        return bool(re.match(pattern, name))
+        return bool(re.match(r"^[a-z][a-z0-9]*_[a-z][a-z0-9_]*$", name or ""))
+
+    def is_valid_module_name(self, name: str) -> bool:
+        """
+        Vérifie que le nom du module respecte la norme `<editeur>_<nom>` :
+        - 'base' est autorisé en tant que module système central
+        - tout autre module doit être structuré en `<editeur>_<nom>` en minuscules
+          (ex: `melodi_sale`, `byt3lab_suku`, `melodi_assets_management`)
+        """
+        if name == "base":
+            return True
+        return self.is_namespaced_module_name(name)
 
         

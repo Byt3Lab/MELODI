@@ -61,9 +61,19 @@ export const store = new MelodiStore({
         const raw = (res && (res.modules || res.data || (res.data && res.data.modules))) || (Array.isArray(res) ? res : []);
         const list = raw.map((m) => {
           const infos = m.infos || {};
+          const rawName = String(m.name || '');
+          const underscoreIdx = rawName.indexOf('_');
+          const hasNamespace = underscoreIdx > 0 && underscoreIdx < rawName.length - 1;
+          const fallbackPublisher = hasNamespace
+            ? rawName.slice(0, underscoreIdx).toLowerCase()
+            : (rawName === 'base' ? 'melodi' : null);
+          const fallbackShortName = hasNamespace ? rawName.slice(underscoreIdx + 1) : rawName;
           return {
             ...m,
             name: m.name,
+            publisher: m.publisher !== undefined ? m.publisher : fallbackPublisher,
+            short_name: m.short_name || fallbackShortName,
+            is_namespaced: m.is_namespaced !== undefined ? !!m.is_namespaced : hasNamespace,
             is_active: m.is_active !== undefined ? !!m.is_active : (m.enabled === true),
             display_name: m.display_name || infos.title || infos.name || m.name,
             description: m.description !== undefined ? m.description : (infos.description || ''),

@@ -177,3 +177,20 @@ def test_blog_service_and_seo_routes():
     robots = SeoService.generate_robots_txt("https://byt3lab.com")
     assert "Sitemap: https://byt3lab.com/sitemap.xml" in robots
     assert "Disallow: /admin/" in robots
+
+
+def test_byt3lab_four_poles_redesign():
+    """Vérifie la refonte autour des 4 pôles (sans rétrocompatibilité /technologies/)."""
+    from modules.byt3lab_app.controllers.public_web import PublicWebController
+    from modules.byt3lab_app.services.seo_service import SeoService
+
+    for method in ("poles", "pole_software", "pole_web_services", "pole_equipment", "ngrafix", "solutions"):
+        assert hasattr(PublicWebController, method), f"Missing {method}"
+    assert not hasattr(PublicWebController, "technologies")
+    assert not hasattr(PublicWebController, "division_detail")
+    assert not hasattr(PublicWebController, "produits")
+
+    paths = [p[0] for p in SeoService.STATIC_PATHS]
+    for required in ("/poles/", "/poles/software/", "/poles/web-services/", "/poles/equipment/", "/poles/ngrafix/", "/solutions/"):
+        assert required in paths, f"Missing {required} in sitemap STATIC_PATHS"
+    assert "/technologies/" not in paths

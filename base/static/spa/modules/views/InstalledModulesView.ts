@@ -18,9 +18,10 @@ const CLIENT_MODULE_ICONS = {
   melodi_communication: '/static_base_icons?name=campaign&fill=0284c7',
   melodi_fastfood: '/static_base_icons?name=fastfood&fill=ea580c',
   melodi_restaurant: '/static_base_icons?name=restaurant&fill=e11d48',
-  suku_school: '/static_base_icons?name=school&fill=7c3aed',
+  byt3lab_suku: '/static_base_icons?name=school&fill=7c3aed',
+  byt3lab_soko: '/static_base_icons?name=storefront&fill=059669',
+  byt3lab_app: '/static_base_icons?name=business&fill=475569',
   bobo_distribution: '/static_base_icons?name=shopping_cart&fill=059669',
-  byt3lab: '/static_base_icons?name=business&fill=475569',
   example_supplier: '/static_base_icons?name=local_shipping&fill=0891b2',
   base: '/static_base_icons?name=extension&fill=4f46e5',
 };
@@ -56,6 +57,7 @@ export const InstalledModulesView = {
       viewMode: initialView, // 'card' | 'list'
       searchQuery: '',
       filterStatus: '',
+      filterPublisher: '',
       selectedModules: [],
       allSelected: false,
       showDetailsModal: false,
@@ -75,19 +77,48 @@ export const InstalledModulesView = {
     modules() {
       return this.$store.state.modules || [];
     },
+    publishers() {
+      const counts = {};
+      let legacyCount = 0;
+      this.modules.forEach((m) => {
+        if (m.publisher) {
+          const key = String(m.publisher).toLowerCase();
+          counts[key] = (counts[key] || 0) + 1;
+        } else {
+          legacyCount += 1;
+        }
+      });
+      const list = Object.keys(counts)
+        .sort((a, b) => {
+          if (a === 'melodi') return -1;
+          if (b === 'melodi') return 1;
+          return a.localeCompare(b);
+        })
+        .map((key) => ({ key, label: key, count: counts[key] }));
+      if (legacyCount > 0) {
+        list.push({ key: '__none__', label: 'Sans namespace', count: legacyCount });
+      }
+      return list;
+    },
     filteredModules() {
       const q = (this.searchQuery || '').toLowerCase().trim();
       const st = this.filterStatus;
+      const pub = this.filterPublisher;
       return this.modules.filter((m) => {
+        if (pub === '__none__' && m.publisher) return false;
+        if (pub && pub !== '__none__' && String(m.publisher || '').toLowerCase() !== pub) return false;
         if (st === 'active' && !m.is_active) return false;
         if (st === 'inactive' && m.is_active) return false;
         if (st === 'ready' && (!m.readiness || !m.readiness.is_ready)) return false;
         if (st === 'attention' && (m.readiness && m.readiness.is_ready)) return false;
         if (q) {
           const nameMatch = (m.display_name || m.name || '').toLowerCase().includes(q);
+          const slugMatch = (m.name || '').toLowerCase().includes(q);
+          const pubMatch = (m.publisher || '').toLowerCase().includes(q);
+          const shortMatch = (m.short_name || '').toLowerCase().includes(q);
           const descMatch = (m.description || '').toLowerCase().includes(q);
           const authorMatch = (m.author || '').toLowerCase().includes(q);
-          return nameMatch || descMatch || authorMatch;
+          return nameMatch || slugMatch || pubMatch || shortMatch || descMatch || authorMatch;
         }
         return true;
       });
@@ -154,6 +185,19 @@ export const InstalledModulesView = {
         return `/static_base_icons?name=${encodeURIComponent(infos.icon)}`;
       }
       return '/static_base_icons?name=extension&fill=4f46e5';
+    },
+
+    getPublisherLabel(m) {
+      if (!m) return 'Non classé';
+      if (m.publisher) return String(m.publisher).toLowerCase();
+      return 'Non classé';
+    },
+
+    getPublisherBadgeClass(m) {
+      const pub = (m && m.publisher) ? String(m.publisher).toLowerCase() : '';
+      if (!pub) return 'module-publisher-badge--legacy';
+      if (pub === 'melodi') return 'module-publisher-badge--melodi';
+      return 'module-publisher-badge--partner';
     },
 
     goToMarketplace() {

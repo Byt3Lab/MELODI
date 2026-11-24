@@ -321,3 +321,34 @@
     opacity: 1;
   }
 }
+
+/* Publisher Namespace Badges */
+.module-publisher-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-family: var(--ds-font-mono, monospace);
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+
+  &--melodi {
+    background-color: var(--ds-primitive-indigo-50, #eef2ff);
+    color: var(--ds-color-primary, #4f46e5);
+    border-color: var(--ds-primitive-indigo-200, #c7d2fe);
+  }
+
+  &--partner {
+    background-color: var(--ds-primitive-teal-50, #f0fdfa);
+    color: #0f766e;
+    border-color: #99f6e4;
+  }
+
+  &--legacy {
+    background-color: var(--ds-color-surface-subtle, #f1f5f9);
+    color: var(--ds-color-text-subtle, #64748b);
+    border-color: var(--ds-color-border, #cbd5e1);
+  }
+}

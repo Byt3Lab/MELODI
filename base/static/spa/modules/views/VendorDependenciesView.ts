@@ -87,18 +87,29 @@ export const VendorDependenciesView = {
     },
 
     isolatedList() {
-      const isoMap = this.vendorStatus.isolated_modules || {};
+      const detailsMap = this.vendorStatus.isolated_details;
+      const isoMap = detailsMap || this.vendorStatus.isolated_modules || {};
       const q = (this.searchQuery || '').toLowerCase().trim();
       const list = [];
       Object.keys(isoMap).forEach((modName) => {
         const pkgs = isoMap[modName] || {};
         Object.keys(pkgs).forEach((pkgName) => {
+          const val = pkgs[pkgName];
+          const isObj = val && typeof val === 'object';
           list.push({
             module_name: modName,
             package_name: pkgName,
-            version: pkgs[pkgName],
+            version: isObj ? (val.version || 'unknown') : val,
+            is_transitive: isObj ? Boolean(val.is_transitive) : false,
+            required_by_packages: isObj && Array.isArray(val.required_by_packages) ? val.required_by_packages : [],
           });
         });
+      });
+
+      list.sort((a, b) => {
+        if (a.module_name !== b.module_name) return a.module_name.localeCompare(b.module_name);
+        if (a.is_transitive !== b.is_transitive) return a.is_transitive ? 1 : -1;
+        return a.package_name.localeCompare(b.package_name);
       });
 
       return list.filter((item) => {

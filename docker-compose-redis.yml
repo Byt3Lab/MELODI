@@ -1,7 +1,7 @@
 services:
   melodi_redis:
     image: redis:7-alpine
-    container_name: melodi_redis
+    container_name: ${REDIS_CONTAINER_NAME:-melodi_redis}
     restart: unless-stopped
 
     environment:
@@ -28,3 +28,4 @@ services:
 
 volumes:
   melodi_redis_data:
+    name: ${REDIS_CONTAINER_NAME:-melodi_redis}_data

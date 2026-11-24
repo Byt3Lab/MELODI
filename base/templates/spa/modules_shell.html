@@ -105,18 +105,28 @@
     <div class="ds-card p-3 mb-4 shadow-sm">
       <div class="row g-3 align-items-center">
         <!-- Champ de recherche -->
-        <div class="col-12 col-md-5">
+        <div class="col-12 col-md-4">
           <div class="position-relative">
             <input
               type="search"
               class="ds-input w-100 ps-4"
-              :placeholder="'{{ t('modules.search_placeholder', 'Rechercher un module par nom, slug, auteur...') }}'"
+              :placeholder="'{{ t('modules.search_placeholder', 'Rechercher un module par nom, éditeur, slug...') }}'"
               v-model="searchQuery"
             />
             <span class="position-absolute top-50 start-0 translate-middle-y ms-2 text-muted" style="pointer-events: none;">
               🔍
             </span>
           </div>
+        </div>
+
+        <!-- Filtre par éditeur (namespace) -->
+        <div class="col-12 col-sm-6 col-md-2">
+          <select class="ds-input w-100" v-model="filterPublisher" aria-label="{{ t('modules.filter_publisher', 'Filtrer par éditeur') }}">
+            <option value="">{{ t('modules.all_publishers', 'Tous les éditeurs') }}</option>
+            <option v-for="pub in publishers" :key="pub.key" :value="pub.key">
+              [[ pub.label ]] ([[ pub.count ]])
+            </option>
+          </select>
         </div>
 
         <!-- Filtre de statut -->
@@ -131,7 +141,7 @@
         </div>
 
         <!-- Sélecteur de Mode d'Affichage (Grille / Liste) & Compteurs -->
-        <div class="col-12 col-sm-6 col-md-4 d-flex justify-content-between justify-content-md-end align-items-center gap-3">
+        <div class="col-12 col-md-3 d-flex justify-content-between justify-content-md-end align-items-center gap-3">
           <span class="badge bg-light text-dark border d-none d-sm-inline-block">
             [[ filteredModules.length ]] / [[ modules.length ]] {{ t('modules.count_label', 'module(s)') }}
           </span>
@@ -307,8 +317,15 @@
               [[ m.description || 'Module d\'extension MELODI.' ]]
             </p>
 
-            <!-- Métadonnées : Version, Auteur, Slug -->
+            <!-- Métadonnées : Éditeur (namespace), Version, Auteur -->
             <div class="small text-muted mb-3 d-flex flex-wrap align-items-center gap-2">
+              <span
+                class="module-publisher-badge"
+                :class="getPublisherBadgeClass(m)"
+                :title="'Éditeur : ' + getPublisherLabel(m)"
+              >
+                [[ getPublisherLabel(m) ]]
+              </span>
               <span class="badge bg-light text-dark border font-monospace">v[[ m.version || '1.0.0' ]]</span>
               <span v-if="m.author" class="text-muted small">Par [[ m.author ]]</span>
             </div>
@@ -389,7 +406,7 @@
               <th style="min-width: 220px;">{{ t('modules.col_name', 'Module') }}</th>
               <th style="min-width: 260px;">{{ t('modules.col_description', 'Description') }}</th>
               <th style="width: 100px;">{{ t('modules.col_version', 'Version') }}</th>
-              <th style="width: 130px;">{{ t('modules.col_author', 'Auteur') }}</th>
+              <th style="width: 160px;">{{ t('modules.col_publisher', 'Éditeur') }}</th>
               <th style="width: 140px;" class="text-center">{{ t('modules.col_status', 'Statut') }}</th>
               <th style="min-width: 210px;" class="text-end">{{ t('modules.col_actions', 'Actions') }}</th>
             </tr>
@@ -452,9 +469,14 @@
                 <span class="badge bg-light text-dark border font-monospace">v[[ m.version || '1.0.0' ]]</span>
               </td>
 
-              <!-- Auteur -->
+              <!-- Éditeur (Namespace) & Auteur -->
               <td>
-                <span class="small text-muted">[[ m.author || 'MELODI' ]]</span>
+                <div class="d-flex flex-column align-items-start gap-1">
+                  <span class="module-publisher-badge" :class="getPublisherBadgeClass(m)">
+                    [[ getPublisherLabel(m) ]]
+                  </span>
+                  <span v-if="m.author" class="small text-muted" style="font-size: 0.72rem;">[[ m.author ]]</span>
+                </div>
               </td>
 
               <!-- Statut & Spinner d'action en cours & Readiness -->
@@ -620,6 +642,17 @@
             <div class="col-md-6">
               <strong>Identifiant technique (slug) :</strong>
               <div class="font-monospace text-primary">@[[ activeDetail.name ]]</div>
+            </div>
+            <div class="col-md-6">
+              <strong>Éditeur (namespace) :</strong>
+              <div class="d-flex align-items-center gap-2 mt-1">
+                <span class="module-publisher-badge" :class="getPublisherBadgeClass(activeDetail)">
+                  [[ getPublisherLabel(activeDetail) ]]
+                </span>
+                <span v-if="activeDetail.is_namespaced && activeDetail.short_name" class="small text-muted font-monospace">
+                  ([[ activeDetail.short_name ]])
+                </span>
+              </div>
             </div>
             <div class="col-md-6">
               <strong>Version installée :</strong>
@@ -1446,6 +1479,9 @@
               </td>
               <td>
                 <span class="fw-bold font-monospace">[[ iso.package_name ]]</span>
+                <span v-if="iso.is_transitive" class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1" style="font-size: 0.7rem;">
+                  Transitif <span v-if="iso.required_by_packages && iso.required_by_packages.length">(via [[ iso.required_by_packages.join(', ') ]])</span>
+                </span>
               </td>
               <td>
                 <span class="badge bg-purple-subtle border font-monospace" style="color: #6b21a8; background-color: #f3e8ff; border-color: #d8b4fe;">
@@ -1454,13 +1490,15 @@
               </td>
               <td class="text-end">
                 <button
+                  v-if="!iso.is_transitive"
                   type="button"
                   class="ds-btn ds-btn-sm ds-btn-outline-warning"
                   @click="unisolate(iso.module_name, iso.package_name)"
-                  title="Supprimer le dossier isolé et revenir à la version partagée"
+                  title="Supprimer le dossier isolé (et ses sous-dépendances orphelines) et revenir à la version partagée"
                 >
                   Supprimer l'isolation (Mutualiser)
                 </button>
+                <span v-else class="small text-muted fst-italic">Sous-dépendance isolée</span>
               </td>
             </tr>
           </tbody>

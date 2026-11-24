@@ -73,8 +73,26 @@ class ScopedVendorImporter:
                                 break
 
                     if pkg_isolated:
-                        # Sauvegarder les modules partagés existants pour ce package et ses sous-modules
-                        saved = {k: v for k, v in list(sys.modules.items()) if k == top_name or k.startswith(f"{top_name}.")}
+                        # Identifier tous les paquets de premier niveau présents dans iso_dir
+                        # (afin d'isoler aussi les sous-dépendances transitives comme urllib3, certifi, idna...)
+                        iso_top_names = {top_name}
+                        try:
+                            for entry in os.scandir(iso_dir):
+                                if entry.name.endswith(".dist-info") or entry.name.endswith(".libs") or entry.name in ("__pycache__", "bin"):
+                                    continue
+                                if entry.is_dir():
+                                    iso_top_names.add(entry.name)
+                                elif entry.is_file() and entry.name.endswith(".py"):
+                                    iso_top_names.add(entry.name[:-3])
+                        except OSError:
+                            pass
+
+                        def _matches_iso(mod_key: str) -> bool:
+                            root = mod_key.split(".", 1)[0]
+                            return root in iso_top_names
+
+                        # Sauvegarder les modules partagés existants pour ce package et ses sous-dépendances isolées
+                        saved = {k: v for k, v in list(sys.modules.items()) if _matches_iso(k)}
                         for k in saved:
                             del sys.modules[k]
 
@@ -82,14 +100,15 @@ class ScopedVendorImporter:
                         try:
                             # Réinjecter les sous-modules isolés déjà instanciés pour ce caller
                             for k, v in self._isolated_cache.get(caller, {}).items():
-                                sys.modules[k] = v
+                                if _matches_iso(k):
+                                    sys.modules[k] = v
 
                             mod = self.orig_import(name, globals, locals, fromlist, level)
 
                             # Mettre en cache les instances isolées créées
                             caller_cache = self._isolated_cache.setdefault(caller, {})
                             for k, v in list(sys.modules.items()):
-                                if k == top_name or k.startswith(f"{top_name}."):
+                                if _matches_iso(k):
                                     caller_cache[k] = v
 
                             return mod
@@ -98,7 +117,7 @@ class ScopedVendorImporter:
                                 sys.path.remove(iso_dir)
                             # Supprimer les modules isolés de sys.modules
                             for k in list(sys.modules.keys()):
-                                if k == top_name or k.startswith(f"{top_name}."):
+                                if _matches_iso(k):
                                     del sys.modules[k]
                             # Restaurer les modules partagés dans sys.modules
                             for k, v in saved.items():
@@ -293,17 +312,17 @@ class CentralVendorManager:
                 if auto_install:
                     target_dir = self.isolated_dir / module_name
                     target_dir.mkdir(parents=True, exist_ok=True)
-                    success, installed_ver = self._install_package(dep_str, target_dir)
+                    success, installed_ver, err_detail = self._install_package(dep_str, target_dir)
                     if success:
                         isolated.setdefault(module_name, {})[pkg_name] = installed_ver or str(req.specifier)
                         results["isolated"].append({"name": pkg_name, "version": installed_ver, "mode": "isolated"})
                     else:
-                        results["errors"].append({"dep": dep_str, "error": "Échec pip install dans isolation"})
+                        results["errors"].append({"dep": dep_str, "error": err_detail or "Échec pip install dans isolation"})
                 continue
 
             # Cas 2 : Le paquet n'est pas encore présent dans le vendor partagé
             if auto_install:
-                success, installed_ver = self._install_package(dep_str, self.vendor_dir)
+                success, installed_ver, err_detail = self._install_package(dep_str, self.vendor_dir)
                 if success:
                     packages[pkg_name] = {
                         "version": installed_ver or "unknown",
@@ -312,7 +331,7 @@ class CentralVendorManager:
                     }
                     results["resolved"].append({"name": pkg_name, "version": installed_ver, "mode": "shared_new"})
                 else:
-                    results["errors"].append({"dep": dep_str, "error": "Échec installation dans /vendor/"})
+                    results["errors"].append({"dep": dep_str, "error": err_detail or "Échec installation dans /vendor/"})
 
         self._save_manifest(manifest)
         return results
@@ -340,9 +359,9 @@ class CentralVendorManager:
         if clean_orphans:
             self.clean_orphans()
 
-    def _build_vendor_dependency_graph(self) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    def _build_vendor_dependency_graph(self, target_dir: Path | None = None) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
         """
-        Analyse les métadonnées (*.dist-info/METADATA) de tous les paquets dans /vendor/
+        Analyse les métadonnées (*.dist-info/METADATA) de tous les paquets dans target_dir (par défaut /vendor/)
         pour construire le graphe orienté des dépendances internes :
         - direct_reqs : paquet -> ensemble des paquets qu'il requiert (Requires-Dist)
         - reverse_graph : paquet -> ensemble des paquets qui le requièrent (parents)
@@ -350,10 +369,11 @@ class CentralVendorManager:
         direct_reqs: dict[str, set[str]] = {}
         reverse_graph: dict[str, set[str]] = {}
 
-        if not self.vendor_dir.is_dir():
+        scan_dir = target_dir or self.vendor_dir
+        if not scan_dir.is_dir():
             return direct_reqs, reverse_graph
 
-        for dist in self.vendor_dir.glob("*.dist-info"):
+        for dist in scan_dir.glob("*.dist-info"):
             meta = dist / "METADATA"
             parts = dist.stem.split("-")
             pkg_name = parts[0].lower().replace("-", "_")
@@ -552,8 +572,8 @@ class CentralVendorManager:
 
         return removed
 
-    def _install_package(self, requirement_str: str, target_dir: Path) -> tuple[bool, str | None]:
-        """Installe un paquet via pip --target."""
+    def _install_package(self, requirement_str: str, target_dir: Path) -> tuple[bool, str | None, str | None]:
+        """Installe un paquet via pip --target et retourne (succès, version, détail_erreur)."""
         try:
             cmd = [
                 sys.executable, "-m", "pip", "install",
@@ -562,13 +582,19 @@ class CentralVendorManager:
                 "--no-user",
                 "--upgrade"
             ]
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=True)
+            subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=True)
             # Détecter la version installée
             installed_version = self._detect_installed_version(requirement_str, target_dir)
-            return True, installed_version
+            return True, installed_version, None
         except subprocess.CalledProcessError as e:
-            logger.error("Erreur pip install '%s' vers %s: %s", requirement_str, target_dir, e.stderr)
-            return False, None
+            stderr = (e.stderr or "").strip()
+            logger.error("Erreur pip install '%s' vers %s: %s", requirement_str, target_dir, stderr)
+            if "No matching distribution found" in stderr or "Could not find a version" in stderr:
+                detail = f"Paquet introuvable sur PyPI pour '{requirement_str}' (vérifiez l'orthographe)."
+            else:
+                last_line = stderr.splitlines()[-1] if stderr else str(e)
+                detail = f"Erreur pip : {last_line}"
+            return False, None, detail
 
     def _detect_installed_version(self, requirement_str: str, target_dir: Path) -> str | None:
         """Détecte la version d'un paquet installé dans un target_dir en lisant les dossiers .dist-info."""
@@ -720,9 +746,9 @@ class CentralVendorManager:
         target_dir = self.isolated_dir / module_name
         target_dir.mkdir(parents=True, exist_ok=True)
 
-        success, installed_ver = self._install_package(package_spec, target_dir)
+        success, installed_ver, err_detail = self._install_package(package_spec, target_dir)
         if not success:
-            return False, f"Échec de l'installation du paquet isolé '{package_spec}'.", None
+            return False, err_detail or f"Échec de l'installation du paquet isolé '{package_spec}'.", None
 
         manifest = self.load_manifest()
         manifest.setdefault("isolated", {}).setdefault(module_name, {})[pkg_name] = installed_ver or str(req.specifier)
@@ -736,9 +762,46 @@ class CentralVendorManager:
         logger.info("Paquet '%s' isolé avec succès pour le module '%s' (version %s)", pkg_name, module_name, installed_ver)
         return True, f"Paquet '{pkg_name}' isolé avec succès pour '{module_name}' (v{installed_ver}).", installed_ver
 
+    def _remove_package_files_from_dir(self, target_dir: Path, clean_name: str) -> None:
+        """Supprime les fichiers d'un paquet (code, .dist-info, .libs) dans target_dir en lisant top_level.txt."""
+        if not target_dir.is_dir():
+            return
+
+        top_levels: set[str] = {clean_name}
+        dist_dirs: list[Path] = []
+        for dist in target_dir.glob("*.dist-info"):
+            stem_pkg = dist.stem.split("-")[0].lower().replace("-", "_")
+            if stem_pkg == clean_name:
+                dist_dirs.append(dist)
+                tl_file = dist / "top_level.txt"
+                if tl_file.is_file():
+                    try:
+                        for line in tl_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+                            mod_item = line.strip()
+                            if mod_item:
+                                top_levels.add(mod_item)
+                    except Exception:
+                        pass
+
+        for tl in top_levels:
+            pkg_dir = target_dir / tl
+            if pkg_dir.is_dir():
+                shutil.rmtree(pkg_dir, ignore_errors=True)
+            pkg_py = target_dir / f"{tl}.py"
+            if pkg_py.is_file():
+                pkg_py.unlink(missing_ok=True)
+
+        for libs_dir in target_dir.glob(f"{clean_name}*.libs"):
+            if libs_dir.is_dir():
+                shutil.rmtree(libs_dir, ignore_errors=True)
+
+        for dist in dist_dirs:
+            shutil.rmtree(dist, ignore_errors=True)
+
     def unisolate_package(self, module_name: str, package_name: str) -> tuple[bool, str]:
         """
-        Supprime l'isolation d'un paquet pour un module et tente de le reconnecter au vendor mutualisé.
+        Supprime l'isolation d'un paquet pour un module et nettoie ses sous-dépendances
+        devenues orphelines dans /vendor/isolated/<module_name>/, puis tente de le reconnecter au vendor mutualisé.
         """
         manifest = self.load_manifest()
         isolated = manifest.get("isolated", {})
@@ -749,21 +812,40 @@ class CentralVendorManager:
         if module_name not in isolated or clean_name not in isolated[module_name]:
             return False, f"Le paquet '{clean_name}' n'est pas isolé pour le module '{module_name}'."
 
+        module_isolated_dir = self.isolated_dir / module_name
+        direct_reqs, _ = self._build_vendor_dependency_graph(module_isolated_dir)
+
         # Supprimer l'entrée du manifest
         del isolated[module_name][clean_name]
+        remaining_roots = set(isolated[module_name].keys())
         if not isolated[module_name]:
             del isolated[module_name]
 
-        # Supprimer les fichiers physiques du paquet dans le dossier isolé du module
-        module_isolated_dir = self.isolated_dir / module_name
+        # Calculer tous les paquets encore requis par les racines restantes (BFS)
+        keep_pkgs: set[str] = set()
+        queue = list(remaining_roots)
+        while queue:
+            curr = queue.pop(0)
+            if curr in keep_pkgs:
+                continue
+            keep_pkgs.add(curr)
+            for dep in direct_reqs.get(curr, ()):
+                if dep not in keep_pkgs:
+                    queue.append(dep)
+
+        # Supprimer les fichiers physiques du paquet et ses sous-dépendances orphelines
+        removed_extras: list[str] = []
         if module_isolated_dir.is_dir():
-            pkg_dir = module_isolated_dir / clean_name
-            if pkg_dir.is_dir():
-                shutil.rmtree(pkg_dir, ignore_errors=True)
-            for dist in module_isolated_dir.glob(f"{clean_name}-*.dist-info"):
-                if dist.is_dir():
-                    shutil.rmtree(dist, ignore_errors=True)
-            # Si le dossier du module est vide, le supprimer
+            installed_in_iso: set[str] = {clean_name}
+            for dist in module_isolated_dir.glob("*.dist-info"):
+                installed_in_iso.add(dist.stem.split("-")[0].lower().replace("-", "_"))
+
+            for pkg_to_check in installed_in_iso:
+                if pkg_to_check not in keep_pkgs:
+                    self._remove_package_files_from_dir(module_isolated_dir, pkg_to_check)
+                    if pkg_to_check != clean_name:
+                        removed_extras.append(pkg_to_check)
+
             try:
                 if not os.listdir(module_isolated_dir):
                     shutil.rmtree(module_isolated_dir, ignore_errors=True)
@@ -776,8 +858,13 @@ class CentralVendorManager:
                 packages[clean_name].setdefault("used_by", []).append(module_name)
 
         self._save_manifest(manifest)
-        logger.info("Isolation supprimée pour '%s' sur le module '%s'.", clean_name, module_name)
-        return True, f"Isolation révoquée pour '{clean_name}'. Le module utilise désormais la version mutualisée si compatible."
+        logger.info("Isolation supprimée pour '%s' sur le module '%s' (extras supprimés: %s).", clean_name, module_name, removed_extras)
+        if removed_extras:
+            return True, (
+                f"Isolation de '{clean_name}' et de ses sous-dépendances ({', '.join(sorted(removed_extras))}) "
+                f"supprimée pour '{module_name}'."
+            )
+        return True, f"Isolation de '{clean_name}' supprimée pour '{module_name}'."
 
     def install_package_for_module(self, package_spec: str, mode: str = "shared", module_name: str | None = None) -> tuple[bool, str, str | None]:
         """
@@ -794,9 +881,9 @@ class CentralVendorManager:
             return self.isolate_package(module_name, package_spec)
 
         # Mode partagé
-        success, installed_ver = self._install_package(package_spec, self.vendor_dir)
+        success, installed_ver, err_detail = self._install_package(package_spec, self.vendor_dir)
         if not success:
-            return False, f"Échec de l'installation dans /vendor/ pour '{package_spec}'.", None
+            return False, err_detail or f"Échec de l'installation dans /vendor/ pour '{package_spec}'.", None
 
         manifest = self.load_manifest()
         packages = manifest.setdefault("packages", {})
@@ -864,11 +951,42 @@ class CentralVendorManager:
             if not data.get("used_by") and not data.get("required_by_packages")
         ]
 
+        # 3. Scanner également les paquets et sous-dépendances physiques dans /vendor/isolated/<module>/
+        isolated_details: dict[str, dict[str, Any]] = {}
+        for mod_name, root_pkgs in isolated.items():
+            mod_iso_dir = self.isolated_dir / mod_name
+            _, iso_reverse_graph = self._build_vendor_dependency_graph(mod_iso_dir)
+            mod_entries: dict[str, Any] = {}
+
+            for pkg_name, ver in (root_pkgs or {}).items():
+                clean_pkg = pkg_name.lower().replace("-", "_")
+                mod_entries[clean_pkg] = {
+                    "version": ver,
+                    "is_transitive": False,
+                    "required_by_packages": [],
+                }
+
+            if mod_iso_dir.is_dir():
+                for dist in mod_iso_dir.glob("*.dist-info"):
+                    parts = dist.stem.split("-")
+                    if len(parts) >= 2:
+                        clean_pkg = parts[0].lower().replace("-", "_")
+                        ver = parts[1]
+                        if clean_pkg not in mod_entries:
+                            parent_pkgs = self.get_all_parent_packages(clean_pkg, iso_reverse_graph)
+                            mod_entries[clean_pkg] = {
+                                "version": ver,
+                                "is_transitive": True,
+                                "required_by_packages": parent_pkgs,
+                            }
+            isolated_details[mod_name] = mod_entries
+
         return {
             "vendor_path": str(self.vendor_dir),
             "isolated_path": str(self.isolated_dir),
             "shared_packages": all_packages,
             "isolated_modules": isolated,
+            "isolated_details": isolated_details,
             "orphans": orphans,
             "total_shared": len(all_packages),
             "total_isolated": sum(len(pkgs) for pkgs in isolated.values()),

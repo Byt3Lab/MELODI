@@ -1,7 +1,7 @@
 services:
   melodi_postgres:
     image: postgres:16-alpine
-    container_name: melodi_postgres
+    container_name: ${POSTGRES_CONTAINER_NAME:-melodi_postgres}
     restart: unless-stopped
 
     environment:
@@ -25,3 +25,4 @@ services:
 
 volumes:
   melodi_postgres_data:
+    name: ${POSTGRES_CONTAINER_NAME:-melodi_postgres}_data
