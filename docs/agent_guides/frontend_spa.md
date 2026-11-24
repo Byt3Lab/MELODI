@@ -31,7 +31,9 @@ MELODI provides a centralized, reusable, customizable, and extensible Design Sys
 
 Pour concilier **simplicité et rapidité de mise en page responsive** d'un côté, et **élégance visuelle harmonisée, thématisable et accessible** de l'autre, MELODI impose une séparation nette et rigoureuse des responsabilités (« Squelette vs Peau ») :
 
-##### 1. Règle d'or : « Bootstrap pour la Mise en page, Design System pour les Styles »
+##### 1. Règle d'or : « Mobile-First, Bootstrap pour la Mise en page, Design System pour les Styles »
+
+- **Approche Mobile-First obligatoire** : toujours concevoir et coder l'interface pour mobile en premier (styles de base pensés pour petits écrans, empilement vertical `col-12`, ergonomie tactile), puis enrichir progressivement vers les écrans tablette et PC/desktop (`col-md-*`, `col-lg-*`, `@media (min-width: ...)`) afin de faciliter le design et d'éviter les régressions responsives.
 
 | Rôle | Domaine d'Application | Outils & Classes à utiliser | Ce qui est STRICTEMENT INTERDIT |
 | :--- | :--- | :--- | :--- |

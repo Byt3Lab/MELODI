@@ -27,9 +27,10 @@ Ce document est le point d'entrée synthétique pour les agents IA travaillant s
 5. **API-First & Module-as-SPA** : exposer la logique via `APIRouter` (`/api/...`) avant ou avec `WebRouter`. Les pages d'interface sont des SPAs MelodiJS (`MelodiRouter` + `MelodiStore`) servies sur un squelette Jinja2 avec squelettes de chargement (zéro FOUC).
 6. **TypeScript & SCSS obligatoires** : interdiction stricte d'écrire manuellement du `.js` ou du `.css` pur. Toujours éditer les `.ts` / `.scss` et compiler via `npm run build:check`.
 7. **UI Hybride** : mise en page via utilitaires Bootstrap (`row`, `col-*`, `d-flex`, `gap-*`) + composants visuels exclusivement MELODI Design System (`.ds-card`, `.ds-btn`, `.ds-input`, `.ds-table`, `var(--ds-*)`) + icônes centrales (`/static_base_icons`).
-8. **Helper URL universel `_url`** : utiliser `_url(scope, options)` (Python, Jinja2, JS/TS `window._url`) pour tout asset statique ou icône (jamais d'URLs statiques brutes sans versioning).
-9. **Internationalisation immédiate (`i18n`)** : tout libellé HTML doit utiliser `{{ t('cle', 'Fallback') }}` et disposer des packs `langs/fr/` et `langs/en/`.
-10. **Vérification obligatoire** : toute modification frontend/API doit être validée (`npm run build:check`, tests `venv/bin/python -m unittest ...`, vérification API/UI).
+8. **Conception Mobile-First obligatoire** : toujours concevoir et développer les interfaces pour mobile en premier (styles de base, empilement vertical, grilles `col-12` par défaut, ergonomie tactile) avant d'adapter progressivement vers les écrans PC/desktop via les breakpoints (`col-md-*`, `col-lg-*`, media queries `@media (min-width: ...)`) afin de faciliter le design et garantir un rendu responsive natif.
+9. **Helper URL universel `_url`** : utiliser `_url(scope, options)` (Python, Jinja2, JS/TS `window._url`) pour tout asset statique ou icône (jamais d'URLs statiques brutes sans versioning).
+10. **Internationalisation immédiate (`i18n`)** : tout libellé HTML doit utiliser `{{ t('cle', 'Fallback') }}` et disposer des packs `langs/fr/` et `langs/en/`.
+11. **Vérification obligatoire** : toute modification frontend/API doit être validée (`npm run build:check`, tests `venv/bin/python -m unittest ...`, vérification API/UI).
 
 ---
 
