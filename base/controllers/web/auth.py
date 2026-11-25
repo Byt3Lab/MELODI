@@ -377,7 +377,7 @@ class AuthWebController:
     def _render_restart_required(request, target_mode="finish_install"):
         from ...components import restart_required_page_comp
         from core.utils import get_restart_instructions
-        lang = getattr(request.app.config, "LANG", "fr")
+        lang = request.get_session("lang") or getattr(request.app.config, "LANG", "fr")
         context = get_restart_instructions(request.app, target_mode=target_mode, lang=lang)
         context["boot_id"] = getattr(request.app, "boot_id", "")
         return Page("melodi - redémarrage requis", layout_comp().add(restart_required_page_comp(context=context)))
@@ -475,7 +475,7 @@ class AuthWebController:
             return response.redirect("/install/step2")
         response.set_session("install_progress", 3)
         from core.utils import get_restart_instructions
-        lang = getattr(request.app.config, "LANG", "fr")
+        lang = request.get_session("lang") or getattr(request.app.config, "LANG", "fr")
         context = get_restart_instructions(request.app, target_mode="finish_install", lang=lang)
         page = Page("melodi installation - étape 3", layout_comp().add(install_step_3_page_comp(**context)))
         return await response.render_page(page)

@@ -69,6 +69,7 @@
 
 <body class="preload">
   <a href="#main-content" class="ds-skip-link">{{ t('base.aller_au_contenu', 'Aller au contenu principal') }}</a>
+  <div id="ds-live-region" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
   <script>
     if (localStorage.getItem('sidebar-collapsed') === 'true') {
       document.body.classList.add('sidebar-collapsed');

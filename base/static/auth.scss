@@ -1,0 +1,282 @@
+/* ============================================================================
+   MELODI ERP — Auth Pages Stylesheet (Mobile-First & WCAG 2.1 AA)
+   Utilisé par login.html, register.html, forget_password.html, reset_password.html
+   ============================================================================ */
+
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background-color: var(--ds-color-bg);
+}
+
+/* ── Panneau de marque (masqué sur mobile, affiché >= 768px) ──────────────── */
+.auth-left {
+  display: none;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    var(--ds-primitive-blue-950, #07192d) 0%,
+    var(--ds-color-primary, #002a4e) 55%,
+    var(--ds-color-primary-hover, #1e40af) 100%
+  );
+  flex-direction: column;
+  justify-content: center;
+  padding: 2.5rem;
+  color: var(--ds-color-text-inverse, #ffffff);
+}
+
+.auth-left__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+  height: 100%;
+  justify-content: center;
+}
+
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.auth-brand img {
+  border-radius: var(--ds-radius-md);
+  object-fit: contain;
+  background-color: #ffffff;
+  padding: 3px;
+}
+
+.auth-brand__text strong {
+  display: block;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+}
+
+.auth-brand__text span {
+  display: block;
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.78);
+  letter-spacing: 0.04em;
+  margin-top: 0.1rem;
+}
+
+.auth-left__quote h2,
+.auth-left__quote h3 {
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin-bottom: 0.85rem;
+}
+
+.auth-left__quote p {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  max-width: 340px;
+}
+
+.auth-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.auth-pill {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  border-radius: var(--ds-radius-full);
+  padding: 0.3rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* ── Panneau formulaire (Mobile-First) ────────────────────────────────────── */
+.auth-right {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ds-color-surface);
+  padding: 1.5rem 1.25rem;
+}
+
+.auth-right__inner {
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-right__title {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--ds-color-text);
+  letter-spacing: -0.02em;
+  margin-bottom: 0.35rem;
+}
+
+.auth-right__sub {
+  font-size: 0.9rem;
+  color: var(--ds-color-text-muted);
+  margin-bottom: 1.5rem;
+}
+
+.lp-field__label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ds-color-text);
+  margin-bottom: 0.4rem;
+}
+
+.lp-field__control {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: var(--ds-touch-target-min, 44px);
+  background-color: var(--ds-color-surface-subtle);
+  border: 1.5px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  padding: 0.5rem 0.85rem;
+  transition: border-color var(--ds-transition-fast), box-shadow var(--ds-transition-fast);
+}
+
+.lp-field__control:focus-within {
+  border-color: var(--ds-color-accent);
+  box-shadow: 0 0 0 3px var(--ds-color-focus-ring);
+}
+
+.lp-field__input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 1rem;
+  color: var(--ds-color-text);
+  outline: none;
+  min-width: 0;
+}
+
+.lp-field__input::placeholder {
+  color: var(--ds-color-text-subtle);
+}
+
+.btn-password-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -0.45rem -0.5rem -0.45rem 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  border-radius: var(--ds-radius-md);
+  cursor: pointer;
+}
+
+.auth-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.lp-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-size: 0.85rem;
+  color: var(--ds-color-text-muted);
+  cursor: pointer;
+}
+
+.lp-remember input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ds-color-primary);
+  cursor: pointer;
+}
+
+.lp-forgot {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ds-color-accent);
+  text-decoration: none;
+  padding: 0.25rem 0;
+}
+
+.lp-forgot:hover {
+  text-decoration: underline;
+}
+
+.auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.85rem 1.25rem;
+  background: linear-gradient(135deg, var(--ds-color-primary), var(--ds-color-primary-hover));
+  color: var(--ds-color-primary-text, #ffffff);
+  border: none;
+  border-radius: var(--ds-radius-lg);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: transform var(--ds-transition-fast), box-shadow var(--ds-transition-fast);
+  box-shadow: var(--ds-shadow-md);
+}
+
+.auth-submit:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--ds-shadow-lg);
+}
+
+.auth-footer-link {
+  font-size: 0.85rem;
+  color: var(--ds-color-text-muted);
+  text-align: center;
+}
+
+.auth-footer-link a {
+  color: var(--ds-color-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* ── Breakpoints Mobile-First (>= 768px, >= 992px) ────────────────────────── */
+@media (min-width: 768px) {
+  .auth-page {
+    flex-direction: row;
+  }
+
+  .auth-left {
+    display: flex;
+    flex: 0 0 42%;
+    padding: 3rem;
+  }
+
+  .auth-right {
+    padding: 2.5rem;
+  }
+
+  .auth-right__title {
+    font-size: 1.9rem;
+  }
+
+  .lp-field__input {
+    font-size: 0.92rem;
+  }
+}

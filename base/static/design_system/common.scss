@@ -508,12 +508,41 @@ textarea:focus-visible,
   .ds-icon-btn:not(.ds-icon-btn-sm),
   .nav-link,
   .ds-dropdown-item,
-  .dropdown-item {
-    min-height: var(--ds-touch-target-min, 42px);
+  .dropdown-item,
+  .ds-list-tile {
+    min-height: var(--ds-touch-target-min, 44px);
   }
 }
 
-/* ── 11. Utilitaires Responsives Complémentaires ──────────────────────────── */
+@media (forced-colors: active) {
+  .ds-btn,
+  .ds-card,
+  .ds-input,
+  .ds-select,
+  .ds-badge {
+    border: 1px solid ButtonText !important;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+}
+
+/* ── 11. Utilitaires Responsives Mobile-First Complémentaires ─────────────── */
+.w-100 { width: 100% !important; }
+.ds-scroll-x {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
 @media (min-width: 576px) {
   .w-sm-auto { width: auto !important; }
   .flex-sm-row { flex-direction: row !important; }
@@ -521,6 +550,10 @@ textarea:focus-visible,
   .gap-sm-3 { gap: var(--ds-space-3) !important; }
   .p-sm-3 { padding: var(--ds-space-3) !important; }
   .p-sm-4 { padding: var(--ds-space-4) !important; }
+  .ds-scroll-x {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
 }
 
 @media (min-width: 768px) {

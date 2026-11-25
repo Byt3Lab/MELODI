@@ -257,14 +257,24 @@ span.ds-badge-dot {
   line-height: var(--ds-line-height-snug);
 }
 
+.ds-card-header {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-bottom: 1px solid var(--ds-color-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+
 .ds-card-body {
-  padding: var(--ds-space-5);
+  padding: var(--ds-space-4);
   color: var(--ds-color-text);
   flex: 1 1 auto;
 }
 
 .ds-card-footer {
-  padding: var(--ds-space-3) var(--ds-space-5);
+  padding: var(--ds-space-3) var(--ds-space-4);
   border-top: 1px solid var(--ds-color-border-subtle);
   background-color: var(--ds-color-surface-subtle);
   display: flex;
@@ -274,15 +284,15 @@ span.ds-badge-dot {
   gap: var(--ds-space-2);
 }
 
-@media (max-width: 639.98px) {
+@media (min-width: 640px) {
   .ds-card-header {
-    padding: var(--ds-space-3) var(--ds-space-4);
+    padding: var(--ds-space-4) var(--ds-space-5);
   }
   .ds-card-body {
-    padding: var(--ds-space-4);
+    padding: var(--ds-space-5);
   }
   .ds-card-footer {
-    padding: var(--ds-space-3) var(--ds-space-4);
+    padding: var(--ds-space-3) var(--ds-space-5);
   }
 }
 
@@ -616,15 +626,23 @@ span.ds-badge-dot {
 .ds-form-control,
 .ds-input {
   width: 100%;
-  height: var(--ds-input-height);
+  min-height: var(--ds-input-height);
   padding: 0 var(--ds-space-3);
   font-family: var(--ds-font-sans);
-  font-size: var(--ds-font-size-sm);
+  font-size: var(--ds-font-size-base);
   color: var(--ds-color-text);
   background-color: var(--ds-color-surface);
   border: 1px solid var(--ds-input-border);
   border-radius: var(--ds-input-radius);
   transition: border-color var(--ds-transition-fast), box-shadow var(--ds-transition-fast), background-color var(--ds-transition-fast);
+}
+
+@media (min-width: 768px) {
+  .ds-form-control,
+  .ds-input {
+    height: var(--ds-input-height);
+    font-size: var(--ds-font-size-sm);
+  }
 }
 
 textarea.ds-form-control,
@@ -733,14 +751,17 @@ textarea.ds-input {
   padding-top: var(--ds-space-4);
   border-top: 1px solid var(--ds-color-border-subtle);
 }
+.ds-form-actions .ds-btn {
+  flex: 1 1 auto;
+}
 .ds-form-actions-end { justify-content: flex-end; }
 .ds-form-actions-start { justify-content: flex-start; }
 .ds-form-actions-center { justify-content: center; }
 .ds-form-actions-between { justify-content: space-between; }
 
-@media (max-width: 575.98px) {
+@media (min-width: 576px) {
   .ds-form-actions .ds-btn {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
   }
 }
 
@@ -1085,14 +1106,12 @@ textarea.ds-input {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--ds-space-2);
+  width: 100%;
 }
 
-@media (max-width: 575.98px) {
-  .ds-page-header-title {
-    font-size: var(--ds-font-size-xl);
-  }
+@media (min-width: 576px) {
   .ds-page-header-actions {
-    width: 100%;
+    width: auto;
   }
 }
 
@@ -2556,22 +2575,23 @@ body.modal-open {
 .modal-lg, .ds-modal-lg { max-width: 800px; }
 .modal-xl, .ds-modal-xl { max-width: 1140px; }
 
-@media (max-width: 575.98px) {
+.modal-dialog,
+.ds-modal-dialog {
+  margin: 0.75rem;
+  max-width: calc(100vw - 1.5rem);
+}
+.modal-dialog-centered {
+  min-height: calc(100% - 1.5rem);
+}
+
+@media (min-width: 576px) {
   .modal-dialog,
   .ds-modal-dialog {
-    margin: 0.75rem;
-    max-width: calc(100vw - 1.5rem);
+    margin: 1.75rem auto;
+    max-width: 540px;
   }
   .modal-dialog-centered {
-    min-height: calc(100% - 1.5rem);
-  }
-  .modal-header,
-  .ds-modal-header,
-  .modal-body,
-  .ds-modal-body,
-  .modal-footer,
-  .ds-modal-footer {
-    padding: var(--ds-space-3, 0.75rem) var(--ds-space-4, 1rem);
+    min-height: calc(100% - 3.5rem);
   }
 }
 

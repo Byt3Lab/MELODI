@@ -1,295 +1,215 @@
 {% set full_name = (profile_user.first_name ~ ' ' ~ profile_user.last_name).strip() if (profile_user.first_name or profile_user.last_name) else profile_user.username %}
 
-<div class="ds-page-header mb-4">
-  <div class="ds-page-header-title-box">
-    <h1 class="ds-page-header-title h4 mb-1">{{ t('base.mon_profil', 'Mon Profil') }}</h1>
-    <p class="ds-page-header-subtitle mb-0">{{ t('base.gerez_vos_informations_personnelles', 'Gérez vos informations personnelles, vos préférences et votre sécurité.') }}</p>
-  </div>
-</div>
-
-<div class="row g-4">
-
-  <!-- === Colonne gauche : infos de base === -->
-  <div class="col-md-4">
-
-    <!-- Fiche identité -->
-    <div class="card shadow-sm border-0 mb-4">
-      <div class="card-body p-4 text-center">
-        <div class="mx-auto mb-3 bg-dark text-white rounded-circle d-flex align-items-center justify-content-center"
-          style="width: 80px; height: 80px; font-size: 2rem; font-weight: 700; letter-spacing: -1px;">
-          {{ profile_user.username[0] | upper }}
-        </div>
-        <h5 class="mb-1 fw-bold">{{ full_name }}</h5>
-        <span class="text-muted small font-monospace">@{{ profile_user.username }}</span>
-        <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
-          {% if is_sudo %}
-          <span class="badge bg-danger px-3 py-1.5 shadow-sm">{{ t('base.super_admin', 'Super-Admin') }}</span>
-          {% endif %}
-          {% if profile_user.is_active %}
-          <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1.5">{{ t('base.actif', 'Actif') }}</span>
-          {% else %}
-          <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-1.5">{{ t('base.desactive', 'Désactivé') }}</span>
-          {% endif %}
-        </div>
-      </div>
-      <div class="card-footer bg-transparent border-0 p-3">
-        <table class="table table-sm mb-0 small">
-          <tbody>
-            <tr>
-              <td class="text-muted">{{ t('base.email', 'Email') }}</td>
-              <td class="fw-semibold">{{ profile_user.email or '—' }}</td>
-            </tr>
-            <tr>
-              <td class="text-muted">{{ t('base.telephone', 'Téléphone') }}</td>
-              <td class="fw-semibold">{{ profile_user.phone or '—' }}</td>
-            </tr>
-            <tr>
-              <td class="text-muted">{{ t('base.membre_depuis', 'Membre depuis') }}</td>
-              <td class="fw-semibold">{{ profile_user.created_at.strftime('%d/%m/%Y') if profile_user.created_at else
-                '—' }}</td>
-            </tr>
-            <tr>
-              <td class="text-muted">{{ t('base.derniere_connexion', 'Dernière connexion') }}</td>
-              <td class="fw-semibold">{{ profile_user.last_login_at.strftime('%d/%m/%Y %H:%M') if
-                profile_user.last_login_at else '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+<div class="container-fluid p-0 p-sm-2">
+  <div class="ds-page-header mb-4">
+    <div class="ds-page-header-title-box">
+      <h1 class="ds-page-header-title mb-1">{{ t('base.mon_profil', 'Mon Profil') }}</h1>
+      <p class="ds-page-header-subtitle mb-0">{{ t('base.gerez_vos_informations_personnelles', 'Gérez vos informations personnelles, vos préférences et votre sécurité.') }}</p>
     </div>
-
-    <!-- Rôles -->
-    <div class="card shadow-sm border-0 mb-4">
-      <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2">
-        <h6 class="mb-0 fw-bold">{{ t('base.roles_attribues', 'Rôles attribués') }}</h6>
-      </div>
-      <div class="card-body px-4 pb-4">
-        {% if user_roles %}
-        <div class="d-flex flex-wrap gap-2">
-          {% for role in user_roles %}
-          <span class="badge bg-dark-subtle text-dark border border-dark-subtle px-3 py-1.5">{{ role.name }}</span>
-          {% endfor %}
-        </div>
-        {% else %}
-        <p class="text-muted small mb-0">{{ t('base.aucun_role_specifique_attribue', 'Aucun rôle spécifique attribué.') }}</p>
-        {% endif %}
-      </div>
-    </div>
-
   </div>
 
-  <!-- === Colonne droite : formulaires === -->
-  <div class="col-md-8">
+  <div class="row g-4">
 
-    <!-- Préférences de localisation -->
-    <div class="card shadow-sm border-0 mb-4">
-      <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2">
-        <h6 class="mb-0 fw-bold">{{ t('base.preferences_de_localisation', 'Préférences de localisation') }}</h6>
-        <p class="text-muted small mb-0">{{ t('base.langue_d_interface_et', 'Langue d\'interface et fuseau horaire personnel.') }}</p>
-      </div>
-      <div class="card-body p-4">
-        <form method="POST" action="/admin/base/profile">
-          <input type="hidden" name="action" value="preferences">
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label fw-bold small">{{ t('base.langue_de_l_interface', 'Langue de l\'interface') }}</label>
-              <select name="language_code" class="form-select form-select-sm">
-                <option value="fr" {% if not profile_user.language_code or profile_user.language_code=='fr' %}selected{%
-                  endif %}>{{ t('base.francais', '🇫🇷 Français') }}</option>
-                <option value="en" {% if profile_user.language_code=='en' %}selected{% endif %}>{{ t('base.english', '🇬🇧 English') }}</option>
-              </select>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold small">{{ t('base.fuseau_horaire_personnel', 'Fuseau horaire personnel') }} <span
-                  class="text-muted fw-normal">{{ t('base.optionnel', '(optionnel)') }}</span></label>
-              <select name="timezone" class="form-select form-select-sm">
-                <option value="" {% if not profile_user.timezone %}selected{% endif %}>{{ t('base.utiliser_le_fuseau_de', '— Utiliser le fuseau de l\'agence
-                  —') }}</option>
-                <option value="Africa/Douala" {% if profile_user.timezone=='Africa/Douala' %}selected{% endif %}>
-                  {{ t('base.africa_douala_utc_1', 'Africa/Douala (UTC+1)') }}</option>
-                <option value="Africa/Lagos" {% if profile_user.timezone=='Africa/Lagos' %}selected{% endif %}>
-                  {{ t('base.africa_lagos_utc_1', 'Africa/Lagos (UTC+1)') }}</option>
-                <option value="Europe/Paris" {% if profile_user.timezone=='Europe/Paris' %}selected{% endif %}>
-                  {{ t('base.europe_paris_utc_1', 'Europe/Paris (UTC+1/+2)') }}</option>
-                <option value="Asia/Dubai" {% if profile_user.timezone=='Asia/Dubai' %}selected{% endif %}>{{ t('base.asia_dubai_utc_4', 'Asia/Dubai
-                  (UTC+4)') }}</option>
-                <option value="America/New_York" {% if profile_user.timezone=='America/New_York' %}selected{% endif %}>
-                  {{ t('base.america_new_york_utc', 'America/New_York (UTC-5/-4)') }}</option>
-              </select>
-            </div>
-            <div class="col-12 d-flex justify-content-end pt-2">
-              <button type="submit" class="btn btn-dark btn-sm shadow-sm">{{ t('base.enregistrer_les_preferences', 'Enregistrer les préférences') }}</button>
-            </div>
+    <!-- === Colonne gauche (12 col mobile, 4 col desktop) === -->
+    <div class="col-12 col-lg-4">
+
+      <!-- Fiche identité -->
+      <div class="ds-card mb-4">
+        <div class="ds-card-body text-center">
+          <div class="ds-avatar ds-avatar-xl mx-auto mb-3" style="width: 80px; height: 80px; font-size: 1.85rem;">
+            {{ profile_user.username[0] | upper }}
           </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Signature Électronique -->
-    <div class="card shadow-sm border-0 mb-4">
-      <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2">
-        <h6 class="mb-0 fw-bold">{{ t('base.signature_electronique', 'Signature Électronique') }}</h6>
-        <p class="text-muted small mb-0">{{ t('base.dessinez_votre_signature_elle', 'Dessinez votre signature. Elle sera utilisée pour authentifier les documents
-          (ex: factures).') }}</p>
-      </div>
-      <div class="card-body p-4">
-        <form method="POST" action="/admin/base/profile" id="signatureForm">
-          <input type="hidden" name="action" value="signature">
-          <input type="hidden" name="signature_data" id="signatureDataInput">
-
-          <div class="border rounded bg-light mb-3"
-            style="position: relative; width: 100%; height: 200px; touch-action: none;">
-            <canvas id="signature-pad" style="width: 100%; height: 100%;"></canvas>
-            {% if profile_user.signature_data %}
-            <div id="existing-signature-badge" class="position-absolute top-0 end-0 m-2">
-              <span class="badge bg-success shadow-sm"><i class="bi bi-check-circle me-1"></i>{{ t('base.signature_existante', 'Signature existante') }}</span>
-            </div>
+          <h2 class="h5 fw-bold mb-1">{{ full_name }}</h2>
+          <span class="text-muted small font-monospace">@{{ profile_user.username }}</span>
+          <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
+            {% if is_sudo %}
+            <span class="ds-badge ds-badge-danger ds-badge-pill">{{ t('base.super_admin', 'Super-Admin') }}</span>
+            {% endif %}
+            {% if profile_user.is_active %}
+            <span class="ds-badge ds-badge-success ds-badge-dot">{{ t('base.actif', 'Actif') }}</span>
+            {% else %}
+            <span class="ds-badge ds-badge-danger ds-badge-dot">{{ t('base.desactive', 'Désactivé') }}</span>
             {% endif %}
           </div>
-
-          <div class="d-flex justify-content-between">
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="clear-signature">
-              <i class="bi bi-eraser me-1"></i>{{ t('base.effacer', 'Effacer') }}
-            </button>
-            <button type="submit" class="btn btn-dark btn-sm shadow-sm" id="save-signature">
-              {{ t('base.enregistrer_la_signature', 'Enregistrer la signature') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Changement de mot de passe -->
-    <div class="card shadow-sm border-0 mb-4">
-      <div class="card-header bg-transparent border-0 pt-3 px-4 pb-2">
-        <h6 class="mb-0 fw-bold">{{ t('base.securite_changer_le_mot', 'Sécurité — Changer le mot de passe') }}</h6>
-        <p class="text-muted small mb-0">{{ t('base.choisissez_un_mot_de', 'Choisissez un mot de passe fort et unique.') }}</p>
-      </div>
-      <div class="card-body p-4">
-        <form method="POST" action="/admin/base/profile" id="passwordChangeForm">
-          <input type="hidden" name="action" value="password">
-          <div class="row g-3">
-            <div class="col-12">
-              <label class="form-label fw-bold small">{{ t('base.mot_de_passe_actuel', 'Mot de passe actuel') }}</label>
-              <input type="password" name="current_password" class="form-control form-control-sm" required
-                placeholder="Votre mot de passe actuel">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold small">{{ t('base.nouveau_mot_de_passe', 'Nouveau mot de passe') }}</label>
-              <input type="password" name="new_password" id="newPasswordInput" class="form-control form-control-sm"
-                required placeholder="Nouveau mot de passe">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-bold small">{{ t('base.confirmer_le_nouveau_mot', 'Confirmer le nouveau mot de passe') }}</label>
-              <input type="password" name="confirm_password" id="confirmPasswordInput"
-                class="form-control form-control-sm" required placeholder="Répéter le nouveau mot de passe">
-              <div id="passwordMismatch" class="text-danger small mt-1" style="display:none;">{{ t('base.les_mots_de_passe', 'Les mots de passe ne
-                correspondent pas.') }}</div>
-            </div>
-            <div class="col-12 d-flex justify-content-end pt-2">
-              <button type="submit" class="btn btn-outline-danger btn-sm">{{ t('base.changer_le_mot_de', 'Changer le mot de passe') }}</button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Déconnexion -->
-    <div class="card shadow-sm border-0 border-danger">
-      <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div>
-          <h6 class="fw-bold mb-1 text-danger">{{ t('base.se_deconnecter', 'Se déconnecter') }}</h6>
-          <p class="text-muted small mb-0">{{ t('base.mettre_fin_a_votre', 'Mettre fin à votre session actuelle.') }}</p>
         </div>
-        <a href="/admin/logout" class="btn btn-outline-danger btn-sm">
-          <img src="/static_base_icons?name=logout&fill=red" style="width:16px; height:16px;" class="me-1"> {{ t('base.deconnexion', 'Déconnexion') }}
-        </a>
+        <div class="ds-card-footer bg-transparent justify-content-stretch p-0">
+          <table class="ds-table w-100 mb-0 small">
+            <tbody>
+              <tr>
+                <th scope="row" class="text-muted fw-normal">{{ t('base.email', 'Email') }}</th>
+                <td class="fw-semibold text-end">{{ profile_user.email or '—' }}</td>
+              </tr>
+              <tr>
+                <th scope="row" class="text-muted fw-normal">{{ t('base.telephone', 'Téléphone') }}</th>
+                <td class="fw-semibold text-end">{{ profile_user.phone or '—' }}</td>
+              </tr>
+              <tr>
+                <th scope="row" class="text-muted fw-normal">{{ t('base.membre_depuis', 'Membre depuis') }}</th>
+                <td class="fw-semibold text-end">{{ profile_user.created_at.strftime('%d/%m/%Y') if profile_user.created_at else '—' }}</td>
+              </tr>
+              <tr>
+                <th scope="row" class="text-muted fw-normal">{{ t('base.derniere_connexion', 'Dernière connexion') }}</th>
+                <td class="fw-semibold text-end">{{ profile_user.last_login_at.strftime('%d/%m/%Y %H:%M') if profile_user.last_login_at else '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
+
+      <!-- Rôles -->
+      <div class="ds-card mb-4">
+        <div class="ds-card-header">
+          <h3 class="ds-card-title mb-0">{{ t('base.roles_attribues', 'Rôles attribués') }}</h3>
+        </div>
+        <div class="ds-card-body">
+          {% if user_roles %}
+          <div class="d-flex flex-wrap gap-2">
+            {% for role in user_roles %}
+            <span class="ds-badge ds-badge-neutral ds-badge-pill">{{ role.name }}</span>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-muted small mb-0">{{ t('base.aucun_role_specifique_attribue', 'Aucun rôle spécifique attribué.') }}</p>
+          {% endif %}
+        </div>
+      </div>
+
     </div>
 
+    <!-- === Colonne droite : formulaires (12 col mobile, 8 col desktop) === -->
+    <div class="col-12 col-lg-8">
+
+      <!-- Préférences de localisation -->
+      <section class="ds-card mb-4" aria-labelledby="profile-prefs-title">
+        <div class="ds-card-header flex-column align-items-start gap-1">
+          <h3 id="profile-prefs-title" class="ds-card-title mb-0">{{ t('base.preferences_de_localisation', 'Préférences de localisation') }}</h3>
+          <p class="text-muted small mb-0">{{ t('base.langue_d_interface_et', 'Langue d\'interface et fuseau horaire personnel.') }}</p>
+        </div>
+        <div class="ds-card-body">
+          <form method="POST" action="/admin/base/profile">
+            <input type="hidden" name="action" value="preferences">
+            <div class="row g-3">
+              <div class="col-12 col-sm-6">
+                <label class="ds-label mb-1" for="profile-language-code">{{ t('base.langue_de_l_interface', 'Langue de l\'interface') }}</label>
+                <select id="profile-language-code" name="language_code" class="ds-select w-100">
+                  <option value="fr" {% if not profile_user.language_code or profile_user.language_code=='fr' %}selected{% endif %}>{{ t('base.francais', '🇫🇷 Français') }}</option>
+                  <option value="en" {% if profile_user.language_code=='en' %}selected{% endif %}>{{ t('base.english', '🇬🇧 English') }}</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="ds-label mb-1" for="profile-timezone">{{ t('base.fuseau_horaire_personnel', 'Fuseau horaire personnel') }} <span class="text-muted fw-normal">{{ t('base.optionnel', '(optionnel)') }}</span></label>
+                <select id="profile-timezone" name="timezone" class="ds-select w-100">
+                  <option value="" {% if not profile_user.timezone %}selected{% endif %}>{{ t('base.utiliser_le_fuseau_de', '— Utiliser le fuseau de l\'agence —') }}</option>
+                  <option value="Africa/Douala" {% if profile_user.timezone=='Africa/Douala' %}selected{% endif %}>{{ t('base.africa_douala_utc_1', 'Africa/Douala (UTC+1)') }}</option>
+                  <option value="Africa/Lagos" {% if profile_user.timezone=='Africa/Lagos' %}selected{% endif %}>{{ t('base.africa_lagos_utc_1', 'Africa/Lagos (UTC+1)') }}</option>
+                  <option value="Europe/Paris" {% if profile_user.timezone=='Europe/Paris' %}selected{% endif %}>{{ t('base.europe_paris_utc_1', 'Europe/Paris (UTC+1/+2)') }}</option>
+                  <option value="Asia/Dubai" {% if profile_user.timezone=='Asia/Dubai' %}selected{% endif %}>{{ t('base.asia_dubai_utc_4', 'Asia/Dubai (UTC+4)') }}</option>
+                  <option value="America/New_York" {% if profile_user.timezone=='America/New_York' %}selected{% endif %}>{{ t('base.america_new_york_utc', 'America/New_York (UTC-5/-4)') }}</option>
+                </select>
+              </div>
+              <div class="col-12 ds-form-actions ds-form-actions-end mt-2 pt-3">
+                <button type="submit" class="ds-btn ds-btn-primary w-100 w-sm-auto">{{ t('base.enregistrer_les_preferences', 'Enregistrer les préférences') }}</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Signature Électronique -->
+      <section class="ds-card mb-4" aria-labelledby="profile-signature-title">
+        <div class="ds-card-header flex-column align-items-start gap-1">
+          <h3 id="profile-signature-title" class="ds-card-title mb-0">{{ t('base.signature_electronique', 'Signature Électronique') }}</h3>
+          <p class="text-muted small mb-0">{{ t('base.dessinez_votre_signature_elle', 'Dessinez votre signature. Elle sera utilisée pour authentifier les documents (ex: factures).') }}</p>
+        </div>
+        <div class="ds-card-body">
+          <form method="POST" action="/admin/base/profile" id="signatureForm">
+            <input type="hidden" name="action" value="signature">
+            <input type="hidden" name="signature_data" id="signatureDataInput">
+
+            <div id="signatureErrorAlert" class="ds-alert ds-alert-danger mb-3 d-none" role="alert">
+              <span>{{ t('base.signature_required_error', 'Veuillez dessiner votre signature avant d\'enregistrer.') }}</span>
+            </div>
+
+            <div class="border rounded-3 mb-3 position-relative"
+              style="width: 100%; height: 200px; touch-action: none; background-color: var(--ds-color-surface-subtle);">
+              <canvas id="signature-pad" aria-label="{{ t('base.signature_electronique', 'Zone de signature électronique') }}"
+                data-existing-svg="{{ profile_user.signature_data | e if profile_user.signature_data else '' }}"
+                style="width: 100%; height: 100%; display: block;"></canvas>
+              {% if profile_user.signature_data %}
+              <div id="existing-signature-badge" class="position-absolute top-0 end-0 m-2">
+                <span class="ds-badge ds-badge-success ds-badge-pill d-inline-flex align-items-center gap-1">
+                  <img src="{{ _url('icons', {'name': 'check_circle', 'fill': '#059669'}) }}" alt="" aria-hidden="true" style="width:14px;height:14px;">
+                  <span>{{ t('base.signature_existante', 'Signature existante') }}</span>
+                </span>
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+              <button type="button" class="ds-btn ds-btn-outline" id="clear-signature">
+                <img src="{{ _url('icons', {'name': 'ink_eraser'}) }}" alt="" aria-hidden="true" style="width:16px;height:16px;">
+                <span>{{ t('base.effacer', 'Effacer') }}</span>
+              </button>
+              <button type="submit" class="ds-btn ds-btn-primary" id="save-signature">
+                {{ t('base.enregistrer_la_signature', 'Enregistrer la signature') }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Changement de mot de passe -->
+      <section class="ds-card mb-4" aria-labelledby="profile-password-title">
+        <div class="ds-card-header flex-column align-items-start gap-1">
+          <h3 id="profile-password-title" class="ds-card-title mb-0">{{ t('base.securite_changer_le_mot', 'Sécurité — Changer le mot de passe') }}</h3>
+          <p class="text-muted small mb-0">{{ t('base.choisissez_un_mot_de', 'Choisissez un mot de passe fort et unique.') }}</p>
+        </div>
+        <div class="ds-card-body">
+          <form method="POST" action="/admin/base/profile" id="passwordChangeForm">
+            <input type="hidden" name="action" value="password">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="ds-label mb-1" for="currentPasswordInput">{{ t('base.mot_de_passe_actuel', 'Mot de passe actuel') }}</label>
+                <input type="password" id="currentPasswordInput" name="current_password" class="ds-input w-100" required
+                  autocomplete="current-password" placeholder="{{ t('base.mot_de_passe_actuel_placeholder', 'Votre mot de passe actuel') }}">
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="ds-label mb-1" for="newPasswordInput">{{ t('base.nouveau_mot_de_passe', 'Nouveau mot de passe') }}</label>
+                <input type="password" name="new_password" id="newPasswordInput" class="ds-input w-100"
+                  autocomplete="new-password" required placeholder="{{ t('base.nouveau_mot_de_passe_placeholder', 'Nouveau mot de passe') }}">
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="ds-label mb-1" for="confirmPasswordInput">{{ t('base.confirmer_le_nouveau_mot', 'Confirmer le nouveau mot de passe') }}</label>
+                <input type="password" name="confirm_password" id="confirmPasswordInput"
+                  class="ds-input w-100" autocomplete="new-password" aria-describedby="passwordMismatch"
+                  required placeholder="{{ t('base.confirmer_mot_de_passe_placeholder', 'Répéter le nouveau mot de passe') }}">
+                <div id="passwordMismatch" class="ds-field-error" role="alert" style="display:none;">{{ t('base.les_mots_de_passe', 'Les mots de passe ne correspondent pas.') }}</div>
+              </div>
+              <div class="col-12 ds-form-actions ds-form-actions-end mt-2 pt-3">
+                <button type="submit" class="ds-btn ds-btn-outline w-100 w-sm-auto">{{ t('base.changer_le_mot_de', 'Changer le mot de passe') }}</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Déconnexion -->
+      <section class="ds-card" style="border-color: var(--ds-color-danger-border);">
+        <div class="ds-card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div>
+            <h3 class="h6 fw-bold mb-1 text-danger">{{ t('base.se_deconnecter', 'Se déconnecter') }}</h3>
+            <p class="text-muted small mb-0">{{ t('base.mettre_fin_a_votre', 'Mettre fin à votre session actuelle.') }}</p>
+          </div>
+          <a href="/admin/logout" class="ds-btn ds-btn-danger w-100 w-sm-auto">
+            <img src="{{ _url('icons', {'name': 'logout', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width:16px; height:16px;">
+            <span>{{ t('base.deconnexion', 'Déconnexion') }}</span>
+          </a>
+        </div>
+      </section>
+
+    </div>
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
-<script>
-  // Signature Pad Initialization
-  const canvas = document.getElementById('signature-pad');
-  const signaturePad = new SignaturePad(canvas, {
-    backgroundColor: 'rgba(255, 255, 255, 0)',
-    penColor: 'rgb(0, 0, 0)'
-  });
-
-  // Handle responsive canvas without clearing on mobile scroll-resize
-  let lastCanvasWidth = 0;
-  function resizeCanvas() {
-    const currentWidth = canvas.offsetWidth;
-    if (currentWidth === lastCanvasWidth) return;
-    lastCanvasWidth = currentWidth;
-    const ratio = Math.max(window.devicePixelRatio || 1, 1);
-    const data = signaturePad.isEmpty() ? null : signaturePad.toData();
-    canvas.width = currentWidth * ratio;
-    canvas.height = canvas.offsetHeight * ratio;
-    canvas.getContext("2d").scale(ratio, ratio);
-    signaturePad.clear();
-    if (data) signaturePad.fromData(data);
-  }
-  window.addEventListener("resize", resizeCanvas);
-  resizeCanvas();
-
-  // Load existing signature if available
-  const existingSvg = `{{ profile_user.signature_data | safe if profile_user.signature_data else '' }}`;
-  if (existingSvg) {
-    // Convert SVG to data URL to load into canvas
-    const svgData = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(existingSvg)));
-    signaturePad.fromDataURL(svgData, { ratio: 1 });
-  }
-
-  // Clear button
-  document.getElementById('clear-signature').addEventListener('click', function () {
-    signaturePad.clear();
-    const badge = document.getElementById('existing-signature-badge');
-    if (badge) badge.style.display = 'none';
-  });
-
-  // Submit
-  document.getElementById('signatureForm').addEventListener('submit', function (e) {
-    if (signaturePad.isEmpty() && !existingSvg) {
-      e.preventDefault();
-      alert("Veuillez dessiner votre signature avant d'enregistrer.");
-    } else {
-      // Generate SVG
-      if (!signaturePad.isEmpty()) {
-        const svgDataUrl = signaturePad.toDataURL("image/svg+xml");
-        // Extract just the SVG text content from data URL
-        const svgStr = atob(svgDataUrl.split(',')[1]);
-        document.getElementById('signatureDataInput').value = svgStr;
-      }
-    }
-  });
-</script>
-
-<script>
-  // Vérification en temps réel de la correspondance des mots de passe
-  const newPwd = document.getElementById('newPasswordInput');
-  const confirmPwd = document.getElementById('confirmPasswordInput');
-  const mismatchMsg = document.getElementById('passwordMismatch');
-
-  function checkPasswords() {
-    if (confirmPwd.value && newPwd.value !== confirmPwd.value) {
-      mismatchMsg.style.display = 'block';
-      confirmPwd.classList.add('is-invalid');
-    } else {
-      mismatchMsg.style.display = 'none';
-      confirmPwd.classList.remove('is-invalid');
-    }
-  }
-  newPwd.addEventListener('input', checkPasswords);
-  confirmPwd.addEventListener('input', checkPasswords);
-
-  document.getElementById('passwordChangeForm').addEventListener('submit', function (e) {
-    if (newPwd.value !== confirmPwd.value) {
-      e.preventDefault();
-      checkPasswords();
-    }
-  });
-</script>
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js" defer></script>
+<script type="module" src="{{ _url('static', {'module': 'base', 'path': 'profile.js'}) }}"></script>

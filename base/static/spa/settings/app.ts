@@ -5,7 +5,7 @@ import { store } from './store.js';
 
 function iconUrl(name, fill = '#475569') {
   if (typeof window._url === 'function') {
-    const u = window._url('static_base_icons', { name, fill });
+    const u = window._url('icons', { name, fill });
     if (u) return u;
   }
   return `/static_base_icons?name=${encodeURIComponent(name)}&fill=${encodeURIComponent(fill)}`;

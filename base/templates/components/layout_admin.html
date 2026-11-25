@@ -51,80 +51,75 @@ admin_content → contenu principal de la page
 {# ── Barre de navigation basse mobile (< 992px) ── #}
 {% set cur_path = request.path if request else '' %}
 <nav class="admin-mobile-bottom-nav d-lg-none" aria-label="{{ t('base.navigation_mobile', 'Navigation rapide mobile') }}">
-    <a href="/admin" class="mobile-nav-item {% if cur_path == '/admin' or cur_path == '/admin/' %}active{% endif %}">
-        <img src="/static_base_icons?name=dashboard" alt="" class="mobile-nav-icon">
+    <a href="/admin" class="mobile-nav-item {% if cur_path == '/admin' or cur_path == '/admin/' %}active{% endif %}" {% if cur_path == '/admin' or cur_path == '/admin/' %}aria-current="page"{% endif %}>
+        <img src="{{ _url('icons', {'name': 'dashboard'}) }}" alt="" aria-hidden="true" class="mobile-nav-icon">
         <span>{{ t('common.dashboard', 'Accueil') }}</span>
     </a>
-    <a href="/admin/base/modules" class="mobile-nav-item {% if '/modules' in cur_path %}active{% endif %}">
-        <img src="/static_base_icons?name=extension" alt="" class="mobile-nav-icon">
+    <a href="/admin/base/modules" class="mobile-nav-item {% if '/modules' in cur_path %}active{% endif %}" {% if '/modules' in cur_path %}aria-current="page"{% endif %}>
+        <img src="{{ _url('icons', {'name': 'extension'}) }}" alt="" aria-hidden="true" class="mobile-nav-icon">
         <span>{{ t('common.modules', 'Modules') }}</span>
     </a>
-    <button type="button" class="mobile-nav-item mobile-nav-menu-btn" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="{{ t('base.ouvrir_le_menu', 'Ouvrir le menu complet') }}">
-        <img src="/static_base_icons?name=menu" alt="" class="mobile-nav-icon">
+    <button type="button" class="mobile-nav-item mobile-nav-menu-btn" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="{{ t('base.ouvrir_le_menu', 'Ouvrir le menu complet') }}">
+        <img src="{{ _url('icons', {'name': 'menu'}) }}" alt="" aria-hidden="true" class="mobile-nav-icon">
         <span>{{ t('common.menu', 'Menu') }}</span>
     </button>
-    <a href="/admin/base/settings" class="mobile-nav-item {% if '/settings' in cur_path %}active{% endif %}">
-        <img src="/static_base_icons?name=settings" alt="" class="mobile-nav-icon">
+    <a href="/admin/base/settings" class="mobile-nav-item {% if '/settings' in cur_path %}active{% endif %}" {% if '/settings' in cur_path %}aria-current="page"{% endif %}>
+        <img src="{{ _url('icons', {'name': 'settings'}) }}" alt="" aria-hidden="true" class="mobile-nav-icon">
         <span>{{ t('common.settings', 'Paramètres') }}</span>
     </a>
-    <a href="/admin/base/profile" class="mobile-nav-item {% if '/profile' in cur_path %}active{% endif %}">
-        <img src="/static_base_icons?name=person" alt="" class="mobile-nav-icon">
+    <a href="/admin/base/profile" class="mobile-nav-item {% if '/profile' in cur_path %}active{% endif %}" {% if '/profile' in cur_path %}aria-current="page"{% endif %}>
+        <img src="{{ _url('icons', {'name': 'person'}) }}" alt="" aria-hidden="true" class="mobile-nav-icon">
         <span>{{ t('base.profil', 'Profil') }}</span>
     </a>
 </nav>
 
 {% if user and user.branches %}
 {# Modal de sélection d'agence #}
-<div class="modal fade" id="switchBranchModal" tabindex="-1" aria-labelledby="switchBranchModalLabel"
+<div class="modal fade ds-modal" id="switchBranchModal" tabindex="-1" aria-labelledby="switchBranchModalLabel"
     aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 1.25rem;">
-            <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" id="switchBranchModalLabel">
-                    <img src="/static_base_icons?name=corporate_fare&fill=%23198754" style="width:24px;height:24px;">
-                    {{ t('base.changer_d_agence', 'Changer d\'agence') }}
+    <div class="modal-dialog ds-modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content ds-modal-content">
+            <div class="modal-header ds-modal-header">
+                <h5 class="modal-title ds-modal-title d-flex align-items-center gap-2" id="switchBranchModalLabel">
+                    <img src="{{ _url('icons', {'name': 'corporate_fare', 'fill': '#059669'}) }}" alt="" aria-hidden="true" style="width:22px;height:22px;">
+                    <span>{{ t('base.changer_d_agence', 'Changer d\'agence') }}</span>
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                <button type="button" class="ds-close-btn" data-bs-dismiss="modal" aria-label="{{ t('common.close', 'Fermer') }}">✕</button>
             </div>
-            <div class="modal-body pt-3">
-                <p class="text-muted small mb-3">{{ t('base.selectionnez_l_agence_ou', 'Sélectionnez l\'agence ou la succursale que vous souhaitez gérer
-                    actuellement.') }}</p>
+            <div class="modal-body ds-modal-body">
+                <p class="text-muted small mb-3">{{ t('base.selectionnez_l_agence_ou', 'Sélectionnez l\'agence ou la succursale que vous souhaitez gérer actuellement.') }}</p>
 
                 {# Barre de recherche / filtre #}
-                <div class="position-relative mb-3">
-                    <input type="text" id="branchSearchInput" class="form-control ps-5 py-2 border rounded-pill"
-                        placeholder="{{ t('base.rechercher_par_nom_pays', 'Rechercher par nom, pays, ville, code...') }}" onkeyup="filterBranches()">
-                    <div class="position-absolute top-50 start-0 translate-middle-y ps-3 opacity-50">
-                        <img src="/static_base_icons?name=search" style="width:20px;height:20px;">
-                    </div>
+                <div class="ds-input-icon-wrapper mb-3">
+                    <span class="ds-input-icon" aria-hidden="true">
+                        <img src="{{ _url('icons', {'name': 'search'}) }}" alt="" style="width:18px;height:18px;">
+                    </span>
+                    <input type="search" id="branchSearchInput" class="ds-input ds-input-with-icon"
+                        placeholder="{{ t('base.rechercher_par_nom_pays', 'Rechercher par nom, pays, ville, code...') }}"
+                        aria-label="{{ t('base.rechercher_par_nom_pays', 'Rechercher par nom, pays, ville, code...') }}">
                 </div>
 
                 {# Liste des agences #}
-                <div class="list-group list-group-flush border rounded-4 overflow-hidden"
-                    style="max-height: 350px; overflow-y: auto;" id="branchesListGroup">
+                <div class="ds-list-group" style="max-height: 350px; overflow-y: auto;" id="branchesListGroup">
                     {% if user.is_sudo %}
                     <div class="branch-item" data-name="toutes les agences all">
                         <form action="/admin/base/users/switch-branch" method="POST">
                             <input type="hidden" name="branch_id" value="all">
                             <button type="submit"
-                                class="list-group-item list-group-item-action py-3 d-flex align-items-center justify-content-between border-bottom {% if user.active_branch == 'all' %}bg-success-subtle border-start border-success border-3{% endif %}">
-                                <div class="text-start">
-                                    <div
-                                        class="fw-semibold text-dark {% if user.active_branch == 'all' %}text-success{% endif %}">
+                                class="ds-list-tile w-100 border-0 text-start d-flex align-items-center justify-content-between gap-2 {% if user.active_branch == 'all' %}active{% endif %}">
+                                <div>
+                                    <div class="fw-semibold">
                                         {{ t('base.toutes_les_agences_global', 'Toutes les agences (Global)') }}
                                     </div>
                                     <div class="text-muted small mt-1 d-flex align-items-center gap-1">
-                                        <img src="/static_base_icons?name=corporate_fare"
-                                            style="width:12px;height:12px;opacity:0.5;">
+                                        <img src="{{ _url('icons', {'name': 'corporate_fare'}) }}" alt="" aria-hidden="true" style="width:12px;height:12px;opacity:0.6;">
                                         <span>{{ t('base.gerer_toutes_les_succursales', 'Gérer toutes les succursales à la fois') }}</span>
                                     </div>
                                 </div>
                                 {% if user.active_branch == 'all' %}
-                                <span class="badge bg-success text-white rounded-pill px-3 py-1"
-                                    style="font-size: 0.7rem;">{{ t('base.active', 'Active') }}</span>
+                                <span class="ds-badge ds-badge-success ds-badge-pill">{{ t('base.active', 'Active') }}</span>
                                 {% else %}
-                                <span class="btn btn-outline-success btn-sm rounded-pill px-3"
-                                    style="font-size: 0.7rem;">{{ t('base.selectionner', 'Sélectionner') }}</span>
+                                <span class="ds-btn ds-btn-outline ds-btn-sm">{{ t('base.selectionner', 'Sélectionner') }}</span>
                                 {% endif %}
                             </button>
                         </form>
@@ -139,31 +134,25 @@ admin_content → contenu principal de la page
                         <form action="/admin/base/users/switch-branch" method="POST">
                             <input type="hidden" name="branch_id" value="{{ b.id }}">
                             <button type="submit"
-                                class="list-group-item list-group-item-action py-3 d-flex align-items-center justify-content-between border-bottom {% if b.id == user.active_branch %}bg-success-subtle border-start border-success border-3{% endif %}">
-                                <div class="text-start">
-                                    <div
-                                        class="fw-semibold text-dark {% if b.id == user.active_branch %}text-success{% endif %}">
-                                        {{ b.name }}
+                                class="ds-list-tile w-100 border-0 text-start d-flex align-items-center justify-content-between gap-2 {% if b.id == user.active_branch %}active{% endif %}">
+                                <div>
+                                    <div class="fw-semibold d-flex align-items-center gap-2 flex-wrap">
+                                        <span>{{ b.name }}</span>
                                         {% if b.code %}
-                                        <span class="badge bg-secondary-subtle text-secondary border ms-2"
-                                            style="font-size: 0.65rem;">{{ b.code }}</span>
+                                        <span class="ds-badge ds-badge-neutral">{{ b.code }}</span>
                                         {% endif %}
                                     </div>
                                     {% if b.city or b.country %}
                                     <div class="text-muted small mt-1 d-flex align-items-center gap-1">
-                                        <img src="/static_base_icons?name=location_on"
-                                            style="width:12px;height:12px;opacity:0.5;">
-                                        <span>{{ b.city }}{% if b.city and b.country %}, {% endif %}{{ b.country
-                                            }}</span>
+                                        <img src="{{ _url('icons', {'name': 'location_on'}) }}" alt="" aria-hidden="true" style="width:12px;height:12px;opacity:0.6;">
+                                        <span>{{ b.city }}{% if b.city and b.country %}, {% endif %}{{ b.country }}</span>
                                     </div>
                                     {% endif %}
                                 </div>
                                 {% if b.id == user.active_branch %}
-                                <span class="badge bg-success text-white rounded-pill px-3 py-1"
-                                    style="font-size: 0.7rem;">{{ t('base.active', 'Active') }}</span>
+                                <span class="ds-badge ds-badge-success ds-badge-pill">{{ t('base.active', 'Active') }}</span>
                                 {% else %}
-                                <span class="btn btn-outline-success btn-sm rounded-pill px-3"
-                                    style="font-size: 0.7rem;">{{ t('base.selectionner', 'Sélectionner') }}</span>
+                                <span class="ds-btn ds-btn-outline ds-btn-sm">{{ t('base.selectionner', 'Sélectionner') }}</span>
                                 {% endif %}
                             </button>
                         </form>
@@ -174,24 +163,6 @@ admin_content → contenu principal de la page
         </div>
     </div>
 </div>
-
-<script>
-    function filterBranches() {
-        const query = document.getElementById('branchSearchInput').value.toLowerCase().trim();
-        const items = document.querySelectorAll('#branchesListGroup .branch-item');
-        items.forEach(item => {
-            const name = item.getAttribute('data-name') || '';
-            const code = item.getAttribute('data-code') || '';
-            const country = item.getAttribute('data-country') || '';
-            const city = item.getAttribute('data-city') || '';
-            if (name.includes(query) || code.includes(query) || country.includes(query) || city.includes(query)) {
-                item.style.display = 'block';
-            } else {
-                item.style.display = 'none';
-            }
-        });
-    }
-</script>
 {% endif %}
 
 {# ── Scripts JS (toggle sidebar + WebSocket) ── #}
@@ -201,8 +172,8 @@ admin_content → contenu principal de la page
 {{ redirect()|safe }}
 
 <div class="container text-center py-5">
-    <h1 class="display-4">{{ t('base.acces_refuse', 'Accès refusé') }}</h1>
-    <p class="lead">{{ t('base.vous_devez_etre_connecte', 'Vous devez être connecté pour accéder à ce contenu.') }}</p>
-    <a href="/admin/login" class="btn btn-primary mt-3">{{ t('base.se_connecter', 'Se connecter') }}</a>
+    <h1 class="ds-heading-2 mb-2">{{ t('base.acces_refuse', 'Accès refusé') }}</h1>
+    <p class="text-muted mb-4">{{ t('base.vous_devez_etre_connecte', 'Vous devez être connecté pour accéder à ce contenu.') }}</p>
+    <a href="/admin/login" class="ds-btn ds-btn-primary">{{ t('base.se_connecter', 'Se connecter') }}</a>
 </div>
 {% endif %}

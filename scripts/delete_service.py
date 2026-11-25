@@ -6,6 +6,7 @@ import sys
 from core import PATH_DIR_RACINE
 from core.utils import get_os_type, get_service_name, join_paths
 from .utils import (
+    get_mac_service_label,
     is_admin,
     is_service_installed,
     is_windows_service_installed,
@@ -73,6 +74,31 @@ def delete_windows_service(service_name: str) -> bool:
         return False
 
 
+def delete_mac_service(service_name: str) -> bool:
+    """Stop, unload, and remove a launchd LaunchDaemon on macOS."""
+    label = get_mac_service_label(service_name)
+    candidate_plists = [
+        f"/Library/LaunchDaemons/{label}.plist",
+        f"/Library/LaunchDaemons/{service_name}.plist",
+    ]
+    existing_plists = [p for p in dict.fromkeys(candidate_plists) if os.path.exists(p)]
+
+    if not is_service_installed(service_name, "mac") and not existing_plists:
+        print(f"❌ Le service '{service_name}' n'est pas installé sur le système.")
+        return True
+
+    try:
+        subprocess.run(["launchctl", "bootout", f"system/{label}"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for plist_path in existing_plists:
+            subprocess.run(["launchctl", "unload", "-w", plist_path], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            os.remove(plist_path)
+        print(f"✅ Le service macOS '{service_name}' ({label}) a été arrêté et supprimé avec succès !")
+        return True
+    except Exception as e:
+        print(f"❌ Échec de la suppression du service macOS : {e}")
+        return False
+
+
 def delete_service(service_name: str = get_service_name()) -> bool:
     """Delete the MELODI system service for the current OS."""
     if not is_admin(os_type):
@@ -81,6 +107,8 @@ def delete_service(service_name: str = get_service_name()) -> bool:
 
     if os_type == "linux":
         return delete_linux_service(service_name)
+    if os_type in ("mac", "darwin"):
+        return delete_mac_service(service_name)
     if os_type == "windows":
         return delete_windows_service(service_name)
 
@@ -91,7 +119,7 @@ def delete_service(service_name: str = get_service_name()) -> bool:
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Delete Melodi System Service (Linux & Windows)")
+    parser = argparse.ArgumentParser(description="Delete Melodi System Service (Linux, macOS & Windows)")
     parser.add_argument("--service_name", type=str, default=get_service_name(), help="Melodi service name")
     args, _ = parser.parse_known_args()
     ok = delete_service(args.service_name)

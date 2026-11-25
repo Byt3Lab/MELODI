@@ -17,87 +17,33 @@ Inclus depuis layout_admin.html uniquement.
     {# ── Bouton menu mobile ── #}
     <button class="ds-icon-btn ds-icon-btn-ghost d-lg-none me-1 me-sm-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"
         aria-label="{{ t('base.ouvrir_le_menu', 'Ouvrir le menu') }}" aria-controls="mobileSidebar" aria-expanded="false">
-        <img src="/static_base_icons?name=menu" alt="" style="width:20px;height:20px;">
+        <img src="{{ _url('icons', {'name': 'menu'}) }}" alt="" aria-hidden="true" class="admin-header-icon">
     </button>
 
     {# ── Toggle sidebar desktop ── #}
-    <button id="sidebarToggle" class="ds-sidebar-toggle d-none d-lg-flex me-2" title="{{ t('base.basculer_le_menu', 'Basculer le menu') }}" aria-label="{{ t('base.basculer_le_menu', 'Basculer le menu') }}" aria-expanded="true">
-        {# Icône : sidebar ouverte → cliquer pour fermer #}
-        <img class="icon-open" src="/static_base_icons?name=menu_open" alt="" style="width:20px;height:20px;">
-        {# Icône : sidebar fermée → cliquer pour ouvrir #}
-        <img class="icon-closed" src="/static_base_icons?name=menu" alt="" style="width:20px;height:20px;">
+    <button id="sidebarToggle" class="ds-sidebar-toggle d-none d-lg-flex me-2" type="button" title="{{ t('base.basculer_le_menu', 'Basculer le menu') }}" aria-label="{{ t('base.basculer_le_menu', 'Basculer le menu') }}" aria-expanded="true">
+        <img class="icon-open admin-header-icon" src="{{ _url('icons', {'name': 'menu_open'}) }}" alt="" aria-hidden="true">
+        <img class="icon-closed admin-header-icon" src="{{ _url('icons', {'name': 'menu'}) }}" alt="" aria-hidden="true">
     </button>
 
     {# ── Badge Mode Serveur Local & Statut Synchro ── #}
     {% if config is defined and config and config.SERVER_MODE == "local" %}
-    <div class="d-flex align-items-center gap-2 ms-2 me-auto">
-        <span class="ds-badge ds-badge-success d-flex align-items-center gap-1 py-1 px-2" style="font-size: 0.75rem;">
-            <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 6px #10b981;"></span>
-            Serveur Local (POS)
+    <div class="d-flex align-items-center gap-2 ms-1 me-auto">
+        <span class="ds-badge ds-badge-success ds-badge-dot d-flex align-items-center gap-1">
+            {{ t('base.local_server_pos', 'Serveur Local (POS)') }}
         </span>
-        <button id="local-sync-btn" class="ds-badge ds-badge-neutral d-none d-md-inline-flex align-items-center gap-1 py-1 px-2 border-0" style="font-size: 0.72rem; cursor: pointer;" title="Cliquer pour synchroniser maintenant">
-            <span id="sync-dot" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#94a3b8;"></span>
-            <span id="sync-text">Vérification...</span>
+        <button id="local-sync-btn" type="button" class="ds-badge ds-badge-neutral d-none d-md-inline-flex align-items-center gap-1 border-0"
+            style="cursor: pointer;"
+            title="{{ t('base.sync_now_title', 'Cliquer pour synchroniser maintenant') }}"
+            data-label-synced="{{ t('base.sync_online', 'En ligne (Synchronisé)') }}"
+            data-label-pending="{{ t('base.sync_pending', 'en attente') }}"
+            data-label-offline="{{ t('base.sync_offline', 'Hors-ligne') }}"
+            data-label-syncing="{{ t('base.sync_in_progress', 'Synchronisation...') }}"
+            data-label-error="{{ t('base.sync_error', 'Erreur de synchro') }}">
+            <span id="sync-dot" aria-hidden="true" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--ds-color-text-muted);"></span>
+            <span id="sync-text">{{ t('base.sync_checking', 'Vérification...') }}</span>
         </button>
     </div>
-    <script>
-        (function() {
-            async function checkSync() {
-                const dot = document.getElementById('sync-dot');
-                const txt = document.getElementById('sync-text');
-                if (!dot || !txt) return;
-                try {
-                    const res = await fetch('/api/admin/base/local/sync/status');
-                    const data = await res.json();
-                    if (data.online) {
-                        dot.style.background = '#10b981';
-                        dot.style.boxShadow = '0 0 4px #10b981';
-                        if (data.pending_count > 0) {
-                            txt.textContent = data.pending_count + ' en attente (cliquer pour synchro)';
-                        } else {
-                            txt.textContent = 'En ligne (Tout est synchronisé)';
-                        }
-                    } else {
-                        dot.style.background = '#f59e0b';
-                        dot.style.boxShadow = '0 0 4px #f59e0b';
-                        txt.textContent = 'Hors-ligne (Mode autonome' + (data.pending_count > 0 ? ' - ' + data.pending_count + ' en attente' : '') + ')';
-                    }
-                } catch(e) {
-                    if (dot) dot.style.background = '#ef4444';
-                    if (txt) txt.textContent = 'Hors-ligne';
-                }
-            }
-
-            document.addEventListener('DOMContentLoaded', () => {
-                checkSync();
-                setInterval(checkSync, 30000);
-                const btn = document.getElementById('local-sync-btn');
-                if (btn) {
-                    btn.addEventListener('click', async () => {
-                        const txt = document.getElementById('sync-text');
-                        if (txt) txt.textContent = 'Synchronisation...';
-                        try {
-                            const res = await fetch('/api/admin/base/local/sync/trigger', { method: 'POST' });
-                            const d = await res.json();
-                            const msg = d.pushed !== undefined ? 'Synchronisation réussie (' + d.pushed + ' opérations envoyées)' : (d.message || 'Terminé');
-                            if (window.melodi && typeof window.melodi.toast === 'function') {
-                                window.melodi.toast(msg, 'success');
-                            } else if (txt) {
-                                txt.textContent = msg;
-                            }
-                        } catch(e) {
-                            if (window.melodi && typeof window.melodi.toast === 'function') {
-                                window.melodi.toast('Erreur de synchro: ' + e.message, 'danger');
-                            } else if (txt) {
-                                txt.textContent = 'Erreur de synchro';
-                            }
-                        }
-                        setTimeout(checkSync, 2500);
-                    });
-                }
-            });
-        })();
-    </script>
     {% endif %}
 
     {# ── Actions header (droite) ── #}

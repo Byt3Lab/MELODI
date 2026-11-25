@@ -217,6 +217,7 @@ class Base(ApplicationModule):
         # SPAs MelodiJS du module base
         self.admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
+        self.admin_router.add_route("/settings/widgets", AdminWebController.widgets_settings, methods=["GET"])
         from base.controllers.web.system_status import SystemStatusWebController
         self.admin_router.add_route("/system-status", SystemStatusWebController.index, methods=["GET"])
         self.admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
@@ -243,6 +244,7 @@ class Base(ApplicationModule):
         """Fonction interne d'initialisation : enregistrement des routes API."""
         self.api_router.add_route("/login", AuthAPIController.login_api, methods=["GET", "POST"])
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
+        self.api_router.add_route("/dashboard/refresh-stats", AdminWebController.refresh_dashboard_stats, methods=["POST"])
 
         self.api_router.add_route("/users", UsersAPIController.get_users, methods=["GET"])
         self.api_router.add_route("/users", UsersAPIController.create_user, methods=["POST"])
@@ -1175,6 +1177,7 @@ class Base(ApplicationModule):
         special_admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
         special_admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
         special_admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
+        special_admin_router.add_route("/settings/widgets", AdminWebController.widgets_settings, methods=["GET"])
         special_admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
         special_admin_router.add_route("/appearance", ThemesWebController.admin_appearance, methods=["GET"])
         special_admin_router.add_route("/static_base_icons", StaticWebController.static_base_icons, methods=["GET"])

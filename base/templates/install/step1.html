@@ -128,11 +128,51 @@
         background: #f8fafc;
         color: #0f172a;
     }
+
+    .header-lang-bar {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 0.75rem;
+    }
+
+    .lang-switcher-pills {
+        display: inline-flex;
+        background: rgba(15, 23, 42, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 9999px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+    .lang-pill {
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+        padding: 0.2rem 0.6rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .lang-pill:hover {
+        color: #ffffff;
+    }
+
+    .lang-pill.active {
+        background: #ffffff;
+        color: #1d4ed8;
+    }
 </style>
 
 <div class="melodi-install">
     <div class="install-container">
         <div class="install-header">
+            <div class="header-lang-bar">
+                <div class="lang-switcher-pills">
+                    <a href="/set-language?lang=fr&redirect=/install/step1" class="lang-pill {{ 'active' if (current_lang|default('fr')) != 'en' else '' }}">FR</a>
+                    <a href="/set-language?lang=en&redirect=/install/step1" class="lang-pill {{ 'active' if (current_lang|default('fr')) == 'en' else '' }}">EN</a>
+                </div>
+            </div>
             <h1 class="install-title">{{ t('base.verification_systeme', 'Vérification Système') }}</h1>
             <p class="install-subtitle">{{ t('base.etape_1_sur_3_compatibilite', 'Étape 1 sur 3 : Compatibilité de l\'environnement') }}</p>
         </div>
@@ -181,11 +221,11 @@
                 pyItem.className = `status-item ${data.python_ok ? 'success' : 'danger'}`;
                 pyItem.innerHTML = `
                     <div>
-                        <strong>Version de Python</strong><br>
-                        <span class="text-secondary small">Requis: >= 3.10 (Détecté: ${data.python_version})</span>
+                        <strong>{{ t('base.version_de_python', 'Version de Python') }}</strong><br>
+                        <span class="text-secondary small">{{ t('base.requis_python_310', 'Requis : >= 3.10') }} ({{ t('base.detecte', 'Détecté') }} : ${data.python_version})</span>
                     </div>
                     <span class="badge-status ${data.python_ok ? 'success' : 'danger'}">
-                        ${data.python_ok ? 'Compatible' : 'Incompatible'}
+                        ${data.python_ok ? "{{ t('base.compatible', 'Compatible') }}" : "{{ t('base.incompatible', 'Incompatible') }}"}
                     </span>
                 `;
                 checkList.appendChild(pyItem);
@@ -196,11 +236,11 @@
                     item.className = `status-item ${d.writable ? 'success' : 'danger'}`;
                     item.innerHTML = `
                         <div>
-                            <strong>Dossier: ${d.name}</strong><br>
-                            <span class="text-secondary small">Chemin: ${d.path}</span>
+                            <strong>{{ t('base.dossier_label', 'Dossier') }} : ${d.name}</strong><br>
+                            <span class="text-secondary small">{{ t('base.chemin_label', 'Chemin') }} : ${d.path}</span>
                         </div>
                         <span class="badge-status ${d.writable ? 'success' : 'danger'}">
-                            ${d.writable ? 'Écriture OK' : 'Écriture Refusée'}
+                            ${d.writable ? "{{ t('base.ecriture_ok', 'Écriture OK') }}" : "{{ t('base.ecriture_refusee', 'Écriture Refusée') }}"}
                         </span>
                     `;
                     checkList.appendChild(item);
@@ -214,7 +254,7 @@
             })
             .catch(err => {
                 console.error(err);
-                checkList.innerHTML = '<div class="alert alert-danger">Erreur lors de la vérification du système.</div>';
+                checkList.innerHTML = '<div class="alert alert-danger">{{ t("base.erreur_verification_systeme", "Erreur lors de la vérification du système.") }}</div>';
             });
     });
 </script>

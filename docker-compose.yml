@@ -20,6 +20,9 @@ services:
       - melodi_config:/app/config
       - melodi_vendor:/app/vendor
 
+    networks:
+      - melodi_net
+
 volumes:
   melodi_storage:
     name: ${MELODI_CONTAINER_NAME:-melodi}_storage
@@ -29,3 +32,7 @@ volumes:
     name: ${MELODI_CONTAINER_NAME:-melodi}_config
   melodi_vendor:
     name: ${MELODI_CONTAINER_NAME:-melodi}_vendor
+
+networks:
+  melodi_net:
+    name: ${MELODI_NETWORK:-${MELODI_CONTAINER_NAME:-melodi}_net}

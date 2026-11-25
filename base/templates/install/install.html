@@ -386,21 +386,21 @@
                             <line x1="6" y1="6" x2="6.01" y2="6"></line>
                             <line x1="6" y1="18" x2="6.01" y2="18"></line>
                         </svg>
-                        Type d'installation serveur
+                        {{ t('base.type_installation_serveur', 'Type d\'installation serveur') }}
                     </label>
                     <div class="server-mode-grid" id="mode-cards-container">
                         <div class="mode-card active" data-mode="central">
                             <div class="mode-icon-box">☁️</div>
                             <div>
-                                <p class="mode-title">Serveur Central (Master ERP)</p>
-                                <p class="mode-desc">Instance principale PostgreSQL, gestion complète de l'entreprise, des utilisateurs et du catalogue de modules.</p>
+                                <p class="mode-title">{{ t('base.serveur_central_titre', 'Serveur Central (Master ERP)') }}</p>
+                                <p class="mode-desc">{{ t('base.serveur_central_desc', 'Instance principale PostgreSQL, gestion complète de l\'entreprise, des utilisateurs et du catalogue de modules.') }}</p>
                             </div>
                         </div>
                         <div class="mode-card" data-mode="local">
                             <div class="mode-icon-box">⚡</div>
                             <div>
-                                <p class="mode-title">Serveur Local (Caisse / POS / Offline)</p>
-                                <p class="mode-desc">Instance légère SQLite pour caisses et terminaux. Fonctionne même sans Internet et se synchronise avec le Central.</p>
+                                <p class="mode-title">{{ t('base.serveur_local_titre', 'Serveur Local (Caisse / POS / Offline)') }}</p>
+                                <p class="mode-desc">{{ t('base.serveur_local_desc', 'Instance légère SQLite pour caisses et terminaux. Fonctionne même sans Internet et se synchronise avec le Central.') }}</p>
                             </div>
                         </div>
                     </div>
@@ -501,25 +501,34 @@
             sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
         });
 
+        const serverLang = "{{ current_lang|default('fr') }}";
+        state.app_config = state.app_config || {};
+        state.app_config.lang = serverLang;
+        sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+
         function setupCardsListener() {
             const cards = container.querySelectorAll('.lang-card');
             cards.forEach(card => {
                 card.addEventListener('click', () => {
+                    const chosenLang = card.dataset.code;
                     cards.forEach(c => c.classList.remove('active'));
                     card.classList.add('active');
-                    selectedLangInput.value = card.dataset.code;
-                    state.app_config.lang = card.dataset.code;
+                    selectedLangInput.value = chosenLang;
+                    state.app_config.lang = chosenLang;
                     sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+                    if (chosenLang && chosenLang !== serverLang) {
+                        window.location.href = `/set-language?lang=${encodeURIComponent(chosenLang)}&redirect=/install`;
+                    }
                 });
             });
         }
 
         setupCardsListener();
 
-        // Restore initial active card from state
-        if (state.app_config && state.app_config.lang) {
-            selectedLangInput.value = state.app_config.lang;
-            const targetCard = container.querySelector(`[data-code="${state.app_config.lang}"]`);
+        // Restore initial active card from server language
+        if (serverLang) {
+            selectedLangInput.value = serverLang;
+            const targetCard = container.querySelector(`[data-code="${serverLang}"]`);
             if (targetCard) {
                 container.querySelectorAll('.lang-card').forEach(c => c.classList.remove('active'));
                 targetCard.classList.add('active');

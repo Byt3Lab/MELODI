@@ -12,29 +12,29 @@
 <template id="tpl-system-status-spa">
   <div>
     <!-- En-tête -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-      <div>
-        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">État du Serveur &amp; Ressources</h2>
-        <p class="text-muted small mb-0">
-          Supervision en temps réel (CPU, RAM, Stockage disque &amp; ERP, Réseau, PostgreSQL, Python).
-          <span v-if="lastUpdated" class="ms-2">Dernière mise à jour : <strong>[[ lastUpdated ]]</strong></span>
+    <div class="ds-page-header mb-4">
+      <div class="ds-page-header-title-box">
+        <h1 class="ds-page-header-title mb-1">{{ t('system_status.title', 'État du Serveur & Ressources') }}</h1>
+        <p class="ds-page-header-subtitle mb-0">
+          {{ t('system_status.subtitle', 'Supervision en temps réel (CPU, RAM, Stockage disque & ERP, Réseau, PostgreSQL, Python).') }}
+          <span v-if="lastUpdated" class="ms-2">{{ t('system_status.last_updated', 'Dernière mise à jour :') }} <strong>[[ lastUpdated ]]</strong></span>
         </p>
       </div>
-      <div class="d-flex flex-wrap gap-2">
-        <a href="/admin/modules#/backups" class="ds-btn ds-btn-outline-secondary">
-          Sauvegardes &amp; Versions
+      <div class="ds-page-header-actions ds-scroll-x">
+        <a href="/admin/modules#/backups" class="ds-btn ds-btn-outline flex-shrink-0">
+          {{ t('system_status.backups_btn', 'Sauvegardes & Versions') }}
         </a>
-        <button type="button" class="ds-btn" :class="autoRefresh ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="toggleAutoRefresh">
-          Auto-refresh (10s) : [[ autoRefresh ? 'ON' : 'OFF' ]]
+        <button type="button" class="ds-btn flex-shrink-0" :class="autoRefresh ? 'ds-btn-primary' : 'ds-btn-outline'" @click="toggleAutoRefresh" :aria-pressed="String(autoRefresh)">
+          {{ t('system_status.auto_refresh', 'Auto-refresh (10s)') }} : [[ autoRefresh ? 'ON' : 'OFF' ]]
         </button>
-        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="fetchStatus" :disabled="loading">
-          <span v-if="loading" class="spinner-border spinner-border-sm me-1"></span>
-          Rafraîchir
+        <button type="button" class="ds-btn ds-btn-secondary flex-shrink-0" @click="fetchStatus" :disabled="loading">
+          <span v-if="loading" class="ds-spinner ds-spinner-sm me-1" aria-hidden="true"></span>
+          {{ t('common.refresh', 'Rafraîchir') }}
         </button>
       </div>
     </div>
 
-    <div v-if="error" class="ds-alert ds-alert-danger mb-3">[[ error ]]</div>
+    <div v-if="error" class="ds-alert ds-alert-danger mb-3" role="alert">[[ error ]]</div>
 
     <div v-if="status">
       <!-- Barre Running Config (déplacée depuis le footer admin) -->

@@ -9,42 +9,68 @@ class AdminWebController:
     Conforme aux standards AGENTS.md §8.2 (API-First) & §8.6 (Module-as-SPA).
     """
 
-    @staticmethod
-    async def admin_dashboard(request: Request, response: Response):
+    DASHBOARD_STATS_CACHE_KEY = "base:dashboard_widget_stats"
+    DASHBOARD_STATS_TTL_SECONDS = 86400  # 24 heures
+
+    @classmethod
+    async def get_dashboard_stats(cls, app, force_refresh: bool = False) -> dict:
+        """Calcule ou récupère depuis le cache (24h) les statistiques du widget système."""
+        from datetime import datetime
+        cache = getattr(app, "cache", None)
+
+        if not force_refresh and cache is not None:
+            try:
+                cached = await cache.async_get(cls.DASHBOARD_STATS_CACHE_KEY)
+            except Exception:
+                cached = cache.get(cls.DASHBOARD_STATS_CACHE_KEY)
+            if isinstance(cached, dict) and "users_count" in cached:
+                return cached
+
         from base.repositories.user_repository import UserRepository
         from base.repositories.role_repository import RoleRepository
-        from base.repositories.setting_repository import SettingRepository
+        from core.module.module_manager import ModuleManager
+        from core.orm import select, func
+        from base.models import UserModel
 
-        base_mod = request.app.module_manager.get_module("base")
-        user_repo = UserRepository(base_mod or request.module)
-        role_repo = RoleRepository(base_mod or request.module)
-        setting_repo = SettingRepository(base_mod or request.module)
+        base_mod = app.module_manager.get_module("base")
+        user_repo = UserRepository(base_mod)
+        role_repo = RoleRepository(base_mod)
+
+        users_count = 0
+        sudo_users_count = 0
+        roles_count = 0
+        permissions_count = 0
 
         try:
-            users = await user_repo.get_all_users()
-            roles = await role_repo.get_all_roles()
-            permissions = await role_repo.get_all_permissions()
-            settings = await setting_repo.get_all_settings()
+            users_count = int(await user_repo.get_all_users(count=True) or 0)
+            async with user_repo.get_session() as session:
+                res_sudo = await session.execute(
+                    select(func.count()).select_from(UserModel).where(UserModel.is_sudo == True)
+                )
+                sudo_users_count = int(res_sudo.scalar() or 0)
         except Exception:
-            users, roles, permissions, settings = [], [], [], {}
+            pass
 
-        users_count = len(users)
-        sudo_users_count = sum(1 for u in users if getattr(u, "is_sudo", False))
-        roles_count = len(roles)
-        permissions_count = len(permissions)
+        try:
+            roles = await role_repo.get_all_roles()
+            roles_count = len(roles)
+        except Exception:
+            pass
 
-        loaded_modules = list(request.app.module_manager.modules.keys())
+        try:
+            permissions = await role_repo.get_all_permissions()
+            permissions_count = len(permissions)
+        except Exception:
+            pass
+
+        loaded_modules = list(app.module_manager.modules.keys())
         modules_count = len(loaded_modules)
-
-        sidecar_enabled = str(getattr(request.app.config, "SIDECAR_ENABLED", "true")).lower() not in ["false", "0", "off", "disabled"]
-        websocket_mode = getattr(request.app.config, "WEBSOCKET_MODE", "native")
-        storage_type = getattr(request.app.config, "TYPE_STORAGE", "local")
-        cache_mode = getattr(request.app.config, "MODE_CACHE", "local")
-        currency = getattr(request.app.config, "CURRENCY", "XAF")
-
-        system_edition = str(settings.get("system_edition") or getattr(request.app.config, "EDITION", "COMMUNITY")).upper()
-        license_category = str(settings.get("license_category") or system_edition).upper()
-        license_status = settings.get("license_status", "active")
+        installed_modules = list(getattr(app.module_manager, "list_modules_installs", []) or loaded_modules)
+        total_modules_count = len(installed_modules)
+        publishers_count = len({
+            ModuleManager.parse_module_namespace(m)["publisher"] or ("melodi" if m == "base" else "other")
+            for m in installed_modules
+        })
 
         stats = {
             "users_count": users_count,
@@ -52,17 +78,34 @@ class AdminWebController:
             "roles_count": roles_count,
             "permissions_count": permissions_count,
             "modules_count": modules_count,
-            "loaded_modules": loaded_modules,
-            "sidecar_enabled": sidecar_enabled,
-            "websocket_mode": websocket_mode,
-            "storage_type": storage_type,
-            "cache_mode": cache_mode,
-            "currency": currency,
-            "system_edition": system_edition,
-            "license_category": license_category,
-            "license_status": license_status,
-            "org_name": request.app.default_global_template_context.get("org_name", "MELODI ERP")
+            "total_modules_count": total_modules_count,
+            "publishers_count": publishers_count,
+            "org_name": app.default_global_template_context.get("org_name", "MELODI ERP"),
+            "cached_at": datetime.now().strftime("%d/%m %H:%M"),
         }
+
+        if cache is not None:
+            try:
+                await cache.async_set(cls.DASHBOARD_STATS_CACHE_KEY, stats, ttl=cls.DASHBOARD_STATS_TTL_SECONDS)
+            except Exception:
+                try:
+                    cache.set(cls.DASHBOARD_STATS_CACHE_KEY, stats, ttl=cls.DASHBOARD_STATS_TTL_SECONDS)
+                except Exception:
+                    pass
+
+        return stats
+
+    @staticmethod
+    async def refresh_dashboard_stats(request: Request, response: Response):
+        """POST /api/base/dashboard/refresh-stats — Force le recalcul et met à jour le cache 24h."""
+        stats = await AdminWebController.get_dashboard_stats(request.app, force_refresh=True)
+        return response.send_json({"success": True, "data": stats})
+
+    @staticmethod
+    async def admin_dashboard(request: Request, response: Response):
+        force_refresh = str((request.query or {}).get("refresh", "")).lower() in ("1", "true", "yes")
+        stats = await AdminWebController.get_dashboard_stats(request.app, force_refresh=force_refresh)
+        response.global_template_context["stats"] = stats
 
         content = Component(module_name="base", name="admin_dashboard", context={
             "stats": stats
@@ -74,6 +117,13 @@ class AdminWebController:
     async def base_dashboard(request: Request, response: Response):
         content = Component(module_name="base", name="base_dashboard")
         page = Page("Tableau de bord de base", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
+    async def widgets_settings(request: Request, response: Response):
+        """Page de personnalisation de la visibilité des widgets du tableau de bord."""
+        content = Component(module_name="base", name="widgets_settings", context={})
+        page = Page("Personnalisation des Widgets - MELODI", admin_layout(content))
         return await response.render_page(page)
 
     @staticmethod

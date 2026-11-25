@@ -25,7 +25,7 @@
       style="display: none;">
       <div class="h-100 position-relative ds-card">
         {% if item.component is callable %}
-        {{ item.component() | safe }}
+        {{ item.component(stats=stats) | safe }}
         {% else %}
         {{ item.component | safe }}
         {% endif %}

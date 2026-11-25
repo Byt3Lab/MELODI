@@ -1,5 +1,6 @@
 import getpass
 import os
+import plistlib
 import shlex
 import shutil
 import subprocess
@@ -9,6 +10,7 @@ import textwrap
 from core import PATH_DIR_RACINE
 from core.utils import get_os_type, get_service_name, join_paths
 from .utils import (
+    get_mac_service_label,
     is_admin,
     is_service_installed,
     is_windows_service_installed,
@@ -31,7 +33,7 @@ def resolve_python_executable(target_os: str, python_override: str | None = None
             join_paths(base_dir, "venv", "bin", "python"),
             join_paths(base_dir, ".venv", "bin", "python"),
         ]
-        if target_os == "linux"
+        if target_os in ("linux", "mac", "darwin")
         else [
             join_paths(base_dir, "venv", "Scripts", "python.exe"),
             join_paths(base_dir, ".venv", "Scripts", "python.exe"),
@@ -306,6 +308,77 @@ def install_windows_service(
         return False
 
 
+def install_mac_service(
+    port: int = 5000,
+    service_name: str = get_service_name(),
+    host: str = "0.0.0.0",
+    env: str = "prod",
+    mode: str | None = None,
+    user: str | None = None,
+    python_path: str | None = None,
+    force: bool = False,
+) -> bool:
+    """Install (or update with force=True) a launchd LaunchDaemon on macOS."""
+    label = get_mac_service_label(service_name)
+    plist_path = f"/Library/LaunchDaemons/{label}.plist"
+
+    if (is_service_installed(service_name, "mac") or os.path.exists(plist_path)) and not force:
+        print(
+            f"✅ Le service macOS '{service_name}' ({label}) est déjà installé sur le système. "
+            "Utilisez --force pour le mettre à jour."
+        )
+        return True
+
+    python_exe = resolve_python_executable("mac", python_path)
+    if not os.path.isfile(python_exe):
+        print(f"❌ Exécutable Python introuvable : {python_exe}")
+        return False
+
+    service_user = _resolve_linux_user(user)
+    start_args = build_start_args("mac", host, port, env, service_name, mode=mode)
+    logs_dir = join_paths(base_dir, "storage", "logs")
+    os.makedirs(logs_dir, exist_ok=True)
+    log_file = join_paths(logs_dir, f"{service_name}.log")
+
+    plist_data = {
+        "Label": label,
+        "ProgramArguments": [python_exe, *start_args],
+        "WorkingDirectory": base_dir,
+        "EnvironmentVariables": {
+            "PYTHONUNBUFFERED": "1",
+        },
+        "RunAtLoad": True,
+        "KeepAlive": True,
+        "StandardOutPath": log_file,
+        "StandardErrorPath": log_file,
+    }
+    if service_user and service_user != "root":
+        plist_data["UserName"] = service_user
+
+    try:
+        subprocess.run(["launchctl", "bootout", f"system/{label}"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if os.path.exists(plist_path):
+            subprocess.run(["launchctl", "unload", "-w", plist_path], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        with open(plist_path, "wb") as f:
+            plistlib.dump(plist_data, f)
+        os.chmod(plist_path, 0o644)
+
+        bootstrap_res = subprocess.run(["launchctl", "bootstrap", "system", plist_path], check=False)
+        if bootstrap_res.returncode != 0:
+            subprocess.run(["launchctl", "load", "-w", plist_path], check=True)
+        subprocess.run(["launchctl", "kickstart", "-k", f"system/{label}"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        print(f"🚀 Le service macOS '{service_name}' ({label}) a été installé et démarré avec succès !")
+        print(f"   Plist  : {plist_path}")
+        print(f"   Logs   : {log_file}")
+        print(f"   Statut : sudo launchctl print system/{label}")
+        return True
+    except Exception as e:
+        print(f"❌ Échec de l'installation du service macOS : {e}")
+        return False
+
+
 def install_service(
     port: int = 5000,
     service_name: str = get_service_name(),
@@ -324,6 +397,17 @@ def install_service(
 
     if os_type == "linux":
         return install_linux_service(
+            port=port,
+            service_name=service_name,
+            host=host,
+            env=env,
+            mode=mode,
+            user=user,
+            python_path=python_path,
+            force=force,
+        )
+    if os_type in ("mac", "darwin"):
+        return install_mac_service(
             port=port,
             service_name=service_name,
             host=host,
@@ -352,7 +436,7 @@ def install_service(
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Install Melodi System Service (Linux & Windows)")
+    parser = argparse.ArgumentParser(description="Install Melodi System Service (Linux, macOS & Windows)")
     parser.add_argument("--host", type=str, default="0.0.0.0", help="Melodi server host")
     parser.add_argument("--port", type=int, default=5000, help="Melodi server port")
     parser.add_argument("--env", type=str, default="prod", help="Melodi environment (prod|dev)")

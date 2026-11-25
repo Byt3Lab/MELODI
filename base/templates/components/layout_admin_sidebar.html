@@ -44,11 +44,11 @@ Macro : rendu récursif des tooltips flyouts (niveaux 1 à N)
     {% if (not user and not child.get('required_role') and not child.get('required_permission')) or (user and (user.get('is_sudo') or not child.get('required_role') or (user.get('roles') and child.get('required_role') in user.get('roles')) or user.get('role') == child.get('required_role')) and (not child.get('required_permission') or (has_permission is defined and has_permission(child.get('required_permission'))))) %}
     {% set child_has_kids = child.get('children') and child.children|length > 0 %}
     <li class="flyout-item {% if child_has_kids %}has-flyout{% endif %}">
-        <a href="{{ child.url or '#' }}" class="flyout-link {% if request and request.path == child.url %}active{% endif %}">
+        <a href="{{ child.url or '#' }}" class="flyout-link {% if request and request.path == child.url %}active{% endif %}" {% if request and request.path == child.url %}aria-current="page"{% endif %}>
             {{ nav_icon(child, "14px") }}
             <span>{{ _(child.label) | safe }}</span>
             {% if child_has_kids %}
-            <img src="/static_base_icons?name=chevron_right&fill=white" class="ms-auto sub-arrow"
+            <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': 'white'}) }}" alt="" aria-hidden="true" class="ms-auto sub-arrow"
                 style="width:12px;height:12px;opacity:0.6;">
             {% endif %}
         </a>
@@ -118,6 +118,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                                 {# ── Niveau 3 : toujours un lien ── #}
                                 <a href="{{ grandchild.url or '#' }}"
                                     class="nav-link py-1 {% if request and request.path == grandchild.url %}active{% endif %}"
+                                    {% if request and request.path == grandchild.url %}aria-current="page"{% endif %}
                                     style="font-size:0.8em;">
                                     {{ nav_icon(grandchild, "13px") }}
                                     <span>{{ _(grandchild.label) | safe }}</span>
@@ -132,6 +133,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
                     {# ── Niveau 2 : lien simple ── #}
                     <a href="{{ child.url or '#' }}"
                         class="nav-link py-1.5 {% if request and request.path == child.url %}active{% endif %}"
+                        {% if request and request.path == child.url %}aria-current="page"{% endif %}
                         style="font-size:0.85em;">
                         {{ nav_icon(child, "15px") }}
                         <span>{{ _(child.label) | safe }}</span>
@@ -162,7 +164,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
 
         {% else %}
         {# ── Niveau 1 : lien simple ── #}
-        <a href="{{ item.url or '#' }}" class="nav-link {% if request and request.path == item.url %}active{% endif %}">
+        <a href="{{ item.url or '#' }}" class="nav-link {% if request and request.path == item.url %}active{% endif %}" {% if request and request.path == item.url %}aria-current="page"{% endif %}>
             {{ nav_icon(item, "18px") }}
             <span>{{ _(item.label) | safe }}</span>
         </a>
@@ -209,7 +211,9 @@ SIDEBAR MOBILE (Offcanvas / Drawer)
                 <span style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap;">{{ t('base.business_management', 'Business Management') }}</span>
             </div>
         </div>
-        <button type="button" class="btn-close ds-icon-btn ds-icon-btn-ghost text-reset ms-2 flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="Close">✕</button>
+        <button type="button" class="ds-icon-btn ds-icon-btn-ghost text-white ms-2 flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="{{ t('common.close', 'Fermer') }}">
+            <img src="{{ _url('icons', {'name': 'close', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width:20px;height:20px;">
+        </button>
     </div>
 
     <div class="offcanvas-body ds-offcanvas-body p-0 d-flex flex-column">
@@ -218,12 +222,12 @@ SIDEBAR MOBILE (Offcanvas / Drawer)
                 <input type="search" id="mobileMenuSearch" class="ds-input ds-input-sm w-100 ps-4 mobile-menu-search-input"
                     placeholder="{{ t('base.rechercher_menu', 'Rechercher un menu...') }}"
                     aria-label="{{ t('base.rechercher_menu', 'Rechercher un menu...') }}">
-                <img src="/static_base_icons?name=search&fill=%2394a3b8" alt="" class="position-absolute top-50 start-0 translate-middle-y ms-2" style="width:15px;height:15px;pointer-events:none;">
+                <img src="{{ _url('icons', {'name': 'search', 'fill': '#cbd5e1'}) }}" alt="" aria-hidden="true" class="position-absolute top-50 start-0 translate-middle-y ms-2" style="width:15px;height:15px;pointer-events:none;">
             </div>
         </div>
-        <div class="sidebar-menu ds-sidebar-menu">
+        <nav class="sidebar-menu ds-sidebar-menu" aria-label="{{ t('base.navigation_mobile', 'Navigation mobile') }}">
             {{ nav_menu(registry.get_zone('navigation', user=user), 'mob_') }}
-        </div>
+        </nav>
         {{ sidebar_footer_profile() }}
     </div>
 </div>
@@ -231,7 +235,7 @@ SIDEBAR MOBILE (Offcanvas / Drawer)
 {# ═══════════════════════════════════════════════════════════════
 SIDEBAR DESKTOP (nav fixe Design System)
 ═══════════════════════════════════════════════════════════════ #}
-<nav id="admin-sidebar" class="ds-sidebar d-none d-lg-flex">
+<nav id="admin-sidebar" class="ds-sidebar d-none d-lg-flex" aria-label="{{ t('base.navigation_principale', 'Navigation principale') }}">
     <div class="sidebar-brand ds-sidebar-brand" style="overflow: hidden;">
         <img src="{{ org_logo_path }}" alt="{{ org_name }}" class="ds-sidebar-brand-logo bg-white p-1 flex-shrink-0"
              style="width:40px; height:40px; border-radius: 10px; object-fit: contain;">

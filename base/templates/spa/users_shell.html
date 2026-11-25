@@ -32,64 +32,65 @@
 <template id="tpl-users-list">
   <div class="users-list-view">
     <!-- En-tête avec Navigation Onglets & Actions -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-      <div>
-        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ t('users.title', 'Utilisateurs & Sécurité') }}</h2>
-        <p class="text-muted small mb-0">{{ t('users.subtitle', 'Contrôlez les accès, comptes d\'utilisateurs, rôles RBAC et sessions actives.') }}</p>
+    <div class="ds-page-header mb-4">
+      <div class="ds-page-header-title-box">
+        <h1 class="ds-page-header-title mb-1">{{ t('users.title', 'Utilisateurs & Sécurité') }}</h1>
+        <p class="ds-page-header-subtitle mb-0">{{ t('users.subtitle', 'Contrôlez les accès, comptes d\'utilisateurs, rôles RBAC et sessions actives.') }}</p>
       </div>
-      <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToRoles">
+      <div class="ds-page-header-actions ds-scroll-x">
+        <button type="button" class="ds-btn ds-btn-outline flex-shrink-0" @click="goToRoles">
           {{ t('users.roles_btn', 'Rôles & Permissions') }}
         </button>
-        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToSessions">
+        <button type="button" class="ds-btn ds-btn-outline flex-shrink-0" @click="goToSessions">
           {{ t('users.sessions_btn', 'Sessions Actives') }}
         </button>
-        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToLogs">
+        <button type="button" class="ds-btn ds-btn-outline flex-shrink-0" @click="goToLogs">
           {{ t('users.logs_btn', 'Logs d\'Activité') }}
         </button>
-        <button type="button" class="ds-btn ds-btn-primary" @click="goToNew">
+        <button type="button" class="ds-btn ds-btn-primary flex-shrink-0" @click="goToNew">
           + {{ t('users.new_user_btn', 'Nouvel Utilisateur') }}
         </button>
       </div>
     </div>
 
     <!-- Alertes -->
-    <div v-if="successMessage" class="ds-alert ds-alert-success mb-3 d-flex justify-content-between align-items-center">
+    <div v-if="successMessage" class="ds-alert ds-alert-success mb-3 d-flex justify-content-between align-items-center" role="status">
       <span>[[ successMessage ]]</span>
-      <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_SUCCESS_MESSAGE', null)"></button>
+      <button type="button" class="ds-close-btn" aria-label="{{ t('common.close', 'Fermer') }}" @click="$store.commit('SET_SUCCESS_MESSAGE', null)">✕</button>
     </div>
-    <div v-if="error" class="ds-alert ds-alert-danger mb-3 d-flex justify-content-between align-items-center">
+    <div v-if="error" class="ds-alert ds-alert-danger mb-3 d-flex justify-content-between align-items-center" role="alert">
       <span>[[ error ]]</span>
-      <button type="button" class="btn-close btn-close-white" @click="$store.commit('SET_ERROR', null)"></button>
+      <button type="button" class="ds-close-btn" aria-label="{{ t('common.close', 'Fermer') }}" @click="$store.commit('SET_ERROR', null)">✕</button>
     </div>
 
     <!-- Filtres et Recherche -->
     <div class="ds-card p-3 mb-4">
       <div class="row g-3 align-items-center">
-        <div class="col-md-5">
+        <div class="col-12 col-md-5">
           <input
             type="search"
             class="ds-input w-100"
+            aria-label="{{ t('users.search_placeholder', 'Rechercher par identifiant, nom, email...') }}"
             :placeholder="'{{ t('users.search_placeholder', 'Rechercher par identifiant, nom, email...') }}'"
             v-model="searchQuery"
             @input="onSearch"
           />
         </div>
-        <div class="col-md-3">
-          <select class="ds-input w-100" v-model="selectedRole" @change="onFilterChange">
+        <div class="col-12 col-sm-6 col-md-3">
+          <select class="ds-select w-100" aria-label="{{ t('users.all_roles', 'Tous les rôles') }}" v-model="selectedRole" @change="onFilterChange">
             <option value="">{{ t('users.all_roles', 'Tous les rôles') }}</option>
             <option v-for="r in roles" :key="r.role_id" :value="r.role_id">[[ r.name ]]</option>
           </select>
         </div>
-        <div class="col-md-2">
-          <select class="ds-input w-100" v-model="selectedStatus" @change="onFilterChange">
+        <div class="col-12 col-sm-6 col-md-2">
+          <select class="ds-select w-100" aria-label="{{ t('users.all_statuses', 'Tous les statuts') }}" v-model="selectedStatus" @change="onFilterChange">
             <option value="">{{ t('users.all_statuses', 'Tous les statuts') }}</option>
             <option value="active">{{ t('users.active', 'Actifs') }}</option>
             <option value="inactive">{{ t('users.inactive', 'Bloqués') }}</option>
           </select>
         </div>
-        <div class="col-md-2 text-end">
-          <span class="badge bg-secondary">[[ users.length ]] {{ t('users.count_label', 'compte(s)') }}</span>
+        <div class="col-12 col-md-2 text-md-end">
+          <span class="ds-badge ds-badge-neutral ds-badge-pill">[[ users.length ]] {{ t('users.count_label', 'compte(s)') }}</span>
         </div>
       </div>
     </div>

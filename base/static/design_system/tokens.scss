@@ -169,13 +169,29 @@
   --ds-color-info-border:    #bae6fd;
 
   /* ── 8. Tokens de Composants & Ergonomie Mobile ────────────────────────── */
-  --ds-btn-height-sm: 32px;
+  --ds-btn-height-sm: 34px;
   --ds-btn-height-md: 40px;
   --ds-btn-height-lg: 48px;
   --ds-btn-radius:    var(--ds-radius-md);
-  --ds-touch-target-min: 42px;
-  --ds-bottom-nav-height: 62px;
+  --ds-touch-target-min: 44px;
+  --ds-sidebar-width: 272px;
+  --ds-header-height-mobile: 56px;
+  --ds-header-height-desktop: 64px;
+  --ds-bottom-nav-height: 64px;
+  --ds-safe-area-top: env(safe-area-inset-top, 0px);
   --ds-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --ds-safe-area-left: env(safe-area-inset-left, 0px);
+  --ds-safe-area-right: env(safe-area-inset-right, 0px);
+
+  /* Navigation & Sidebar (contraste WCAG AA >= 4.5:1) */
+  --ds-sidebar-bg: #111827;
+  --ds-sidebar-surface: #1f2937;
+  --ds-sidebar-text: #f8fafc;
+  --ds-sidebar-text-muted: #cbd5e1;
+  --ds-sidebar-border: rgba(255, 255, 255, 0.12);
+  --ds-sidebar-hover-bg: rgba(255, 255, 255, 0.08);
+  --ds-sidebar-active-bg: var(--ds-primitive-blue-600);
+  --ds-sidebar-active-text: #ffffff;
 
   --ds-card-radius:   var(--ds-radius-lg);
   --ds-card-shadow:   var(--ds-shadow-sm);
@@ -249,6 +265,15 @@ html[data-theme="night"] {
   --ds-shadow-lg:  0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
   --ds-shadow-xl:  0 20px 25px -5px rgba(0, 0, 0, 0.55), 0 8px 10px -6px rgba(0, 0, 0, 0.45);
   --ds-shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+
+  --ds-sidebar-bg: #0f172a;
+  --ds-sidebar-surface: #1e293b;
+  --ds-sidebar-text: #f8fafc;
+  --ds-sidebar-text-muted: #cbd5e1;
+  --ds-sidebar-border: #2d3b55;
+  --ds-sidebar-hover-bg: rgba(148, 163, 184, 0.14);
+  --ds-sidebar-active-bg: #2563eb;
+  --ds-sidebar-active-text: #ffffff;
 }
 
 /* ── 10. Support du Thème Clair (Light Mode) dans Tokens ─────────────────── */

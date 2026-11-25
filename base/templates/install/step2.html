@@ -146,11 +146,51 @@
             grid-template-columns: 1fr;
         }
     }
+
+    .header-lang-bar {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 0.75rem;
+    }
+
+    .lang-switcher-pills {
+        display: inline-flex;
+        background: rgba(15, 23, 42, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 9999px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+    .lang-pill {
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+        padding: 0.2rem 0.6rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .lang-pill:hover {
+        color: #ffffff;
+    }
+
+    .lang-pill.active {
+        background: #ffffff;
+        color: #1d4ed8;
+    }
 </style>
 
 <div class="melodi-install">
     <div class="install-container">
         <div class="install-header">
+            <div class="header-lang-bar">
+                <div class="lang-switcher-pills">
+                    <a href="/set-language?lang=fr&redirect=/install/step2" class="lang-pill {{ 'active' if (current_lang|default('fr')) != 'en' else '' }}">FR</a>
+                    <a href="/set-language?lang=en&redirect=/install/step2" class="lang-pill {{ 'active' if (current_lang|default('fr')) == 'en' else '' }}">EN</a>
+                </div>
+            </div>
             <h1 class="install-title">{{ t('base.configuration_initiale', 'Configuration Initiale') }}</h1>
             <p class="install-subtitle">{{ t('base.etape_2_sur_3_bdd', 'Étape 2 sur 3 : Base de Données') }}</p>
         </div>
@@ -274,7 +314,7 @@
             showStep2Error('');
 
             if (dbPass.value !== dbPassConfirm.value) {
-                showStep2Error("Les mots de passe de la base de données ne correspondent pas.");
+                showStep2Error("{{ t('base.mots_de_passe_bdd_differents', 'Les mots de passe de la base de données ne correspondent pas.') }}");
                 return;
             }
 
@@ -291,7 +331,7 @@
             // Update UI state
             submitBtn.disabled = true;
             const originalText = submitBtnText.textContent;
-            submitBtnText.textContent = "Vérification de la base de données...";
+            submitBtnText.textContent = "{{ t('base.verification_bdd_en_cours', 'Vérification de la base de données...') }}";
 
             try {
                 // Test DB connection
@@ -308,8 +348,9 @@
                     sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
                     window.location.href = '/install/step3';
                 } else if (data.status === 'db_not_found') {
-                    if (confirm(`La base de données "${state.db_config.name}" n'existe pas. Voulez-vous que MELODI la crée pour vous ?`)) {
-                        submitBtnText.textContent = "Création de la base de données...";
+                    const confirmCreateMsg = "{{ t('base.confirmer_creation_bdd', 'La base de données \"[name]\" n\'existe pas. Voulez-vous que MELODI la crée pour vous ?') }}".replace('[name]', state.db_config.name);
+                    if (confirm(confirmCreateMsg)) {
+                        submitBtnText.textContent = "{{ t('base.creation_bdd_en_cours', 'Création de la base de données...') }}";
                         const createRes = await fetch('/api/base/install/create-db', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
@@ -320,20 +361,20 @@
                             sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
                             window.location.href = '/install/step3';
                         } else {
-                            alert("Erreur lors de la création de la base de données : " + createData.error);
+                            alert("{{ t('base.erreur_creation_bdd', 'Erreur lors de la création de la base de données :') }} " + createData.error);
                         }
                     }
                 } else if (data.status === 'auth_failed') {
-                    alert("Authentification échouée : L'utilisateur ou le mot de passe de la base de données est incorrect.");
+                    alert("{{ t('base.erreur_auth_bdd', 'Authentification échouée : L\'utilisateur ou le mot de passe de la base de données est incorrect.') }}");
                 } else if (data.status === 'unreachable') {
-                    alert("Connexion impossible : Le serveur PostgreSQL est injoignable sur " + state.db_config.host + ":" + state.db_config.port + ".\n" + (data.error || ""));
+                    alert("{{ t('base.erreur_connexion_bdd', 'Connexion impossible : Le serveur PostgreSQL est injoignable sur') }} " + state.db_config.host + ":" + state.db_config.port + ".\n" + (data.error || ""));
                 } else if (data.status === 'version_error') {
                     alert(data.message);
                 } else {
-                    alert("Erreur inattendue : " + (data.error || ""));
+                    alert("{{ t('base.erreur_inattendue', 'Erreur inattendue :') }} " + (data.error || ""));
                 }
             } catch (err) {
-                alert("Erreur réseau lors de la vérification de la base de données.");
+                alert("{{ t('base.erreur_reseau_bdd', 'Erreur réseau lors de la vérification de la base de données.') }}");
             } finally {
                 submitBtn.disabled = false;
                 submitBtnText.textContent = originalText;

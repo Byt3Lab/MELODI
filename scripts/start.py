@@ -61,23 +61,33 @@ def start_server(host, port, env, plateform, service_name, mode="central"):
             check=True,
         )
 
+    def start_on_mac():
+        start_on_linux()
+
     def start_on_docker():
         start_on_linux()
 
     if plateform == "auto":
         if sys.platform.startswith("linux"):
             plateform = "linux"
+        elif sys.platform == "darwin":
+            plateform = "mac"
         elif sys.platform.startswith("win"):
             plateform = "windows"
         else:
             print(f"OS not supported: {sys.platform}")
             return
+    elif plateform == "darwin":
+        plateform = "mac"
 
     print("Starting server ...")
     print(f"Port: {port}, Environment: {env}, Platform: {plateform}")
+    child_env["MELODI_PLATFORM"] = str(plateform)
 
     if plateform == "linux":
         start_on_linux()
+    elif plateform == "mac":
+        start_on_mac()
     elif plateform == "windows":
         start_on_windows()
     elif plateform == "docker":

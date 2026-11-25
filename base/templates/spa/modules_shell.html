@@ -56,46 +56,47 @@
     </div>
 
     <!-- En-tête de page -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <h2 class="h4 fw-bold mb-0" style="color: var(--ds-color-text, #0f172a);">{{ t('modules.title', 'Modules & Extensions') }}</h2>
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+    <div class="ds-page-header mb-4">
+      <div class="ds-page-header-title-box">
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+          <h1 class="ds-page-header-title mb-0">{{ t('modules.title', 'Modules & Extensions') }}</h1>
+          <span class="ds-badge ds-badge-primary ds-badge-pill">
             [[ modules.length ]] {{ t('modules.installed_count', 'modules installés') }}
           </span>
         </div>
-        <p class="text-muted small mb-0">{{ t('modules.subtitle', 'Gérez les modules métiers installés, leur activation et les mises à jour logicielles.') }}</p>
+        <p class="ds-page-header-subtitle mb-0">{{ t('modules.subtitle', 'Gérez les modules métiers installés, leur activation et les mises à jour logicielles.') }}</p>
       </div>
-      <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="ds-page-header-actions ds-scroll-x">
         <button
           type="button"
-          class="ds-btn ds-btn-outline-secondary"
+          class="ds-btn ds-btn-outline flex-shrink-0"
           :disabled="refreshing || loading"
           @click="refreshList"
+          aria-label="{{ t('modules.refresh', 'Rafraîchir la liste') }}"
           title="{{ t('modules.refresh', 'Rafraîchir la liste') }}"
         >
-          <span v-if="refreshing" class="spinner-border spinner-border-sm me-1"></span>
-          <img v-else src="/static_base_icons?name=refresh" alt="" style="width: 14px; height: 14px;" class="me-1" />
+          <span v-if="refreshing" class="ds-spinner ds-spinner-sm me-1" aria-hidden="true"></span>
+          <img v-else src="{{ _url('icons', {'name': 'refresh'}) }}" alt="" aria-hidden="true" style="width: 14px; height: 14px;" class="me-1" />
           <span class="d-none d-sm-inline">{{ t('modules.refresh', 'Rafraîchir') }}</span>
         </button>
-        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToVendor">
-          <img src="/static_base_icons?name=hub" alt="" style="width: 14px; height: 14px;" class="me-1" />
+        <button type="button" class="ds-btn ds-btn-outline flex-shrink-0" @click="goToVendor">
+          <img src="{{ _url('icons', {'name': 'hub'}) }}" alt="" aria-hidden="true" style="width: 14px; height: 14px;" class="me-1" />
           <span>{{ t('modules.vendor_nav', 'Dépendances & Vendor Python') }}</span>
         </button>
-        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToRelations">
-          <img src="/static_base_icons?name=account_tree" alt="" style="width: 14px; height: 14px;" class="me-1" />
+        <button type="button" class="ds-btn ds-btn-outline flex-shrink-0" @click="goToRelations">
+          <img src="{{ _url('icons', {'name': 'account_tree'}) }}" alt="" aria-hidden="true" style="width: 14px; height: 14px;" class="me-1" />
           <span>{{ t('modules.relations_nav', 'Relations & FK Virtuelles') }}</span>
         </button>
-        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToBackups">
-          <img src="/static_base_icons?name=settings_backup_restore" alt="" style="width: 14px; height: 14px;" class="me-1" />
+        <button type="button" class="ds-btn ds-btn-outline flex-shrink-0" @click="goToBackups">
+          <img src="{{ _url('icons', {'name': 'settings_backup_restore'}) }}" alt="" aria-hidden="true" style="width: 14px; height: 14px;" class="me-1" />
           <span>{{ t('modules.backups_nav', 'Sauvegardes & Versions') }}</span>
         </button>
-        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="goToUpdates">
-          <img src="/static_base_icons?name=sync" alt="" style="width: 14px; height: 14px;" class="me-1" />
+        <button type="button" class="ds-btn ds-btn-outline flex-shrink-0" @click="goToUpdates">
+          <img src="{{ _url('icons', {'name': 'sync'}) }}" alt="" aria-hidden="true" style="width: 14px; height: 14px;" class="me-1" />
           <span>{{ t('modules.updates_btn', 'Vérifier les Mises à Jour') }}</span>
         </button>
-        <button type="button" class="ds-btn ds-btn-primary" @click="goToMarketplace">
-          <img src="/static_base_icons?name=add" alt="" style="width: 14px; height: 14px; filter: brightness(0) invert(1);" class="me-1" />
+        <button type="button" class="ds-btn ds-btn-primary flex-shrink-0" @click="goToMarketplace">
+          <img src="{{ _url('icons', {'name': 'add', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 14px; height: 14px;" class="me-1" />
           <span>{{ t('modules.install_btn', 'Installer un Module') }}</span>
         </button>
       </div>

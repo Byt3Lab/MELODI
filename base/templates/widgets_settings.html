@@ -1,0 +1,152 @@
+<div class="container-fluid py-4 ds-page-content">
+  <div class="ds-page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="ds-page-header-title-box">
+      <h1 class="ds-page-header-title h4 mb-1">{{ t('dashboard.widgets_title', 'Personnalisation du Tableau de Bord') }}</h1>
+      <p class="ds-page-header-subtitle mb-0">{{ t('dashboard.widgets_subtitle', 'Choisissez les widgets affichés sur votre tableau de bord d\'administration.') }}</p>
+    </div>
+    <div class="ds-page-header-actions d-flex flex-wrap gap-2">
+      <button type="button" id="btn-widgets-show-all" class="ds-btn ds-btn-outline-secondary ds-btn-sm">
+        {{ t('dashboard.widgets_show_all', 'Tout afficher') }}
+      </button>
+      <button type="button" id="btn-widgets-hide-all" class="ds-btn ds-btn-outline-secondary ds-btn-sm">
+        {{ t('dashboard.widgets_hide_all', 'Tout masquer') }}
+      </button>
+      <a href="/admin/base" class="ds-btn ds-btn-primary ds-btn-sm">
+        <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px; filter: brightness(0) invert(1);">
+        <span>{{ t('dashboard.back_to_dashboard', 'Retour au tableau de bord') }}</span>
+      </a>
+    </div>
+  </div>
+
+  {% set dashboard_widgets = registry.get_zone('dashboard') if registry is defined else [] %}
+  {% set visible_widgets = [] %}
+  {% for item in dashboard_widgets %}
+    {% if not item.get('required_role') or (user is defined and user.get('role') == item.get('required_role')) %}
+      {% set _ = visible_widgets.append(item) %}
+    {% endif %}
+  {% endfor %}
+
+  {% if visible_widgets | length > 0 %}
+  <div class="row g-3" id="widgets-settings-list">
+    {% for item in visible_widgets %}
+    {% set widget_id = item.title | replace(' ', '_') | lower %}
+    {% set dims = item.get('dimensions', {}) %}
+    <div class="col-12 col-md-6 col-lg-4">
+      <div class="ds-card p-3 h-100 d-flex flex-column justify-content-between gap-3">
+        <div class="d-flex align-items-start justify-content-between gap-3">
+          <div class="d-flex align-items-start gap-2">
+            <div class="p-2 rounded bg-primary-subtle d-inline-flex align-items-center justify-content-center flex-shrink-0">
+              <img src="/static_base_icons?name=widgets&fill=4f46e5" alt="" style="width: 18px; height: 18px;">
+            </div>
+            <div>
+              <h2 class="h6 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ item.title }}</h2>
+              <div class="small text-muted font-monospace">{{ widget_id }}</div>
+            </div>
+          </div>
+          <div class="form-check form-switch m-0">
+            <input
+              class="form-check-input widget-visibility-toggle"
+              type="checkbox"
+              role="switch"
+              id="toggle-{{ widget_id }}"
+              data-widget-id="{{ widget_id }}"
+              checked
+            >
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between pt-2 border-top small text-muted">
+          <span>{{ t('dashboard.widget_size', 'Taille grille') }} : {{ dims.get('w', 4) }} × {{ dims.get('h', 2) }}</span>
+          <span class="badge bg-success-subtle text-success widget-status-badge" data-status-for="{{ widget_id }}">
+            {{ t('dashboard.widget_visible', 'Visible') }}
+          </span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="ds-empty-state text-center py-5">
+    <div class="ds-empty-state-icon mb-3">
+      <img src="/static_base_icons?name=dashboard_customize" alt="" style="width: 48px; height: 48px; opacity: 0.5;">
+    </div>
+    <h3 class="ds-empty-state-title h5">{{ t('dashboard.no_widgets_registered', 'Aucun widget enregistré') }}</h3>
+    <p class="ds-empty-state-description text-muted small mb-3">{{ t('dashboard.no_widgets_desc', 'Aucun module actif n\'a encore déclaré de widget pour le tableau de bord.') }}</p>
+    <a href="/admin/base" class="ds-btn ds-btn-primary ds-btn-sm">{{ t('dashboard.back_to_dashboard', 'Retour au tableau de bord') }}</a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const STORAGE_KEY = 'melodi_dashboard_prefs';
+    let prefs = {};
+    try {
+      prefs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+    } catch (e) {
+      prefs = {};
+    }
+
+    const toggles = document.querySelectorAll('.widget-visibility-toggle');
+
+    function updateBadge(widgetId, isVisible) {
+      const badge = document.querySelector('[data-status-for="' + widgetId + '"]');
+      if (!badge) return;
+      if (isVisible) {
+        badge.className = 'badge bg-success-subtle text-success widget-status-badge';
+        badge.textContent = '{{ t("dashboard.widget_visible", "Visible") }}';
+      } else {
+        badge.className = 'badge bg-secondary-subtle text-secondary widget-status-badge';
+        badge.textContent = '{{ t("dashboard.widget_hidden", "Masqué") }}';
+      }
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+      } catch (e) {}
+    }
+
+    toggles.forEach(function (toggle) {
+      const widgetId = toggle.getAttribute('data-widget-id');
+      const isVisible = prefs[widgetId] !== false;
+      toggle.checked = isVisible;
+      prefs[widgetId] = isVisible;
+      updateBadge(widgetId, isVisible);
+
+      toggle.addEventListener('change', function () {
+        prefs[widgetId] = !!toggle.checked;
+        updateBadge(widgetId, !!toggle.checked);
+        savePrefs();
+      });
+    });
+
+    savePrefs();
+
+    const btnShowAll = document.getElementById('btn-widgets-show-all');
+    if (btnShowAll) {
+      btnShowAll.addEventListener('click', function () {
+        toggles.forEach(function (toggle) {
+          const widgetId = toggle.getAttribute('data-widget-id');
+          toggle.checked = true;
+          prefs[widgetId] = true;
+          updateBadge(widgetId, true);
+        });
+        savePrefs();
+      });
+    }
+
+    const btnHideAll = document.getElementById('btn-widgets-hide-all');
+    if (btnHideAll) {
+      btnHideAll.addEventListener('click', function () {
+        toggles.forEach(function (toggle) {
+          const widgetId = toggle.getAttribute('data-widget-id');
+          toggle.checked = false;
+          prefs[widgetId] = false;
+          updateBadge(widgetId, false);
+        });
+        savePrefs();
+      });
+    }
+  });
+</script>

@@ -13,10 +13,10 @@
             </a>
 
             <!-- Mobile Toggler -->
-            <button class="navbar-toggler border-0 shadow-none p-2 d-lg-none" type="button" data-bs-toggle="collapse"
+            <button class="ds-icon-btn ds-icon-btn-ghost p-2 d-lg-none" type="button" data-bs-toggle="collapse"
                 data-bs-target="#melodiNavbar" aria-controls="melodiNavbar" aria-expanded="false"
-                aria-label="Toggle navigation">
-                <span class="mel-navbar-toggle-icon">
+                aria-label="{{ t('base.ouvrir_le_menu', 'Ouvrir le menu de navigation') }}">
+                <span class="mel-navbar-toggle-icon" aria-hidden="true">
                     <span></span>
                     <span></span>
                     <span></span>
@@ -41,19 +41,19 @@
                 </ul>
                 <div class="d-flex align-items-center gap-2 mel-header-actions">
                     <!-- Quick Theme Switcher -->
-                    <button type="button" class="btn btn-sm mel-lang-btn d-flex align-items-center justify-content-center"
+                    <button type="button" class="ds-btn ds-btn-sm mel-lang-btn d-flex align-items-center justify-content-center"
                         aria-label="{{ t('base.changer_de_theme', 'Basculer le thème clair/sombre') }}"
                         title="{{ t('base.changer_de_theme', 'Basculer le thème clair/sombre') }}"
                         onclick="setDsTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'melodi' : 'dark')">
-                        <img src="/static_base_icons?name=dark_mode" alt="" style="width:16px;height:16px;">
+                        <img src="{{ _url('icons', {'name': 'dark_mode'}) }}" alt="" aria-hidden="true" style="width:16px;height:16px;">
                     </button>
 
                     <!-- Quick Language Switcher -->
                     <div class="dropdown">
-                        <button class="btn btn-sm mel-lang-btn d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="{{ t('base.changer_de_langue', 'Langue') }}" title="Langue">
-                            <span class="mel-lang-flag">{{ '🇫🇷' if (current_lang|default('fr') == 'fr') else '🇬🇧' }}</span>
+                        <button class="ds-btn ds-btn-sm mel-lang-btn d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="{{ t('base.changer_de_langue', 'Langue') }}" title="{{ t('base.changer_de_langue', 'Langue') }}">
+                            <span class="mel-lang-flag" aria-hidden="true">{{ '🇫🇷' if (current_lang|default('fr') == 'fr') else '🇬🇧' }}</span>
                             <span class="small fw-bold text-uppercase">{{ current_lang|default('fr')|upper }}</span>
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            <img src="{{ _url('icons', {'name': 'expand_more'}) }}" alt="" aria-hidden="true" style="width:14px;height:14px;">
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2 py-1" style="min-width: 130px; border-radius: var(--ds-radius-lg, 12px);">
                             <li><a class="dropdown-item py-1.5 small d-flex align-items-center justify-content-between {% if current_lang|default('fr') == 'fr' %}active fw-bold{% endif %}" href="/set-language?lang=fr&redirect=/"><span>{{ t('base.francais', '🇫🇷 Français') }}</span></a></li>

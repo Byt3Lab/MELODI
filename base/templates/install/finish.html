@@ -410,7 +410,7 @@
 
                 <div class="command-box">
                     <span id="cmd-text">{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}</span>
-                    <button onclick="navigator.clipboard.writeText('{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}'); this.textContent='Copié !'; setTimeout(() => this.textContent='Copier', 2000);">Copier</button>
+                    <button onclick="navigator.clipboard.writeText('{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}'); this.textContent='{{ t('base.copie_ok', 'Copié !') }}'; setTimeout(() => this.textContent='{{ t('base.copier', 'Copier') }}', 2000);">{{ t('base.copier', 'Copier') }}</button>
                 </div>
 
                 <div style="margin-top: 1.5rem;">
@@ -500,7 +500,10 @@ function startPingCheck() {
     const initialBootId = "{{ boot_id if boot_id is defined else '' }}";
     const restartCmd = "{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}";
     const isDocker = {{ 'true' if (is_docker|default(false)) else 'false' }};
-    const entity = isDocker ? "Le conteneur Docker" : "Le serveur";
+    const entity = isDocker ? "{{ t('base.le_conteneur_docker', 'Le conteneur Docker') }}" : "{{ t('base.le_serveur', 'Le serveur') }}";
+    const tplAttempt = "{{ t('base.polling_tentative_ancienne_session', 'Tentative [attempts] : [entity] tourne toujours sur la session actuelle. En attente de \'[cmd]\'...') }}";
+    const tplSuccessHome = "{{ t('base.polling_redemarre_succes_accueil', '[entity] redémarré avec succès ! Redirection vers la page d\'accueil...') }}";
+    const tplReconnecting = "{{ t('base.polling_reconnexion', '[entity] en cours de redémarrage (tentative [attempts])... Reconnexion...') }}";
     let attempts = 0;
 
     pingInterval = setInterval(async () => {
@@ -513,7 +516,7 @@ function startPingCheck() {
                 // Si le serveur répond mais qu'il tourne toujours sur l'ancienne session finish_install
                 if (data.booted_mode === 'finish_install' || (initialBootId && data.boot_id === initialBootId)) {
                     if (pingStatus) {
-                        pingStatus.textContent = `Tentative ${attempts} : ${entity} tourne toujours sur la session actuelle. En attente de l'exécution de '${restartCmd}'...`;
+                        pingStatus.textContent = tplAttempt.replace('[attempts]', attempts).replace('[entity]', entity).replace('[cmd]', restartCmd);
                     }
                     return;
                 }
@@ -521,8 +524,8 @@ function startPingCheck() {
                 // Si le serveur a redémarré en mode NORMAL
                 if (data.booted_mode === 'normal' || (initialBootId && data.boot_id !== initialBootId && data.is_installed)) {
                     clearInterval(pingInterval);
-                    if (pingStatus) pingStatus.textContent = `${entity} redémarré avec succès ! Redirection vers la page d'accueil...`;
-                    if (pingText) pingText.textContent = "En ligne !";
+                    if (pingStatus) pingStatus.textContent = tplSuccessHome.replace('[entity]', entity);
+                    if (pingText) pingText.textContent = "{{ t('base.en_ligne', 'En ligne !') }}";
                     setTimeout(() => {
                         window.location.href = '/';
                     }, 800);
@@ -531,7 +534,7 @@ function startPingCheck() {
         } catch (e) {
             // Le serveur est en train de s'éteindre / redémarrer
             if (pingStatus) {
-                pingStatus.textContent = `${entity} en cours de redémarrage (tentative ${attempts})... Reconnexion dès qu'il est prêt.`;
+                pingStatus.textContent = tplReconnecting.replace('[entity]', entity).replace('[attempts]', attempts);
             }
         }
     }, 2000);

@@ -23,6 +23,13 @@ services:
       timeout: 5s
       retries: 10
 
+    networks:
+      - melodi_net
+
 volumes:
   melodi_postgres_data:
     name: ${POSTGRES_CONTAINER_NAME:-melodi_postgres}_data
+
+networks:
+  melodi_net:
+    name: ${MELODI_NETWORK:-${MELODI_CONTAINER_NAME:-melodi}_net}

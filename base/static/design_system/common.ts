@@ -81,12 +81,90 @@
   }
 
   // 4. Objet d'exportation central
+  const FOCUSABLE_SELECTOR = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled]):not([type="hidden"])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])'
+  ].join(', ');
+
+  let lastFocusedTrigger = null;
+  let activeTrapContainer = null;
+
+  function getFocusableElements(container) {
+    if (!container) return [];
+    return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(el => {
+      return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    });
+  }
+
+  function announce(message, politeness = 'polite') {
+    if (!message) return;
+    let region = document.getElementById('ds-live-region');
+    if (!region) {
+      region = document.createElement('div');
+      region.id = 'ds-live-region';
+      region.className = 'visually-hidden';
+      region.setAttribute('aria-live', politeness);
+      region.setAttribute('aria-atomic', 'true');
+      document.body.appendChild(region);
+    } else {
+      region.setAttribute('aria-live', politeness);
+    }
+    region.textContent = '';
+    setTimeout(() => {
+      region.textContent = message;
+    }, 20);
+  }
+
+  function trapFocus(container) {
+    if (!container) return;
+    lastFocusedTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    activeTrapContainer = container;
+    const focusables = getFocusableElements(container);
+    if (focusables.length > 0) {
+      focusables[0].focus();
+    } else {
+      container.setAttribute('tabindex', '-1');
+      container.focus();
+    }
+  }
+
+  function releaseFocus() {
+    activeTrapContainer = null;
+    if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
+      lastFocusedTrigger.focus();
+      lastFocusedTrigger = null;
+    }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && activeTrapContainer) {
+      const focusables = getFocusableElements(activeTrapContainer);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+
   const MelodiUI = {
     BaseComponent,
     instances,
     getElement,
     getTargetFromTrigger,
     reflow,
+    announce,
+    trapFocus,
+    releaseFocus,
     components: {}
   };
 
@@ -233,11 +311,14 @@
     if (el.classList.contains('offcanvas') || el.classList.contains('ds-offcanvas')) {
       if (MelodiUI.components.Offcanvas) {
         MelodiUI.components.Offcanvas.getOrCreateInstance(el).show();
+        trapFocus(el);
         return;
       }
     }
     el.style.display = 'block';
+    el.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    trapFocus(el);
   };
 
   global.closeDsDrawer = global.closeDsDrawer || function (id) {
@@ -246,11 +327,14 @@
     if (el.classList.contains('offcanvas') || el.classList.contains('ds-offcanvas')) {
       if (MelodiUI.components.Offcanvas) {
         MelodiUI.components.Offcanvas.getOrCreateInstance(el).hide();
+        releaseFocus();
         return;
       }
     }
     el.style.display = 'none';
+    el.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    releaseFocus();
   };
 
   global.openDsModal = global.openDsModal || function (id) {
@@ -259,12 +343,15 @@
     if (el.classList.contains('modal') || el.classList.contains('ds-modal')) {
       if (MelodiUI.components.Modal) {
         MelodiUI.components.Modal.getOrCreateInstance(el).show();
+        trapFocus(el);
         return;
       }
     }
     el.style.display = 'flex';
     el.classList.add('show');
+    el.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    trapFocus(el);
   };
 
   global.closeDsModal = global.closeDsModal || function (id) {
@@ -273,12 +360,15 @@
     if (el.classList.contains('modal') || el.classList.contains('ds-modal')) {
       if (MelodiUI.components.Modal) {
         MelodiUI.components.Modal.getOrCreateInstance(el).hide();
+        releaseFocus();
         return;
       }
     }
     el.style.display = 'none';
     el.classList.remove('show');
+    el.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    releaseFocus();
   };
 
   global.copyDsText = global.copyDsText || function (btn) {
