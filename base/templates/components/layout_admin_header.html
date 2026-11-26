@@ -85,22 +85,6 @@ Inclus depuis layout_admin.html uniquement.
         {% endif %}
         {% endfor %}
 
-        {# Cloche de notifications #}
-        <div class="dropdown">
-            <button class="ds-icon-btn ds-icon-btn-ghost position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="{{ t('base.notifications', 'Notifications') }}">
-                <img src="/static_base_icons?name=notifications_none" alt="" style="width:20px;height:20px;">
-            </button>
-            <div class="dropdown-menu dropdown-menu-end ds-notification-menu shadow-sm border mt-2">
-                <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
-                    <span class="fw-semibold small">{{ t('base.notifications', 'Notifications') }}</span>
-                    <span class="ds-badge ds-badge-neutral ds-badge-pill" style="font-size: 0.65rem;">{{ t('base.a_jour', 'À jour') }}</span>
-                </div>
-                <div class="p-3 text-center text-muted small">
-                    {{ t('base.aucune_nouvelle_notification', 'Aucune nouvelle notification pour le moment.') }}
-                </div>
-            </div>
-        </div>
-
         {# Language switcher #}
         <div class="dropdown ms-1">
             <button class="ds-btn ds-btn-ghost ds-btn-sm d-flex align-items-center justify-content-center gap-1 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="{{ t('base.changer_de_langue', 'Changer de langue') }}" title="Langue d'interface ({{ current_lang|upper }})">
@@ -122,14 +106,14 @@ Inclus depuis layout_admin.html uniquement.
                     <li><a class="dropdown-item py-2 small" href="/set-language?lang=en&redirect={{ request.path if request else '/admin/base' }}">{{ t('base.english', '🇬🇧 English') }}</a></li>
                 {% endif %}
                 <li><hr class="dropdown-divider my-1"></li>
-                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/languages"><img src="/static_base_icons?name=tune" class="me-2" style="width:14px;height:14px;"> {{ t('base.gerer_les_langues', 'Gérer les langues') }}</a></li>
+                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/appearance#/languages"><img src="{{ _url('icons', {'name': 'tune'}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;"> {{ t('base.gerer_les_langues', 'Gérer les langues') }}</a></li>
             </ul>
         </div>
 
         {# Theme switcher #}
         <div class="dropdown ms-1">
             <button class="ds-icon-btn ds-icon-btn-ghost" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="{{ t('base.changer_de_theme', 'Changer de thème') }}" title="Thème d'interface ({{ active_theme|default(theme)|default('melodi')|capitalize }})">
-                <img src="/static_base_icons?name=palette" alt="" style="width:20px;height:20px;">
+                <img src="{{ _url('icons', {'name': 'palette'}) }}" alt="" aria-hidden="true" style="width:20px;height:20px;">
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2" style="min-width: 160px;">
                 {% if available_themes and available_themes|length > 0 %}
@@ -137,7 +121,7 @@ Inclus depuis layout_admin.html uniquement.
                     <li>
                         <button type="button" class="dropdown-item py-2 small d-flex align-items-center justify-content-between {% if th.name == (active_theme or theme) %}active fw-bold{% endif %}" onclick="setDsTheme('{{ th.name }}')">
                             <span>
-                                <img src="/static_base_icons?name={% if th.is_dark %}dark_mode{% elif th.name == 'light' %}light_mode{% else %}palette{% endif %}" class="me-2" style="width:14px;height:14px;">
+                                <img src="{{ _url('icons', {'name': 'dark_mode' if th.is_dark else ('light_mode' if th.name == 'light' else 'palette')}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;">
                                 {{ th.title }}
                             </span>
                             {% if th.name == (active_theme or theme) %}
@@ -147,12 +131,12 @@ Inclus depuis layout_admin.html uniquement.
                     </li>
                     {% endfor %}
                 {% else %}
-                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('melodi')"><img src="/static_base_icons?name=brightness_auto" class="me-2" style="width:14px;height:14px;"> {{ t('base.par_defaut', 'Par défaut') }}</button></li>
-                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('light')"><img src="/static_base_icons?name=light_mode" class="me-2" style="width:14px;height:14px;"> {{ t('base.clair', 'Clair') }}</button></li>
-                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('dark')"><img src="/static_base_icons?name=dark_mode" class="me-2" style="width:14px;height:14px;"> {{ t('base.sombre', 'Sombre') }}</button></li>
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('melodi')"><img src="{{ _url('icons', {'name': 'brightness_auto'}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;"> {{ t('base.par_defaut', 'Par défaut') }}</button></li>
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('light')"><img src="{{ _url('icons', {'name': 'light_mode'}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;"> {{ t('base.clair', 'Clair') }}</button></li>
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('dark')"><img src="{{ _url('icons', {'name': 'dark_mode'}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;"> {{ t('base.sombre', 'Sombre') }}</button></li>
                 {% endif %}
                 <li><hr class="dropdown-divider my-1"></li>
-                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/themes"><img src="/static_base_icons?name=tune" class="me-2" style="width:14px;height:14px;"> {{ t('base.gerer_les_themes', 'Gérer les thèmes') }}</a></li>
+                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/appearance#/themes"><img src="{{ _url('icons', {'name': 'tune'}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;"> {{ t('base.gerer_les_themes', 'Gérer les thèmes') }}</a></li>
             </ul>
         </div>
 

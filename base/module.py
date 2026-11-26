@@ -116,6 +116,7 @@ class Base(ApplicationModule):
         self._register_api_routes()
         
         self.register_special_routes()
+        self._register_maintenance_hook()
         self.register_webSite(infos={"name": "base site web", "title": "site par defaut", "description": "site par defaut"})
 
         for tool_dict in self._get_mcp_tools_definitions():
@@ -1442,6 +1443,80 @@ class Base(ApplicationModule):
                 {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system", "required_role": "admin"}
             ]
         )
+
+    def _is_maintenance_exempt_path(self, path: str, referer: str = "") -> bool:
+        """Retourne True si la route appartient à l'administration ou aux ressources essentielles."""
+        if path == "/admin" or path.startswith("/admin/"):
+            return True
+        if path == "/api/admin" or path.startswith("/api/admin/"):
+            return True
+        if path.startswith("/api/base/") or path in ("/api/login", "/api/me", "/api/ping"):
+            return True
+        if path.startswith("/static/") or path.startswith("/melodijs/"):
+            return True
+        if path in ("/static_base_icons", "/static_module_img", "/static_org_img", "/favicon.ico"):
+            return True
+        if path.startswith("/api/") and referer:
+            try:
+                from urllib.parse import urlparse
+                ref_path = urlparse(referer).path or ""
+                if ref_path == "/admin" or ref_path.startswith("/admin/"):
+                    return True
+            except Exception:
+                pass
+        return False
+
+    def _register_maintenance_hook(self):
+        """Intercepte les requêtes non-administratives lorsque maintenance_mode est actif."""
+        if getattr(self, "_maintenance_hook_registered", False):
+            return
+        self._maintenance_hook_registered = True
+
+        @self.app.server.before_request()
+        async def check_maintenance_mode():
+            from quart import request as quart_request, render_template, jsonify, session
+            path = quart_request.path or "/"
+            referer = quart_request.headers.get("Referer", "")
+            if self._is_maintenance_exempt_path(path, referer=referer):
+                return None
+
+            is_maintenance = getattr(self.app.config, "MAINTENANCE_MODE", None)
+            if is_maintenance is None:
+                try:
+                    from base.repositories.setting_repository import SettingRepository
+                    repo = SettingRepository(self)
+                    val = await repo.get_setting("maintenance_mode", "false")
+                    is_maintenance = str(val).strip().lower() == "true"
+                except Exception:
+                    is_maintenance = False
+                self.app.config.MAINTENANCE_MODE = is_maintenance
+
+            if not is_maintenance:
+                return None
+
+            accept = quart_request.headers.get("Accept", "")
+            if path.startswith("/api/") or ("application/json" in accept and "text/html" not in accept):
+                return jsonify({
+                    "success": False,
+                    "error": "Service en maintenance",
+                    "maintenance": True,
+                }), 503
+
+            lang = session.get("lang") or getattr(self.app.config, "DEFAULT_LANG", "fr") or "fr"
+            ctx = getattr(self.app, "default_global_template_context", {}) or {}
+            org_name = ctx.get("org_name") or (getattr(self.app.config, "infos_org", {}) or {}).get("name") or "MELODI ERP"
+            org_logo_url = ctx.get("org_logo_path") or "/static/base/melodi.png"
+            org_favicon_url = ctx.get("org_favicon_url") or "/static/base/icon.png"
+
+            html = await render_template(
+                "maintenance.html",
+                t=lambda key, default=None: self.t(key, default=default, lang=lang),
+                lang=lang,
+                org_name=org_name,
+                org_logo_url=org_logo_url,
+                org_favicon_url=org_favicon_url,
+            )
+            return html, 503
 
     def add_middlewares(self):
         from base.middlewares import auth_required_middleware, jwt_auth_middleware

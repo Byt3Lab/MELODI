@@ -3,7 +3,7 @@ from core.routing.response import Response
 from base.services.module_service import ModuleService
 from core.routing import Request, Response
 from core.module.module_manager import ModuleManager
-from core.utils import is_docker
+from core.utils import is_core_update_blocked
 from core.utils.url import _url
 
 MODULE_ICONS_MAP = {
@@ -130,18 +130,26 @@ class ModulesAPIController:
 
     @staticmethod
     async def upload_module_to_update(request: Request, response: Response):
-        form = request.form
-        allow_backup = form.get("allow_backup", "false").lower() == "true"
-        allow_upgrade = form.get("allow_upgrade", "false").lower() == "true"
-        module_name = form.get("module_name")
-        module_hash = form.get("module_hash") if form else None
+        form = request.form or {}
+        allow_backup = str(form.get("allow_backup", "false")).lower() == "true"
+        allow_upgrade = str(form.get("allow_upgrade", "false")).lower() == "true"
+        module_name = (form.get("module_name") or "").strip() or None
+        module_hash = (form.get("module_hash") or "").strip() or None
 
-        if not request.app.module_manager.isInstall(module_name):
-            return response.render_json({"error": f"Module {module_name} is not installed"}), 400
-
-        # Reuse install logic with update options
-        files = request.files
+        files = request.files or {}
         file_storage = files.get("file")
+        if not file_storage:
+            return response.render_json(
+                {"success": False, "error": "Aucune archive ZIP fournie."},
+                status_code=400,
+            )
+
+        if module_name and not request.app.module_manager.isInstall(module_name):
+            return response.render_json(
+                {"success": False, "error": f"Le module '{module_name}' n'est pas installé."},
+                status_code=400,
+            )
+
         try:
             if module_hash and file_storage:
                 setattr(file_storage, "_module_hash", module_hash)
@@ -154,31 +162,35 @@ class ModulesAPIController:
             {
                 "module_name": module_name,
                 "allow_update": True,
+                "require_existing": True,
                 "allow_upgrade": allow_upgrade,
                 "allow_backup": allow_backup,
-                "module_hash": module_hash
+                "module_hash": module_hash,
             },
         )
         if success:
             request.app.reload()
-            return response.render_json({"success": True, "message": message})
-        return response.render_json({"success": False, "error": message}), 400
+            return response.render_json({"success": True, "message": message}, status_code=200)
+        return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
     async def upload_core_to_update(request: Request, response: Response):
-        if is_docker(request.app):
+        if is_core_update_blocked(request.app):
             error_msg = request.module.t(
                 "base.docker_core_update_blocked",
                 "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker."
             )
-            return response.render_json({"error": error_msg}, status_code=403)
+            return response.render_json({"success": False, "error": error_msg}, status_code=403)
 
-        files = request.files   
+        files = request.files or {}
         file_storage = files.get("file")
-        form = request.form
-        allow_backup = form.get("allow_backup", "false").lower() == "true"
-        allow_upgrade = form.get("allow_upgrade", "false").lower() == "true"
-        module_hash = form.get("module_hash") if form else None
+        if not file_storage:
+            return response.render_json({"success": False, "error": "Aucune archive ZIP fournie."}, status_code=400)
+
+        form = request.form or {}
+        allow_backup = str(form.get("allow_backup", "false")).lower() == "true"
+        allow_upgrade = str(form.get("allow_upgrade", "false")).lower() == "true"
+        module_hash = (form.get("module_hash") or "").strip() or None
 
         try:
             if module_hash and file_storage:
@@ -193,8 +205,8 @@ class ModulesAPIController:
         )
         if success:
             request.app.reload()
-            return response.render_json({"success": True, "message": message})
-        return response.render_json({"success": False, "error": message}), 400
+            return response.render_json({"success": True, "message": message}, status_code=200)
+        return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
     async def on_module_api(request: Request, response: Response):
@@ -367,8 +379,8 @@ class ModulesAPIController:
         success, message = await module_service.remove_module(mod)
         if success:
             request.app.reload()
-            return response.render_json({"success": True, "message": message})
-        return response.render_json({"success": False, "error": message}), 400
+            return response.render_json({"success": True, "message": message}, status_code=200)
+        return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
     async def bulk_action_api(request: Request, response: Response):
@@ -476,7 +488,7 @@ class ModulesAPIController:
                     "current_version": current_core,
                     "latest_version": current_core,
                     "is_up_to_date": True,
-                    "is_docker": is_docker(request.app),
+                    "is_docker": is_core_update_blocked(request.app),
                     "release_notes": "",
                     "download_url": "",
                     "signature_hash": "",
@@ -495,7 +507,7 @@ class ModulesAPIController:
             "current_version": current_core,
             "latest_version": latest_core,
             "is_up_to_date": core_update is None,
-            "is_docker": is_docker(request.app),
+            "is_docker": is_core_update_blocked(request.app),
             "release_notes": (core_update or {}).get("release_notes") or "",
             "download_url": (core_update or {}).get("download_url") or "",
             "signature_hash": (core_update or {}).get("signature_hash") or "",

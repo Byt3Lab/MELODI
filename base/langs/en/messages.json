@@ -1753,5 +1753,22 @@
   "base.verification_en_cours": "Checking...",
   "base.version_de_python": "Python Version",
   "base.votre_environnement_est_pret_3steps": "Your environment is ready. Launch the guided installation to configure diagnostics, your PostgreSQL database, and your administrator account.",
-  "base.votre_environnement_est_pret_local": "Your environment is ready. Launch the guided installation to pair this terminal with the Central Server, initialize your local SQLite database, and create your administrator account."
+  "base.votre_environnement_est_pret_local": "Your environment is ready. Launch the guided installation to pair this terminal with the Central Server, initialize your local SQLite database, and create your administrator account.",
+  "base.configurer_serveur_hub": "Configure Hub",
+  "base.modifier_url_hub": "Edit URL",
+  "base.hub_config_title": "MELODI Hub Server Configuration",
+  "base.hub_config_desc": "Set the Hub server URL used to check and download Core and Module updates.",
+  "base.hub_url_label": "Hub Server URL",
+  "base.hub_url_default_hint": "Official default server:",
+  "base.reinitialiser": "Default",
+  "base.enregistrer_et_tester": "Save & Test",
+  "base.enregistrement_test": "Testing...",
+  "base.mises_a_jour_modules": "Module Updates",
+  "base.ma_plateforme": "My platform",
+  "base.version_cible": "Target version",
+  "base.pret_verification": "Ready to check releases",
+  "base.appliquer_version": "Apply",
+  "base.installation_en_cours": "Installing...",
+  "base.verrouille_docker": "Locked on Docker",
+  "base.televersement_en_cours": "Uploading..."
 }

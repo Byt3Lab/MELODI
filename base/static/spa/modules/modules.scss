@@ -352,3 +352,75 @@
     border-color: var(--ds-color-border, #cbd5e1);
   }
 }
+
+
+/* Mobile-First Module Updates View (Hub + Upload .ZIP) */
+.modules-updates-view {
+  .module-upload-dropzone {
+    border: 2px dashed var(--ds-color-border-strong, var(--ds-color-border));
+    border-radius: var(--ds-radius-md, 0.75rem);
+    background: var(--ds-color-bg-subtle, var(--ds-color-bg));
+    padding: 1.35rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+    min-height: 124px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+
+    &:hover:not(.is-disabled),
+    &.is-dragover:not(.is-disabled) {
+      border-color: var(--ds-color-primary);
+      background: var(--ds-color-primary-subtle);
+    }
+
+    &.is-disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+  }
+
+  .module-option-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--ds-radius-md, 0.75rem);
+    border: 1px solid var(--ds-color-border);
+    background: var(--ds-color-bg-subtle, var(--ds-color-bg));
+    cursor: pointer;
+    min-height: 44px;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+
+    &:hover {
+      border-color: var(--ds-color-primary);
+      background: var(--ds-color-surface);
+    }
+
+    input[type="checkbox"] {
+      margin-top: 0.2rem;
+      width: 1.1rem;
+      height: 1.1rem;
+      flex-shrink: 0;
+      accent-color: var(--ds-color-primary);
+    }
+  }
+
+  .module-upload-log {
+    background: var(--ds-color-bg-dark, #0f172a);
+    color: var(--ds-color-info-light, #38bdf8);
+    border-radius: var(--ds-radius-md, 0.75rem);
+    padding: 0.85rem 1rem;
+    font-family: var(--ds-font-mono, monospace);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    max-height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}

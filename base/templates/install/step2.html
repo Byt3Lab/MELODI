@@ -9,7 +9,7 @@
         align-items: center;
         justify-content: center;
         background: #f8fafc;
-        padding: 2rem;
+        padding: 1rem 0.75rem;
     }
 
     .install-container {
@@ -25,24 +25,24 @@
 
     .install-header {
         background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-        padding: 3rem 2rem;
+        padding: 1.75rem 1.25rem;
         text-align: center;
         color: white;
     }
 
     .install-title {
-        font-size: 1.75rem;
+        font-size: 1.5rem;
         font-weight: 700;
         margin-bottom: 0.5rem;
     }
 
     .install-subtitle {
         color: #94a3b8;
-        font-size: 1rem;
+        font-size: 0.95rem;
     }
 
     .install-body {
-        padding: 2.5rem;
+        padding: 1.25rem;
     }
 
     .form-group {
@@ -77,8 +77,8 @@
 
     .form-grid {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1.5rem;
+        grid-template-columns: 1fr;
+        gap: 1.15rem;
     }
 
     .full-width {
@@ -87,11 +87,48 @@
 
     .actions {
         display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-top: 2.5rem;
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 0.75rem;
+        margin-top: 2rem;
         padding-top: 1.5rem;
         border-top: 1px solid #e2e8f0;
+    }
+
+    .actions .btn {
+        justify-content: center;
+        width: 100%;
+    }
+
+    @media (min-width: 640px) {
+        .melodi-install {
+            padding: 2rem;
+        }
+        .install-header {
+            padding: 3rem 2rem;
+        }
+        .install-title {
+            font-size: 1.75rem;
+        }
+        .install-subtitle {
+            font-size: 1rem;
+        }
+        .install-body {
+            padding: 2.5rem;
+        }
+        .form-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+        .actions {
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2.5rem;
+        }
+        .actions .btn {
+            width: auto;
+        }
     }
 
     .btn {
@@ -314,7 +351,7 @@
             showStep2Error('');
 
             if (dbPass.value !== dbPassConfirm.value) {
-                showStep2Error("{{ t('base.mots_de_passe_bdd_differents', 'Les mots de passe de la base de données ne correspondent pas.') }}");
+                showStep2Error({{ t('base.mots_de_passe_bdd_differents', 'Les mots de passe de la base de données ne correspondent pas.') | tojson }});
                 return;
             }
 
@@ -331,7 +368,7 @@
             // Update UI state
             submitBtn.disabled = true;
             const originalText = submitBtnText.textContent;
-            submitBtnText.textContent = "{{ t('base.verification_bdd_en_cours', 'Vérification de la base de données...') }}";
+            submitBtnText.textContent = {{ t('base.verification_bdd_en_cours', 'Vérification de la base de données...') | tojson }};
 
             try {
                 // Test DB connection
@@ -348,9 +385,9 @@
                     sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
                     window.location.href = '/install/step3';
                 } else if (data.status === 'db_not_found') {
-                    const confirmCreateMsg = "{{ t('base.confirmer_creation_bdd', 'La base de données \"[name]\" n\'existe pas. Voulez-vous que MELODI la crée pour vous ?') }}".replace('[name]', state.db_config.name);
+                    const confirmCreateMsg = ({{ t('base.confirmer_creation_bdd', 'La base de données "[name]" n\'existe pas. Voulez-vous que MELODI la crée pour vous ?') | tojson }}).replace('[name]', state.db_config.name);
                     if (confirm(confirmCreateMsg)) {
-                        submitBtnText.textContent = "{{ t('base.creation_bdd_en_cours', 'Création de la base de données...') }}";
+                        submitBtnText.textContent = {{ t('base.creation_bdd_en_cours', 'Création de la base de données...') | tojson }};
                         const createRes = await fetch('/api/base/install/create-db', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
@@ -361,20 +398,20 @@
                             sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
                             window.location.href = '/install/step3';
                         } else {
-                            alert("{{ t('base.erreur_creation_bdd', 'Erreur lors de la création de la base de données :') }} " + createData.error);
+                            alert({{ t('base.erreur_creation_bdd', 'Erreur lors de la création de la base de données :') | tojson }} + " " + createData.error);
                         }
                     }
                 } else if (data.status === 'auth_failed') {
-                    alert("{{ t('base.erreur_auth_bdd', 'Authentification échouée : L\'utilisateur ou le mot de passe de la base de données est incorrect.') }}");
+                    alert({{ t('base.erreur_auth_bdd', 'Authentification échouée : L\'utilisateur ou le mot de passe de la base de données est incorrect.') | tojson }});
                 } else if (data.status === 'unreachable') {
-                    alert("{{ t('base.erreur_connexion_bdd', 'Connexion impossible : Le serveur PostgreSQL est injoignable sur') }} " + state.db_config.host + ":" + state.db_config.port + ".\n" + (data.error || ""));
+                    alert({{ t('base.erreur_connexion_bdd', 'Connexion impossible : Le serveur PostgreSQL est injoignable sur') | tojson }} + " " + state.db_config.host + ":" + state.db_config.port + ".\n" + (data.error || ""));
                 } else if (data.status === 'version_error') {
                     alert(data.message);
                 } else {
-                    alert("{{ t('base.erreur_inattendue', 'Erreur inattendue :') }} " + (data.error || ""));
+                    alert({{ t('base.erreur_inattendue', 'Erreur inattendue :') | tojson }} + " " + (data.error || ""));
                 }
             } catch (err) {
-                alert("{{ t('base.erreur_reseau_bdd', 'Erreur réseau lors de la vérification de la base de données.') }}");
+                alert({{ t('base.erreur_reseau_bdd', 'Erreur réseau lors de la vérification de la base de données.') | tojson }});
             } finally {
                 submitBtn.disabled = false;
                 submitBtnText.textContent = originalText;

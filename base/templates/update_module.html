@@ -196,8 +196,8 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                     <a href="/admin/base/feedback?type=bug&mod={{ mod }}" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-bold">
                         <img src="/static_base_icons?name=bug_report&fill=white" style="width: 16px; height: 16px;" class="me-1"> {{ t('base.signaler_bug', 'Signaler bug') }}
                     </a>
-                    <a href="/admin/base/settings/hub" class="btn btn-outline-light btn-sm px-3 rounded-pill d-inline-flex align-items-center gap-1">
-                        <img src="/static_base_icons?name=settings&fill=white" style="width: 16px; height: 16px;" alt="Config">
+                    <a href="/admin/base/update#hub-config" class="btn btn-outline-light btn-sm px-3 rounded-pill d-inline-flex align-items-center gap-1">
+                        <img src="{{ _url('icons', {'name': 'settings', 'fill': 'white'}) }}" style="width: 16px; height: 16px;" alt="" aria-hidden="true">
                         <span>{{ t('base.configuration_du_hub', 'Configuration du Hub') }}</span>
                     </a>
                 </div>

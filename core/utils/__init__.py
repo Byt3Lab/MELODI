@@ -127,6 +127,12 @@ def is_docker(app=None) -> bool:
         return True
     return False
 
+def is_core_update_blocked(app=None) -> bool:
+    """Retourne True si la mise à jour du Core in-place est bloquée (conteneur Docker sans dérogation de test)."""
+    if os.environ.get("MELODI_ALLOW_DOCKER_CORE_UPDATE", "").strip() == "1":
+        return False
+    return is_docker(app)
+
 def get_os_type(app=None) -> str:
     if is_docker(app):
         return "docker"
@@ -461,6 +467,7 @@ __all__ = [
     "get_datetime",
     "get_os_type",
     "is_docker",
+    "is_core_update_blocked",
     "get_restart_command",
     "get_restart_instructions",
     "get_port",

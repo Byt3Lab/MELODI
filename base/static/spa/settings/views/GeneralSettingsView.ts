@@ -13,7 +13,6 @@ export const GeneralSettingsView = {
         system_email: '',
         timezone: 'Africa/Douala',
         date_format: 'DD/MM/YYYY',
-        debug_mode: false,
         maintenance_mode: false,
         org_logo_url: '/static/base/melodi.png',
         org_favicon_url: '/static/base/icon.png',
@@ -37,7 +36,6 @@ export const GeneralSettingsView = {
           this.form.system_email = val.system_email || val.org_email || '';
           this.form.timezone = val.timezone || 'Africa/Douala';
           this.form.date_format = val.date_format || 'DD/MM/YYYY';
-          this.form.debug_mode = val.debug_mode === 'true' || val.debug_mode === true;
           this.form.maintenance_mode = val.maintenance_mode === 'true' || val.maintenance_mode === true;
           this.form.org_logo_url = val.org_logo_url || val.org_logo_path || '/static/base/melodi.png';
           this.form.org_favicon_url = val.org_favicon_url || '/static/base/icon.png';
@@ -118,7 +116,6 @@ export const GeneralSettingsView = {
           org_email: this.form.system_email,
           timezone: this.form.timezone,
           date_format: this.form.date_format,
-          debug_mode: this.form.debug_mode,
           maintenance_mode: this.form.maintenance_mode,
         });
       } finally {

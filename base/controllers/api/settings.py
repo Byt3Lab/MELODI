@@ -78,7 +78,6 @@ class SettingsAPIController:
                 "org_favicon_id": settings_map.get("org_favicon_id", ""),
                 "timezone": timezone,
                 "date_format": settings_map.get("date_format", "DD/MM/YYYY"),
-                "debug_mode": settings_map.get("debug_mode", "false"),
                 "maintenance_mode": settings_map.get("maintenance_mode", "false"),
                 "cache_backend": settings_map.get("cache_backend", "memory"),
                 "tasks_backend": settings_map.get("tasks_backend") or settings_map.get("active_task_backend") or settings_map.get("task_backend") or "internal",
@@ -203,6 +202,11 @@ class SettingsAPIController:
                 await repo.set_setting("time_zone", tz)
                 if hasattr(request.app, "config"):
                     request.app.config.TIME_ZONE = tz
+
+            if "maintenance_mode" in body and hasattr(request.app, "config"):
+                raw_maint = body["maintenance_mode"]
+                is_maint = raw_maint if isinstance(raw_maint, bool) else str(raw_maint).strip().lower() == "true"
+                request.app.config.MAINTENANCE_MODE = is_maint
 
             if "org_logo_url" in body:
                 logo_u = str(body["org_logo_url"])

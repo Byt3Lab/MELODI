@@ -1,0 +1,237 @@
+/**
+ * MELODI ERP - Core Update Page Stylesheet (Mobile-First)
+ * Co-located SCSS for /admin/base/update
+ * 100% Design System Tokens (var(--ds-*)) — Native Dark Mode Support
+ */
+
+.core-update-page {
+  min-height: 100%;
+
+  .core-hero-card {
+    background: linear-gradient(
+      135deg,
+      var(--ds-color-primary, #002a4e) 0%,
+      var(--ds-color-primary-dark, #001f3b) 55%,
+      var(--ds-color-accent, #0284c7) 100%
+    );
+    color: var(--ds-color-text-inverse, #ffffff);
+    border-radius: var(--ds-radius-lg, 1rem);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: var(--ds-shadow-md);
+    padding: 1.15rem;
+
+    @media (min-width: 768px) {
+      padding: 1.75rem 2rem;
+    }
+
+    .core-hero-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--ds-radius-md, 0.75rem);
+      background: var(--ds-color-surface, #ffffff);
+      padding: 0.45rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--ds-shadow-sm);
+
+      @media (min-width: 768px) {
+        width: 60px;
+        height: 60px;
+      }
+
+      img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+    }
+
+    .core-hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: var(--ds-radius-full, 999px);
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: var(--ds-color-text-inverse, #ffffff);
+    }
+
+    .core-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      width: 100%;
+
+      @media (min-width: 768px) {
+        width: auto;
+        justify-content: flex-end;
+      }
+
+      .ds-btn {
+        min-height: 40px;
+      }
+    }
+
+    .core-hero-btn-light {
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--ds-color-primary, #002a4e);
+      border: 1px solid transparent;
+
+      &:hover {
+        background: #ffffff;
+        color: var(--ds-color-primary-dark, #001f3b);
+      }
+    }
+
+    .core-hero-btn-ghost {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+      }
+    }
+  }
+
+  .core-hub-config-panel {
+    border-left: 4px solid var(--ds-color-primary);
+    background: var(--ds-color-surface);
+  }
+
+  .core-hub-banner {
+    border-left: 4px solid var(--ds-color-accent, var(--ds-color-primary));
+  }
+
+  .core-docker-banner {
+    border-left: 4px solid var(--ds-color-warning);
+    background: var(--ds-color-warning-subtle, var(--ds-color-surface));
+  }
+
+  .core-upload-dropzone {
+    border: 2px dashed var(--ds-color-border-strong, var(--ds-color-border));
+    border-radius: var(--ds-radius-md, 0.75rem);
+    background: var(--ds-color-bg-subtle, var(--ds-color-bg));
+    padding: 1.5rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+
+    @media (min-width: 768px) {
+      padding: 2rem 1.5rem;
+    }
+
+    &:hover:not(.is-disabled),
+    &.is-dragover:not(.is-disabled) {
+      border-color: var(--ds-color-primary);
+      background: var(--ds-color-primary-subtle);
+    }
+
+    &.is-disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+  }
+
+  .core-option-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: var(--ds-radius-md, 0.75rem);
+    border: 1px solid var(--ds-color-border);
+    background: var(--ds-color-bg-subtle, var(--ds-color-bg));
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+    min-height: 44px;
+
+    &:hover {
+      border-color: var(--ds-color-primary);
+      background: var(--ds-color-surface);
+    }
+
+    input[type="checkbox"] {
+      margin-top: 0.2rem;
+      width: 1.15rem;
+      height: 1.15rem;
+      flex-shrink: 0;
+      accent-color: var(--ds-color-primary);
+    }
+  }
+
+  .core-terminal {
+    background: var(--ds-color-bg-dark, #0f172a);
+    border-radius: var(--ds-radius-lg, 1rem);
+    border: 1px solid var(--ds-color-border-dark, #1e293b);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--ds-shadow-md);
+
+    .core-terminal-head {
+      background: rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .core-terminal-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+
+      span {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+    }
+
+    .core-terminal-body {
+      padding: 1rem;
+      margin: 0;
+      font-family: var(--ds-font-mono, 'Fira Code', ui-monospace, monospace);
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: var(--ds-color-info-light, #38bdf8);
+      height: 260px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+
+      @media (min-width: 992px) {
+        height: 410px;
+        padding: 1.25rem;
+      }
+    }
+  }
+
+  .core-notes-box {
+    background: var(--ds-color-bg-subtle, var(--ds-color-bg));
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-md, 0.75rem);
+    padding: 0.85rem 1rem;
+    font-family: var(--ds-font-mono, monospace);
+    font-size: 0.8rem;
+    white-space: pre-wrap;
+    color: var(--ds-color-text-muted);
+  }
+}

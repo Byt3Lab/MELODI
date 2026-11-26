@@ -115,7 +115,13 @@ class AdminWebController:
 
     @staticmethod
     async def base_dashboard(request: Request, response: Response):
-        content = Component(module_name="base", name="base_dashboard")
+        force_refresh = str((request.query or {}).get("refresh", "")).lower() in ("1", "true", "yes")
+        stats = await AdminWebController.get_dashboard_stats(request.app, force_refresh=force_refresh)
+        response.global_template_context["stats"] = stats
+
+        content = Component(module_name="base", name="base_dashboard", context={
+            "stats": stats
+        })
         page = Page("Tableau de bord de base", admin_layout(content))
         return await response.render_page(page)
 

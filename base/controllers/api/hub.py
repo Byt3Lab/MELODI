@@ -1,6 +1,7 @@
+from urllib.parse import urlparse
 from core.routing import Request, Response
-from base.services.hub_client_service import HubClientService
-from core.utils import is_docker
+from base.services.hub_client_service import HubClientService, DEFAULT_HUB_URL
+from core.utils import is_core_update_blocked
 
 class BaseHubAPIController:
 
@@ -8,31 +9,54 @@ class BaseHubAPIController:
     async def get_hub_config_api(request: Request, response: Response):
         service = HubClientService(request.module)
         hub_url = await service.get_hub_url()
-        return response.render_json({"hub_url": hub_url})
+        return response.render_json({
+            "success": True,
+            "hub_url": hub_url,
+            "default_hub_url": DEFAULT_HUB_URL,
+        })
 
     @staticmethod
     async def save_hub_config_api(request: Request, response: Response):
         json_body = request.json or {}
         form = request.form or {}
-        hub_url = json_body.get("hub_url") or form.get("hub_url")
-        
-        if not hub_url:
-            return response.render_json({"error": "L'URL du serveur Hub est obligatoire."}, status_code=400)
+        raw_hub_url = (json_body.get("hub_url") or form.get("hub_url") or "").strip()
+
+        if not raw_hub_url:
+            return response.render_json(
+                {"success": False, "error": "L'URL du serveur Hub est obligatoire."},
+                status_code=400,
+            )
+
+        candidate = raw_hub_url
+        if "://" not in candidate:
+            candidate = "https://" + candidate
+        parsed = urlparse(candidate)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return response.render_json(
+                {"success": False, "error": "Format d'URL du serveur Hub invalide (ex: https://melodi.byt3lab.com)."},
+                status_code=400,
+            )
 
         service = HubClientService(request.module)
-        updated_url = await service.set_hub_url(hub_url)
-        
+        updated_url = await service.set_hub_url(candidate)
+
         check_result = await service.check_updates()
         if check_result.get("status") == "error":
             return response.render_json({
+                "success": True,
+                "connected": False,
                 "message": f"URL du Hub enregistrée ({updated_url}), mais la connexion a échoué.",
                 "hub_url": updated_url,
-                "connection_error": check_result.get("error")
+                "default_hub_url": DEFAULT_HUB_URL,
+                "connection_error": check_result.get("error"),
             }, status_code=200)
 
         return response.render_json({
-            "message": f"Serveur Hub mis à jour avec succès : {updated_url}",
-            "hub_url": updated_url
+            "success": True,
+            "connected": True,
+            "message": f"Serveur Hub mis à jour et connecté avec succès : {updated_url}",
+            "hub_url": updated_url,
+            "default_hub_url": DEFAULT_HUB_URL,
         })
 
     @staticmethod
@@ -120,7 +144,7 @@ class BaseHubAPIController:
 
     @staticmethod
     async def update_remote_core_api(request: Request, response: Response):
-        if is_docker(request.app):
+        if is_core_update_blocked(request.app):
             error_msg = request.module.t(
                 "base.docker_core_update_blocked",
                 "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker."

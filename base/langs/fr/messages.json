@@ -1753,5 +1753,22 @@
   "base.verification_en_cours": "Vérification en cours...",
   "base.version_de_python": "Version de Python",
   "base.votre_environnement_est_pret_3steps": "Votre environnement est prêt. Lancez l'installation guidée pour configurer vos diagnostics, votre base PostgreSQL et votre compte administrateur.",
-  "base.votre_environnement_est_pret_local": "Votre environnement est prêt. Lancez l'installation guidée pour appairer ce terminal au Serveur Central, initialiser votre base SQLite locale et créer votre compte administrateur."
+  "base.votre_environnement_est_pret_local": "Votre environnement est prêt. Lancez l'installation guidée pour appairer ce terminal au Serveur Central, initialiser votre base SQLite locale et créer votre compte administrateur.",
+  "base.configurer_serveur_hub": "Configurer le Hub",
+  "base.modifier_url_hub": "Modifier l'URL",
+  "base.hub_config_title": "Configuration du Serveur Hub MELODI",
+  "base.hub_config_desc": "Définissez l'URL du serveur Hub utilisé pour la vérification et le téléchargement des mises à jour Core et Modules.",
+  "base.hub_url_label": "URL du serveur Hub",
+  "base.hub_url_default_hint": "Serveur officiel par défaut :",
+  "base.reinitialiser": "Par défaut",
+  "base.enregistrer_et_tester": "Enregistrer & Tester",
+  "base.enregistrement_test": "Test en cours...",
+  "base.mises_a_jour_modules": "Mises à jour Modules",
+  "base.ma_plateforme": "Ma plateforme",
+  "base.version_cible": "Version cible",
+  "base.pret_verification": "Prêt à vérifier les releases",
+  "base.appliquer_version": "Appliquer",
+  "base.installation_en_cours": "Installation...",
+  "base.verrouille_docker": "Verrouillé Docker",
+  "base.televersement_en_cours": "Téléversement..."
 }

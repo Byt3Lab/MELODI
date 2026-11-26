@@ -1124,7 +1124,7 @@
   </div>
 </template>
 
-<!-- 3. VUE MISES À JOUR CŒUR & MODULES -->
+<!-- 3. VUE MISES À JOUR DES MODULES (Hub + Upload .ZIP, sans vérification Core) -->
 <template id="tpl-modules-updates">
   <div class="modules-updates-view">
     <!-- Système de notifications / Toasts -->
@@ -1136,113 +1136,266 @@
         :class="'toast-' + toast.type"
       >
         <div class="toast-icon">
-          <span v-if="toast.type === 'success'">✅</span>
-          <span v-else-if="toast.type === 'danger'">❌</span>
-          <span v-else-if="toast.type === 'warning'">⚠️</span>
-          <span v-else>ℹ️</span>
+          <img v-if="toast.type === 'success'" src="{{ _url('icons', {'name': 'check_circle', 'fill': '#16a34a'}) }}" alt="" aria-hidden="true" style="width: 18px; height: 18px;" />
+          <img v-else-if="toast.type === 'danger'" src="{{ _url('icons', {'name': 'error', 'fill': '#dc2626'}) }}" alt="" aria-hidden="true" style="width: 18px; height: 18px;" />
+          <img v-else-if="toast.type === 'warning'" src="{{ _url('icons', {'name': 'warning', 'fill': '#d97706'}) }}" alt="" aria-hidden="true" style="width: 18px; height: 18px;" />
+          <img v-else src="{{ _url('icons', {'name': 'info', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 18px; height: 18px;" />
         </div>
         <div class="toast-body">
           <div class="toast-title">[[ toast.title ]]</div>
           <div class="toast-msg">[[ toast.message ]]</div>
         </div>
-        <button type="button" class="toast-close-btn" @click="removeToast(toast.id)">&times;</button>
+        <button type="button" class="toast-close-btn" @click="removeToast(toast.id)" aria-label="{{ t('common.close', 'Fermer') }}">&times;</button>
       </div>
     </div>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <div>
-        <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">Mises à Jour Logicielles</h2>
-        <p class="text-muted small mb-0">Contrôlez les nouvelles versions du Cœur MELODI et des modules installés.</p>
+    <!-- En-tête Mobile-First -->
+    <div class="ds-page-header mb-4">
+      <div class="ds-page-header-title-box">
+        <h1 class="ds-page-header-title mb-1">{{ t('modules.updates_title', 'Mises à Jour des Modules') }}</h1>
+        <p class="ds-page-header-subtitle mb-0">
+          {{ t('modules.updates_subtitle', 'Vérifiez les nouvelles versions sur le Hub ou téléversez directement une archive .ZIP pour mettre à jour un module.') }}
+        </p>
       </div>
-      <div>
-        <button type="button" class="ds-btn ds-btn-outline-secondary d-inline-flex align-items-center gap-1" @click="goBack">
-          <img src="/static_base_icons?name=arrow_back" alt="" style="width: 14px; height: 14px;" />
-          <span>Retour aux Modules</span>
+      <div class="ds-page-header-actions ds-scroll-x">
+        <button type="button" class="ds-btn ds-btn-outline flex-shrink-0 d-inline-flex align-items-center gap-1" @click="goBack">
+          <img src="{{ _url('icons', {'name': 'arrow_back'}) }}" alt="" aria-hidden="true" style="width: 15px; height: 15px;" />
+          <span>{{ t('modules.back_to_modules', 'Retour aux Modules') }}</span>
+        </button>
+        <button type="button" class="ds-btn ds-btn-outline flex-shrink-0 d-inline-flex align-items-center gap-1" @click="toggleHubConfig">
+          <img src="{{ _url('icons', {'name': 'hub'}) }}" alt="" aria-hidden="true" style="width: 15px; height: 15px;" />
+          <span>{{ t('base.configurer_serveur_hub', 'Configurer le Hub') }}</span>
+        </button>
+        <button type="button" class="ds-btn ds-btn-primary flex-shrink-0 d-inline-flex align-items-center gap-1" :disabled="checking" @click="checkUpdates">
+          <span v-if="checking" class="ds-spinner ds-spinner-sm" aria-hidden="true"></span>
+          <img v-else src="{{ _url('icons', {'name': 'refresh', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 15px; height: 15px;" />
+          <span>[[ checking ? '{{ t('modules.checking_updates', 'Vérification...') }}' : '{{ t('modules.check_now', 'Vérifier le Hub') }}' ]]</span>
         </button>
       </div>
     </div>
 
-    <!-- État du cœur MELODI -->
-    <div class="ds-card p-4 mb-4 shadow-sm">
-      <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-        <h5 class="fw-bold m-0">MELODI ERP Core Platform</h5>
-        <span v-if="coreInfo.is_up_to_date" class="badge bg-success">Version Stable à Jour</span>
-        <span v-else class="badge bg-warning text-dark">Mise à jour disponible (v[[ coreInfo.latest_version ]])</span>
+    <!-- Barre compacte Serveur Hub + Panneau de configuration inline -->
+    <section class="ds-card p-3 mb-4 shadow-sm">
+      <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap min-w-0">
+          <span class="ds-badge ds-badge-primary d-inline-flex align-items-center gap-1">
+            <img src="{{ _url('icons', {'name': 'hub', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 13px; height: 13px;" />
+            <span>{{ t('base.serveur_hub', 'Serveur Hub') }}</span>
+          </span>
+          <span class="small font-monospace text-muted text-truncate" :title="hubUrl">[[ hubUrl ]]</span>
+          <span v-if="hubError" class="ds-badge ds-badge-warning">{{ t('modules.hub_unreachable', 'Hors ligne / Erreur') }}</span>
+        </div>
+        <button type="button" class="ds-btn ds-btn-outline ds-btn-sm flex-shrink-0 d-inline-flex align-items-center gap-1" @click="toggleHubConfig">
+          <img src="{{ _url('icons', {'name': 'settings'}) }}" alt="" aria-hidden="true" style="width: 14px; height: 14px;" />
+          <span>[[ showHubConfig ? '{{ t('common.close', 'Fermer') }}' : '{{ t('base.modifier_url_hub', 'Modifier l\'URL') }}' ]]</span>
+        </button>
       </div>
-      <div class="row g-3 align-items-center">
-        <div class="col-md-3">
-          <div class="text-muted small">Version Installée</div>
-          <div class="fw-bold font-monospace">[[ coreInfo.current_version ]]</div>
-        </div>
-        <div class="col-md-3">
-          <div class="text-muted small">Dernière Version Disponible</div>
-          <div class="fw-bold font-monospace">[[ coreInfo.latest_version ]]</div>
-        </div>
-        <div class="col-md-6 text-end d-flex justify-content-end gap-2 flex-wrap">
-          <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" :disabled="checking" @click="checkUpdates">
-            <span v-if="checking">
-              <span class="spinner-border spinner-border-sm me-1"></span> Vérification...
-            </span>
-            <span v-else>🔄 Vérifier maintenant</span>
-          </button>
-          <button
-            v-if="!coreInfo.is_up_to_date && !coreInfo.is_docker && coreInfo.download_url"
-            type="button"
-            class="ds-btn ds-btn-sm ds-btn-primary"
-            :disabled="updatingTarget === 'core'"
-            @click="runCoreUpdate"
-          >
-            <span v-if="updatingTarget === 'core'">
-              <span class="spinner-border spinner-border-sm me-1"></span> Mise à jour Core...
-            </span>
-            <span v-else>Mettre à jour le Core (v[[ coreInfo.latest_version ]])</span>
-          </button>
-          <a href="/admin/base/update" class="ds-btn ds-btn-sm ds-btn-outline-secondary text-decoration-none">
-            Console Core / Upload ZIP
-          </a>
-        </div>
-      </div>
-    </div>
 
-    <!-- Mises à jour des modules métiers -->
-    <div class="ds-card p-4 shadow-sm">
-      <h5 class="fw-bold mb-3 border-bottom pb-2">Mises à Jour des Modules Métiers</h5>
-      <div v-if="modulesUpdates.length === 0" class="text-center py-4 text-muted">
-        <div style="font-size: 2rem;">✅</div>
-        <div class="fw-semibold mt-2">Tous vos modules sont à jour</div>
-        <div class="small">Aucune nouvelle version requise pour vos extensions installées.</div>
+      <div v-if="showHubConfig" class="mt-3 pt-3 border-top">
+        <div v-if="hubConfigFeedback" class="ds-alert mb-3 d-flex align-items-center justify-content-between gap-2" :class="'ds-alert-' + hubConfigFeedback.type" role="status">
+          <span>[[ hubConfigFeedback.message ]]</span>
+          <button type="button" class="ds-close-btn" @click="hubConfigFeedback = null" aria-label="{{ t('common.close', 'Fermer') }}">✕</button>
+        </div>
+
+        <form @submit.prevent="saveHubConfig" class="row g-2 align-items-end">
+          <div class="col-12 col-md-7">
+            <label for="modulesHubUrlInput" class="ds-label mb-1">{{ t('base.hub_url_label', 'URL du serveur Hub') }}</label>
+            <input
+              id="modulesHubUrlInput"
+              type="url"
+              class="ds-input w-100 font-monospace"
+              v-model="hubUrlInput"
+              placeholder="https://melodi.byt3lab.com"
+              required
+              :disabled="savingHubConfig"
+            />
+          </div>
+          <div class="col-12 col-md-5 d-flex flex-column flex-sm-row gap-2 justify-content-md-end">
+            <button type="button" class="ds-btn ds-btn-outline w-100 w-sm-auto" @click="resetHubUrlDefault" :disabled="savingHubConfig">
+              {{ t('base.reinitialiser', 'Par défaut') }}
+            </button>
+            <button type="submit" class="ds-btn ds-btn-primary w-100 w-sm-auto d-inline-flex align-items-center justify-content-center gap-1" :disabled="savingHubConfig">
+              <span v-if="savingHubConfig" class="ds-spinner ds-spinner-sm" aria-hidden="true"></span>
+              <img v-else src="{{ _url('icons', {'name': 'save', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 15px; height: 15px;" />
+              <span>[[ savingHubConfig ? '{{ t('base.enregistrement_test', 'Test en cours...') }}' : '{{ t('base.enregistrer_et_tester', 'Enregistrer & Tester') }}' ]]</span>
+            </button>
+          </div>
+        </form>
       </div>
-      <div v-else class="table-responsive">
-        <table class="ds-table table mb-0">
-          <thead>
-            <tr>
-              <th>Module</th>
-              <th>Version Actuelle</th>
-              <th>Nouvelle Version</th>
-              <th class="text-end">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="up in modulesUpdates" :key="up.module_slug || up.module">
-              <td>[[ up.name || up.module_slug || up.module ]]</td>
-              <td class="font-monospace">[[ up.current_version || up.current ]]</td>
-              <td class="font-monospace fw-bold text-success">[[ up.latest_version || up.latest ]]</td>
-              <td class="text-end">
-                <button
-                  type="button"
-                  class="ds-btn ds-btn-sm ds-btn-primary"
-                  :disabled="updatingTarget === (up.module_slug || up.module)"
-                  @click="runUpdate(up)"
-                >
-                  <span v-if="updatingTarget === (up.module_slug || up.module)">
-                    <span class="spinner-border spinner-border-sm me-1"></span> Mise à jour...
-                  </span>
-                  <span v-else>Mettre à jour</span>
+    </section>
+
+    <!-- Grille Mobile-First : Mises à jour Hub (gauche) + Upload .ZIP Module (droite) -->
+    <div class="row g-4">
+      <!-- Colonne 1 : Mises à jour détectées depuis le Hub -->
+      <div class="col-12 col-lg-7">
+        <section class="ds-card p-3 p-md-4 shadow-sm h-100">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-3 mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <img src="{{ _url('icons', {'name': 'cloud_download', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 20px; height: 20px;" />
+              <h2 class="h6 fw-bold mb-0">{{ t('modules.hub_updates_section', 'Mises à Jour Disponibles sur le Hub') }}</h2>
+            </div>
+            <label class="d-inline-flex align-items-center gap-2 small text-muted mb-0" style="cursor: pointer;">
+              <input type="checkbox" v-model="backupBeforeUpdate" />
+              <span>{{ t('modules.auto_backup_before_update', 'Sauvegarde avant mise à jour') }}</span>
+            </label>
+          </div>
+
+          <div v-if="hubError" class="ds-alert ds-alert-warning mb-3" role="alert">
+            [[ hubError ]]
+          </div>
+
+          <div v-if="checking" class="py-4">
+            <div class="ds-skeleton-line mb-2" style="height: 44px;"></div>
+            <div class="ds-skeleton-line mb-2" style="height: 44px;"></div>
+            <div class="ds-skeleton-line" style="height: 44px;"></div>
+          </div>
+
+          <div v-else-if="modulesUpdates.length === 0" class="ds-empty-state py-4">
+            <div class="ds-empty-icon mb-2" aria-hidden="true">
+              <img src="{{ _url('icons', {'name': 'check_circle', 'fill': '#10b981'}) }}" alt="" style="width: 36px; height: 36px;" />
+            </div>
+            <h3 class="ds-empty-title h6">{{ t('modules.all_up_to_date', 'Tous vos modules sont à jour') }}</h3>
+            <p class="ds-empty-desc small mb-0">{{ t('modules.all_up_to_date_desc', 'Aucune nouvelle version n\'est disponible sur le Hub pour vos extensions installées.') }}</p>
+          </div>
+
+          <div v-else class="ds-table-responsive">
+            <table class="ds-table ds-table-mobile-cards w-100 mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('modules.col_name', 'Module') }}</th>
+                  <th scope="col">{{ t('modules.current_version', 'Actuelle') }}</th>
+                  <th scope="col">{{ t('modules.new_version', 'Disponible') }}</th>
+                  <th scope="col" class="text-end">{{ t('common.actions', 'Action') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="up in modulesUpdates" :key="up.module_slug || up.module">
+                  <td data-label="{{ t('modules.col_name', 'Module') }}">
+                    <div class="fw-semibold">[[ up.name || up.module_slug || up.module ]]</div>
+                    <div class="small text-muted font-monospace">@[[ up.module_slug || up.module ]]</div>
+                  </td>
+                  <td data-label="{{ t('modules.current_version', 'Actuelle') }}" class="font-monospace">
+                    <span class="ds-badge ds-badge-neutral">v[[ up.current_version || up.current ]]</span>
+                  </td>
+                  <td data-label="{{ t('modules.new_version', 'Disponible') }}" class="font-monospace">
+                    <span class="ds-badge ds-badge-success">v[[ up.latest_version || up.latest ]]</span>
+                  </td>
+                  <td data-label="{{ t('common.actions', 'Action') }}" class="text-end">
+                    <button
+                      type="button"
+                      class="ds-btn ds-btn-sm ds-btn-primary d-inline-flex align-items-center gap-1"
+                      :disabled="updatingTarget === (up.module_slug || up.module)"
+                      @click="runUpdate(up)"
+                    >
+                      <span v-if="updatingTarget === (up.module_slug || up.module)" class="ds-spinner ds-spinner-sm" aria-hidden="true"></span>
+                      <img v-else src="{{ _url('icons', {'name': 'system_update_alt', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 14px; height: 14px;" />
+                      <span>[[ updatingTarget === (up.module_slug || up.module) ? '{{ t('modules.updating', 'Mise à jour...') }}' : '{{ t('modules.update_btn', 'Mettre à jour') }}' ]]</span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Colonne 2 : Mise à jour manuelle d'un module par Upload .ZIP -->
+      <div class="col-12 col-lg-5">
+        <section class="ds-card p-3 p-md-4 shadow-sm h-100">
+          <div class="d-flex align-items-center gap-2 border-bottom pb-3 mb-3">
+            <img src="{{ _url('icons', {'name': 'folder_zip', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 20px; height: 20px;" />
+            <div>
+              <h2 class="h6 fw-bold mb-0">{{ t('modules.manual_zip_update_title', 'Mise à jour par Archive (.ZIP)') }}</h2>
+              <p class="text-muted small mb-0">{{ t('modules.manual_zip_update_desc', 'Téléversez le fichier .zip d\'un module installé pour le mettre à jour hors-ligne.') }}</p>
+            </div>
+          </div>
+
+          <form @submit.prevent="submitManualModuleUpdate" class="d-flex flex-column gap-3">
+            <div>
+              <label for="moduleTargetSelect" class="ds-label mb-1">{{ t('modules.target_module_label', 'Module cible (Optionnel)') }}</label>
+              <select id="moduleTargetSelect" class="ds-select w-100" v-model="selectedModuleSlug" :disabled="uploadingZip">
+                <option value="">{{ t('modules.auto_detect_from_zip', 'Détection automatique depuis l\'archive (infos.json)') }}</option>
+                <option v-for="m in installedUpdatableModules" :key="m.name" :value="m.name">
+                  [[ m.display_name || m.name ]] (@[[ m.name ]] — v[[ m.version || '1.0.0' ]])
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label class="ds-label mb-1">{{ t('modules.archive_zip_label', 'Archive du module (.ZIP)') }}</label>
+              <div
+                class="module-upload-dropzone"
+                :class="{ 'is-dragover': uploadDragOver, 'is-disabled': uploadingZip }"
+                @click="triggerModuleZipPicker"
+                @dragover.prevent="uploadDragOver = !uploadingZip"
+                @dragleave.prevent="uploadDragOver = false"
+                @drop="onUploadFileDrop"
+              >
+                <img src="{{ _url('icons', {'name': 'cloud_upload', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 34px; height: 34px;" />
+                <div class="fw-semibold small">
+                  <span v-if="uploadFile" class="text-primary">[[ uploadFile.name ]]</span>
+                  <span v-else>{{ t('base.selectionner_un_fichier_zip', 'Sélectionner un fichier .zip') }}</span>
+                </div>
+                <div class="text-muted small">
+                  {{ t('base.cliquez_ou_glissez_deposez', 'Cliquez ou glissez-déposez le fichier ici') }}
+                </div>
+                <input
+                  id="moduleUpdateZipInput"
+                  type="file"
+                  accept=".zip"
+                  class="d-none"
+                  :disabled="uploadingZip"
+                  @change="onUploadFileChange"
+                />
+              </div>
+              <div v-if="uploadFile && !uploadingZip" class="d-flex justify-content-end mt-1">
+                <button type="button" class="ds-btn ds-btn-ghost ds-btn-sm" @click="clearUploadFile">
+                  {{ t('common.remove', 'Retirer le fichier') }}
                 </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </div>
+            </div>
+
+            <div>
+              <label for="moduleUpdateHashInput" class="ds-label mb-1">{{ t('base.signature_sha_256_optionnel', 'Signature SHA-256 (Optionnel)') }}</label>
+              <input
+                id="moduleUpdateHashInput"
+                type="text"
+                class="ds-input w-100 font-monospace"
+                v-model="uploadHash"
+                placeholder="ex: 8b1a9953c461..."
+                :disabled="uploadingZip"
+              />
+            </div>
+
+            <label class="module-option-card" for="moduleUploadBackup">
+              <input type="checkbox" id="moduleUploadBackup" v-model="uploadAllowBackup" :disabled="uploadingZip" />
+              <div>
+                <div class="fw-semibold small">{{ t('base.sauvegarde_preventive', 'Sauvegarde préventive') }}</div>
+                <div class="text-muted small">{{ t('base.archiver_automatiquement_la_version', 'Archiver automatiquement la version actuelle avant mise à jour') }}</div>
+              </div>
+            </label>
+
+            <label class="module-option-card" for="moduleUploadUpgrade">
+              <input type="checkbox" id="moduleUploadUpgrade" v-model="uploadAllowUpgrade" :disabled="uploadingZip" />
+              <div>
+                <div class="fw-semibold small text-warning">{{ t('base.autoriser_le_downgrade_replacement', 'Autoriser le Downgrade / Remplacement forcé') }}</div>
+                <div class="text-muted small">{{ t('base.autorise_le_remplacement_si', 'Autorise le remplacement si la version est identique ou antérieure') }}</div>
+              </div>
+            </label>
+
+            <button
+              type="submit"
+              class="ds-btn ds-btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-2"
+              :disabled="uploadingZip || !uploadFile"
+            >
+              <span v-if="uploadingZip" class="ds-spinner ds-spinner-sm" aria-hidden="true"></span>
+              <img v-else src="{{ _url('icons', {'name': 'upload_file', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 18px; height: 18px;" />
+              <span>[[ uploadingZip ? '{{ t('base.televersement_en_cours', 'Téléversement...') }}' : '{{ t('modules.upload_and_update_btn', 'Mettre à jour le module (.ZIP)') }}' ]]</span>
+            </button>
+
+            <pre v-if="uploadLogs.length > 0" class="module-upload-log mb-0">[[ uploadLogText ]]</pre>
+          </form>
+        </section>
       </div>
     </div>
   </div>

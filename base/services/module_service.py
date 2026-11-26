@@ -4,7 +4,7 @@ import shutil
 import json
 import uuid
 from werkzeug.utils import secure_filename
-from core.utils import join_paths, path_exist, create_dir_if_not_exist, read_file, calculateSHA256, is_docker
+from core.utils import join_paths, path_exist, create_dir_if_not_exist, read_file, calculateSHA256, is_docker, is_core_update_blocked
 from core.service import Service
 from pathlib import Path
 
@@ -56,6 +56,7 @@ class ModuleService(Service):
         allow_update = options.get('allow_update', False)
         allow_upgrade = options.get('allow_upgrade', False)
         allow_backup = options.get('allow_backup', False)
+        require_existing = bool(options.get('require_existing', False))
         module_hash = options.get('module_hash', None)
         backup_already_exist = False
 
@@ -137,6 +138,9 @@ class ModuleService(Service):
             
             is_updating = False
             try:
+                if require_existing and not os.path.exists(target_dir):
+                    return False, f"Le module '{module_name}' n'est pas installé. Utilisez l'onglet Installer un Module pour une première installation."
+
                 if os.path.exists(target_dir):
                     if not allow_update:
                         return False, f"Un module nommé '{module_name}' existe déjà."
@@ -251,7 +255,7 @@ class ModuleService(Service):
         - scripts/
         - les fichiers racines (main.py, etc.)
         """
-        if is_docker(self.app):
+        if is_core_update_blocked(self.app):
             return False, self.module.t(
                 "base.docker_core_update_blocked",
                 "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker."
