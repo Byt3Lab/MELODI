@@ -218,6 +218,7 @@ class Base(ApplicationModule):
         # SPAs MelodiJS du module base
         self.admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
+        self.admin_router.add_route("/settings/hub", SettingsWebController.hub_settings, methods=["GET"])
         self.admin_router.add_route("/settings/widgets", AdminWebController.widgets_settings, methods=["GET"])
         from base.controllers.web.system_status import SystemStatusWebController
         self.admin_router.add_route("/system-status", SystemStatusWebController.index, methods=["GET"])
@@ -275,6 +276,7 @@ class Base(ApplicationModule):
         self.api_router.add_route("/settings/server-metrics", SettingsAPIController.get_server_metrics, methods=["GET"])
         self.api_router.add_route("/hub/config", BaseHubAPIController.get_hub_config_api, methods=["GET"])
         self.api_router.add_route("/hub/config", BaseHubAPIController.save_hub_config_api, methods=["POST"])
+        self.api_router.add_route("/hub/generate-token", BaseHubAPIController.generate_token_api, methods=["POST"])
         self.api_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
         self.api_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
         self.api_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
@@ -406,6 +408,7 @@ class Base(ApplicationModule):
         # Hub Client API Routes
         self.api_admin_router.add_route("/hub/config", BaseHubAPIController.get_hub_config_api, methods=["GET"])
         self.api_admin_router.add_route("/hub/config", BaseHubAPIController.save_hub_config_api, methods=["POST"])
+        self.api_admin_router.add_route("/hub/generate-token", BaseHubAPIController.generate_token_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/check-updates", BaseHubAPIController.check_updates_api, methods=["GET", "POST"])
         self.api_admin_router.add_route("/hub/module-details", BaseHubAPIController.get_module_details_api, methods=["GET"])
         self.api_admin_router.add_route("/hub/install-remote-module", BaseHubAPIController.install_remote_module_api, methods=["POST"])

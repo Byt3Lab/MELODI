@@ -24,6 +24,23 @@ class SettingsWebController:
         return await response.render_page(page)
 
     @staticmethod
+    @require_permission("base.settings:read")
+    async def hub_settings(request: Request, response: Response):
+        """Configuration du serveur Hub MELODI et de l'authentification API/JWT."""
+        from base.services.hub_client_service import HubClientService
+        service = HubClientService(request.module)
+        hub_url = await service.get_hub_url()
+        api_key = await service.get_api_key()
+        jwt_token = await service.get_jwt_token()
+        content = Component(module_name="base", name="hub_settings", context={
+            "hub_url": hub_url,
+            "api_key": api_key,
+            "has_jwt": bool(jwt_token),
+        })
+        page = Page("Configuration MELODI Hub", admin_layout(content))
+        return await response.render_page(page)
+
+    @staticmethod
     async def settings_web_site_on(request: Request, response: Response):
         """
         Active un site web via URL directe (rétrocompatibilité MPA)

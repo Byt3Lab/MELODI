@@ -138,6 +138,80 @@ class TestHubAdminSpa(unittest.TestCase):
 
         self.loop.run_until_complete(run())
 
+    def test_v1_api_routes_require_authentication(self):
+        async def run():
+            from modules.melodi_hub.controllers.api import HubJwtManager
+
+            for handler in (
+                HubAPIController.check_updates,
+                HubAPIController.list_store_tools,
+                HubAPIController.get_tool_details,
+                HubAPIController.list_store_modules,
+                HubAPIController.get_module_details,
+                HubAPIController.download_package,
+                HubAPIController.list_store_languages,
+                HubAPIController.check_languages_updates,
+                HubAPIController.report_bug,
+                HubAPIController.submit_testimonial,
+            ):
+                req = MagicMock()
+                req.headers = {}
+                req.query = {}
+                req.get_session = MagicMock(return_value=None)
+                req.data_context = {}
+                resp = MagicMock()
+                captured = {}
+
+                def fake_json(data, status_code=200):
+                    captured["status"] = status_code
+                    captured["data"] = data
+                    return data
+
+                resp.render_json = fake_json
+                await handler(req, resp)
+                self.assertEqual(captured.get("status"), 401, f"{handler.__name__} must reject unauthenticated requests with 401")
+
+            # Verify forged sig_ token is rejected and real HS256 token is accepted
+            mock_app = MagicMock()
+            mock_app.module_manager = None
+            ok_forged, _ = await HubJwtManager.verify_token(mock_app, "eyJ0eXAiOiJKV1QifQ.eyJzdWIiOiJ0ZXN0In0.sig_forged")
+            self.assertFalse(ok_forged)
+
+            real_token = await HubJwtManager.generate_token(mock_app, "hub_api_sec_12345678")
+            ok_real, payload = await HubJwtManager.verify_token(mock_app, real_token)
+            self.assertTrue(ok_real)
+            self.assertEqual(payload["api_key"], "hub_api_sec_12345678")
+
+        self.loop.run_until_complete(run())
+
+    def test_admin_api_rbac_protection(self):
+        req = MagicMock()
+        req.get_session = MagicMock(return_value=None)
+        req.data_context = {}
+        ok, status, _ = HubAPIController._require_admin_auth(req, "hub:read")
+        self.assertFalse(ok)
+        self.assertEqual(status, 401)
+
+        # Authenticated user without permission -> 403
+        req.get_session = MagicMock(return_value={"user_id": "u1", "is_sudo": False})
+        req.app = MagicMock()
+        req.app.cache = {"user_permissions": {"u1": []}}
+        ok, status, _ = HubAPIController._require_admin_auth(req, "hub:write")
+        self.assertFalse(ok)
+        self.assertEqual(status, 403)
+
+        # Authenticated user with hub:write -> 200
+        req.app.cache = {"user_permissions": {"u1": ["hub:write"]}}
+        ok, status, _ = HubAPIController._require_admin_auth(req, "hub:write")
+        self.assertTrue(ok)
+        self.assertEqual(status, 200)
+
+        # Sudo -> 200
+        req.get_session = MagicMock(return_value={"user_id": "u0", "is_sudo": True})
+        ok, status, _ = HubAPIController._require_admin_auth(req, "hub:write")
+        self.assertTrue(ok)
+        self.assertEqual(status, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

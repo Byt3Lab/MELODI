@@ -59,10 +59,10 @@
             <span>{{ t('base.version_installee', 'Version installée :') }} <strong class="font-monospace">v[[ currentVersion ]]</strong></span>
           </div>
           <div class="core-hero-actions">
-            <button type="button" class="ds-btn ds-btn-sm core-hero-btn-light d-inline-flex align-items-center gap-1" @click="toggleHubConfig">
+            <a href="/admin/base/settings/hub" class="ds-btn ds-btn-sm core-hero-btn-light text-decoration-none d-inline-flex align-items-center gap-1">
               <img src="{{ _url('icons', {'name': 'hub', 'fill': '#002a4e'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
               <span>{{ t('base.configurer_serveur_hub', 'Configurer le Hub') }}</span>
-            </button>
+            </a>
             <a href="/admin/base/modules#/updates" class="ds-btn ds-btn-sm core-hero-btn-ghost text-decoration-none d-inline-flex align-items-center gap-1">
               <img src="{{ _url('icons', {'name': 'extension', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
               <span>{{ t('base.mises_a_jour_modules', 'Mises à jour Modules') }}</span>
@@ -74,63 +74,6 @@
           </div>
         </div>
       </div>
-    </section>
-
-    <!-- Panneau Configuration du Serveur Hub (collapsible, accessible en 1 clic) -->
-    <section v-if="showHubConfig" id="hub-config" class="ds-card core-hub-config-panel p-3 p-md-4 mb-4 shadow-sm">
-      <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
-        <div class="d-flex align-items-center gap-2">
-          <img src="{{ _url('icons', {'name': 'hub', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 22px; height: 22px;">
-          <div>
-            <h2 class="h6 fw-bold mb-0">{{ t('base.hub_config_title', 'Configuration du Serveur Hub MELODI') }}</h2>
-            <p class="text-muted small mb-0">{{ t('base.hub_config_desc', 'Définissez l\'URL du serveur Hub utilisé pour la vérification et le téléchargement des mises à jour Core et Modules.') }}</p>
-          </div>
-        </div>
-        <button type="button" class="ds-close-btn" @click="showHubConfig = false" aria-label="{{ t('common.close', 'Fermer') }}">✕</button>
-      </div>
-
-      <div v-if="hubConfigFeedback" class="ds-alert mb-3 d-flex align-items-center justify-content-between gap-2" :class="'ds-alert-' + hubConfigFeedback.type" role="status">
-        <span>[[ hubConfigFeedback.message ]]</span>
-        <button type="button" class="ds-close-btn" @click="hubConfigFeedback = null" aria-label="{{ t('common.close', 'Fermer') }}">✕</button>
-      </div>
-
-      <form @submit.prevent="saveHubConfig" class="row g-3 align-items-end">
-        <div class="col-12 col-md-7">
-          <label for="coreHubUrlInput" class="ds-label mb-1">{{ t('base.hub_url_label', 'URL du serveur Hub') }}</label>
-          <input
-            id="coreHubUrlInput"
-            type="url"
-            class="ds-input w-100 font-monospace"
-            v-model="hubUrlInput"
-            placeholder="https://melodi.byt3lab.com"
-            required
-            :disabled="savingHubConfig"
-          />
-          <div class="small text-muted mt-1">
-            {{ t('base.hub_url_default_hint', 'Serveur officiel par défaut :') }} <code class="font-monospace">[[ defaultHubUrl ]]</code>
-          </div>
-        </div>
-        <div class="col-12 col-md-5 d-flex flex-column flex-sm-row gap-2 justify-content-md-end">
-          <button
-            type="button"
-            class="ds-btn ds-btn-outline w-100 w-sm-auto d-inline-flex align-items-center justify-content-center gap-1"
-            @click="resetHubUrlDefault"
-            :disabled="savingHubConfig"
-          >
-            <img src="{{ _url('icons', {'name': 'restart_alt'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
-            <span>{{ t('base.reinitialiser', 'Par défaut') }}</span>
-          </button>
-          <button
-            type="submit"
-            class="ds-btn ds-btn-primary w-100 w-sm-auto d-inline-flex align-items-center justify-content-center gap-1"
-            :disabled="savingHubConfig"
-          >
-            <span v-if="savingHubConfig" class="ds-spinner ds-spinner-sm" aria-hidden="true"></span>
-            <img v-else src="{{ _url('icons', {'name': 'save', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
-            <span>[[ savingHubConfig ? '{{ t('base.enregistrement_test', 'Test en cours...') }}' : '{{ t('base.enregistrer_et_tester', 'Enregistrer & Tester') }}' ]]</span>
-          </button>
-        </div>
-      </form>
     </section>
 
     <!-- Bandeau d'avertissement Docker -->
@@ -191,7 +134,7 @@
         </div>
       </div>
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="ds-stat-card h-100" style="cursor: pointer;" @click="toggleHubConfig" title="{{ t('base.configurer_serveur_hub', 'Configurer le Hub') }}">
+        <a href="/admin/base/settings/hub" class="ds-stat-card h-100 text-decoration-none text-reset" title="{{ t('base.configurer_serveur_hub', 'Configurer le Hub') }}">
           <div class="min-w-0">
             <div class="ds-stat-label d-flex align-items-center gap-1">
               <span>{{ t('base.serveur_hub', 'Serveur Hub') }}</span>
@@ -202,7 +145,7 @@
           <div class="ds-stat-icon-wrapper" aria-hidden="true">
             <img src="{{ _url('icons', {'name': 'cloud_done', 'fill': '#0ea5e9'}) }}" alt="" style="width: 22px; height: 22px;">
           </div>
-        </div>
+        </a>
       </div>
     </div>
 

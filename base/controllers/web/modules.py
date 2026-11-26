@@ -75,26 +75,32 @@ class ModulesWebController:
         """
         Formulaire de retour Hub et signalement de bugs (/admin/base/feedback).
         """
+        from core.utils import _url
         feedback_type = request.query.get("type", "review")
         target_mod = request.query.get("mod", "core")
-        
+
         hub_service = HubClientService(request.module)
         hub_url = await hub_service.get_hub_url()
-        
+
         modules = request.app.module_manager.list_modules()
-        
-        mod_info = None
-        if target_mod and target_mod != "core":
-            mod_info = request.app.module_manager.get_module_infos(target_mod)
+        modules_options = [
+            {
+                "name": m.get("name", ""),
+                "title": (m.get("infos") or {}).get("title") or m.get("name", ""),
+            }
+            for m in modules
+            if isinstance(m, dict) and m.get("name")
+        ]
 
         content = Component(module_name="base", name="feedback", context={
             "feedback_type": feedback_type,
             "target_mod": target_mod,
-            "mod_info": mod_info,
-            "modules": modules,
-            "hub_url": hub_url
+            "modules_options": modules_options,
+            "hub_url": hub_url,
         })
-        
+        content.require_css(_url("static", {"module": "base", "path": ["spa", "feedback", "feedback.css"]}), priority=30)
+        content.require_js(_url("static", {"module": "base", "path": ["spa", "feedback", "app.js"]}), priority=30, type="module")
+
         page_title = "Signaler un bug au Hub" if feedback_type == "bug" else "Donner un avis sur le Hub"
         page = Page(page_title, admin_layout(content))
         return await response.render_page(page)

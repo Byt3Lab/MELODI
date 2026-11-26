@@ -1,26 +1,26 @@
 {
   "byt3lab_testhub_v1.0.0.zip": {
     "size": 1498,
-    "sha256": "9cc5e8a506b5a945d63dbe883df877301a835f6f2aeb4dffa01afdf838c4db6e"
+    "sha256": "2722901bbdfda128081576ce623da80552b40a924d97ccfe6af6da1bde411eb4"
   },
   "byt3lab_testhub_v1.1.0.zip": {
     "size": 1713,
-    "sha256": "bd5eb9a31acd51077afc6112f5836a2868f0a78a1956d80416944b940e1ed941"
+    "sha256": "927ff87a16af81fed10e2faf2c0475c9c451d91bcf7f7864e6127f2b951e2a56"
   },
   "byt3lab_testlocal_v1.0.0.zip": {
     "size": 1526,
-    "sha256": "74dff5aabc3fa10dfc58d6490d880251909d07d31af6ee108b226bd11e26f13f"
+    "sha256": "cf3e9ca2c53c04806fa60ed1d043292059cec79c811214a693dd6d9cd846a461"
   },
   "byt3lab_testlocal_v1.1.0.zip": {
     "size": 1745,
-    "sha256": "3ae7180fe110a852daf09e71126ed5f6929de51bc40e68cd50486f211db19b03"
+    "sha256": "7bf8adc8faa81cb1cd9152655e984c5f858b830b5d568b6caeadbbf917513f5c"
   },
   "melodi_core_v0.2.0.zip": {
-    "size": 4333532,
-    "sha256": "b7a52d0a863db41f8f3327d5df08a09eb1d01a8ac097c610ac050df49f52bacd"
+    "size": 4369806,
+    "sha256": "0f80a176a430edcb9a0e7f5d82bbb68fb82b03334a3e3413512e151626f6bd19"
   },
   "melodi_hub.zip": {
-    "size": 910032,
-    "sha256": "eadbeb6097e3707ddb288bf5fb1a33dfe0dbf2fec38863ea2a70ad22d09a397c"
+    "size": 847814,
+    "sha256": "8e55712fc35a238912eae3700ac628ae8f95b50e82e1291e7fe5dd4c375fccb6"
   }
 }

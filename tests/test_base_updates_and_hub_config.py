@@ -70,9 +70,9 @@ class TestBaseUpdatesAndHubConfig(unittest.IsolatedAsyncioTestCase):
         self.assertIn('id="tpl-core-update"', html)
         self.assertIn("core_update/app.js", html)
         self.assertIn("core_update/core_update.css", html)
-        self.assertIn('id="coreHubUrlInput"', html)
+        self.assertIn("/admin/base/settings/hub", html)
         self.assertIn('id="coreUpdateFileInput"', html)
-        self.assertNotIn("/admin/base/settings/hub", html)
+        self.assertNotIn('id="coreHubUrlInput"', html)
 
     async def test_02_modules_updates_view_has_zip_upload_and_no_core_check(self):
         """Vérifie que /admin/base/modules#/updates n'affiche plus le Core et propose l'upload .ZIP + config Hub."""
@@ -105,8 +105,8 @@ class TestBaseUpdatesAndHubConfig(unittest.IsolatedAsyncioTestCase):
         self.assertIn('id="moduleUpdateZipInput"', updates_tpl)
         self.assertIn('id="moduleTargetSelect"', updates_tpl)
         self.assertIn("submitManualModuleUpdate", updates_tpl)
-        self.assertIn('id="modulesHubUrlInput"', updates_tpl)
-        self.assertIn("saveHubConfig", updates_tpl)
+        self.assertIn("/admin/base/settings/hub", updates_tpl)
+        self.assertNotIn('id="modulesHubUrlInput"', updates_tpl)
 
     async def test_03_hub_config_api_get_and_save(self):
         """Vérifie GET et POST /api/admin/base/hub/config (validation + sauvegarde + test connexion)."""

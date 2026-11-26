@@ -1,615 +1,312 @@
-Feedback & Support Hub | MELODI ERP
+{# ========================================================================= #}
+{# MELODI Base — Feedback & Signalement de Bugs Hub (Mobile-First, MelodiJS) #}
+{# ========================================================================= #}
 
-<style>
-    :root {
-        --melodi-primary: var(--ds-color-primary, #002a4e);
-        --melodi-accent: var(--ds-color-secondary, #0395D1);
-        --melodi-dark: var(--ds-color-bg-dark, #001f3b);
-        --melodi-gradient: linear-gradient(135deg, var(--ds-color-primary, #002a4e) 0%, var(--ds-color-secondary, #0395D1) 100%);
-        --radius-lg: var(--ds-radius-lg, 1.25rem);
-        --shadow-premium: var(--ds-shadow-lg, 0 15px 35px rgba(0, 0, 0, 0.08));
-    }
-
-    .bg-melodi-accent { background-color: var(--melodi-accent) !important; }
-    .text-melodi-accent { color: var(--melodi-accent) !important; }
-
-    body {
-        background-color: #f8fafc;
-        font-family: 'Inter', system-ui, sans-serif;
-    }
-
-    .container-feedback {
-        max-width: 920px;
-        margin: 2rem auto;
-        padding: 0 1rem;
-    }
-
-    .glass-card {
-        background: rgba(255, 255, 255, 0.98);
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(226, 232, 240, 0.9);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-premium);
-    }
-
-    .nav-pills .nav-link {
-        color: var(--melodi-primary);
-        font-weight: 700;
-        border-radius: 99px;
-        padding: 0.75rem 1.75rem;
-        transition: all 0.25s ease;
-        border: 1px solid transparent;
-    }
-
-    .nav-pills .nav-link:hover {
-        background: rgba(3, 149, 209, 0.08);
-    }
-
-    .nav-pills .nav-link.active {
-        background: var(--melodi-gradient);
-        color: white !important;
-        box-shadow: 0 6px 20px rgba(3, 149, 209, 0.3);
-    }
-
-    /* Form Fields Card Styling */
-    .form-field-card {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 1rem;
-        padding: 1.25rem;
-        transition: all 0.25s ease-in-out;
-    }
-
-    .form-field-card:focus-within {
-        background: #ffffff;
-        border-color: var(--melodi-accent);
-        box-shadow: 0 8px 20px rgba(3, 149, 209, 0.08);
-    }
-
-    .form-field-label {
-        font-weight: 700;
-        font-size: 0.8rem;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--melodi-primary);
-        margin-bottom: 0.5rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-
-    .form-control, .form-select {
-        border: 1.5px solid #cbd5e1;
-        border-radius: 0.75rem;
-        padding: 0.75rem 1rem;
-        font-size: 0.95rem;
-        transition: all 0.2s ease-in-out;
-        background-color: #ffffff;
-    }
-
-    .form-control:focus, .form-select:focus {
-        border-color: var(--melodi-accent);
-        box-shadow: 0 0 0 4px rgba(3, 149, 209, 0.12);
-        background-color: #ffffff;
-    }
-
-    .input-group-text {
-        background-color: #f1f5f9;
-        border: 1.5px solid #cbd5e1;
-        border-right: none;
-        border-radius: 0.75rem 0 0 0.75rem;
-    }
-
-    .input-group .form-control, .input-group .form-select {
-        border-left: none;
-        border-radius: 0 0.75rem 0.75rem 0;
-    }
-
-    .input-group:focus-within .input-group-text {
-        border-color: var(--melodi-accent);
-        background-color: rgba(3, 149, 209, 0.05);
-    }
-
-    /* Star Rating System */
-    .star-rating-wrapper {
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 0.75rem;
-        padding: 0.6rem 1rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-
-    .star-rating-select {
-        display: flex;
-        gap: 0.5rem;
-        font-size: 1.8rem;
-        cursor: pointer;
-    }
-
-    .star-item {
-        color: #cbd5e1;
-        transition: transform 0.15s ease, color 0.15s ease;
-        user-select: none;
-    }
-
-    .star-item:hover, .star-item.active {
-        color: #f59e0b;
-        transform: scale(1.2);
-    }
-
-    .btn-gradient-submit {
-        background: var(--melodi-gradient);
-        color: white;
-        border: none;
-        padding: 0.9rem 2.5rem;
-        font-weight: 700;
-        border-radius: 99px;
-        box-shadow: 0 8px 25px rgba(3, 149, 209, 0.3);
-        transition: all 0.25s ease;
-    }
-
-    .btn-gradient-submit:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 30px rgba(3, 149, 209, 0.4);
-        color: white;
-    }
-
-    .btn-danger-submit {
-        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-        color: white;
-        border: none;
-        padding: 0.9rem 2.5rem;
-        font-weight: 700;
-        border-radius: 99px;
-        box-shadow: 0 8px 25px rgba(220, 38, 38, 0.3);
-        transition: all 0.25s ease;
-    }
-
-    .btn-danger-submit:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 30px rgba(220, 38, 38, 0.4);
-        color: white;
-    }
-
-    .animate-fade-in {
-        animation: fadeIn 0.4s ease-out forwards;
-    }
-
-    @keyframes fadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(12px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-</style>
-
-<div class="container-feedback animate-fade-in">
-    <!-- Navigation & Hub Server Info -->
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm fw-bold d-inline-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=arrow_back" style="width: 16px; height: 16px;">
-            <span>{{ t('base.retour', 'Retour') }}</span>
-        </a>
-        <div class="small text-muted bg-white px-3 py-1.5 rounded-pill border shadow-sm d-flex align-items-center gap-1">
-            <img src="/static_base_icons?name=cloud_done&fill=%230395D1" style="width: 16px; height: 16px;">
-            <span>{{ t('base.serveur_hub', 'Serveur Hub :') }}</span>
-            <code class="text-primary fw-bold">{{ hub_url|default('https://melodi.byt3lab.com') }}</code>
-        </div>
-    </div>
-
-    <!-- Main Card -->
-    <div class="glass-card overflow-hidden">
-        <!-- Header Banner -->
-        <div class="bg-dark text-white p-4 p-md-5 border-bottom position-relative" style="background: linear-gradient(135deg, #001f3b 0%, #002a4e 100%) !important;">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
-                <div>
-                    <span class="badge bg-melodi-accent text-white rounded-pill px-3 py-1.5 x-small fw-bold mb-2 shadow-sm d-inline-flex align-items-center gap-1">
-                        <img src="/static_base_icons?name=send&fill=white" style="width: 14px; height: 14px;">
-                        {{ t('base.communication_hub_melodi', 'Communication Hub MELODI') }}
-                    </span>
-                    <h3 class="fw-bold mb-1 text-white d-flex align-items-center gap-2" id="pageTitleText">
-                        {% if feedback_type == 'bug' %}
-                            <img src="/static_base_icons?name=bug_report&fill=red" style="width: 28px; height: 28px;">
-                            <span>{{ t('base.signaler_un_bug_au', 'Signaler un Bug au Hub') }}</span>
-                        {% else %}
-                            <img src="/static_base_icons?name=rate_review" style="width: 28px; height: 28px;">
-                            <span>{{ t('base.donner_un_avis_sur', 'Donner un Avis sur le Hub') }}</span>
-                        {% endif %}
-                    </h3>
-                    <p class="text-white-50 small mb-0">{{ t('base.vos_retours_contribuent_directement', 'Vos retours contribuent directement à l\'amélioration de l\'écosystème MELODI ERP pour toute la communauté.') }}</p>
-                </div>
-
-                <div>
-                    <div class="bg-white bg-opacity-10 p-3 rounded-4 backdrop-blur border border-white border-opacity-25 d-flex align-items-center gap-3">
-                        <div class="bg-white p-2 rounded-3 shadow-sm border flex-shrink-0 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
-                            {% if target_mod == 'core' or not target_mod %}
-                                <img src="/static/base/melodi.png" class="img-fluid" style="max-height: 100%; object-fit: contain;">
-                            {% else %}
-                                <img src="/static_module_img?name={{ target_mod }}&target=icon" class="img-fluid" style="max-height: 100%; object-fit: contain;" onerror="this.onerror=null; this.src='/static/base/melodi.png';">
-                            {% endif %}
-                        </div>
-                        <div>
-                            <div class="x-small text-white-50 fw-bold text-uppercase">{{ t('base.cible_selectionnee', 'Cible sélectionnée') }}</div>
-                            <div class="fw-bold text-white fs-6">
-                                {% if target_mod == 'core' or not target_mod %}
-                                    MELODI Core ERP
-                                {% else %}
-                                    {{ mod_info.title if mod_info else target_mod|capitalize }}
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="p-4 p-md-5">
-            <!-- Navigation Tabs -->
-            <ul class="nav nav-pills nav-fill bg-light p-1.5 rounded-pill mb-4 border" id="feedbackTabs" role="tablist">
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link {% if feedback_type != 'bug' %}active{% endif %} d-flex align-items-center justify-content-center gap-2" id="tab-review-btn" data-bs-toggle="pill" data-bs-target="#tab-review" type="button" role="tab">
-                        <img src="/static_base_icons?name=rate_review" style="width: 18px; height: 18px;">
-                        <span>{{ t('base.laisser_un_avis_temoignage', 'Laisser un Avis / Témoignage') }}</span>
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link {% if feedback_type == 'bug' %}active{% endif %} d-flex align-items-center justify-content-center gap-2" id="tab-bug-btn" data-bs-toggle="pill" data-bs-target="#tab-bug" type="button" role="tab">
-                        <img src="/static_base_icons?name=bug_report&fill=red" style="width: 18px; height: 18px;">
-                        <span>{{ t('base.signaler_un_bug', 'Signaler un Bug') }}</span>
-                    </button>
-                </li>
-            </ul>
-
-            <div class="tab-content" id="feedbackTabsContent">
-
-                <!-- TAB 1: REVIEW FORM -->
-                <div class="tab-pane fade {% if feedback_type != 'bug' %}show active{% endif %}" id="tab-review" role="tabpanel">
-                    <form id="feedbackReviewForm">
-                        <div class="form-field-card mb-4">
-                            <div class="form-field-label">
-                                <span class="d-flex align-items-center gap-1.5">
-                                    <img src="/static_base_icons?name=layers" style="width: 16px; height: 16px;">
-                                    <span>{{ t('base.composant_module_cible', 'Composant / Module Cible') }}</span>
-                                </span>
-                                <span class="badge bg-primary-subtle text-primary border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
-                            </div>
-                            <select id="reviewModuleSelect" class="form-select form-select-lg fw-bold text-dark fs-6">
-                                <option value="core" {% if target_mod == 'core' or not target_mod %}selected{% endif %}>{{ t('base.melodi_core_erp_moteur', '🔌 MELODI Core ERP (Moteur Principal)') }}</option>
-                                {% for m in modules %}
-                                    <option value="{{ m.name }}" {% if target_mod == m.name %}selected{% endif %}>📦 Module : {{ m.infos.title if m.infos else m.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div class="row g-3 mb-4">
-                            <div class="col-md-6">
-                                <div class="form-field-card h-100">
-                                    <div class="form-field-label">
-                                        <span class="d-flex align-items-center gap-1.5">
-                                            <img src="/static_base_icons?name=person" style="width: 16px; height: 16px;">
-                                            <span>{{ t('base.nom_pseudo', 'Nom / Pseudo') }}</span>
-                                        </span>
-                                        <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
-                                    </div>
-                                    <input type="text" id="reviewAuthorName" class="form-control" placeholder="ex: Jean Dupont" required>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="form-field-card h-100">
-                                    <div class="form-field-label">
-                                        <span class="d-flex align-items-center gap-1.5">
-                                            <img src="/static_base_icons?name=badge" style="width: 16px; height: 16px;">
-                                            <span>{{ t('base.poste_role', 'Poste / Rôle') }}</span>
-                                        </span>
-                                        <span class="text-muted x-small">{{ t('base.optionnel', 'Optionnel') }}</span>
-                                    </div>
-                                    <input type="text" id="reviewAuthorRole" class="form-control" placeholder="ex: Administrateur ERP / Lead Dev">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row g-3 mb-4">
-                            <div class="col-md-6">
-                                <div class="form-field-card h-100">
-                                    <div class="form-field-label">
-                                        <span class="d-flex align-items-center gap-1.5">
-                                            <img src="/static_base_icons?name=business" style="width: 16px; height: 16px;">
-                                            <span>{{ t('base.entreprise_organisation', 'Entreprise / Organisation') }}</span>
-                                        </span>
-                                        <span class="text-muted x-small">{{ t('base.optionnel', 'Optionnel') }}</span>
-                                    </div>
-                                    <input type="text" id="reviewAuthorCompany" class="form-control" placeholder="ex: Byt3Lab Inc.">
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="form-field-card h-100">
-                                    <div class="form-field-label">
-                                        <span class="d-flex align-items-center gap-1.5">
-                                            <img src="/static_base_icons?name=star" style="width: 16px; height: 16px;">
-                                            <span>{{ t('base.note_globale', 'Note Globale') }}</span>
-                                        </span>
-                                        <span class="badge bg-warning-subtle text-warning border rounded-pill px-2 py-0.5 x-small fw-bold" id="ratingScoreText">{{ t('base.5_5_excellent', '5/5 - Excellent') }}</span>
-                                    </div>
-                                    <div class="star-rating-wrapper">
-                                        <div class="star-rating-select" id="starRatingPicker">
-                                            <span class="star-item active" data-val="1">★</span>
-                                            <span class="star-item active" data-val="2">★</span>
-                                            <span class="star-item active" data-val="3">★</span>
-                                            <span class="star-item active" data-val="4">★</span>
-                                            <span class="star-item active" data-val="5">★</span>
-                                        </div>
-                                    </div>
-                                    <input type="hidden" id="reviewRatingInput" value="5">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="form-field-card mb-4">
-                            <div class="form-field-label">
-                                <span class="d-flex align-items-center gap-1.5">
-                                    <img src="/static_base_icons?name=edit_note" style="width: 16px; height: 16px;">
-                                    <span>{{ t('base.votre_avis_retour_d', 'Votre Avis & Retour d\'expérience') }}</span>
-                                </span>
-                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
-                            </div>
-                            <textarea id="reviewContent" class="form-control" rows="5" placeholder="Décrivez votre retour d'expérience, ce qui vous plaît, les performances et l'utilité du module..." required></textarea>
-                        </div>
-
-                        <div id="reviewAlert" class="alert d-none mb-4"></div>
-
-                        <div class="d-flex justify-content-end">
-                            <button type="submit" id="btnSubmitReview" class="btn btn-gradient-submit d-inline-flex align-items-center justify-content-center gap-2">
-                                <img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;">
-                                <span>{{ t('base.publier_l_avis_sur', 'Publier l\'avis sur le Hub') }}</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- TAB 2: BUG REPORT FORM -->
-                <div class="tab-pane fade {% if feedback_type == 'bug' %}show active{% endif %}" id="tab-bug" role="tabpanel">
-                    <form id="feedbackBugForm">
-                        <div class="form-field-card mb-4">
-                            <div class="form-field-label">
-                                <span class="d-flex align-items-center gap-1.5 text-danger">
-                                    <img src="/static_base_icons?name=bug_report&fill=red" style="width: 16px; height: 16px;">
-                                    <span>{{ t('base.composant_concerne_par_le', 'Composant Concerné par le Bug') }}</span>
-                                </span>
-                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
-                            </div>
-                            <select id="bugModuleSelect" class="form-select form-select-lg fw-bold text-dark fs-6">
-                                <option value="core" {% if target_mod == 'core' or not target_mod %}selected{% endif %}>{{ t('base.melodi_core_erp_moteur', '🔌 MELODI Core ERP (Moteur Principal)') }}</option>
-                                {% for m in modules %}
-                                    <option value="{{ m.name }}" {% if target_mod == m.name %}selected{% endif %}>📦 Module : {{ m.infos.title if m.infos else m.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div class="row g-3 mb-4">
-                            <div class="col-md-7">
-                                <div class="form-field-card h-100">
-                                    <div class="form-field-label">
-                                        <span class="d-flex align-items-center gap-1.5">
-                                            <img src="/static_base_icons?name=description" style="width: 16px; height: 16px;">
-                                            <span>{{ t('base.titre_resume_du_bug', 'Titre / Résumé du Bug') }}</span>
-                                        </span>
-                                        <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
-                                    </div>
-                                    <input type="text" id="bugTitleInput" class="form-control" placeholder="ex: Dysfonctionnement lors de l'export des factures..." required>
-                                </div>
-                            </div>
-                            <div class="col-md-5">
-                                <div class="form-field-card h-100">
-                                    <div class="form-field-label">
-                                        <span class="d-flex align-items-center gap-1.5">
-                                            <img src="/static_base_icons?name=email" style="width: 16px; height: 16px;">
-                                            <span>{{ t('base.email_de_contact', 'Email de Contact') }}</span>
-                                        </span>
-                                        <span class="text-muted x-small">{{ t('base.optionnel', 'Optionnel') }}</span>
-                                    </div>
-                                    <input type="email" id="bugEmailInput" class="form-control" placeholder="admin@exemple.com">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="form-field-card mb-4">
-                            <div class="form-field-label">
-                                <span class="d-flex align-items-center gap-1.5">
-                                    <img src="/static_base_icons?name=edit_note" style="width: 16px; height: 16px;">
-                                    <span>{{ t('base.description_detaillee_du_probleme', 'Description Détaillée du Problème') }}</span>
-                                </span>
-                                <span class="badge bg-danger-subtle text-danger border rounded-pill px-2 py-0.5 x-small">{{ t('base.requis', 'Requis') }}</span>
-                            </div>
-                            <textarea id="bugDescInput" class="form-control" rows="4" placeholder="Expliquez les étapes pour reproduire le bug, le résultat attendu et le résultat obtenu..." required></textarea>
-                        </div>
-
-                        <div class="form-field-card mb-4">
-                            <div class="form-field-label">
-                                <span class="d-flex align-items-center gap-1.5">
-                                    <img src="/static_base_icons?name=code" style="width: 16px; height: 16px;">
-                                    <span>{{ t('base.trace_d_erreur_extrait', 'Trace d\'Erreur / Extrait des Logs') }}</span>
-                                </span>
-                                <span class="text-muted x-small">{{ t('base.optionnel', 'Optionnel') }}</span>
-                            </div>
-                            <textarea id="bugLogInput" class="form-control font-monospace x-small" rows="3" placeholder="Collez ici le message d'erreur de la console ou des logs système..."></textarea>
-                        </div>
-
-                        <div id="bugAlert" class="alert d-none mb-4"></div>
-
-                        <div class="d-flex justify-content-end">
-                            <button type="submit" id="btnSubmitBug" class="btn btn-danger-submit d-inline-flex align-items-center justify-content-center gap-2">
-                                <img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;">
-                                <span>{{ t('base.envoyer_le_rapport_au', 'Envoyer le rapport au Hub') }}</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-            </div>
-
-            <!-- SUCCESS SCREEN (Hidden by default) -->
-            <div id="successScreen" class="text-center py-5 d-none">
-                <div class="mb-3 text-success">
-                    <img src="/static_base_icons?name=check_circle&fill=green" style="width: 64px; height: 64px;">
-                </div>
-                <h3 class="fw-bold text-dark mb-2" id="successTitle">{{ t('base.merci_pour_votre_retour', 'Merci pour votre retour !') }}</h3>
-                <p class="text-muted mb-4 max-w-md mx-auto" id="successMessage">{{ t('base.vos_donnees_ont_ete', 'Vos données ont été transmises avec succès au serveur Hub MELODI.') }}</p>
-                <div class="d-flex justify-content-center gap-3">
-                    <a href="/admin/base/modules" class="btn btn-outline-primary rounded-pill px-4 fw-bold d-inline-flex align-items-center gap-2">
-                        <img src="/static_base_icons?name=view_module" style="width: 18px; height: 18px;">
-                        <span>{{ t('base.retour_aux_modules', 'Retour aux Modules') }}</span>
-                    </a>
-                    <a href="/admin/base/add_module" class="btn btn-outline-secondary rounded-pill px-4 fw-bold d-inline-flex align-items-center gap-2">
-                        <img src="/static_base_icons?name=store" style="width: 18px; height: 18px;">
-                        <span>{{ t('base.magasin_hub', 'Magasin Hub') }}</span>
-                    </a>
-                </div>
-            </div>
-
-        </div>
-    </div>
+<div
+  id="feedback-app"
+  class="fb-container"
+  data-type="{{ feedback_type|default('review') }}"
+  data-mod="{{ target_mod|default('core') }}"
+  data-modules='{{ modules_options|tojson }}'
+>
+  <!-- Skeleton Loader initial (Zéro FOUC) -->
+  <div class="ds-card p-4">
+    <div class="ds-skeleton-line mb-3" style="width: 240px; height: 28px;"></div>
+    <div class="ds-skeleton-line mb-4" style="height: 44px;"></div>
+    <div class="ds-skeleton-line mb-3" style="height: 64px;"></div>
+    <div class="ds-skeleton-line mb-3" style="height: 110px;"></div>
+  </div>
 </div>
 
-<script type="module">
-    document.addEventListener('DOMContentLoaded', () => {
-        // Star Rating Picker
-        const starItems = document.querySelectorAll('#starRatingPicker .star-item');
-        const ratingInput = document.getElementById('reviewRatingInput');
-        const ratingScoreText = document.getElementById('ratingScoreText');
+<template id="tpl-base-feedback">
+  <div class="fb-container">
+    <!-- Barre supérieure : Retour + Serveur Hub -->
+    <div class="fb-topbar">
+      <button type="button" class="ds-btn ds-btn-sm ds-btn-outline d-inline-flex align-items-center gap-1" @click="goBack">
+        <img src="{{ _url('icons', {'name': 'arrow_back'}) }}" alt="" style="width: 16px; height: 16px;" />
+        <span>{{ t('base.retour', 'Retour') }}</span>
+      </button>
 
-        const ratingLabels = {
-            1: "1/5 - Médiocre",
-            2: "2/5 - Passable",
-            3: "3/5 - Moyen",
-            4: "4/5 - Bon",
-            5: "5/5 - Excellent"
-        };
+      <div class="fb-hub-pill">
+        <img src="{{ _url('icons', {'name': 'cloud_done', 'fill': '#4f46e5'}) }}" alt="" style="width: 16px; height: 16px;" />
+        <span>{{ t('base.serveur_hub', 'Serveur Hub :') }}</span>
+        <code>{{ hub_url|default('https://melodi.byt3lab.com') }}</code>
+      </div>
+    </div>
 
-        starItems.forEach(star => {
-            star.addEventListener('click', () => {
-                const val = parseInt(star.dataset.val);
-                ratingInput.value = val;
-                if (ratingScoreText) ratingScoreText.textContent = ratingLabels[val] || `${val}/5`;
-                starItems.forEach((s, idx) => {
-                    if (idx < val) s.classList.add('active');
-                    else s.classList.remove('active');
-                });
-            });
-        });
+    <!-- Carte Principale -->
+    <div class="ds-card overflow-hidden">
+      <!-- En-tête adaptatif -->
+      <div class="fb-hero">
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+          <div class="d-flex align-items-start gap-3">
+            <div class="fb-hero-icon" :class="{ 'is-bug': activeTab === 'bug' }">
+              <img :src="iconUrl(activeTab === 'bug' ? 'bug_report' : 'rate_review', activeTab === 'bug' ? '#dc2626' : '#4f46e5')" alt="" />
+            </div>
+            <div>
+              <span class="ds-badge ds-badge-primary mb-1 d-inline-flex align-items-center gap-1">
+                <img src="{{ _url('icons', {'name': 'send', 'fill': 'white'}) }}" alt="" style="width: 12px; height: 12px;" />
+                <span>{{ t('base.communication_hub_melodi', 'Communication Hub MELODI') }}</span>
+              </span>
+              <h1 class="h5 fw-bold mb-1">
+                [[ activeTab === 'bug' ? "{{ t('base.signaler_un_bug_au', 'Signaler un Bug au Hub') }}" : "{{ t('base.donner_un_avis_sur', 'Donner un Avis sur le Hub') }}" ]]
+              </h1>
+              <p class="small ds-text-muted mb-0">
+                {{ t('base.vos_retours_contribuent_directement', "Vos retours contribuent directement à l'amélioration de l'écosystème MELODI ERP pour toute la communauté.") }}
+              </p>
+            </div>
+          </div>
 
-        // Tab sync with title
-        const tabReviewBtn = document.getElementById('tab-review-btn');
-        const tabBugBtn = document.getElementById('tab-bug-btn');
-        const pageTitleText = document.getElementById('pageTitleText');
+          <div class="fb-target-chip">
+            <div class="fb-target-logo">
+              <img :src="selectedModLogo" alt="" onerror="this.onerror=null; this.src='/static/base/melodi.png';" />
+            </div>
+            <div>
+              <div class="small ds-text-muted" style="font-size: 0.7rem; text-transform: uppercase; font-weight: 700;">
+                {{ t('base.cible_selectionnee', 'Cible sélectionnée') }}
+              </div>
+              <div class="fw-bold small">[[ selectedModLabel ]]</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-        if (tabReviewBtn && tabBugBtn) {
-            tabReviewBtn.addEventListener('shown.bs.tab', () => {
-                pageTitleText.innerHTML = `<img src="/static_base_icons?name=rate_review" style="width: 28px; height: 28px;"> <span>Donner un Avis sur le Hub</span>`;
-            });
-            tabBugBtn.addEventListener('shown.bs.tab', () => {
-                pageTitleText.innerHTML = `<img src="/static_base_icons?name=bug_report&fill=red" style="width: 28px; height: 28px;"> <span>Signaler un Bug au Hub</span>`;
-            });
-        }
+      <div class="p-3 p-md-4">
+        <!-- Écran de succès -->
+        <div v-if="submitted" class="fb-success-box">
+          <div class="fb-success-icon">
+            <img src="{{ _url('icons', {'name': 'check_circle', 'fill': '#10b981'}) }}" alt="" />
+          </div>
+          <h2 class="h5 fw-bold mb-2">[[ successTitle ]]</h2>
+          <p class="ds-text-muted small mb-4">[[ successMessage ]]</p>
+          <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+            <button type="button" class="ds-btn ds-btn-primary d-inline-flex align-items-center justify-content-center gap-2" @click="resetForm">
+              <img src="{{ _url('icons', {'name': 'add', 'fill': 'white'}) }}" alt="" style="width: 16px; height: 16px;" />
+              <span>{{ t('base.nouveau_retour', 'Envoyer un autre retour') }}</span>
+            </button>
+            <a href="/admin/base/modules" class="ds-btn ds-btn-outline d-inline-flex align-items-center justify-content-center gap-2">
+              <img src="{{ _url('icons', {'name': 'apps'}) }}" alt="" style="width: 16px; height: 16px;" />
+              <span>{{ t('base.retour_aux_modules', 'Retour aux Modules') }}</span>
+            </a>
+            <a href="/admin/base/modules#/install" class="ds-btn ds-btn-outline d-inline-flex align-items-center justify-content-center gap-2">
+              <img src="{{ _url('icons', {'name': 'storefront'}) }}" alt="" style="width: 16px; height: 16px;" />
+              <span>{{ t('base.magasin_hub', 'Magasin Hub') }}</span>
+            </a>
+          </div>
+        </div>
 
-        // Handle Review Submission
-        const reviewForm = document.getElementById('feedbackReviewForm');
-        reviewForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btnSubmitReview');
-            const alertBox = document.getElementById('reviewAlert');
-            alertBox.classList.add('d-none');
+        <!-- Formulaire actif -->
+        <div v-else>
+          <!-- Onglets réactifs MelodiJS -->
+          <div class="fb-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              class="fb-tab-btn"
+              :class="{ active: activeTab === 'review' }"
+              @click="setTab('review')"
+            >
+              <img :src="iconUrl('rate_review', activeTab === 'review' ? 'white' : undefined)" alt="" />
+              <span>{{ t('base.laisser_un_avis_temoignage', 'Laisser un Avis') }}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="fb-tab-btn is-bug"
+              :class="{ active: activeTab === 'bug' }"
+              @click="setTab('bug')"
+            >
+              <img :src="iconUrl('bug_report', activeTab === 'bug' ? 'white' : '#dc2626')" alt="" />
+              <span>{{ t('base.signaler_un_bug', 'Signaler un Bug') }}</span>
+            </button>
+          </div>
 
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Envoi au Hub...`;
+          <!-- Alerte erreur -->
+          <div v-if="errorMsg" class="ds-alert ds-alert-danger d-flex align-items-center gap-2 mb-3">
+            <img src="{{ _url('icons', {'name': 'error', 'fill': '#ef4444'}) }}" alt="" style="width: 18px; height: 18px;" />
+            <span>[[ errorMsg ]]</span>
+          </div>
 
-            const payload = {
-                author_name: document.getElementById('reviewAuthorName').value.trim(),
-                author_role: document.getElementById('reviewAuthorRole').value.trim(),
-                author_company: document.getElementById('reviewAuthorCompany').value.trim(),
-                rating: ratingInput.value,
-                content: document.getElementById('reviewContent').value.trim(),
-                module_slug: document.getElementById('reviewModuleSelect').value
-            };
+          <!-- Sélecteur de composant commun aux 2 formulaires -->
+          <div class="fb-field-group mb-3">
+            <div class="fb-field-head">
+              <label for="fbTargetSelect">
+                <img :src="iconUrl(activeTab === 'bug' ? 'bug_report' : 'layers', activeTab === 'bug' ? '#dc2626' : '#4f46e5')" alt="" />
+                <span>
+                  [[ activeTab === 'bug' ? "{{ t('base.composant_concerne_par_le', 'Composant Concerné par le Bug') }}" : "{{ t('base.composant_module_cible', 'Composant / Module Cible') }}" ]]
+                </span>
+              </label>
+              <span class="ds-badge ds-badge-primary">{{ t('base.requis', 'Requis') }}</span>
+            </div>
+            <select id="fbTargetSelect" class="ds-select w-100 fw-semibold" v-model="targetMod" @change="onModChange">
+              <option value="core">{{ t('base.melodi_core_erp_moteur', 'MELODI Core ERP (Moteur Principal)') }}</option>
+              <option v-for="m in modules" :key="m.name" :value="m.name">[[ m.title ]] ([[ m.name ]])</option>
+            </select>
+          </div>
 
-            try {
-                const res = await fetch('/api/admin/base/hub/submit-testimonial', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
+          <!-- ONGLET 1 : AVIS / TÉMOIGNAGE -->
+          <form v-if="activeTab === 'review'" @submit.prevent="submitReview">
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6">
+                <div class="fb-field-group h-100">
+                  <div class="fb-field-head">
+                    <label for="fbAuthorName">
+                      <img src="{{ _url('icons', {'name': 'person'}) }}" alt="" />
+                      <span>{{ t('base.nom_pseudo', 'Nom / Pseudo') }}</span>
+                    </label>
+                    <span class="ds-badge ds-badge-danger">{{ t('base.requis', 'Requis') }}</span>
+                  </div>
+                  <input id="fbAuthorName" type="text" class="ds-input w-100" v-model="review.author_name" placeholder="ex: Jean Dupont" required />
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="fb-field-group h-100">
+                  <div class="fb-field-head">
+                    <label for="fbAuthorRole">
+                      <img src="{{ _url('icons', {'name': 'badge'}) }}" alt="" />
+                      <span>{{ t('base.poste_role', 'Poste / Rôle') }}</span>
+                    </label>
+                    <span class="small ds-text-muted">{{ t('base.optionnel', 'Optionnel') }}</span>
+                  </div>
+                  <input id="fbAuthorRole" type="text" class="ds-input w-100" v-model="review.author_role" placeholder="ex: Administrateur ERP" />
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="fb-field-group h-100">
+                  <div class="fb-field-head">
+                    <label for="fbAuthorCompany">
+                      <img src="{{ _url('icons', {'name': 'domain'}) }}" alt="" />
+                      <span>{{ t('base.entreprise_organisation', 'Entreprise / Organisation') }}</span>
+                    </label>
+                    <span class="small ds-text-muted">{{ t('base.optionnel', 'Optionnel') }}</span>
+                  </div>
+                  <input id="fbAuthorCompany" type="text" class="ds-input w-100" v-model="review.author_company" placeholder="ex: Byt3Lab" />
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="fb-field-group h-100">
+                  <div class="fb-field-head">
+                    <label>
+                      <img src="{{ _url('icons', {'name': 'star', 'fill': '#f59e0b'}) }}" alt="" />
+                      <span>{{ t('base.note_globale', 'Note Globale') }}</span>
+                    </label>
+                    <span class="ds-badge ds-badge-warning">[[ ratingLabel ]]</span>
+                  </div>
+                  <div class="fb-stars-picker">
+                    <button
+                      v-for="star in starsRange"
+                      :key="star"
+                      type="button"
+                      class="fb-star-btn"
+                      @click="setRating(star)"
+                      :aria-label="star + '/5'"
+                    >
+                      <img :src="starIcon(star)" alt="" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-                if (res.ok) {
-                    showSuccessScreen("Avis transmis avec succès !", data.message || "Votre avis sera publié sur le Hub après modération.");
-                } else {
-                    alertBox.className = "alert alert-danger d-block";
-                    alertBox.textContent = data.error || "Erreur lors de l'envoi de l'avis.";
-                    btn.disabled = false;
-                    btn.innerHTML = `<img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;"> <span>Publier l'avis sur le Hub</span>`;
-                }
-            } catch (err) {
-                alertBox.className = "alert alert-danger d-block";
-                alertBox.textContent = "Erreur système : " + err.message;
-                btn.disabled = false;
-                btn.innerHTML = `<img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;"> <span>Publier l'avis sur le Hub</span>`;
-            }
-        });
+            <div class="fb-field-group mb-3">
+              <div class="fb-field-head">
+                <label for="fbReviewContent">
+                  <img src="{{ _url('icons', {'name': 'edit'}) }}" alt="" />
+                  <span>{{ t('base.votre_avis_retour_d', "Votre Avis & Retour d'expérience") }}</span>
+                </label>
+                <span class="ds-badge ds-badge-danger">{{ t('base.requis', 'Requis') }}</span>
+              </div>
+              <textarea
+                id="fbReviewContent"
+                class="ds-textarea w-100"
+                rows="4"
+                v-model="review.content"
+                placeholder="Décrivez votre retour d'expérience, les performances et l'utilité du module..."
+                required
+              ></textarea>
+            </div>
 
-        // Handle Bug Report Submission
-        const bugForm = document.getElementById('feedbackBugForm');
-        bugForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btnSubmitBug');
-            const alertBox = document.getElementById('bugAlert');
-            alertBox.classList.add('d-none');
+            <div class="fb-form-actions">
+              <button type="submit" class="ds-btn ds-btn-primary" :disabled="submitting">
+                <img src="{{ _url('icons', {'name': 'send', 'fill': 'white'}) }}" alt="" style="width: 17px; height: 17px;" />
+                <span>{{ t('base.publier_l_avis_sur', "Publier l'avis sur le Hub") }}</span>
+              </button>
+            </div>
+          </form>
 
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Envoi au Hub...`;
+          <!-- ONGLET 2 : SIGNALEMENT DE BUG -->
+          <form v-else @submit.prevent="submitBug">
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-7">
+                <div class="fb-field-group h-100">
+                  <div class="fb-field-head">
+                    <label for="fbBugTitle">
+                      <img src="{{ _url('icons', {'name': 'description'}) }}" alt="" />
+                      <span>{{ t('base.titre_resume_du_bug', 'Titre / Résumé du Bug') }}</span>
+                    </label>
+                    <span class="ds-badge ds-badge-danger">{{ t('base.requis', 'Requis') }}</span>
+                  </div>
+                  <input id="fbBugTitle" type="text" class="ds-input w-100" v-model="bug.title" placeholder="ex: Erreur lors de l'export PDF..." required />
+                </div>
+              </div>
+              <div class="col-12 col-md-5">
+                <div class="fb-field-group h-100">
+                  <div class="fb-field-head">
+                    <label for="fbBugEmail">
+                      <img src="{{ _url('icons', {'name': 'mail'}) }}" alt="" />
+                      <span>{{ t('base.email_de_contact', 'Email de Contact') }}</span>
+                    </label>
+                    <span class="small ds-text-muted">{{ t('base.optionnel', 'Optionnel') }}</span>
+                  </div>
+                  <input id="fbBugEmail" type="email" class="ds-input w-100" v-model="bug.contact_email" placeholder="admin@exemple.com" />
+                </div>
+              </div>
+            </div>
 
-            const payload = {
-                title: document.getElementById('bugTitleInput').value.trim(),
-                contact_email: document.getElementById('bugEmailInput').value.trim(),
-                description: document.getElementById('bugDescInput').value.trim(),
-                log_extract: document.getElementById('bugLogInput').value.trim(),
-                module_slug: document.getElementById('bugModuleSelect').value
-            };
+            <div class="fb-field-group mb-3">
+              <div class="fb-field-head">
+                <label for="fbBugDesc">
+                  <img src="{{ _url('icons', {'name': 'edit'}) }}" alt="" />
+                  <span>{{ t('base.description_detaillee_du_probleme', 'Description Détaillée du Problème') }}</span>
+                </label>
+                <span class="ds-badge ds-badge-danger">{{ t('base.requis', 'Requis') }}</span>
+              </div>
+              <textarea
+                id="fbBugDesc"
+                class="ds-textarea w-100"
+                rows="4"
+                v-model="bug.description"
+                placeholder="Étapes pour reproduire le bug, résultat attendu et résultat obtenu..."
+                required
+              ></textarea>
+            </div>
 
-            try {
-                const res = await fetch('/api/admin/base/hub/report-bug', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
+            <div class="fb-field-group mb-3">
+              <div class="fb-field-head">
+                <label for="fbBugLogs">
+                  <img src="{{ _url('icons', {'name': 'code'}) }}" alt="" />
+                  <span>{{ t('base.trace_d_erreur_extrait', "Trace d'Erreur / Extrait des Logs") }}</span>
+                </label>
+                <span class="small ds-text-muted">{{ t('base.optionnel', 'Optionnel') }}</span>
+              </div>
+              <textarea
+                id="fbBugLogs"
+                class="ds-textarea w-100 font-monospace small"
+                rows="3"
+                v-model="bug.log_extract"
+                placeholder="Collez ici les logs console ou traceback serveur..."
+              ></textarea>
+            </div>
 
-                if (res.ok) {
-                    showSuccessScreen("Rapport de bug transmis !", data.message || "Merci. Notre équipe examinera votre signalement rapidement.");
-                } else {
-                    alertBox.className = "alert alert-danger d-block";
-                    alertBox.textContent = data.error || "Erreur lors de l'envoi du rapport.";
-                    btn.disabled = false;
-                    btn.innerHTML = `<img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;"> <span>Envoyer le rapport au Hub</span>`;
-                }
-            } catch (err) {
-                alertBox.className = "alert alert-danger d-block";
-                alertBox.textContent = "Erreur système : " + err.message;
-                btn.disabled = false;
-                btn.innerHTML = `<img src="/static_base_icons?name=send&fill=white" style="width: 18px; height: 18px;"> <span>Envoyer le rapport au Hub</span>`;
-            }
-        });
-
-        function showSuccessScreen(title, msg) {
-            document.getElementById('feedbackTabs').classList.add('d-none');
-            document.getElementById('feedbackTabsContent').classList.add('d-none');
-            document.getElementById('successTitle').textContent = title;
-            document.getElementById('successMessage').textContent = msg;
-            document.getElementById('successScreen').classList.remove('d-none');
-        }
-    });
-</script>
+            <div class="fb-form-actions">
+              <button type="submit" class="ds-btn ds-btn-danger" :disabled="submitting">
+                <img src="{{ _url('icons', {'name': 'send', 'fill': 'white'}) }}" alt="" style="width: 17px; height: 17px;" />
+                <span>{{ t('base.envoyer_le_rapport_au', 'Envoyer le rapport au Hub') }}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
