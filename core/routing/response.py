@@ -143,9 +143,12 @@ class Response:
         return await page.render(inject_permissions=inject_permissions)
 
     def render_json(self, data: dict, status_code: int | None = None):
+        res = jsonify(data)
         if status_code is not None:
             self.status = status_code
-        return jsonify(data)
+            if hasattr(res, "status_code"):
+                res.status_code = status_code
+        return res
 
     def redirect(self, location: str):
         return redirect(location)
@@ -187,7 +190,10 @@ class Response:
         if status is not None:
             self.status = status
         try:
-            return jsonify(data)
+            res = jsonify(data)
+            if status is not None and hasattr(res, "status_code"):
+                res.status_code = status
+            return res
         except RuntimeError:
             import json
             return json.dumps(data)

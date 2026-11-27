@@ -52,8 +52,9 @@ class BackupService:
 
     @staticmethod
     def _now_stamp() -> tuple[str, str]:
+        import uuid
         now = datetime.now(timezone.utc)
-        return now.strftime("%Y%m%d_%H%M%S"), now.isoformat()
+        return f"{now.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}", now.isoformat()
 
     def _read_module_version(self, module_name: str) -> str:
         infos_path = self.root_dir / "modules" / module_name / "infos.json"
@@ -584,6 +585,14 @@ class BackupService:
                     tmp_target = sqlite_path.with_suffix(".db.restore_tmp")
                     tmp_target.write_bytes(raw_bytes)
                     os.replace(tmp_target, sqlite_path)
+                    # Supprimer les journaux WAL/SHM obsolètes afin d'éviter la réapplication de l'ancien état
+                    for suffix in ("-wal", "-shm"):
+                        wal_file = Path(f"{sqlite_path}{suffix}")
+                        if wal_file.exists():
+                            try:
+                                wal_file.unlink()
+                            except OSError:
+                                pass
 
                 await asyncio.to_thread(_restore_sqlite)
                 return {

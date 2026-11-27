@@ -96,8 +96,8 @@
           </thead>
           <tbody>
             <tr v-for="s in servers" :key="s.id">
-              <td data-label="{{ t('local_servers.th_node', 'Nœud / Terminal') }}" class="fw-semibold">[[ s.name || s.server_code ]]</td>
-              <td data-label="{{ t('local_servers.th_code', 'Code') }}"><span class="ds-badge ds-badge-neutral font-monospace">[[ s.server_code ]]</span></td>
+              <td data-label="{{ t('local_servers.th_node', 'Nœud / Terminal') }}" class="fw-semibold">[[ s.name || s.code || s.server_code ]]</td>
+              <td data-label="{{ t('local_servers.th_code', 'Code') }}"><span class="ds-badge ds-badge-neutral font-monospace">[[ s.code || s.server_code || '—' ]]</span></td>
               <td data-label="{{ t('local_servers.th_status', 'Statut') }}">
                 <span class="ds-badge ds-badge-dot" :class="s.status === 'active' ? 'ds-badge-success' : 'ds-badge-danger'">
                   [[ s.status === 'active' ? '{{ t('local_servers.status_active', 'Actif') }}' : '{{ t('local_servers.status_revoked', 'Révoqué') }}' ]]

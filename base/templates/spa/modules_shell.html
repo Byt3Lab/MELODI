@@ -1877,7 +1877,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
         <h2 class="h4 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">Sauvegardes de Versions &amp; Rollback</h2>
-        <p class="text-muted small mb-0">Créez des instantanés de vos modules, du Core MELODI ou de la base de données PostgreSQL avant toute mise à jour, puis restaurez vers une version antérieure ou ultérieure.</p>
+        <p class="text-muted small mb-0">Créez des instantanés de vos modules, du Core MELODI ou de la base de données {% if config is defined and config and config.SERVER_MODE == "local" %}SQLite{% else %}PostgreSQL{% endif %} avant toute mise à jour, puis restaurez vers une version antérieure ou ultérieure.</p>
       </div>
       <div class="d-flex gap-2">
         <button type="button" class="ds-btn ds-btn-outline-secondary" @click="loadBackups" :disabled="loading">

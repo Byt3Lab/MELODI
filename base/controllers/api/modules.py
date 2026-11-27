@@ -1,5 +1,6 @@
 from core.routing.request import Request
 from core.routing.response import Response
+from core.routing.decorator import require_permission
 from base.services.module_service import ModuleService
 from core.routing import Request, Response
 from core.module.module_manager import ModuleManager
@@ -211,6 +212,8 @@ class ModulesAPIController:
     @staticmethod
     async def on_module_api(request: Request, response: Response):
         mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
+        if not mod:
+            return response.render_json({"success": False, "error": "Nom du module ('mod') requis."}, status_code=400)
         success = await request.app.module_manager.on_module(mod)
         if success:
             request.app.reload()
@@ -230,6 +233,8 @@ class ModulesAPIController:
     async def activate_cascade_api(request: Request, response: Response):
         """Active un module et toutes ses dépendances requises inactives."""
         mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
+        if not mod:
+            return response.render_json({"success": False, "error": "Nom du module ('mod') requis."}, status_code=400)
         success, message, activated = await request.app.module_manager.on_module_with_dependencies(mod)
         if success:
             request.app.reload()
@@ -368,6 +373,8 @@ class ModulesAPIController:
     @staticmethod
     async def off_module_api(request: Request, response: Response):
         mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
+        if not mod:
+            return response.render_json({"success": False, "error": "Nom du module ('mod') requis."}, status_code=400)
         await request.app.module_manager.off_module(mod)
         request.app.reload()
         return response.render_json({"success": True, "module": mod})
@@ -375,6 +382,8 @@ class ModulesAPIController:
     @staticmethod
     async def remove_module_api(request: Request, response: Response):
         mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
+        if not mod:
+            return response.render_json({"success": False, "error": "Nom du module ('mod') requis."}, status_code=400)
         module_service = ModuleService(module=request.module)
         success, message = await module_service.remove_module(mod)
         if success:

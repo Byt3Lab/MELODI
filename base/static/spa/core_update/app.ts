@@ -184,7 +184,7 @@ function startCoreUpdateApp() {
         this.logMsg(`Interrogation du Hub (${this.hubUrl}) pour les releases Core (${plat})...`, 'process');
 
         try {
-          const data = await window.melodi.api.get('/api/admin/base/hub/check-updates', {
+          const data = await window.melodi.api.get('/api/base/hub/check-updates', {
             params: { target_platform: plat },
             cache: { strategy: 'network-only' },
             notifyOnError: false,
