@@ -106,6 +106,12 @@ graph TD
 - **Services** : `MediaService` (opérations CRUD, téléchargements, quotas) et `MediaResolver` (résolution batch d'URLs publiques pour éviter les requêtes N+1).
 - **Communication** : Expose les actions de hooks `get_media_info`, `get_media_url`, et `resolve_media_batch`.
 
+### 3.7 `melodi_supervisor_center` & `melodi_supervisor_instance` — Supervision & Déploiement Multi-Instances (Central)
+- **Rôle** : Orchestration centralisée et sécurisée de plusieurs déploiements MELODI de type `central` (sur un même serveur ou sur plusieurs serveurs). Les serveurs de type `local` (POS/Edge) restent gérés par leur serveur central via `LocalServerService`.
+- **`melodi_supervisor_center`** : Registre de flotte, clusters optionnels, catalogue d'artefacts `.zip` vérifiés (SHA-256 + anti-Zip-Slip), déploiements progressifs (**Rolling Update** + **Circuit Breaker** basé sur `boot_ts`), révocation d'instances et journal d'audit.
+- **`melodi_supervisor_instance`** : Agent embarqué qui s'enrôle par jeton OTP (TTL 15 min), bascule automatiquement `app.supervision_mode = "managed"` (verrouillant en `403` les routes admin locales de mise à jour de modules, Core, langues, Hub et redémarrage), puis exécute les mises à jour exclusivement via les Action Hooks privilégiés de `base` (`base.supervisor_*`).
+- **Sécurité Zero-Trust** : Chiffrement Fernet au repos des secrets, signature **HMAC-SHA256** + fenêtre temporelle ±60s + nonces anti-replay sur chaque requête agent, signature HMAC des manifestes, et HTTPS obligatoire en production.
+
 ---
 
 ## 4. Tableau Récapitulatif
@@ -114,6 +120,8 @@ graph TD
 | :--- | :--- | :--- | :--- |
 | **`melodi_ws`** | Infrastructure | `httpx>=0.25.0` | Serveur et diffusion d'événements temps réel. |
 | **`melodi_pm`** | Infrastructure | `psutil>=5.9.0` | Supervision et métriques des processus système. |
+| **`melodi_supervisor_center`** | Infrastructure | (aucune) | Orchestrateur central sécurisé de flotte multi-instances MELODI (`central`). |
+| **`melodi_supervisor_instance`** | Infrastructure | (aucune) | Agent sécurisé d'instance (`managed`) consommant les Action Hooks `base.supervisor_*`. |
 | **`melodi_contacts`** | Référentiel / CRM | (aucune) | Carnet de contacts universel multi-rôles. |
 | **`melodi_branches`** | Organisation | (aucune) | Multi-agences, filiales et affectations d'utilisateurs. |
 | **`melodi_currency`** | Économie | (aucune) | Devises et cours de change dynamiques. |

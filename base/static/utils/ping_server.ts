@@ -4,7 +4,9 @@ class PingSever {
         this.desable_page = options.desable_page !== undefined ? options.desable_page : true;
         this.await_connexion = options.await_connexion !== undefined ? options.await_connexion : true;
         this.max_ping = options.max_ping || 30;
-        this.interval = options.interval || 2000;
+        this.interval = options.interval || 1000;
+        this.initial_boot_id = options.initial_boot_id || null;
+        this.initial_boot_ts = options.initial_boot_ts !== undefined && options.initial_boot_ts !== null ? Number(options.initial_boot_ts) : null;
         this.message = options.message || "Opération en cours. Redémarrage de Melodi, veuillez patienter...";
     }
 
@@ -13,6 +15,16 @@ class PingSever {
             this._desable_page(this.message);
         }
         await this.do_fetch(callbackSuccess, callbackError);
+    }
+
+    _isNewBoot(data) {
+        if (this.initial_boot_ts !== null && !Number.isNaN(this.initial_boot_ts)) {
+            return !!(data && typeof data.boot_ts === "number" && data.boot_ts > this.initial_boot_ts);
+        }
+        if (this.initial_boot_id) {
+            return !!(data && data.boot_id && data.boot_id !== this.initial_boot_id);
+        }
+        return true;
     }
 
     async do_fetch(callbackSuccess, callbackError) {
@@ -25,15 +37,18 @@ class PingSever {
 
         async function handler() {
             try {
-                const res = await fetch("/api/base/ping");
+                const res = await fetch("/api/base/ping", { cache: "no-store" });
                 if (res.status === 200) {
-                    if (self.desable_page) {
-                        self._enable_page();
+                    const data = await res.json().catch(() => null);
+                    if (self._isNewBoot(data)) {
+                        if (self.desable_page) {
+                            self._enable_page();
+                        }
+                        if (typeof callbackSuccess === "function") {
+                            callbackSuccess(data);
+                        }
+                        return true;
                     }
-                    if (typeof callbackSuccess === "function") {
-                        callbackSuccess();
-                    }
-                    return true;
                 }
             } catch (err) {
                 // Network error expected while server is restarting
@@ -54,7 +69,7 @@ class PingSever {
         }
 
         // Wait a tiny bit before starting the ping loops to let the server actually shut down
-        setTimeout(handler, 1000);
+        setTimeout(handler, 800);
     }
 
     _desable_page(message) {

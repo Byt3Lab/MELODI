@@ -218,11 +218,13 @@ SIDEBAR MOBILE (Offcanvas / Drawer)
 
     <div class="offcanvas-body ds-offcanvas-body p-0 d-flex flex-column">
         <div class="px-3 pt-3 pb-2 border-bottom border-secondary">
-            <div class="position-relative">
-                <input type="search" id="mobileMenuSearch" class="ds-input ds-input-sm w-100 ps-4 mobile-menu-search-input"
+            <div class="ds-input-icon-wrapper">
+                <span class="ds-input-icon" aria-hidden="true">
+                    <img src="{{ _url('icons', {'name': 'search', 'fill': '#cbd5e1'}) }}" alt="" style="width:15px;height:15px;">
+                </span>
+                <input type="search" id="mobileMenuSearch" class="ds-input ds-input-sm ds-input-with-icon w-100 mobile-menu-search-input"
                     placeholder="{{ t('base.rechercher_menu', 'Rechercher un menu...') }}"
                     aria-label="{{ t('base.rechercher_menu', 'Rechercher un menu...') }}">
-                <img src="{{ _url('icons', {'name': 'search', 'fill': '#cbd5e1'}) }}" alt="" aria-hidden="true" class="position-absolute top-50 start-0 translate-middle-y ms-2" style="width:15px;height:15px;pointer-events:none;">
             </div>
         </div>
         <nav class="sidebar-menu ds-sidebar-menu" aria-label="{{ t('base.navigation_mobile', 'Navigation mobile') }}">

@@ -242,6 +242,11 @@ class SettingsAPIController:
                 except Exception:
                     pass
 
+            if hasattr(request.app, "soft_reload"):
+                await request.app.soft_reload()
+            if hasattr(request.app, "bump_config_version"):
+                await request.app.bump_config_version()
+
             return response.send_json({"success": True, "message": "Paramètres enregistrés avec succès"})
         except Exception as e:
             return response.send_json({"success": False, "error": str(e)}, status=500)
@@ -279,6 +284,8 @@ class SettingsAPIController:
 
             if hasattr(request.app, "default_global_template_context"):
                 request.app.default_global_template_context["org_logo_path"] = logo_url
+            if hasattr(request.app, "bump_config_version"):
+                await request.app.bump_config_version()
 
             return response.send_json({
                 "success": True,
@@ -323,6 +330,8 @@ class SettingsAPIController:
 
             if hasattr(request.app, "default_global_template_context"):
                 request.app.default_global_template_context["org_favicon_url"] = fav_url
+            if hasattr(request.app, "bump_config_version"):
+                await request.app.bump_config_version()
 
             return response.send_json({
                 "success": True,

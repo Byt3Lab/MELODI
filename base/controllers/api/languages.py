@@ -50,6 +50,10 @@ class LanguagesAPIController:
     @staticmethod
     async def upload_language_zip_api(request: Request, response: Response):
         """Installation manuelle via upload d'archive ZIP."""
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "L'installation de pack de langue")
+
         files = request.files
         file_storage = files.get("file")
         form = request.form
@@ -81,6 +85,10 @@ class LanguagesAPIController:
     @staticmethod
     async def install_from_hub_api(request: Request, response: Response):
         """Télécharge et installe une langue directement depuis le Hub."""
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "L'installation de langue depuis le Hub")
+
         body = request.json or {}
         download_url = body.get("download_url")
         target_module = body.get("module")
@@ -103,6 +111,10 @@ class LanguagesAPIController:
     @staticmethod
     async def delete_language_api(request: Request, response: Response):
         """Supprime une langue d'un module."""
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "La suppression d'un pack de langue")
+
         body = request.json or {}
         module_name = body.get("module") or request.query.get("module")
         lang_code = body.get("code") or request.query.get("code")

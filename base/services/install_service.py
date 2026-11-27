@@ -5,6 +5,15 @@ import json
 import os
 
 class InstallService(Service):
+    def _schedule_auto_restart_if_supervised(self, delay: float = 0.8) -> bool:
+        """Déclenche un redémarrage automatique si le processus est supervisé par scripts/start.py."""
+        if str(os.environ.get("MELODI_SUPERVISED_BY_STARTER", "")).strip() != "1":
+            return False
+        if hasattr(self.app, "schedule_restart"):
+            self.app.schedule_restart(delay=delay)
+            return True
+        return False
+
     async def pair_central(self, data: dict | None) -> dict:
         """
         Contacte le serveur central pour valider les identifiants administrateur et récupérer la clé API.
@@ -151,7 +160,8 @@ class InstallService(Service):
         except Exception as e:
             return self.response(data={"message": f"Erreur lors du verrouillage de l'installation: {str(e)}"}, status_code=500)
 
-        return self.response(data={"message": "Serveur Local installé avec succès !", "state": "installed"}, status_code=200)
+        auto_restarting = self._schedule_auto_restart_if_supervised(delay=0.8)
+        return self.response(data={"message": "Serveur Local installé avec succès !", "state": "installed", "auto_restarting": auto_restarting}, status_code=200)
 
     async def install(self, data: dict | None) -> dict:
         if not data:
@@ -270,7 +280,8 @@ class InstallService(Service):
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de l'écriture du lock: {str(e)}"}, status_code=500)
 
-        return self.response(data={"message": "ok", "state": "restart_for_finish"}, status_code=200)
+        auto_restarting = self._schedule_auto_restart_if_supervised(delay=0.8)
+        return self.response(data={"message": "ok", "state": "restart_for_finish", "auto_restarting": auto_restarting}, status_code=200)
 
     async def finalize_install(self) -> dict:
         if getattr(self.app, "booted_mode", None) != "finish_install":
@@ -404,7 +415,8 @@ class InstallService(Service):
         except Exception as e:
             return self.response(data={"message": f"Erreur lors du verrouillage: {str(e)}"}, status_code=500)
 
-        return self.response(data={"message": "ok", "state": "restart_for_erp"}, status_code=200)
+        auto_restarting = self._schedule_auto_restart_if_supervised(delay=0.8)
+        return self.response(data={"message": "ok", "state": "restart_for_erp", "auto_restarting": auto_restarting}, status_code=200)
     
     def validate_form_data(self, data: dict) -> bool:
         required_db_fields = ['provider', 'user', 'password', 'host', 'port', 'name']

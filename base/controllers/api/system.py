@@ -13,6 +13,9 @@ class SystemAPIController:
             "status": "API is working!",
             "booted_mode": getattr(app, "booted_mode", "installer"),
             "boot_id": getattr(app, "boot_id", None),
+            "boot_ts": getattr(app, "boot_ts", None),
+            "config_version": getattr(app, "_local_config_version", None),
+            "supervision_mode": getattr(app, "supervision_mode", "standalone"),
             "is_installed": config.is_installed() if config else False,
             "is_finish_install": config.is_finish_install() if config else False,
         }), 200
@@ -161,6 +164,10 @@ class SystemAPIController:
 
     @staticmethod
     async def restart_server(request: Request, response: Response):
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "Le redémarrage manuel du serveur")
+
         pm_enabled = getattr(request.app.config, "PROCESS_MANAGER_ENABLED", None)
         if pm_enabled is None:
             pm_enabled = getattr(request.app.config, "SIDECAR_ENABLED", "true")
@@ -170,8 +177,22 @@ class SystemAPIController:
                 "message": "Le Process Manager est désactivé. Le rechargement du serveur via le tableau de bord n'est pas disponible. Veuillez effectuer cette opération directement sur le serveur."
             }), 400
 
-        res = request.app.reload()
-        return response.render_json(res)
+        res = request.app.schedule_restart() if hasattr(request.app, "schedule_restart") else request.app.reload()
+        return response.render_json(res), 200
+
+    @staticmethod
+    async def soft_reload_server(request: Request, response: Response):
+        if not hasattr(request.app, "soft_reload"):
+            return response.render_json({
+                "status": "error",
+                "message": "Soft reload non supporté sur cette instance."
+            }), 501
+        await request.app.soft_reload()
+        version = await request.app.bump_config_version() if hasattr(request.app, "bump_config_version") else None
+        return response.render_json({
+            "status": "reloaded",
+            "config_version": version,
+        }), 200
 
     @staticmethod
     async def stop_server(request: Request, response: Response):

@@ -90,11 +90,15 @@ class ModulesAPIController:
             "success": True,
             "data": result,
             "modules": result,
-            "modules_len": len(result)
+            "modules_len": len(result),
+            "supervision_mode": getattr(request.app, "supervision_mode", "standalone"),
         })
 
     @staticmethod
     async def upload_module_to_install(request: Request, response: Response):
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "L'installation de module")
         return await ModulesAPIController._install(request, response, options={})
 
     @staticmethod
@@ -176,6 +180,10 @@ class ModulesAPIController:
 
     @staticmethod
     async def upload_core_to_update(request: Request, response: Response):
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "La mise à jour du Core")
+
         if is_core_update_blocked(request.app):
             error_msg = request.module.t(
                 "base.docker_core_update_blocked",
@@ -211,6 +219,10 @@ class ModulesAPIController:
 
     @staticmethod
     async def on_module_api(request: Request, response: Response):
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "L'activation d'un module")
+
         mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
         if not mod:
             return response.render_json({"success": False, "error": "Nom du module ('mod') requis."}, status_code=400)
@@ -232,6 +244,10 @@ class ModulesAPIController:
     @staticmethod
     async def activate_cascade_api(request: Request, response: Response):
         """Active un module et toutes ses dépendances requises inactives."""
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "L'activation en cascade")
+
         mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
         if not mod:
             return response.render_json({"success": False, "error": "Nom du module ('mod') requis."}, status_code=400)
@@ -372,6 +388,10 @@ class ModulesAPIController:
 
     @staticmethod
     async def off_module_api(request: Request, response: Response):
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "La désactivation d'un module")
+
         mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
         if not mod:
             return response.render_json({"success": False, "error": "Nom du module ('mod') requis."}, status_code=400)
@@ -381,6 +401,10 @@ class ModulesAPIController:
 
     @staticmethod
     async def remove_module_api(request: Request, response: Response):
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "La suppression d'un module")
+
         mod = request.params.get("mod") or request.query.get("mod") or (request.json or {}).get("mod")
         if not mod:
             return response.render_json({"success": False, "error": "Nom du module ('mod') requis."}, status_code=400)
@@ -394,6 +418,10 @@ class ModulesAPIController:
     @staticmethod
     async def bulk_action_api(request: Request, response: Response):
         """POST /api/base/modules/bulk-action"""
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "Les actions en masse sur les modules")
+
         body = request.json or {}
         action = body.get("action")
         module_names = body.get("modules") or []

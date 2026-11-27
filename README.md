@@ -264,6 +264,14 @@ Consultez [AGENTS.md](AGENTS.md) pour les règles architecturales détaillées e
 
 ---
 
+## 🔄 Redémarrage à chaud, Rechargement doux & Supervision Multi-Instances
+
+- **Mini-Superviseur intégré (`scripts/start.py`)** : relance automatiquement le serveur (`main.py` ou `hypercorn`) sur `schedule_restart()` (exit code `42` ou `storage/.restart_requested`) avec génération d'un `boot_ts`/`boot_id` strictement croissant partagé entre tous les workers (Linux, macOS, Windows, Docker).
+- **Soft Reload multi-workers (`app.soft_reload()`)** : synchronisation sans coupure des paramètres, thèmes, backends et cache RBAC via `system_config_version` en base de données (`before_request` throttlé hors `/static/`).
+- **Orchestration multi-serveurs (`melodi_supervisor_center` & `melodi_supervisor_instance`)** : gestion centralisée sécurisée (OTP usage unique, HMAC-SHA256 + timestamp ±60s + nonces anti-replay, chiffrement Fernet, SHA-256 + anti-Zip-Slip, Rolling Update + Circuit Breaker) des instances MELODI centrales. Une fois pairé, `melodi_supervisor_instance` passe automatiquement `app.supervision_mode = "managed"` et applique les mises à jour via les Action Hooks `base.supervisor_*`.
+
+---
+
 ## ✅ Exécution des Tests
 
 ```bash

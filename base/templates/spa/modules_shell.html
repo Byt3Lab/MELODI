@@ -107,16 +107,16 @@
       <div class="row g-3 align-items-center">
         <!-- Champ de recherche -->
         <div class="col-12 col-md-4">
-          <div class="position-relative">
+          <div class="ds-input-icon-wrapper">
+            <span class="ds-input-icon" aria-hidden="true">
+              <img src="{{ _url('icons', {'name': 'search'}) }}" alt="" style="width: 14px; height: 14px;" />
+            </span>
             <input
               type="search"
-              class="ds-input w-100 ps-4"
+              class="ds-input w-100 ds-input-with-icon"
               :placeholder="'{{ t('modules.search_placeholder', 'Rechercher un module par nom, éditeur, slug...') }}'"
               v-model="searchQuery"
             />
-            <span class="position-absolute top-50 start-0 translate-middle-y ms-2 text-muted" style="pointer-events: none;">
-              🔍
-            </span>
           </div>
         </div>
 
@@ -1475,14 +1475,16 @@
     <div class="ds-card p-3 mb-4 shadow-sm">
       <div class="row g-3 align-items-center">
         <div class="col-12 col-md-6">
-          <div class="position-relative">
+          <div class="ds-input-icon-wrapper">
+            <span class="ds-input-icon" aria-hidden="true">
+              <img src="{{ _url('icons', {'name': 'search'}) }}" alt="" style="width: 14px; height: 14px;" />
+            </span>
             <input
               type="search"
-              class="ds-input w-100 ps-4"
+              class="ds-input w-100 ds-input-with-icon"
               placeholder="Rechercher une bibliothèque, une version, un module consommateur..."
               v-model="searchQuery"
             />
-            <span class="position-absolute top-50 start-0 translate-middle-y ms-2 text-muted" style="pointer-events: none;">🔍</span>
           </div>
         </div>
         <div class="col-12 col-md-3">

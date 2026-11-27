@@ -1,5 +1,47 @@
 // @ts-nocheck
 import { MelodiStore } from '/static/base/melodiJS/index.js';
+import PingSever from '/static/base/utils/ping_server.js';
+
+async function getCurrentBootInfo() {
+  try {
+    const res = await fetch('/api/base/ping', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      return {
+        boot_id: data && data.boot_id ? data.boot_id : null,
+        boot_ts: data && typeof data.boot_ts === 'number' ? data.boot_ts : null,
+      };
+    }
+  } catch (e) {
+    // Ignore
+  }
+  return { boot_id: null, boot_ts: null };
+}
+
+function waitForRestartAndReload(bootInfo, message) {
+  return new Promise((resolve) => {
+    const Pinger = window.PingSever || PingSever;
+    const pinger = new Pinger({
+      desable_page: true,
+      await_connexion: true,
+      max_ping: 45,
+      interval: 1000,
+      initial_boot_id: bootInfo ? bootInfo.boot_id : null,
+      initial_boot_ts: bootInfo ? bootInfo.boot_ts : null,
+      message: message || 'Redémarrage de Melodi en cours, veuillez patienter...',
+    });
+    pinger.ping(
+      () => {
+        window.location.reload();
+        resolve(true);
+      },
+      () => {
+        window.location.reload();
+        resolve(false);
+      }
+    );
+  });
+}
 
 export const store = new MelodiStore({
   state: {
@@ -105,11 +147,12 @@ export const store = new MelodiStore({
       }
     },
 
-    async toggleModule({ commit, dispatch }, moduleName) {
+    async toggleModule({ commit }, moduleName) {
       try {
-        const res = await window.melodi.api.get(`/api/base/on-module?mod=${encodeURIComponent(moduleName)}`);
-        commit('SET_SUCCESS_MESSAGE', `Module ${moduleName} activé`);
-        await dispatch('fetchModules');
+        const bootInfo = await getCurrentBootInfo();
+        await window.melodi.api.get(`/api/base/on-module?mod=${encodeURIComponent(moduleName)}`);
+        commit('SET_SUCCESS_MESSAGE', `Module ${moduleName} activé. Redémarrage du serveur...`);
+        await waitForRestartAndReload(bootInfo, `Activation de ${moduleName}. Redémarrage de Melodi, veuillez patienter...`);
         return { success: true, message: `Module ${moduleName} activé avec succès` };
       } catch (e) {
         const errMsg = (e.data && e.data.error) || e.message || `Impossible d'activer le module ${moduleName}`;
@@ -118,11 +161,12 @@ export const store = new MelodiStore({
       }
     },
 
-    async activateCascade({ commit, dispatch }, moduleName) {
+    async activateCascade({ commit }, moduleName) {
       try {
+        const bootInfo = await getCurrentBootInfo();
         const res = await window.melodi.api.post(`/api/base/modules/activate-cascade`, { mod: moduleName });
         commit('SET_SUCCESS_MESSAGE', res.message || `Module ${moduleName} et ses dépendances activés`);
-        await dispatch('fetchModules');
+        await waitForRestartAndReload(bootInfo, `Activation de ${moduleName} et ses dépendances. Redémarrage de Melodi...`);
         return { success: true, message: res.message, activated: res.activated };
       } catch (e) {
         const errMsg = (e.data && e.data.error) || e.message || `Échec de l'activation en cascade pour ${moduleName}`;
@@ -131,11 +175,12 @@ export const store = new MelodiStore({
       }
     },
 
-    async disableModule({ commit, dispatch }, moduleName) {
+    async disableModule({ commit }, moduleName) {
       try {
-        const res = await window.melodi.api.get(`/api/base/off-module?mod=${encodeURIComponent(moduleName)}`);
-        commit('SET_SUCCESS_MESSAGE', `Module ${moduleName} désactivé`);
-        await dispatch('fetchModules');
+        const bootInfo = await getCurrentBootInfo();
+        await window.melodi.api.get(`/api/base/off-module?mod=${encodeURIComponent(moduleName)}`);
+        commit('SET_SUCCESS_MESSAGE', `Module ${moduleName} désactivé. Redémarrage du serveur...`);
+        await waitForRestartAndReload(bootInfo, `Désactivation de ${moduleName}. Redémarrage de Melodi, veuillez patienter...`);
         return { success: true, message: `Module ${moduleName} désactivé avec succès` };
       } catch (e) {
         const errMsg = e.message || `Impossible de désactiver le module ${moduleName}`;
@@ -144,11 +189,12 @@ export const store = new MelodiStore({
       }
     },
 
-    async removeModule({ commit, dispatch }, moduleName) {
+    async removeModule({ commit }, moduleName) {
       try {
-        const res = await window.melodi.api.get(`/api/base/remove-module?mod=${encodeURIComponent(moduleName)}`);
-        commit('SET_SUCCESS_MESSAGE', `Module ${moduleName} désinstallé`);
-        await dispatch('fetchModules');
+        const bootInfo = await getCurrentBootInfo();
+        await window.melodi.api.get(`/api/base/remove-module?mod=${encodeURIComponent(moduleName)}`);
+        commit('SET_SUCCESS_MESSAGE', `Module ${moduleName} désinstallé. Redémarrage du serveur...`);
+        await waitForRestartAndReload(bootInfo, `Désinstallation de ${moduleName}. Redémarrage de Melodi, veuillez patienter...`);
         return { success: true, message: `Module ${moduleName} désinstallé avec succès` };
       } catch (e) {
         const errMsg = e.message || `Impossible de désinstaller le module ${moduleName}`;

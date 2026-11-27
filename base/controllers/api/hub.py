@@ -112,6 +112,10 @@ class BaseHubAPIController:
 
     @staticmethod
     async def install_remote_module_api(request: Request, response: Response):
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "L'installation de module depuis le Hub")
+
         json_body = request.json or {}
         form = request.form or {}
         download_url = json_body.get("download_url") or form.get("download_url")
@@ -144,6 +148,10 @@ class BaseHubAPIController:
 
     @staticmethod
     async def update_remote_core_api(request: Request, response: Response):
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "La mise à jour du Core depuis le Hub")
+
         if is_core_update_blocked(request.app):
             error_msg = request.module.t(
                 "base.docker_core_update_blocked",

@@ -203,6 +203,15 @@ class Base(ApplicationModule):
         self.add_action("get_task_services", self.action_get_task_services)
         self.add_action("get_active_task_service", self.action_get_active_task_service)
         self.add_action("list_users", self.action_list_users)
+        self.add_action("supervisor_get_inventory", self.action_supervisor_get_inventory)
+        self.add_action("supervisor_install_module", self.action_supervisor_install_module)
+        self.add_action("supervisor_remove_module", self.action_supervisor_remove_module)
+        self.add_action("supervisor_toggle_module", self.action_supervisor_toggle_module)
+        self.add_action("supervisor_update_core", self.action_supervisor_update_core)
+        self.add_action("supervisor_install_language", self.action_supervisor_install_language)
+        self.add_action("supervisor_delete_language", self.action_supervisor_delete_language)
+        self.add_action("supervisor_restart", self.action_supervisor_restart)
+        self.add_action("supervisor_soft_reload", self.action_supervisor_soft_reload)
 
     def _register_public_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes web publiques."""
@@ -314,6 +323,8 @@ class Base(ApplicationModule):
         self.api_router.add_route("/hub/install-remote-module", require_permission("base.modules:write")(BaseHubAPIController.install_remote_module_api), methods=["POST"])
         self.api_router.add_route("/hub/update-remote-core", require_permission("base.modules:write")(BaseHubAPIController.update_remote_core_api), methods=["POST"])
         self.api_router.add_route("/on-module", require_permission("base.modules:write")(ModulesAPIController.on_module_api), methods=["GET", "POST"])
+        self.api_router.add_route("/restart_server", require_permission("base.settings:write")(SystemAPIController.restart_server), methods=["GET", "POST"])
+        self.api_router.add_route("/soft_reload", require_permission("base.settings:write")(SystemAPIController.soft_reload_server), methods=["POST", "GET"])
         self.api_router.add_route("/off-module", require_permission("base.modules:write")(ModulesAPIController.off_module_api), methods=["GET", "POST"])
         self.api_router.add_route("/remove-module", require_permission("base.modules:write")(ModulesAPIController.remove_module_api), methods=["GET", "POST", "DELETE"])
 
@@ -392,6 +403,7 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/on-module", ModulesAPIController.on_module_api, methods=["GET"])
         self.api_admin_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET"])
         self.api_admin_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
+        self.api_admin_router.add_route("/soft_reload", SystemAPIController.soft_reload_server, methods=["POST", "GET"])
         self.api_admin_router.add_route("/stop_server", SystemAPIController.stop_server, methods=["GET"])
 
         # Languages Admin API Routes
@@ -1530,6 +1542,202 @@ class Base(ApplicationModule):
             "auth_required": auth_required_middleware,
             "jwt_auth_required": jwt_auth_middleware,
         })
+
+    # ── Action Hooks Superviseur (réutilisés par melodi_supervisor_instance) ──
+
+    async def action_supervisor_get_inventory(self, payload: dict | None = None):
+        from core.utils import is_docker, is_core_update_blocked
+        from base.services.language_service import LanguageService
+
+        base_infos = self.app.module_manager.get_module_infos("base") or {}
+        core_version = base_infos.get("version") or getattr(self.app.config, "APP_VERSION", "1.0.0")
+        raw_modules = self.app.module_manager.list_modules()
+        modules_list = []
+        for m in raw_modules:
+            infos = m.get("infos") or {}
+            mod_name = m.get("name")
+            modules_list.append({
+                "name": mod_name,
+                "version": infos.get("version") or m.get("version") or "1.0.0",
+                "is_active": bool(m.get("enabled", False) or m.get("is_active", False)),
+                "type_distribution": str(infos.get("type_distribution", "central")).lower(),
+            })
+
+        languages = {}
+        try:
+            lang_svc = LanguageService(self)
+            languages = lang_svc.get_installed_languages_by_module()
+        except Exception:
+            languages = {}
+
+        return {
+            "success": True,
+            "core_version": core_version,
+            "boot_id": getattr(self.app, "boot_id", None),
+            "boot_ts": getattr(self.app, "boot_ts", None),
+            "server_mode": getattr(self.app.config, "SERVER_MODE", "central"),
+            "supervision_mode": getattr(self.app, "supervision_mode", "standalone"),
+            "is_docker": bool(is_docker(self.app)),
+            "core_update_blocked": bool(is_core_update_blocked(self.app)),
+            "modules": modules_list,
+            "languages": languages,
+        }
+
+    async def action_supervisor_install_module(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller, LocalZipFileStorage
+        from base.services.module_service import ModuleService
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        zip_path = payload.get("zip_path")
+        if not zip_path:
+            return {"success": False, "error": "zip_path requis."}
+
+        file_storage = LocalZipFileStorage(zip_path, filename=payload.get("filename"))
+        svc = ModuleService(module=self)
+        success, message = await svc.extract_and_install_zip(
+            file_storage,
+            {
+                "module_name": payload.get("module_name"),
+                "allow_update": bool(payload.get("allow_update", True)),
+                "allow_upgrade": bool(payload.get("allow_upgrade", True)),
+                "allow_backup": bool(payload.get("allow_backup", True)),
+                "require_existing": bool(payload.get("require_existing", False)),
+                "module_hash": payload.get("expected_sha256"),
+            },
+        )
+        return {"success": bool(success), "message": message}
+
+    async def action_supervisor_remove_module(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller
+        from base.services.module_service import ModuleService
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        module_name = payload.get("module_name")
+        if not module_name or module_name in ("base", "melodi_supervisor_instance"):
+            return {"success": False, "error": f"Suppression non autorisée pour '{module_name}'."}
+
+        if self.app.module_manager.isOn(module_name):
+            await self.app.module_manager.off_module(module_name)
+        svc = ModuleService(module=self)
+        success, message = await svc.remove_module(module_name)
+        return {"success": bool(success), "message": message}
+
+    async def action_supervisor_toggle_module(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        module_name = payload.get("module_name")
+        active = bool(payload.get("active", True))
+        if not module_name or module_name == "base":
+            return {"success": False, "error": "Nom de module invalide."}
+
+        if active:
+            res = await self.app.module_manager.on_module(module_name)
+            return {"success": bool(res), "module": module_name, "active": True}
+        if module_name == "melodi_supervisor_instance":
+            return {"success": False, "error": "Impossible de désactiver l'agent superviseur via ce hook."}
+        res = await self.app.module_manager.off_module(module_name)
+        return {"success": bool(res is not False), "module": module_name, "active": False}
+
+    async def action_supervisor_update_core(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller, LocalZipFileStorage
+        from base.services.module_service import ModuleService
+        from core.utils import is_core_update_blocked
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        if is_core_update_blocked(self.app):
+            return {"success": False, "error": "La mise à jour du Core est bloquée dans un conteneur Docker."}
+
+        zip_path = payload.get("zip_path")
+        if not zip_path:
+            return {"success": False, "error": "zip_path requis."}
+
+        file_storage = LocalZipFileStorage(zip_path, filename=payload.get("filename"))
+        svc = ModuleService(module=self)
+        success, message = await svc.extract_and_update_core_zip(
+            file_storage,
+            options={
+                "allow_backup": bool(payload.get("allow_backup", True)),
+                "allow_upgrade": bool(payload.get("allow_upgrade", True)),
+                "module_hash": payload.get("expected_sha256"),
+            },
+        )
+        return {"success": bool(success), "message": message}
+
+    async def action_supervisor_install_language(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller, LocalZipFileStorage
+        from base.services.language_service import LanguageService
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        zip_path = payload.get("zip_path")
+        if not zip_path:
+            return {"success": False, "error": "zip_path requis."}
+
+        file_storage = LocalZipFileStorage(zip_path, filename=payload.get("filename"))
+        svc = LanguageService(self)
+        success, message, metadata = await svc.install_language_zip(
+            file_storage,
+            target_module=payload.get("target_module"),
+            options={"force": bool(payload.get("force", True))},
+        )
+        return {"success": bool(success), "message": message, "metadata": metadata}
+
+    async def action_supervisor_delete_language(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller
+        from base.services.language_service import LanguageService
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        svc = LanguageService(self)
+        success, message = svc.delete_language(payload.get("module_name"), payload.get("lang_code"))
+        return {"success": bool(success), "message": message}
+
+    async def action_supervisor_restart(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        delay = float(payload.get("delay", 0.3))
+        res = self.app.schedule_restart(delay=delay)
+        return {"success": True, "data": res}
+
+    async def action_supervisor_soft_reload(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        res = await self.app.soft_reload()
+        version = await self.app.bump_config_version()
+        return {"success": True, "data": res, "config_version": version}
         
 module = Base(
     name="base", 

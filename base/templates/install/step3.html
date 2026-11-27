@@ -355,8 +355,12 @@
                 const data = await res.json();
                 if (res.status === 200) {
                     sessionStorage.removeItem('melodi_install_state');
+                    const autoRestarting = Boolean(data.auto_restarting);
 
                     const container = document.querySelector('.install-body') || form;
+                    const manualSubtitle = `{% if is_docker %}{{ t('base.consigne_premier_redemarrage_docker', 'Pour initialiser l\'application avec vos paramètres, veuillez redémarrer le conteneur Docker.') }}{% elif os_type == 'windows' %}{{ t('base.consigne_premier_redemarrage_windows', 'Pour initialiser l\'application avec vos paramètres, veuillez redémarrer le serveur MELODI sous Windows (python main.py).') }}{% elif os_type == 'mac' %}{{ t('base.consigne_premier_redemarrage_mac', 'Pour initialiser l\'application avec vos paramètres, veuillez redémarrer le serveur MELODI sous macOS (python3 main.py).') }}{% else %}{{ t('base.consigne_premier_redemarrage_linux', 'Pour initialiser l\'application avec vos paramètres, veuillez redémarrer le serveur MELODI sous Linux (python3 main.py ou ./start.sh).') }}{% endif %}`;
+                    const autoSubtitle = "{{ t('base.redemarrage_automatique_en_cours', 'Redémarrage automatique du serveur en cours pour initialiser vos paramètres...') }}";
+
                     container.innerHTML = `
                         <div style="text-align: center; padding: 1.5rem 0;">
                             <div style="width: 68px; height: 68px; border-radius: 50%; background: #dbeafe; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; box-shadow: 0 0 0 10px rgba(59, 130, 246, 0.12);">
@@ -368,25 +372,17 @@
                             <h3 style="font-weight: 700; color: #1e293b; margin-bottom: 0.5rem;">
                                 {{ t('base.configuration_enregistree_titre', 'Configuration enregistrée !') }}
                             </h3>
-                            <p style="color: #64748b; font-size: 0.95rem; line-height: 1.5; margin-bottom: 1.5rem;">
-                                {% if is_docker %}
-                                    {{ t('base.consigne_premier_redemarrage_docker', 'Pour initialiser l\'application avec vos paramètres, veuillez redémarrer le conteneur Docker.') }}
-                                {% elif os_type == 'windows' %}
-                                    {{ t('base.consigne_premier_redemarrage_windows', 'Pour initialiser l\'application avec vos paramètres, veuillez redémarrer le serveur MELODI sous Windows (python main.py).') }}
-                                {% elif os_type == 'mac' %}
-                                    {{ t('base.consigne_premier_redemarrage_mac', 'Pour initialiser l\'application avec vos paramètres, veuillez redémarrer le serveur MELODI sous macOS (python3 main.py).') }}
-                                {% else %}
-                                    {{ t('base.consigne_premier_redemarrage_linux', 'Pour initialiser l\'application avec vos paramètres, veuillez redémarrer le serveur MELODI sous Linux (python3 main.py ou ./start.sh).') }}
-                                {% endif %}
+                            <p id="reboot-subtitle" style="color: #64748b; font-size: 0.95rem; line-height: 1.5; margin-bottom: 1.5rem;">
+                                ${autoRestarting ? autoSubtitle : manualSubtitle}
                             </p>
 
-                            <div style="background: #0f172a; border-radius: 0.75rem; padding: 0.85rem 1.25rem; display: flex; align-items: center; justify-content: space-between; margin: 1.25rem 0; font-family: monospace; font-size: 0.92rem; color: #38bdf8;">
+                            <div id="manual-restart-box" style="background: #0f172a; border-radius: 0.75rem; padding: 0.85rem 1.25rem; display: ${autoRestarting ? 'none' : 'flex'}; align-items: center; justify-content: space-between; margin: 1.25rem 0; font-family: monospace; font-size: 0.92rem; color: #38bdf8;">
                                 <span>{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}</span>
                                 <button type="button" style="background: rgba(255,255,255,0.1); border: none; color: white; padding: 0.3rem 0.65rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.8rem;" onclick="navigator.clipboard.writeText('{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}'); this.textContent='{{ t('base.copie_ok', 'Copié !') }}'; setTimeout(() => this.textContent='{{ t('base.copier', 'Copier') }}', 2000);">{{ t('base.copier', 'Copier') }}</button>
                             </div>
 
                             <div style="margin-top: 1.75rem;">
-                                <button id="btn-restart-check" type="button" style="width: 100%; padding: 0.85rem; border-radius: 0.75rem; background: #2563eb; color: white; font-weight: 600; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;" onclick="checkRebootAndRedirect();">
+                                <button id="btn-restart-check" type="button" style="width: 100%; padding: 0.85rem; border-radius: 0.75rem; background: #2563eb; color: white; font-weight: 600; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;" onclick="checkRebootAndRedirect(${autoRestarting});">
                                     <svg id="reboot-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                                         <polyline points="23 4 23 10 17 10"></polyline>
                                         <polyline points="1 20 1 14 7 14"></polyline>
@@ -399,7 +395,7 @@
                         </div>
                     `;
 
-                    setTimeout(checkRebootAndRedirect, 3000);
+                    setTimeout(() => checkRebootAndRedirect(autoRestarting), autoRestarting ? 1200 : 3000);
                 } else {
                     errorBox.textContent = data.message || "{{ t('base.erreur_installation_generique', 'Une erreur est survenue lors de l\'installation.') }}";
                     errorBox.classList.remove('d-none');
@@ -417,11 +413,12 @@
     });
 
     let rebootInterval = null;
-    function checkRebootAndRedirect() {
+    function checkRebootAndRedirect(autoRestarting = false) {
         const btn = document.getElementById('btn-restart-check');
         const text = document.getElementById('reboot-text');
         const spin = document.getElementById('reboot-spin');
         const status = document.getElementById('reboot-status');
+        const manualBox = document.getElementById('manual-restart-box');
 
         if (rebootInterval) return;
         if (btn) btn.disabled = true;
@@ -434,6 +431,7 @@
         const entity = isDocker ? "{{ t('base.le_conteneur_docker', 'Le conteneur Docker') }}" : "{{ t('base.le_serveur', 'Le serveur') }}";
         const entityShort = isDocker ? "{{ t('base.conteneur', 'Conteneur') }}" : "{{ t('base.serveur', 'Serveur') }}";
         const tplAttempt = "{{ t('base.polling_tentative_ancienne_session', 'Tentative [attempts] : [entity] tourne toujours sur la session actuelle. En attente de \'[cmd]\'...') }}";
+        const tplAutoAttempt = "{{ t('base.polling_redemarrage_auto', 'Redémarrage automatique en cours (tentative [attempts])...') }}";
         const tplSuccess = "{{ t('base.polling_redemarre_succes', '[entity] redémarré avec succès ! Redirection vers la finalisation...') }}";
         const tplReconnecting = "{{ t('base.polling_reconnexion', '[entity] en cours de redémarrage (tentative [attempts])... Reconnexion...') }}";
 
@@ -445,7 +443,12 @@
                 if (res.ok) {
                     const data = await res.json().catch(() => ({}));
                     if (data.booted_mode !== 'finish_install') {
-                        if (status) status.textContent = tplAttempt.replace('[attempts]', attempts).replace('[entity]', entity).replace('[cmd]', restartCmd);
+                        if (autoRestarting && attempts <= 12) {
+                            if (status) status.textContent = tplAutoAttempt.replace('[attempts]', attempts);
+                        } else {
+                            if (manualBox) manualBox.style.display = 'flex';
+                            if (status) status.textContent = tplAttempt.replace('[attempts]', attempts).replace('[entity]', entity).replace('[cmd]', restartCmd);
+                        }
                         return;
                     }
                     clearInterval(rebootInterval);
@@ -457,7 +460,7 @@
             } catch(e) {
                 if (status) status.textContent = tplReconnecting.replace('[entity]', entityShort).replace('[attempts]', attempts);
             }
-        }, 2000);
+        }, 1500);
     }
     window.checkRebootAndRedirect = checkRebootAndRedirect;
 </script>

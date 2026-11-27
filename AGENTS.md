@@ -31,6 +31,7 @@ Ce document est le point d'entrée synthétique pour les agents IA travaillant s
 9. **Helper URL universel `_url`** : utiliser `_url(scope, options)` (Python, Jinja2, JS/TS `window._url`) pour tout asset statique ou icône (jamais d'URLs statiques brutes sans versioning).
 10. **Internationalisation immédiate (`i18n`)** : tout libellé HTML doit utiliser `{{ t('cle', 'Fallback') }}` et disposer des packs `langs/fr/` et `langs/en/`.
 11. **Vérification obligatoire** : toute modification frontend/API doit être validée (`npm run build:check`, tests `venv/bin/python -m unittest ...`, vérification API/UI).
+12. **Navigation Admin & Permissions RBAC obligatoires** : tout appel à `self.register_navigation(...)` **DOIT** déclarer explicitement `required_permission` (sur l'entrée parente **et** sur chaque entrée dans `children`, en particulier pour les routes SPA avec hash `#/...` non résolues par le routeur), et les contrôleurs d'administration associés **DOIVENT** être protégés par `@require_permission(...)` afin qu'aucun menu inaccessible ne soit affiché dans la barre latérale.
 
 ---
 

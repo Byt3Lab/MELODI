@@ -1,7 +1,11 @@
 <link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': ['spa', 'system_status', 'system_status.css']}) }}">
 
 <div class="container-fluid py-3 melodi-system-status">
-  <div id="melodi-system-status-app">
+  <div
+    id="melodi-system-status-app"
+    data-restart-confirm="{{ t('system_status.restart_confirm', 'Voulez-vous vraiment redémarrer les instances MELODI ? Le service sera brièvement indisponible (1 à 2 secondes).') }}"
+    data-restart-overlay="{{ t('system_status.restart_overlay', 'Redémarrage des instances MELODI en cours, veuillez patienter...') }}"
+  >
     <div class="ds-card p-4 shadow-sm">
       <div class="ds-skeleton-line mb-3" style="width: 260px; height: 32px;"></div>
       <div class="ds-skeleton-line mb-2" style="height: 120px;"></div>
@@ -27,9 +31,13 @@
         <button type="button" class="ds-btn flex-shrink-0" :class="autoRefresh ? 'ds-btn-primary' : 'ds-btn-outline'" @click="toggleAutoRefresh" :aria-pressed="String(autoRefresh)">
           {{ t('system_status.auto_refresh', 'Auto-refresh (10s)') }} : [[ autoRefresh ? 'ON' : 'OFF' ]]
         </button>
-        <button type="button" class="ds-btn ds-btn-secondary flex-shrink-0" @click="fetchStatus" :disabled="loading">
+        <button type="button" class="ds-btn ds-btn-secondary flex-shrink-0" @click="fetchStatus" :disabled="loading || restarting">
           <span v-if="loading" class="ds-spinner ds-spinner-sm me-1" aria-hidden="true"></span>
           {{ t('common.refresh', 'Rafraîchir') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-danger flex-shrink-0" @click="restartInstances" :disabled="restarting">
+          <span v-if="restarting" class="ds-spinner ds-spinner-sm me-1" aria-hidden="true"></span>
+          {{ t('system_status.restart_instances', 'Redémarrer MELODI') }}
         </button>
       </div>
     </div>

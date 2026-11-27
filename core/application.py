@@ -35,11 +35,26 @@ class Application:
 
 
     def init(self):
+        import time
         import uuid
         from datetime import datetime
-        self.boot_id = str(uuid.uuid4())
+
+        raw_ts = os.environ.get("MELODI_BOOT_TS")
+        try:
+            self.boot_ts = int(raw_ts) if raw_ts else int(time.time() * 1000)
+        except (ValueError, TypeError):
+            self.boot_ts = int(time.time() * 1000)
+
+        self.boot_id = os.environ.get("MELODI_BOOT_ID") or f"{self.boot_ts}-{uuid.uuid4().hex[:8]}"
         self.boot_time = datetime.now().isoformat()
         self.booted_mode = "unknown"
+        self.supervision_mode: str = "standalone"
+        self.supervision_owner: str | None = None
+        self._local_config_version: str | None = None
+        self._last_config_check: float = 0.0
+        self._config_check_interval: float = 3.0
+        self._soft_reload_lock = None
+        self._restarting: bool = False
         self.config = Config()
         self.prefix_table = PrefixTable()
         self._init_components()
@@ -92,7 +107,9 @@ class Application:
             "registry": self.registry,
             "config": self.config,
             "boot_id": self.boot_id,
+            "boot_ts": self.boot_ts,
             "booted_mode": getattr(self, "booted_mode", "unknown"),
+            "supervision_mode": getattr(self, "supervision_mode", "standalone"),
             "os_type": get_os_type(self),
             "is_docker": is_docker(self),
             "restart_command": get_restart_command(self),
@@ -101,21 +118,186 @@ class Application:
 
         self.server.before_serving(self.build)
         self.server.before_serving(self.inject_org_settings)
+        self.server.after_serving(self.cleanup)
+        self.server.before_request()(self._check_config_version_before_request)
+
+    async def cleanup(self):
+        """Arrêt propre des tâches de fond et du pool de connexions DB."""
+        import asyncio
+        try:
+            event_mgr = getattr(getattr(self, "hook_manager", None), "event", None)
+            bg_tasks = getattr(event_mgr, "background_tasks", None)
+            if bg_tasks:
+                for task in list(bg_tasks):
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*list(bg_tasks), return_exceptions=True)
+        except Exception:
+            pass
+
+        try:
+            if getattr(self, "db", None) is not None and hasattr(self.db, "close_engine"):
+                await self.db.close_engine()
+        except Exception:
+            pass
+
+    async def bump_config_version(self) -> str:
+        """Incrémente le compteur system_config_version en DB pour notifier les autres workers."""
+        import time
+        import uuid
+        new_version = f"{int(time.time() * 1000)}-{uuid.uuid4().hex[:6]}"
+        self._local_config_version = new_version
+        try:
+            await self.save_config_db("system_config_version", new_version)
+        except Exception:
+            pass
+        return new_version
+
+    async def soft_reload(self) -> dict[str, Any]:
+        """Rechargement doux en mémoire (sans redémarrer le processus) :
+        paramètres org, thème, backends (storage, mail, tasks) et cache RBAC.
+        """
+        import asyncio
+        if self._soft_reload_lock is None:
+            self._soft_reload_lock = asyncio.Lock()
+
+        async with self._soft_reload_lock:
+            await self.inject_org_settings()
+
+            try:
+                if getattr(self, "storage", None) is not None and hasattr(self.storage, "reload_backend"):
+                    self.storage.reload_backend()
+            except Exception:
+                pass
+
+            try:
+                if getattr(self, "mail_service", None) is not None and hasattr(self.mail_service, "reload_providers"):
+                    self.mail_service.reload_providers()
+            except Exception:
+                pass
+
+            await self.init_rbac_cache(broadcast=False)
+
+            try:
+                db_ver = await self.get_config_db("system_config_version", default="0")
+                self._local_config_version = str(db_ver) if db_ver is not None else "0"
+            except Exception:
+                pass
+
+            return {
+                "status": "reloaded",
+                "config_version": self._local_config_version,
+            }
+
+    async def _check_config_version_before_request(self):
+        """Vérifie périodiquement (throttle RAM) si system_config_version a changé en DB."""
+        import time
+        if getattr(self, "booted_mode", None) != "normal" or getattr(self, "_restarting", False):
+            return
+        try:
+            from quart import request as quart_req
+            path = getattr(quart_req, "path", "") or ""
+        except Exception:
+            path = ""
+
+        if path.startswith(("/static/", "/melodijs/", "/api/base/ping")):
+            return
+
+        now = time.monotonic()
+        if now - self._last_config_check < self._config_check_interval:
+            return
+        self._last_config_check = now
+
+        try:
+            db_version = await self.get_config_db("system_config_version", default="0")
+            db_version_str = str(db_version) if db_version is not None else "0"
+            if self._local_config_version is None:
+                self._local_config_version = db_version_str
+            elif db_version_str != str(self._local_config_version):
+                await self.soft_reload()
+        except Exception:
+            pass
+
+    def _get_restart_flag_path(self):
+        from pathlib import Path
+        base_dir = getattr(getattr(self, "config", None), "PATH_DIR_RACINE", os.getcwd())
+        return Path(base_dir) / "storage" / ".restart_requested"
+
+    def _is_hypercorn_worker(self) -> bool:
+        try:
+            import psutil
+            ppid = os.getppid()
+            if not ppid or ppid <= 1:
+                return False
+            parent = psutil.Process(ppid)
+            cmdline = " ".join(parent.cmdline()).lower()
+            name = (parent.name() or "").lower()
+            return "hypercorn" in cmdline or "hypercorn" in name
+        except Exception:
+            return False
+
+    def _perform_process_restart(self):
+        import signal
+        import sys
+        if self._is_hypercorn_worker():
+            try:
+                import psutil
+                psutil.Process(os.getppid()).terminate()
+                return
+            except Exception:
+                pass
+
+        if hasattr(signal, "SIGTERM") and not sys.platform.startswith("win"):
+            try:
+                os.kill(os.getpid(), signal.SIGTERM)
+                return
+            except Exception:
+                pass
+
+        os._exit(42)
+
+    def schedule_restart(self, delay: float = 0.3) -> dict[str, Any]:
+        """Planifie un redémarrage complet propre capté par le mini-superviseur (scripts/start.py)."""
+        import asyncio
+        restart_flag = self._get_restart_flag_path()
+        try:
+            restart_flag.parent.mkdir(parents=True, exist_ok=True)
+            restart_flag.write_text(str(self.boot_id), encoding="utf-8")
+        except OSError:
+            pass
+
+        if self._restarting:
+            return {
+                "status": "restarting",
+                "boot_id": self.boot_id,
+                "boot_ts": self.boot_ts,
+            }
+        self._restarting = True
+
+        async def _delayed_exit():
+            await asyncio.sleep(max(0.0, float(delay)))
+            self._perform_process_restart()
+
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(_delayed_exit())
+        except RuntimeError:
+            self._perform_process_restart()
+
+        return {
+            "status": "restarting",
+            "boot_id": self.boot_id,
+            "boot_ts": self.boot_ts,
+        }
 
     def restart(self):
-        import scripts.stop
-        from core.utils import get_service_name
-        port = getattr(self, "running_port", 3000)
-        env = getattr(self, "env", "dev")
-        scripts.stop.stop(port=port, env=env, service_name=get_service_name())
-        import scripts.start
-        scripts.start.start(port=port, env=env, service_name=get_service_name())
+        return self.schedule_restart()
 
     def stop(self):
         return True
 
     def reload(self):
-        return
+        return self.schedule_restart()
     
     async def inject_org_settings(self):
         logo_path = "/static/base/melodi.png"
@@ -466,7 +648,13 @@ class Application:
         self.module_manager.run_modules()
         
         # Initialiser le cache des rôles et permissions
-        await self.init_rbac_cache()
+        await self.init_rbac_cache(broadcast=False)
+
+        try:
+            db_ver = await self.get_config_db("system_config_version", default="0")
+            self._local_config_version = str(db_ver) if db_ver is not None else "0"
+        except Exception:
+            self._local_config_version = "0"
 
         self.register_routers()
 
@@ -597,7 +785,7 @@ class Application:
     def get_branch_categories(self):
         return self.get_branch_types()
 
-    async def init_rbac_cache(self):
+    async def init_rbac_cache(self, broadcast: bool = True):
         """Initialise le cache des rôles et des permissions."""
         from base.models.role_model import RoleModel, RolePermissionModel, UserRoleModel, RoleInheritanceModel
         from base.models.permission_model import PermissionModel
@@ -705,6 +893,12 @@ class Application:
                 print("Cache RBAC initialisé avec succès")
         except Exception as e:
             print(f"Erreur lors de l'initialisation du cache RBAC: {e}")
+
+        if broadcast and getattr(self, "booted_mode", None) == "normal":
+            try:
+                await self.bump_config_version()
+            except Exception:
+                pass
 
     async def get_config_db(self, param_name: str, prefix: str | None = None, default: Any = None, session: Any = None, auto_json: bool = False):
         from core.utils import get_config_db

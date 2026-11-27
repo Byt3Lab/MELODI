@@ -1770,5 +1770,11 @@
   "base.appliquer_version": "Apply",
   "base.installation_en_cours": "Installing...",
   "base.verrouille_docker": "Locked on Docker",
-  "base.televersement_en_cours": "Uploading..."
+  "base.televersement_en_cours": "Uploading...",
+  "system_status.restart_instances": "Restart MELODI",
+  "system_status.restart_confirm": "Are you sure you want to restart the MELODI instances? The service will be briefly unavailable (1 to 2 seconds).",
+  "system_status.restart_overlay": "Restarting MELODI instances, please wait...",
+  "base.redemarrage_automatique_en_cours": "Automatically restarting the server to apply your configuration...",
+  "base.redemarrage_automatique_erp_en_cours": "Automatically restarting to activate all modules...",
+  "base.polling_redemarrage_auto": "Automatic restart in progress (attempt [attempts])..."
 }

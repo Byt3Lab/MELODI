@@ -1770,5 +1770,11 @@
   "base.appliquer_version": "Appliquer",
   "base.installation_en_cours": "Installation...",
   "base.verrouille_docker": "Verrouillé Docker",
-  "base.televersement_en_cours": "Téléversement..."
+  "base.televersement_en_cours": "Téléversement...",
+  "system_status.restart_instances": "Redémarrer MELODI",
+  "system_status.restart_confirm": "Voulez-vous vraiment redémarrer les instances MELODI ? Le service sera brièvement indisponible (1 à 2 secondes).",
+  "system_status.restart_overlay": "Redémarrage des instances MELODI en cours, veuillez patienter...",
+  "base.redemarrage_automatique_en_cours": "Redémarrage automatique du serveur en cours pour initialiser vos paramètres...",
+  "base.redemarrage_automatique_erp_en_cours": "Redémarrage automatique en cours pour activer l'ensemble des modules...",
+  "base.polling_redemarrage_auto": "Redémarrage automatique en cours (tentative [attempts])..."
 }
