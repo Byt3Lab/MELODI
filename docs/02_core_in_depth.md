@@ -189,6 +189,43 @@ sequenceDiagram
 
 ---
 
+## 5. Gestionnaire Centralisé de Dépendances Python (`core/module/vendor_manager.py`)
+
+Afin de permettre aux modules d'embarquer leurs propres bibliothèques Python sans polluer l'environnement virtuel système ni risquer de conflits de versions entre modules, le Core intègre le **`CentralVendorManager`**.
+
+```mermaid
+graph TD
+    Infos["infos.json<br/>depends_python: ['package>=1.0']"] --> CVM["CentralVendorManager"]
+    CVM --> Shared["Dépôt Partagé<br/>/vendor/ (Version compatible unique)"]
+    CVM --> Isolated["Dépôt Isolé<br/>/vendor/isolated/module_name/<br/>(En cas de conflit de versions)"]
+    Shared --> Manifest["/vendor/manifest.json<br/>(Registre des paquets et modules consommateurs)"]
+    Isolated --> Manifest
+    CVM --> Importer["ScopedVendorImporter (sys.meta_path)"]
+    Importer --> PythonRuntime["Exécution Python isolée par module"]
+```
+
+### 5.1 Déclaration dans `infos.json`
+Les modules déclarent leurs besoins Python sous la clé standard `"depends_python"` :
+
+```json
+{
+  "name": "melodi_payment",
+  "version": "1.0.0",
+  "depends_python": [
+    "stripe>=10.0.0,<11.0.0",
+    "requests>=2.31.0"
+  ]
+}
+```
+
+### 5.2 Résolution Hybride & Isolation Automatique
+- **Partage par défaut** : Si plusieurs modules demandent une version compatible d'un paquet, il est installé une seule fois dans `/vendor/`.
+- **Isolation en cas de conflit** : Si deux modules exigent des versions mutuellement incompatibles (ex: `stripe==7.0.0` et `stripe>=10.0.0`), la version conflictuelle est installée dans `/vendor/isolated/<module_name>/`.
+- **Importation transparente** : Lors du démarrage, `CentralVendorManager.init_environment()` enregistre le dossier `/vendor/` dans `sys.path` et active `ScopedVendorImporter` sur `sys.meta_path` pour intercepter les imports des modules isolés sans altérer le reste de l'application.
+- **Dossier `/vendor/`** : Placé à la racine du projet, il est entièrement géré dynamiquement et **ignoré par Git**.
+
+---
+
 ## 🧭 Prochaine Étape
 
 Maintenant que le moteur technique vous est familier, découvrez le module central qui apporte l'authentification, les droits et l'interface d'administration :  

@@ -5,7 +5,7 @@
         onclick="copyDsText(this)"
         title="Copier"
         {{ extra_attrs|default('') }}>
-  <img src="/static_base_icons?name=content_copy" alt="" style="width: 14px; height: 14px;">
+  <img src="{{ _url('icons', {'name': 'content_copy'}) }}" alt="" style="width: 14px; height: 14px;">
   <span class="ds-copy-label">{{ label|default('Copier') }}</span>
 </button>
 

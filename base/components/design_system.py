@@ -1,4 +1,5 @@
 from __future__ import annotations
+from functools import lru_cache
 from typing import Any
 from core.page_builder import Component
 
@@ -11,16 +12,26 @@ from core.utils import join_paths, path_exist
 
 STATIC_COMPONENTS_DIR = join_paths(PATH_DIR_BASE_MODULE, "static", "design_system", "components")
 
+
+@lru_cache(maxsize=256)
+def _has_static_component_asset(target_name: str, ext: str) -> bool:
+    """Cache disk existence check in RAM so repeated ds_* calls do zero disk I/O."""
+    asset_file = join_paths(STATIC_COMPONENTS_DIR, target_name, f"{target_name}.{ext}")
+    return path_exist(asset_file)
+
+
 def _with_design_system_assets(comp: Component, comp_name: str | None = None) -> Component:
     """
     Ensure core tokens, common modular framework, and dedicated component stylesheets/scripts
     are automatically attached to the component.
     """
     # 1. Assets communs de base (dédupliqués automatiquement avec ordre de priorité garanti)
-    comp.require_css("/static/base/design_system/tokens.css", priority=0)
-    comp.require_css("/static/base/design_system/common.css", priority=5)
+    comp.require_css([
+        "/static/base/design_system/tokens.css",
+        "/static/base/design_system/common.css",
+        "/static/base/design_system/components.css"
+    ], priority=5)
     comp.require_js("/static/base/design_system/common.js", priority=5)
-    comp.require_css("/static/base/design_system/components.css", priority=10)
 
     # 2. Détermination du nom du composant (ex: 'button', 'modal', etc.)
     target_name = comp_name
@@ -31,15 +42,22 @@ def _with_design_system_assets(comp: Component, comp_name: str | None = None) ->
             "accordion": "collapse",
         }
         target_name = aliases.get(raw_name, raw_name)
+    elif not target_name:
+        target_name = comp.name
 
-    # 3. Chargement automatique des fichiers dédiés CSS et JS s'ils existent
+    if comp.name.startswith("design_system.components."):
+        comp.name = f"ds_{target_name}"
+
+    # 3. Attacher le template correspondant si non encore attaché
+    if not comp.templates and target_name:
+        comp.add_template(f"design_system/components/{target_name}.html")
+
+    # 4. Chargement automatique des fichiers dédiés CSS et JS s'ils existent (via cache RAM)
     if target_name:
-        css_file = join_paths(STATIC_COMPONENTS_DIR, target_name, f"{target_name}.css")
-        if path_exist(css_file):
+        if _has_static_component_asset(target_name, "css"):
             comp.require_css(f"/static/base/design_system/components/{target_name}/{target_name}.css", priority=20)
 
-        js_file = join_paths(STATIC_COMPONENTS_DIR, target_name, f"{target_name}.js")
-        if path_exist(js_file):
+        if _has_static_component_asset(target_name, "js"):
             comp.require_js(f"/static/base/design_system/components/{target_name}/{target_name}.js", priority=20)
 
     return comp
@@ -101,6 +119,10 @@ def ds_card(
     has_header_actions: bool = False,
     has_footer: bool = False,
     css_class: str = "",
+    extra_attrs: str = "",
+    children: list[Component] | Component | None = None,
+    actions: list[Component] | Component | None = None,
+    footer: list[Component] | Component | None = None,
 ) -> Component:
     """Factory helper for structural Card component with slots."""
     return _with_design_system_assets(Component(
@@ -109,34 +131,55 @@ def ds_card(
         context={
             "title": title,
             "subtitle": subtitle,
-            "has_header_actions": has_header_actions,
-            "has_footer": has_footer,
+            "has_header_actions": has_header_actions or bool(actions),
+            "has_footer": has_footer or bool(footer),
             "css_class": css_class,
-        }
+            "extra_attrs": extra_attrs,
+        },
+        children=children,
+        slots={"actions": actions, "footer": footer}
     ))
 
 
 def ds_stat_card(
-    label: str,
-    value: Any,
+    label: str = "",
+    value: Any = "",
     change: str | None = None,
     is_positive: bool = True,
     change_period: str | None = None,
     icon: str | None = None,
+    variant: str = "primary",
     css_class: str = "",
+    extra_attrs: str = "",
+    *,
+    title: str | None = None,
+    subtitle: str | None = None,
+    color: str | None = None,
+    trend: str | None = None,
+    trend_value: str | None = None,
 ) -> Component:
     """Factory helper for KPI StatCard component."""
+    final_label = label or title or ""
+    final_variant = color or variant
+    final_change = change or trend_value
+    final_period = change_period or subtitle
+    final_positive = is_positive if trend is None else (trend != "down")
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.stat_card",
         context={
-            "label": label,
+            "label": final_label,
+            "title": final_label,
             "value": str(value),
-            "change": change,
-            "is_positive": is_positive,
-            "change_period": change_period,
+            "change": final_change,
+            "is_positive": final_positive,
+            "change_period": final_period,
+            "subtitle": final_period,
             "icon": icon,
+            "variant": final_variant,
+            "color": final_variant,
             "css_class": css_class,
+            "extra_attrs": extra_attrs,
         }
     ))
 
@@ -148,21 +191,31 @@ def ds_empty_state(
     action_label: str | None = None,
     action_url: str | None = None,
     action_icon: str | None = None,
+    action_attrs: str = "",
     css_class: str = "",
+    extra_attrs: str = "",
+    children: list[Component] | Component | None = None,
+    *,
+    subtitle: str | None = None,
+    **kwargs,
 ) -> Component:
     """Factory helper for EmptyState component."""
+    final_desc = subtitle if (subtitle is not None and description == "Il n'y a actuellement aucun élément à afficher.") else description
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.empty_state",
         context={
             "title": title,
-            "description": description,
+            "description": final_desc,
             "icon": icon,
             "action_label": action_label,
             "action_url": action_url,
             "action_icon": action_icon,
+            "action_attrs": action_attrs,
             "css_class": css_class,
-        }
+            "extra_attrs": extra_attrs,
+        },
+        children=children,
     ))
 
 
@@ -197,7 +250,9 @@ def ds_alert(
     variant: str = "info",
     icon: str | None = None,
     dismissible: bool = True,
+    close_attrs: str = "",
     css_class: str = "",
+    extra_attrs: str = "",
 ) -> Component:
     """Factory helper for contextual Alert component."""
     default_icons = {
@@ -218,7 +273,9 @@ def ds_alert(
             "variant": variant,
             "icon": resolved_icon,
             "dismissible": dismissible,
+            "close_attrs": close_attrs,
             "css_class": css_class,
+            "extra_attrs": extra_attrs,
         }
     ))
 
@@ -228,6 +285,9 @@ def ds_modal(
     title: str = "Fenêtre",
     size: str = "md",
     icon: str | None = None,
+    extra_attrs: str = "",
+    children: list[Component] | Component | None = None,
+    footer: list[Component] | Component | None = None,
 ) -> Component:
     """Factory helper for Modal dialog component."""
     return _with_design_system_assets(Component(
@@ -238,7 +298,10 @@ def ds_modal(
             "title": title,
             "size": size,
             "icon": icon,
-        }
+            "extra_attrs": extra_attrs,
+        },
+        children=children,
+        slots={"footer": footer}
     ))
 
 
@@ -254,9 +317,11 @@ def ds_form_field(
     readonly: bool = False,
     hint: str | None = None,
     error: str | None = None,
+    icon: str | None = None,
     id: str | None = None,
     css_class: str = "",
     input_class: str = "",
+    extra_attrs: str = "",
 ) -> Component:
     """Factory helper for FormField component."""
     return _with_design_system_assets(Component(
@@ -274,9 +339,11 @@ def ds_form_field(
             "readonly": readonly,
             "hint": hint,
             "error": error,
+            "icon": icon,
             "id": id or name,
             "css_class": css_class,
             "input_class": input_class,
+            "extra_attrs": extra_attrs,
         }
     ))
 
@@ -333,39 +400,80 @@ def ds_breadcrumb(items: list[dict[str, str]], css_class: str = "mb-3") -> Compo
 
 
 # ── Category 1: Layout & Structure ───────────────────────────────────────────
-def ds_container(fluid: bool = False, max_width: str | None = None, css_class: str = "") -> Component:
+def ds_container(
+    fluid: bool = False,
+    max_width: str | None = None,
+    css_class: str = "",
+    extra_attrs: str = "",
+    children: list[Component] | Component | None = None,
+) -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.container",
-        context={"fluid": fluid, "max_width": max_width, "css_class": css_class}
+        context={"fluid": fluid, "max_width": max_width, "css_class": css_class, "extra_attrs": extra_attrs},
+        children=children,
     ))
 
-def ds_row(gap: int | None = None, css_class: str = "") -> Component:
+def ds_row(
+    gap: int | None = None,
+    css_class: str = "",
+    extra_attrs: str = "",
+    children: list[Component] | Component | None = None,
+    *,
+    gutter: int | None = None,
+) -> Component:
+    final_gap = gap if gap is not None else gutter
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.row",
-        context={"gap": gap, "css_class": css_class}
+        context={"gap": final_gap, "gutter": final_gap, "css_class": css_class, "extra_attrs": extra_attrs},
+        children=children,
     ))
 
-def ds_column(span: int = 12, sm: int | None = None, md: int | None = None, lg: int | None = None, css_class: str = "") -> Component:
+def ds_column(
+    span: int = 12,
+    sm: int | None = None,
+    md: int | None = None,
+    lg: int | None = None,
+    css_class: str = "",
+    extra_attrs: str = "",
+    children: list[Component] | Component | None = None,
+) -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.column",
-        context={"span": span, "sm": sm, "md": md, "lg": lg, "css_class": css_class}
+        context={"span": span, "sm": sm, "md": md, "lg": lg, "css_class": css_class, "extra_attrs": extra_attrs},
+        children=children,
     ))
 
-def ds_grid(cols: int = 3, gap: int = 4, css_class: str = "") -> Component:
+def ds_grid(
+    cols: int = 3,
+    gap: int = 4,
+    css_class: str = "",
+    extra_attrs: str = "",
+    children: list[Component] | Component | None = None,
+) -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.grid",
-        context={"cols": cols, "gap": gap, "css_class": css_class}
+        context={"cols": cols, "gap": gap, "css_class": css_class, "extra_attrs": extra_attrs},
+        children=children,
     ))
 
-def ds_stack(direction: str = "vertical", gap: int = 3, align: str = "stretch", justify: str = "start", css_class: str = "") -> Component:
+def ds_stack(
+    direction: str = "vertical",
+    gap: int = 3,
+    align: str = "stretch",
+    justify: str = "start",
+    css_class: str = "",
+    extra_attrs: str = "",
+    children: list[Component] | Component | None = None,
+) -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.stack",
-        context={"direction": direction, "gap": gap, "align": align, "justify": justify, "css_class": css_class}
+        context={"direction": direction, "gap": gap, "align": align, "justify": justify, "css_class": css_class, "extra_attrs": extra_attrs},
+        children=children,
     ))
 
 def ds_spacer(size: int = 4, axis: str = "y", css_class: str = "") -> Component:
@@ -375,25 +483,50 @@ def ds_spacer(size: int = 4, axis: str = "y", css_class: str = "") -> Component:
         context={"size": size, "axis": axis, "css_class": css_class}
     ))
 
-def ds_section(title: str | None = None, subtitle: str | None = None, has_actions: bool = False, css_class: str = "") -> Component:
+def ds_section(
+    title: str | None = None,
+    subtitle: str | None = None,
+    has_actions: bool = False,
+    css_class: str = "",
+    extra_attrs: str = "",
+    children: list[Component] | Component | None = None,
+    actions: list[Component] | Component | None = None,
+) -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.section",
-        context={"title": title, "subtitle": subtitle, "has_actions": has_actions, "css_class": css_class}
+        context={"title": title, "subtitle": subtitle, "has_actions": has_actions or bool(actions), "css_class": css_class, "extra_attrs": extra_attrs},
+        children=children,
+        slots={"actions": actions},
     ))
 
-def ds_page_header(title: str, subtitle: str | None = None, icon: str | None = None, css_class: str = "") -> Component:
+def ds_page_header(
+    title: str,
+    subtitle: str | None = None,
+    icon: str | None = None,
+    css_class: str = "",
+    extra_attrs: str = "",
+    actions: list[Component] | Component | None = None,
+    breadcrumb: list[Component] | Component | None = None,
+) -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.page_header",
-        context={"title": title, "subtitle": subtitle, "icon": icon, "css_class": css_class}
+        context={"title": title, "subtitle": subtitle, "icon": icon, "css_class": css_class, "extra_attrs": extra_attrs},
+        slots={"actions": actions, "breadcrumb": breadcrumb},
     ))
 
-def ds_page_content(fluid: bool = False, css_class: str = "") -> Component:
+def ds_page_content(
+    fluid: bool = False,
+    css_class: str = "",
+    extra_attrs: str = "",
+    children: list[Component] | Component | None = None,
+) -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.page_content",
-        context={"fluid": fluid, "css_class": css_class}
+        context={"fluid": fluid, "css_class": css_class, "extra_attrs": extra_attrs},
+        children=children,
     ))
 
 def ds_page_footer(year: str = "2026", company: str = "MELODI ERP", css_class: str = "") -> Component:
@@ -458,11 +591,11 @@ def ds_command_palette(commands: list[dict[str, Any]] | None = None, css_class: 
         context={"commands": commands or [], "css_class": css_class}
     ))
 
-def ds_back_button(label: str = "Retour", href: str = "javascript:history.back()", css_class: str = "") -> Component:
+def ds_back_button(label: str = "Retour", href: str = "javascript:history.back()", css_class: str = "", extra_attrs: str = "") -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.back_button",
-        context={"label": label, "href": href, "css_class": css_class}
+        context={"label": label, "href": href, "css_class": css_class, "extra_attrs": extra_attrs}
     ))
 
 def ds_pagination(current_page: int = 1, total_pages: int = 1, base_url: str = "?", css_class: str = "") -> Component:
@@ -499,18 +632,19 @@ def ds_sidebar(
 
 
 # ── Category 3: Actions ───────────────────────────────────────────────────────
-def ds_icon_button(icon: str, variant: str = "secondary", size: str = "md", title: str | None = None, type: str = "button", disabled: bool = False, css_class: str = "") -> Component:
+def ds_icon_button(icon: str, variant: str = "secondary", size: str = "md", title: str | None = None, type: str = "button", disabled: bool = False, css_class: str = "", extra_attrs: str = "") -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.icon_button",
-        context={"icon": icon, "variant": variant, "size": size, "title": title, "type": type, "disabled": disabled, "css_class": css_class}
+        context={"icon": icon, "variant": variant, "size": size, "title": title, "type": type, "disabled": disabled, "css_class": css_class, "extra_attrs": extra_attrs}
     ))
 
-def ds_button_group(css_class: str = "") -> Component:
+def ds_button_group(css_class: str = "", extra_attrs: str = "", children: list[Component] | Component | None = None) -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.button_group",
-        context={"css_class": css_class}
+        context={"css_class": css_class, "extra_attrs": extra_attrs},
+        children=children,
     ))
 
 def ds_link(label: str, href: str = "#", variant: str | None = None, icon: str | None = None, underline: bool = False, target: str | None = None, css_class: str = "") -> Component:
@@ -694,11 +828,33 @@ def ds_tooltip(text: str, css_class: str = "") -> Component:
         context={"text": text, "css_class": css_class}
     ))
 
-def ds_skeleton(shape: str = "rect", width: str = "100%", height: str = "1rem", css_class: str = "") -> Component:
+def ds_skeleton(
+    shape: str = "rect",
+    preset: str | None = None,
+    width: str = "100%",
+    height: str = "1rem",
+    rows: int = 5,
+    cols: int = 4,
+    items: int = 4,
+    fields: int = 3,
+    with_image: bool = False,
+    css_class: str = ""
+) -> Component:
     return _with_design_system_assets(Component(
         module_name=MODULE_NAME,
         name="design_system.components.skeleton",
-        context={"shape": shape, "width": width, "height": height, "css_class": css_class}
+        context={
+            "shape": shape,
+            "preset": preset,
+            "width": width,
+            "height": height,
+            "rows": rows,
+            "cols": cols,
+            "items": items,
+            "fields": fields,
+            "with_image": with_image,
+            "css_class": css_class
+        }
     ))
 
 def ds_error_state(title: str = "Une erreur est survenue", message: str | None = None, retry_url: str | None = None, back_url: str | None = None, css_class: str = "") -> Component:
@@ -965,4 +1121,313 @@ def ds_scrollspy(target: str = "#navbar-example", offset: int = 10, css_class: s
         name="design_system.components.scrollspy",
         context={"target": target, "offset": offset, "css_class": css_class, "extra_attrs": extra_attrs}
     ), comp_name="scrollspy")
+
+
+# ── Category 14: Composants Style Flutter & ERP Avancés ───────────────────────
+def ds_list_tile(
+    title: str,
+    subtitle: str | None = None,
+    icon: str | None = None,
+    avatar_text: str | None = None,
+    badge: str | None = None,
+    badge_variant: str = "neutral",
+    href: str | None = None,
+    clickable: bool = False,
+    css_class: str = "",
+    extra_attrs: str = "",
+    trailing: list[Component] | Component | None = None,
+    *,
+    leading_icon: str | None = None,
+    leading_color: str = "primary",
+) -> Component:
+    """Flutter-style ListTile with leading icon/avatar, title, subtitle, and trailing slot/badge."""
+    final_icon = icon or leading_icon
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.list_tile",
+        context={
+            "title": title,
+            "subtitle": subtitle,
+            "icon": final_icon,
+            "leading_color": leading_color,
+            "avatar_text": avatar_text,
+            "badge": badge,
+            "badge_variant": badge_variant,
+            "href": href,
+            "clickable": clickable or bool(href) or ("@click" in extra_attrs),
+            "css_class": css_class,
+            "extra_attrs": extra_attrs,
+        },
+        slots={"trailing": trailing},
+    ))
+
+
+def ds_segmented_control(
+    items: list[dict[str, Any]],
+    active_value: str = "",
+    size: str = "sm",
+    css_class: str = "",
+    extra_attrs: str = "",
+) -> Component:
+    """
+    Flutter/Cupertino-style Segmented Control.
+    items: [{"label": "Tous", "value": "", "icon": "apps", "count": 12, "attrs": '@click="..."', "active_expr": "..."}]
+    """
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.segmented_control",
+        context={
+            "items": items or [],
+            "active_value": active_value,
+            "size": size,
+            "css_class": css_class,
+            "extra_attrs": extra_attrs,
+        }
+    ))
+
+
+def ds_info_tile(
+    label: str,
+    value: Any = "",
+    icon: str = "info",
+    variant: str = "primary",
+    href: str | None = None,
+    empty_text: str = "—",
+    copyable: bool = False,
+    css_class: str = "",
+    extra_attrs: str = "",
+) -> Component:
+    """Key/Value metadata tile with icon medallion for 360° record detail views."""
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.info_tile",
+        context={
+            "label": label,
+            "value": value,
+            "icon": icon,
+            "variant": variant,
+            "href": href,
+            "empty_text": empty_text,
+            "copyable": copyable,
+            "css_class": css_class,
+            "extra_attrs": extra_attrs,
+        }
+    ))
+
+
+def ds_sticky_action_bar(
+    message: str = "",
+    icon: str = "info",
+    css_class: str = "",
+    extra_attrs: str = "",
+    actions: list[Component] | Component | None = None,
+    *,
+    status_text: str = "",
+) -> Component:
+    """Floating bottom action bar with glassmorphic blur for forms and bulk selections."""
+    final_msg = message or status_text
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.sticky_action_bar",
+        context={
+            "message": final_msg,
+            "icon": icon,
+            "css_class": css_class,
+            "extra_attrs": extra_attrs,
+        },
+        slots={"actions": actions},
+    ))
+
+
+def ds_stepper(
+    steps: list[dict[str, Any]],
+    current_step: int = 0,
+    css_class: str = "",
+    extra_attrs: str = "",
+) -> Component:
+    """
+    ERP workflow / process Stepper bar.
+    steps: [{"label": "Brouillon", "subtitle": "Création", "icon": "edit", "status": "completed|active|pending"}]
+    """
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.stepper",
+        context={
+            "steps": steps or [],
+            "current_step": current_step,
+            "css_class": css_class,
+            "extra_attrs": extra_attrs,
+        }
+    ))
+
+
+def ds_kanban_card(
+    title: str,
+    subtitle: str | None = None,
+    avatar_text: str | None = None,
+    badge: str | None = None,
+    badge_variant: str = "info",
+    email: str | None = None,
+    phone: str | None = None,
+    amount: str | None = None,
+    status_color: str = "primary",
+    css_class: str = "",
+    extra_attrs: str = "",
+    children: list[Component] | Component | None = None,
+    actions: list[Component] | Component | None = None,
+    *,
+    badge_text: str | None = None,
+    badge_color: str | None = None,
+) -> Component:
+    """ERP Kanban / Grid Card for displaying records in card view."""
+    final_badge = badge or badge_text
+    final_badge_variant = badge_color or badge_variant
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.kanban_card",
+        context={
+            "title": title,
+            "subtitle": subtitle,
+            "avatar_text": avatar_text,
+            "badge": final_badge,
+            "badge_variant": final_badge_variant,
+            "email": email,
+            "phone": phone,
+            "amount": amount,
+            "status_color": status_color,
+            "css_class": css_class,
+            "extra_attrs": extra_attrs,
+        },
+        children=children,
+        slots={"actions": actions},
+    ))
+
+
+def ds_status_ribbon(
+    label: str = "",
+    variant: str = "success",
+    position: str = "top-right",
+    css_class: str = "",
+    extra_attrs: str = "",
+    *,
+    text: str = "",
+    color: str | None = None,
+) -> Component:
+    """Corner or top status ribbon badge for record cards."""
+    final_label = label or text
+    final_variant = color or variant
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.status_ribbon",
+        context={
+            "label": final_label,
+            "variant": final_variant,
+            "position": position,
+            "css_class": css_class,
+            "extra_attrs": extra_attrs,
+        }
+    ))
+
+
+def ds_quick_action_card(
+    title: str,
+    description: str = "",
+    icon: str = "bolt",
+    variant: str = "primary",
+    href: str = "javascript:void(0)",
+    css_class: str = "",
+    extra_attrs: str = "",
+    *,
+    color: str | None = None,
+) -> Component:
+    """Interactive quick action card with icon medallion and hover arrow."""
+    final_variant = color or variant
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.quick_action_card",
+        context={
+            "title": title,
+            "description": description,
+            "icon": icon,
+            "variant": final_variant,
+            "href": href,
+            "css_class": css_class,
+            "extra_attrs": extra_attrs,
+        }
+    ))
+
+
+def ds_avatar_group(
+    avatars: list[dict[str, str]] | None = None,
+    max_visible: int = 4,
+    size: str = "sm",
+    css_class: str = "",
+    *,
+    items: list[dict[str, str]] | None = None,
+) -> Component:
+    """Stacked overlapping avatars with +N counter."""
+    final_avatars = avatars if avatars is not None else (items or [])
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.avatar_group",
+        context={
+            "avatars": final_avatars,
+            "max_visible": max_visible,
+            "size": size,
+            "css_class": css_class,
+        }
+    ))
+
+
+def ds_callout(
+    title: str,
+    message: str = "",
+    icon: str = "lightbulb",
+    variant: str = "info",
+    css_class: str = "",
+    extra_attrs: str = "",
+    actions: list[Component] | Component | None = None,
+) -> Component:
+    """Pedagogical UX tip / callout banner with left accent border."""
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.callout",
+        context={
+            "title": title,
+            "message": message,
+            "icon": icon,
+            "variant": variant,
+            "css_class": css_class,
+            "extra_attrs": extra_attrs,
+        },
+        slots={"actions": actions},
+    ))
+
+
+def ds_secret_field(
+    name: str = "secret_key",
+    label: str | None = None,
+    value: str = "",
+    placeholder: str = "••••••••••••••••",
+    readonly: bool = True,
+    copyable: bool = True,
+    css_class: str = "",
+    extra_attrs: str = "",
+) -> Component:
+    """API Key / Token / Secret field with show/hide toggle and copy button."""
+    return _with_design_system_assets(Component(
+        module_name=MODULE_NAME,
+        name="design_system.components.secret_field",
+        context={
+            "name": name,
+            "label": label,
+            "value": value,
+            "placeholder": placeholder,
+            "readonly": readonly,
+            "copyable": copyable,
+            "css_class": css_class,
+            "extra_attrs": extra_attrs,
+        }
+    ))
+
 

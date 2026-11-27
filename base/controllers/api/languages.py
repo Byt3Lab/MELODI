@@ -12,11 +12,48 @@ class LanguagesAPIController:
     async def list_languages_api(request: Request, response: Response):
         lang_service = LanguageService(request.module)
         modules_data = lang_service.get_installed_languages_by_module()
-        return response.render_json({"modules": modules_data}, status_code=200)
+        app_obj = getattr(request, "app", None)
+        default_lang = "fr"
+        if app_obj and getattr(app_obj, "config", None):
+            default_lang = (getattr(app_obj.config, "LANG", None) or "fr").strip().lower()
+        session_obj = getattr(request, "session", None)
+        current_lang = default_lang
+        if session_obj and hasattr(session_obj, "get") and session_obj.get("lang"):
+            current_lang = str(session_obj.get("lang")).strip().lower()
+        return response.render_json({
+            "success": True,
+            "modules": modules_data,
+            "default_lang": default_lang,
+            "current_lang": current_lang
+        }, status_code=200)
+
+    @staticmethod
+    async def search_hub_languages_api(request: Request, response: Response):
+        """Recherche les packs de langues disponibles sur le Hub pour un module."""
+        query_obj = getattr(request, "query", None) or {}
+        module_slug = (query_obj.get("module") or "").strip() or None
+        lang_code = (query_obj.get("lang") or "").strip() or None
+
+        hub_service = HubClientService(request.module)
+        result = await hub_service.search_languages_catalog(
+            module_slug=module_slug,
+            lang_code=lang_code
+        )
+        return response.render_json({
+            "success": result.get("status") == "success",
+            "status": result.get("status"),
+            "hub_url": result.get("hub_url"),
+            "languages": result.get("languages", []),
+            "error": result.get("error")
+        }, status_code=200)
 
     @staticmethod
     async def upload_language_zip_api(request: Request, response: Response):
         """Installation manuelle via upload d'archive ZIP."""
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "L'installation de pack de langue")
+
         files = request.files
         file_storage = files.get("file")
         form = request.form
@@ -48,6 +85,10 @@ class LanguagesAPIController:
     @staticmethod
     async def install_from_hub_api(request: Request, response: Response):
         """Télécharge et installe une langue directement depuis le Hub."""
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "L'installation de langue depuis le Hub")
+
         body = request.json or {}
         download_url = body.get("download_url")
         target_module = body.get("module")
@@ -70,6 +111,10 @@ class LanguagesAPIController:
     @staticmethod
     async def delete_language_api(request: Request, response: Response):
         """Supprime une langue d'un module."""
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "La suppression d'un pack de langue")
+
         body = request.json or {}
         module_name = body.get("module") or request.query.get("module")
         lang_code = body.get("code") or request.query.get("code")
@@ -94,25 +139,65 @@ class LanguagesAPIController:
 
         # Déterminer la langue active
         current_lang = None
-        if request.query and request.query.get("lang"):
-            current_lang = request.query.get("lang").strip().lower()
-        elif request.session and request.session.get("lang"):
-            current_lang = str(request.session.get("lang")).strip().lower()
-        elif request.headers and request.headers.get("Accept-Language"):
-            raw_accept = request.headers.get("Accept-Language")
-            current_lang = raw_accept.split(",")[0].split("-")[0].strip().lower()
+        session_obj = getattr(request, "session", None)
+        headers_obj = getattr(request, "headers", None)
+        query_obj = getattr(request, "query", None)
 
-        default_lang = getattr(request.app.config, "LANG", "fr")
-        if not current_lang:
+        if query_obj and isinstance(query_obj, dict) and query_obj.get("lang"):
+            val = query_obj.get("lang")
+            if isinstance(val, str):
+                current_lang = val.strip().lower()
+        elif session_obj and hasattr(session_obj, "get") and session_obj.get("lang"):
+            val = session_obj.get("lang")
+            if isinstance(val, str):
+                current_lang = val.strip().lower()
+        elif headers_obj and hasattr(headers_obj, "get") and headers_obj.get("Accept-Language"):
+            val = headers_obj.get("Accept-Language")
+            if isinstance(val, str):
+                current_lang = val.split(",")[0].split("-")[0].strip().lower()
+
+        default_lang = "fr"
+        app_obj = getattr(request, "app", None)
+        if app_obj and getattr(app_obj, "config", None):
+            cfg_lang = getattr(app_obj.config, "LANG", None)
+            if isinstance(cfg_lang, str) and cfg_lang:
+                default_lang = cfg_lang.strip().lower()
+
+        if not current_lang or not isinstance(current_lang, str):
             current_lang = default_lang
 
         return response.render_json({
             "success": True,
             "data": {
-                "current_lang": current_lang,
-                "default_lang": default_lang,
+                "current_lang": str(current_lang),
+                "default_lang": str(default_lang),
                 "languages": available
             }
+        }, status_code=200)
+
+    @staticmethod
+    async def get_all_world_languages_api(request: Request, response: Response):
+        """
+        Retourne la liste complète de toutes les langues du monde (référentiel ISO).
+        """
+        from core.utils.geo import load_languages
+        search = ""
+        if getattr(request, "query", None):
+            search = (request.query.get("search") or "").strip().lower()
+
+        all_langs = load_languages() or []
+        if search:
+            all_langs = [
+                l for l in all_langs
+                if search in l.get("name", "").lower()
+                or search in l.get("native_name", "").lower()
+                or search in l.get("code", "").lower()
+            ]
+
+        return response.render_json({
+            "success": True,
+            "count": len(all_langs),
+            "data": all_langs
         }, status_code=200)
 
     @staticmethod
@@ -127,15 +212,19 @@ class LanguagesAPIController:
         lang_service = LanguageService(request.module)
 
         target_lang = None
-        if request.query and request.query.get("lang"):
-            target_lang = request.query.get("lang").strip().lower()
-        elif request.session and request.session.get("lang"):
-            target_lang = str(request.session.get("lang")).strip().lower()
-        elif request.headers and request.headers.get("Accept-Language"):
-            raw_accept = request.headers.get("Accept-Language")
+        session_obj = getattr(request, "session", None)
+        headers_obj = getattr(request, "headers", None)
+        query_obj = getattr(request, "query", None)
+
+        if query_obj and query_obj.get("lang"):
+            target_lang = query_obj.get("lang").strip().lower()
+        elif session_obj and session_obj.get("lang"):
+            target_lang = str(session_obj.get("lang")).strip().lower()
+        elif headers_obj and headers_obj.get("Accept-Language"):
+            raw_accept = headers_obj.get("Accept-Language")
             target_lang = raw_accept.split(",")[0].split("-")[0].strip().lower()
 
-        default_lang = getattr(request.app.config, "LANG", "fr")
+        default_lang = getattr(getattr(request, "app", None), "config", None) and getattr(request.app.config, "LANG", "fr") or "fr"
         if not target_lang:
             target_lang = default_lang
 
@@ -170,7 +259,12 @@ class LanguagesAPIController:
             }, status_code=400)
 
         lang = lang.strip().lower()
-        response.set_session("lang", lang)
+        try:
+            response.set_session("lang", lang)
+        except Exception:
+            pass
+        if isinstance(getattr(request, "session", None), dict):
+            request.session["lang"] = lang
 
         return response.render_json({
             "success": True,

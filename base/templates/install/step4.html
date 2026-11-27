@@ -146,11 +146,51 @@
             grid-template-columns: 1fr;
         }
     }
+
+    .header-lang-bar {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 0.75rem;
+    }
+
+    .lang-switcher-pills {
+        display: inline-flex;
+        background: rgba(15, 23, 42, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 9999px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+    .lang-pill {
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+        padding: 0.2rem 0.6rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .lang-pill:hover {
+        color: #ffffff;
+    }
+
+    .lang-pill.active {
+        background: #ffffff;
+        color: #1d4ed8;
+    }
 </style>
 
 <div class="melodi-install">
     <div class="install-container">
         <div class="install-header">
+            <div class="header-lang-bar">
+                <div class="lang-switcher-pills">
+                    <a href="/set-language?lang=fr&redirect=/install/step4" class="lang-pill {{ 'active' if (current_lang|default('fr')) != 'en' else '' }}">FR</a>
+                    <a href="/set-language?lang=en&redirect=/install/step4" class="lang-pill {{ 'active' if (current_lang|default('fr')) == 'en' else '' }}">EN</a>
+                </div>
+            </div>
             <h1 class="install-title">{{ t('base.finalisation', 'Finalisation') }}</h1>
             <p class="install-subtitle">{{ t('base.etape_4_sur_4', 'Étape 4 sur 4 : Vérification et Installation') }}</p>
         </div>
@@ -226,11 +266,6 @@
                                 <label class="form-label" for="hq_country">{{ t('base.pays', 'Pays') }} <span
                                         class="text-danger">*</span></label>
                                 <select id="hq_country" class="form-control"></select>
-                            </div>
-
-                            <div class="form-group">
-                                <label class="form-label" for="hq_currency">{{ t('base.devise_par_defaut', 'Devise par défaut') }}</label>
-                                <select id="hq_currency" class="form-control"></select>
                             </div>
 
                             <div class="form-group">
@@ -323,12 +358,10 @@
         // Dynamic Data
         let countries = [];
         let timezones = {};
-        let currencies = {};
         let languages = [];
 
         // DOM elements
         const hqCountry = document.getElementById('hq_country');
-        const hqCurrency = document.getElementById('hq_currency');
         const hqLang = document.getElementById('hq_lang');
         const hqTimezone = document.getElementById('hq_timezone');
 
@@ -369,13 +402,6 @@
                     hqCountry.appendChild(opt);
                 });
 
-                Object.keys(currencies).forEach(code => {
-                    const opt = document.createElement('option');
-                    opt.value = code;
-                    opt.textContent = `${code} - ${currencies[code].name} (${currencies[code].symbol})`;
-                    hqCurrency.appendChild(opt);
-                });
-
                 // Auto selection / default trigger
                 if (state.app_config?.country) {
                     hqCountry.value = state.app_config.country;
@@ -385,7 +411,6 @@
                 }
 
                 if (state.app_config?.lang) hqLang.value = state.app_config.lang;
-                if (state.app_config?.currency) hqCurrency.value = state.app_config.currency;
 
                 onCountryChange();
 
@@ -427,10 +452,6 @@
             // Find country object
             const countryObj = countries.find(c => c.country_code === country);
             if (countryObj) {
-                // Auto-select currency
-                if (countryObj.currencies && countryObj.currencies.length > 0) {
-                    hqCurrency.value = countryObj.currencies[0];
-                }
                 // Auto-select language
                 if (countryObj.languages && countryObj.languages.length > 0) {
                     hqLang.value = countryObj.languages[0].code;
@@ -455,13 +476,12 @@
             errorBox.textContent = '';
 
             btnSubmit.disabled = true;
-            btnSubmit.querySelector('span').textContent = "Installation en cours...";
+            btnSubmit.querySelector('span').textContent = "{{ t('base.installation_en_cours', 'Installation en cours...') }}";
 
             // Assemble application configuration
             const appConfig = {
                 prefix_table: prefixTable.value || 'ml_',
                 lang: hqLang.value,
-                currency: hqCurrency.value,
                 time_zone: hqTimezone.value,
                 country: hqCountry.value,
                 hq_name: hqName.value.trim(),
@@ -524,7 +544,7 @@
 
                             <div style="background: #0f172a; border-radius: 0.75rem; padding: 0.85rem 1.25rem; display: flex; align-items: center; justify-content: space-between; margin: 1.25rem 0; font-family: monospace; font-size: 0.92rem; color: #38bdf8;">
                                 <span>{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}</span>
-                                <button type="button" style="background: rgba(255,255,255,0.1); border: none; color: white; padding: 0.3rem 0.65rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.8rem;" onclick="navigator.clipboard.writeText('{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}'); this.textContent='Copié !'; setTimeout(() => this.textContent='Copier', 2000);">Copier</button>
+                                <button type="button" style="background: rgba(255,255,255,0.1); border: none; color: white; padding: 0.3rem 0.65rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.8rem;" onclick="navigator.clipboard.writeText('{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}'); this.textContent='{{ t('base.copie_ok', 'Copié !') }}'; setTimeout(() => this.textContent='{{ t('base.copier', 'Copier') }}', 2000);">{{ t('base.copier', 'Copier') }}</button>
                             </div>
 
                             <div style="margin-top: 1.75rem;">
@@ -537,24 +557,24 @@
                                     <span id="reboot-text">{{ t('base.verifier_redemarrage_vers_finaliser', 'Vérifier le redémarrage et finaliser') }}</span>
                                 </button>
                             </div>
-                            <p id="reboot-status" style="margin-top: 0.85rem; font-size: 0.85rem; color: #94a3b8; display: none;">En attente du redémarrage du conteneur...</p>
+                            <p id="reboot-status" style="margin-top: 0.85rem; font-size: 0.85rem; color: #94a3b8; display: none;">{{ t('base.attente_redemarrage_conteneur_serveur', 'En attente du redémarrage du conteneur ou serveur...') }}</p>
                         </div>
                     `;
 
                     // Lancer la détection automatique après 3 secondes
                     setTimeout(checkRebootAndRedirect, 3000);
                 } else {
-                    errorBox.textContent = data.message || "Une erreur est survenue lors de l'installation.";
+                    errorBox.textContent = data.message || "{{ t('base.erreur_installation_generique', 'Une erreur est survenue lors de l\'installation.') }}";
                     errorBox.classList.remove('d-none');
                     btnSubmit.disabled = false;
-                    btnSubmit.querySelector('span').textContent = "Terminer l'installation";
+                    btnSubmit.querySelector('span').textContent = "{{ t('base.terminer_l_installation', 'Terminer l\'installation') }}";
                 }
             } catch (err) {
                 console.error("Installation API error", err);
-                errorBox.textContent = "Erreur de communication avec le serveur.";
+                errorBox.textContent = "{{ t('base.erreur_communication_serveur', 'Erreur de communication avec le serveur.') }}";
                 errorBox.classList.remove('d-none');
                 btnSubmit.disabled = false;
-                btnSubmit.querySelector('span').textContent = "Terminer l'installation";
+                btnSubmit.querySelector('span').textContent = "{{ t('base.terminer_l_installation', 'Terminer l\'installation') }}";
             }
         });
     });
@@ -569,13 +589,16 @@
         if (rebootInterval) return;
         if (btn) btn.disabled = true;
         if (spin) spin.style.animation = 'spin 1s linear infinite';
-        if (text) text.textContent = "Vérification en cours...";
+        if (text) text.textContent = "{{ t('base.verification_en_cours', 'Vérification en cours...') }}";
         if (status) status.style.display = 'block';
 
         const isDocker = {{ 'true' if (is_docker|default(false)) else 'false' }};
         const restartCmd = "{{ restart_command|default('docker compose restart melodi_app' if (is_docker|default(false)) else 'python3 main.py') }}";
-        const entity = isDocker ? "Le conteneur Docker" : "Le serveur";
-        const entityShort = isDocker ? "Conteneur" : "Serveur";
+        const entity = isDocker ? "{{ t('base.le_conteneur_docker', 'Le conteneur Docker') }}" : "{{ t('base.le_serveur', 'Le serveur') }}";
+        const entityShort = isDocker ? "{{ t('base.conteneur', 'Conteneur') }}" : "{{ t('base.serveur', 'Serveur') }}";
+        const tplAttempt = "{{ t('base.polling_tentative_ancienne_session', 'Tentative [attempts] : [entity] tourne toujours sur la session actuelle. En attente de \'[cmd]\'...') }}";
+        const tplSuccess = "{{ t('base.polling_redemarre_succes', '[entity] redémarré avec succès ! Redirection vers la finalisation...') }}";
+        const tplReconnecting = "{{ t('base.polling_reconnexion', '[entity] en cours de redémarrage (tentative [attempts])... Reconnexion...') }}";
 
         let attempts = 0;
         rebootInterval = setInterval(async () => {
@@ -585,17 +608,17 @@
                 if (res.ok) {
                     const data = await res.json().catch(() => ({}));
                     if (data.booted_mode !== 'finish_install') {
-                        if (status) status.textContent = `Tentative ${attempts} : ${entity} tourne toujours sur la session actuelle. En attente de '${restartCmd}'...`;
+                        if (status) status.textContent = tplAttempt.replace('[attempts]', attempts).replace('[entity]', entity).replace('[cmd]', restartCmd);
                         return;
                     }
                     clearInterval(rebootInterval);
-                    if (status) status.textContent = `${entityShort} redémarré avec succès ! Redirection vers la finalisation...`;
+                    if (status) status.textContent = tplSuccess.replace('[entity]', entityShort);
                     setTimeout(() => {
                         window.location.href = '/install/finish';
                     }, 800);
                 }
             } catch (e) {
-                if (status) status.textContent = `${entityShort} en cours de redémarrage (tentative ${attempts})... Reconnexion...`;
+                if (status) status.textContent = tplReconnecting.replace('[entity]', entityShort).replace('[attempts]', attempts);
             }
         }, 2000);
     }

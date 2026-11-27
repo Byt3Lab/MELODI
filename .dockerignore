@@ -1,39 +1,50 @@
-# Environnements Python
+# Environnements Python & Node
 venv/
 .venv/
 env/
 ENV/
+node_modules/
 
 # Cache Python
 __pycache__/
 *.py[cod]
 
-# Git et éditeurs
+# Git, IA et éditeurs
 .git/
 .github/
+.agents/
 .vscode/
 .idea/
+.VSCodeCounter/
+.mcp.json
 
 # Variables d'environnement et secrets
 .env
 .env.*
-!.env.example
+!.env_example
 
-# Dossiers générés automatiquement par MELODI
+# Dossiers générés automatiquement par MELODI (montés en volumes)
 modules/
 plugins/
 config/
 storage/
+vendor/
 
 # Bases de données locales
 *.sqlite
 *.sqlite3
 *.db
 
-# Journaux
+# Journaux et fichiers temporaires de dev
 *.log
+help.txt
+models.txt
+todo.md
+MagicMock/
+main.spec
 
 # Tests et couverture
+tests/
 test_storage/
 .pytest_cache/
 .coverage*

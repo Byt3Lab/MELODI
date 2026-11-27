@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import inspect
 from typing import TYPE_CHECKING, Any, Callable, TypedDict
-from core.routing import Router, AdminRouter
+from core.routing import Router
 from core.utils import join_paths, path_exist, Translation, read_file
 from core.utils.log import log
 
@@ -18,10 +18,46 @@ class IntegrationInfo(TypedDict):
     integration_is_done: bool
 
 class Permission:
-    def __init__(self, module:Module, permission_name: str, description:str|None=None):
+    def __init__(
+        self,
+        module: Module,
+        permission_name: str,
+        description: str | None = None,
+        title_key: str | None = None,
+        description_key: str | None = None,
+        title: str | None = None
+    ):
         self.module = module
-        self.id = f"{module.dirname}.{permission_name}"
-        self.description = description if description is not None else "Permission" + self.id
+        self.name = permission_name
+        self.id = f"{module.dirname}.{permission_name}" if getattr(module, "dirname", None) else permission_name
+        self.title_key = title_key
+        self.description_key = description_key
+        self.title = title or permission_name
+        self.description = description if description is not None else ("Permission " + self.id)
+
+class RoleDefinition:
+    def __init__(
+        self,
+        module: Module,
+        slug: str,
+        name: str | None = None,
+        description: str | None = None,
+        title_key: str | None = None,
+        description_key: str | None = None,
+        permissions: list[str] | None = None,
+        is_system: bool = False
+    ):
+        self.module = module
+        self.slug = slug
+        self.name = name or slug
+        self.description = description or ""
+        self.title_key = title_key
+        self.description_key = description_key
+        self.permissions = permissions or []
+        self.is_system = is_system
+
+# Alias pour flexibilité
+Role = RoleDefinition
 
 class ContactCategory:
     def __init__(self, module: Module, slug: str, name: str, icon: str | None = None, color: str | None = None):
@@ -32,11 +68,23 @@ class ContactCategory:
         self.color = color or "secondary"
 
 class BranchCategory:
-    def __init__(self, module: Module, slug: str, name: str, icon: str | None = None):
+    def __init__(
+        self,
+        module: Module,
+        slug: str,
+        name: str,
+        icon: str | None = None,
+        title_key: str | None = None,
+        description_key: str | None = None,
+        description: str | None = None
+    ):
         self.module = module
         self.slug = slug
         self.name = name
         self.icon = icon
+        self.title_key = title_key
+        self.description_key = description_key
+        self.description = description or ""
 
 class Module:
     def __init__(self, name:str, type_module:str, router_name:str):
@@ -46,8 +94,8 @@ class Module:
         self.app:Application | None = None
         self.translation = None
         self.router_name = router_name
-        self.admin_router:AdminRouter | None = None
-        self.api_admin_router:AdminRouter | None = None
+        self.admin_router:Router | None = None
+        self.api_admin_router:Router | None = None
         self.api_router:Router | None = None
         self.router:Router | None = None
         self.prefix_table = ""
@@ -145,9 +193,9 @@ class Module:
 
         router_name = f'{self.type_module}_{self.dirname}'
         self.router = Router(id=router_name, module=self)
-        self.admin_router = AdminRouter(id=f'{self.router_name}_admin', module=self)
+        self.admin_router = Router(id=f'{self.router_name}_admin', module=self)
         self.api_router = Router(id=f'{self.router_name}_api', module=self)
-        self.api_admin_router = AdminRouter(id=f'{self.router_name}_api_admin', type_router="api", module=self)
+        self.api_admin_router = Router(id=f'{self.router_name}_api_admin', type_router="api", module=self)
 
     def _run(self): 
         if self.app is None:
@@ -157,6 +205,8 @@ class Module:
         self.app.api_router.add_router(self.api_router, url_prefix=prefix_url)
         self.app.api_admin_router.add_router(self.api_admin_router, url_prefix=prefix_url)
         self.app.admin_router.add_router(self.admin_router, url_prefix=prefix_url)
+        if hasattr(self.app, 'public_router') and self.app.public_router is not None:
+            self.app.public_router.add_router(self.router, url_prefix=prefix_url)
 
         if self.dirname == "base":
             path_dir_static = join_paths(self.app.config.PATH_DIR_BASE_MODULE, "static")
@@ -183,6 +233,75 @@ class Module:
     
     def register_webSite(self, infos:dict|None=None):
         self.app.website_manager.register_site(module_name=self.dirname, router=self.router, infos=infos)
+
+    def register_auth_filter(
+        self,
+        id: str,
+        hook_name: str,
+        func: Callable,
+        priority: int = 10,
+        label: str = "",
+        default_enabled: bool = True
+    ):
+        """Enregistre un filter hook d'authentification contrôlable (activable/désactivable) pour une action d'auth (ex: auth.before_login, auth.after_login)."""
+        if hasattr(self.app, "auth_manager") and self.app.auth_manager:
+            self.app.auth_manager.register_filter(
+                id=id,
+                hook_name=hook_name,
+                func=func,
+                priority=priority,
+                label=label,
+                default_enabled=default_enabled,
+                module_name=self.dirname
+            )
+
+    def register_auth_middleware(
+        self,
+        id: str,
+        action: str,
+        middleware: Callable,
+        priority: int = 10,
+        label: str = "",
+        default_enabled: bool = True
+    ):
+        """Enregistre un middleware de sécurité/validation pour une action d'authentification (ex: login, register)."""
+        if hasattr(self.app, "auth_manager") and self.app.auth_manager:
+            self.app.auth_manager.register_middleware(
+                id=id,
+                action=action,
+                middleware=middleware,
+                priority=priority,
+                label=label,
+                default_enabled=default_enabled,
+                module_name=self.dirname
+            )
+
+    def register_auth_extension(
+        self,
+        id: str,
+        action: str,
+        slot: str,
+        component: Any,
+        scripts: list[str] | None = None,
+        styles: list[str] | None = None,
+        priority: int = 10,
+        label: str = "",
+        default_enabled: bool = True
+    ):
+        """Enregistre un composant/widget injecté dans un slot d'une page d'authentification (ex: before_submit, after_submit)."""
+        if hasattr(self.app, "auth_manager") and self.app.auth_manager:
+            self.app.auth_manager.register_extension(
+                id=id,
+                action=action,
+                slot=slot,
+                component=component,
+                scripts=scripts,
+                styles=styles,
+                priority=priority,
+                label=label,
+                default_enabled=default_enabled,
+                module_name=self.dirname
+            )
 
     def register_404_page(self, handler):
         self.app.register_404_page(self.dirname, handler)
@@ -233,6 +352,48 @@ class Module:
         # On exige le module cible
         return await self.app.hook_manager.action.execute(target_module, action_name, payload)
 
+    async def register_virtual_fk(
+        self,
+        target_module: str,
+        hook_name: str,
+        source_table: str,
+        source_column: str,
+        target_table: str = "",
+        target_column: str = "id",
+        on_delete: str = "RESTRICT",
+        description: str = "",
+        contraints: str | None = None,
+    ) -> None:
+        """
+        Déclare une clé étrangère virtuelle en RAM vers un autre module et
+        attache automatiquement le Filter Hook transactionnel `before_delete`.
+        """
+        if target_module == self.dirname:
+            raise ValueError("Une clé étrangère virtuelle inter-modules doit cibler un autre module.")
+
+        if not hasattr(self.app, "virtual_fks") or self.app.virtual_fks is None:
+            from core.db.virtual_fk import VirtualFKRegistry
+            self.app.virtual_fks = VirtualFKRegistry(self.app)
+
+        resolved_target_table = target_table or hook_name.split(".")[0]
+        fk = self.app.virtual_fks.register(
+            source_module=self.dirname,
+            source_table=source_table,
+            source_column=source_column,
+            target_module=target_module,
+            target_table=resolved_target_table,
+            target_column=target_column,
+            on_delete=on_delete,
+            hook_name=hook_name,
+            description=description,
+        )
+        handler = self.app.virtual_fks.build_delete_handler(fk)
+
+        async def _attach_virtual_fk():
+            self.add_filter(target_module, hook_name, handler)
+
+        await self.integration_with_module(target_module, _attach_virtual_fk, contraints=contraints)
+
     def translate(self, filename:list[str]|str, keys:list[str]|str, lang:str|None = None, ):
         if self.translation == None:
             return {}
@@ -258,7 +419,7 @@ class Module:
         if hasattr(self.app, 'registry'):
             self.app.registry.register(zone, self.dirname, item)
             
-    def register_navigation(self, label: str, icon: str | None = None, icon_url: str | None = None, url: str | None = None, priority: int = 0, required_role: str | None = None, children: list[dict] | None = None, id: str | None = None, parent_id: str | None = None):
+    def register_navigation(self, label: str, icon: str | None = None, icon_url: str | None = None, url: str | None = None, priority: int = 0, required_role: str | None = None, required_permission: str | list[str] | None = None, children: list[dict] | None = None, id: str | None = None, parent_id: str | None = None):
         """
         Registers a navigation item (Sidebar)
         - label: The display name (e.g. 'Tableau de bord')
@@ -267,6 +428,7 @@ class Module:
         - url: The route to navigate to (can be None if it's a parent menu with children)
         - priority: Display order (higher appears first)
         - required_role: Permission required to view this item (e.g., 'admin')
+        - required_permission: Specific permission or list of permissions required (e.g., 'base.contacts:read')
         - children: A list of dicts for sub-menus. Format: [{"label": "Child", "url": "/child", "icon": "..."}]
         - id: A unique identifier for this item, used as a hook anchor by other modules (e.g., 'stock_root').
         - parent_id: If set, this item will be injected into the 'children' of the item with matching 'id' (cross-module hook).
@@ -280,6 +442,7 @@ class Module:
             "url": url,
             "priority": priority,
             "required_role": required_role,
+            "required_permission": required_permission,
             "children": children or []
         })
 
@@ -320,51 +483,8 @@ class Module:
         self.app.registry.add_zone(zone)
 
     # ------------------------------------------------------------------
-    # WebSocket function registry
+    # Widgets
     # ------------------------------------------------------------------
-
-    def register_ws_function(self, function_name: str | None = None):
-        """Decorator to register an async function as a WebSocket handler.
-
-        The function will be callable by any connected client using the
-        following JSON message format::
-
-            {
-                "id":       "<unique-message-id>",
-                "module":   "<this module dirname>",
-                "function": "<function_name>",
-                "params":   { ... }
-            }
-
-        The handler signature must be::
-
-            async def my_handler(params: dict, client: Client) -> Any: ...
-
-        Example usage inside a module::
-
-            @self.register_ws_function()
-            async def get_info(params: dict, client) -> dict:
-                return {"version": "1.0"}
-
-            @self.register_ws_function("custom_name")
-            async def some_func(params: dict, client) -> str:
-                return "done"
-        """
-        def decorator(func: Callable) -> Callable:
-            name = function_name if function_name else func.__name__
-            ws_manager = getattr(self.app, "websocket_manager", None)
-            if ws_manager is None:
-                raise RuntimeError(
-                    "No WebSocket manager (app.websocket_manager) found. "
-                    "Make sure to initialise the WebSocketManager before registering WS functions."
-                )
-            if not self.dirname:
-                print(f"WARNING: Module {self.name} is registering WS function {name} with EMPTY dirname!")
-            
-            print(f"DEBUG: Module {self.name} registering WS function {name} with dirname='{self.dirname}'")
-            ws_manager.register_function(self.dirname, name, func)
-            return func
-        return decorator
 
     def render_widget_template(self, name: str, options:dict|None=None) -> str:
         # A simple helper since render_widget_template is not defined in ApplicationModule
@@ -387,3 +507,23 @@ class Module:
 
     def log(self,message:str, options:dict|None=None):
         log(message=message, module_name=self.dirname, options=options)
+
+    async def get_config_db(self, param_name: str, prefix: str | None = None, default: Any = None, session: Any = None, auto_json: bool = False) -> Any:
+        from core.utils import get_config_db
+        effective_prefix = prefix if prefix is not None else getattr(self, "dirname", None)
+        return await get_config_db(param_name, prefix=effective_prefix, default=default, app=getattr(self, "app", None), session=session, auto_json=auto_json)
+
+    async def save_config_db(self, param_name: str, param_value: Any, prefix: str | None = None, session: Any = None) -> None:
+        from core.utils import save_config_db
+        effective_prefix = prefix if prefix is not None else getattr(self, "dirname", None)
+        return await save_config_db(param_name, param_value, prefix=effective_prefix, app=getattr(self, "app", None), session=session)
+
+    async def delete_config_db(self, param_name: str, prefix: str | None = None, session: Any = None) -> bool:
+        from core.utils import delete_config_db
+        effective_prefix = prefix if prefix is not None else getattr(self, "dirname", None)
+        return await delete_config_db(param_name, prefix=effective_prefix, app=getattr(self, "app", None), session=session)
+
+    async def config_exists_db(self, param_name: str, prefix: str | None = None, session: Any = None) -> bool:
+        from core.utils import config_exists_db
+        effective_prefix = prefix if prefix is not None else getattr(self, "dirname", None)
+        return await config_exists_db(param_name, prefix=effective_prefix, app=getattr(self, "app", None), session=session)

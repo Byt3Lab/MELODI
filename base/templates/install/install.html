@@ -24,9 +24,9 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 3rem 1.5rem;
+        padding: 1rem 0.75rem;
         position: relative;
-        overflow: hidden;
+        overflow-x: hidden;
         font-family: inherit;
     }
 
@@ -68,7 +68,7 @@
     }
 
     .install-header {
-        padding: 2.75rem 2.25rem 1.5rem;
+        padding: 1.75rem 1.25rem 1rem;
         text-align: center;
         position: relative;
     }
@@ -110,7 +110,19 @@
     }
 
     .install-body {
-        padding: 1.5rem 2.25rem 2.5rem;
+        padding: 1.25rem 1.25rem 1.75rem;
+    }
+
+    @media (min-width: 640px) {
+        .melodi-install {
+            padding: 3rem 1.5rem;
+        }
+        .install-header {
+            padding: 2.75rem 2.25rem 1.5rem;
+        }
+        .install-body {
+            padding: 1.5rem 2.25rem 2.5rem;
+        }
     }
 
     .form-group {
@@ -125,11 +137,21 @@
         font-size: 0.92rem;
     }
 
-    /* Modern Radio-Cards for Languages */
+    /* Modern Radio-Cards for Languages (Mobile-First: 1 col -> 2 cols >= 520px) */
     .lang-options-grid {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.85rem;
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+        max-height: 240px;
+        overflow-y: auto;
+        padding-right: 4px;
+    }
+
+    @media (min-width: 520px) {
+        .lang-options-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.85rem;
+        }
     }
 
     .lang-card {
@@ -157,6 +179,65 @@
         box-shadow: 0 0 16px rgba(59, 130, 246, 0.25);
     }
 
+    /* Server Mode Selection Cards (Mobile-First: 1 col -> 2 cols >= 560px) */
+    .server-mode-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+
+    @media (min-width: 560px) {
+        .server-mode-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.85rem;
+        }
+    }
+
+    .mode-card {
+        background: var(--mw-surface-card);
+        border: 1px solid var(--mw-border);
+        border-radius: var(--mw-radius-md);
+        padding: 1rem 1.15rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.85rem;
+        cursor: pointer;
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        user-select: none;
+    }
+
+    .mode-card:hover {
+        border-color: var(--mw-border-hover);
+        background: var(--mw-surface-hover);
+        transform: translateY(-2px);
+    }
+
+    .mode-card.active {
+        border-color: #10b981;
+        background: rgba(16, 185, 129, 0.12);
+        box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+    }
+
+    .mode-icon-box {
+        font-size: 1.5rem;
+        line-height: 1;
+        margin-top: 0.15rem;
+    }
+
+    .mode-title {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0 0 0.25rem 0;
+    }
+
+    .mode-desc {
+        font-size: 0.76rem;
+        color: var(--mw-text-muted);
+        margin: 0;
+        line-height: 1.35;
+    }
+
     .lang-card-flag {
         font-size: 1.5rem;
         line-height: 1;
@@ -175,13 +256,70 @@
         margin: 0;
     }
 
+    .tz-select {
+        background: var(--mw-surface-card);
+        color: #f8fafc;
+        border: 1px solid var(--mw-border);
+        border-radius: var(--mw-radius-md);
+        padding: 0.85rem 1rem;
+        width: 100%;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        background-size: 16px;
+    }
+
+    .tz-select:focus {
+        border-color: var(--mw-primary);
+        box-shadow: 0 0 16px rgba(59, 130, 246, 0.25);
+        outline: none;
+    }
+
+    .tz-select option {
+        background: #0f172a;
+        color: #f8fafc;
+    }
+
+    .tz-hint {
+        font-size: 0.78rem;
+        color: var(--mw-text-muted);
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
     .actions {
         display: flex;
-        justify-content: space-between;
-        align-items: center;
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 0.75rem;
         margin-top: 2rem;
         padding-top: 1.5rem;
         border-top: 1px solid var(--mw-border);
+    }
+
+    .actions .btn-back-home,
+    .actions .btn-submit {
+        justify-content: center;
+        width: 100%;
+    }
+
+    @media (min-width: 520px) {
+        .actions {
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .actions .btn-back-home,
+        .actions .btn-submit {
+            width: auto;
+        }
     }
 
     .btn-back-home {
@@ -236,7 +374,7 @@
                 <img src="{{ org_logo_path|default('/static/base/icon.png') }}" alt="MELODI ERP">
             </div>
             <h1 class="install-title">{{ t('base.bienvenue_dans_melodi_erp', 'Bienvenue dans MELODI ERP') }}</h1>
-            <p class="install-subtitle">{{ t('base.selection_de_la_langue', 'Choisissez votre langue pour initialiser et configurer l\'ERP') }}</p>
+            <p class="install-subtitle">{{ t('base.selection_de_la_langue_et_fuseau', 'Choisissez votre langue et votre fuseau horaire avant de commencer l\'installation') }}</p>
         </div>
 
         <div class="install-body">
@@ -260,6 +398,58 @@
                         </div>
                     </div>
                     <input type="hidden" id="selected_lang" value="fr">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="selected_timezone">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px;">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        {{ t('base.fuseau_horaire_installation', 'Fuseau horaire du système') }}
+                    </label>
+                    <select id="selected_timezone" class="tz-select">
+                        <option value="Africa/Douala">Africa/Douala</option>
+                        <option value="Europe/Paris">Europe/Paris</option>
+                        <option value="UTC">UTC</option>
+                    </select>
+                    <div class="tz-hint">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="16" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                        <span>{{ t('base.fuseau_horaire_aide', 'Détecté automatiquement selon votre navigateur. Vous pouvez le modifier si nécessaire.') }}</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px;">
+                            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                            <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                            <line x1="6" y1="18" x2="6.01" y2="18"></line>
+                        </svg>
+                        {{ t('base.type_installation_serveur', 'Type d\'installation serveur') }}
+                    </label>
+                    <div class="server-mode-grid" id="mode-cards-container">
+                        <div class="mode-card active" data-mode="central">
+                            <div class="mode-icon-box">☁️</div>
+                            <div>
+                                <p class="mode-title">{{ t('base.serveur_central_titre', 'Serveur Central (Master ERP)') }}</p>
+                                <p class="mode-desc">{{ t('base.serveur_central_desc', 'Instance principale PostgreSQL, gestion complète de l\'entreprise, des utilisateurs et du catalogue de modules.') }}</p>
+                            </div>
+                        </div>
+                        <div class="mode-card" data-mode="local">
+                            <div class="mode-icon-box">⚡</div>
+                            <div>
+                                <p class="mode-title">{{ t('base.serveur_local_titre', 'Serveur Local (Caisse / POS / Offline)') }}</p>
+                                <p class="mode-desc">{{ t('base.serveur_local_desc', 'Instance légère SQLite pour caisses et terminaux. Fonctionne même sans Internet et se synchronise avec le Central.') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="selected_server_mode" value="central">
                 </div>
 
                 <div class="actions">
@@ -292,7 +482,7 @@
             db_config: { provider: 'postgresql', host: defaultDbHost, port: '5432', user: '', password: '', name: '' },
             admin_user: { username: '', email: '', password: '', first_name: '', last_name: '' },
             installation_status: '',
-            app_config: { lang: 'fr', currency: 'XAF', time_zone: 'UTC', prefix_table: 'ml_' }
+            app_config: { lang: 'fr', time_zone: 'UTC', prefix_table: 'ml_' }
         };
 
         if (state.db_config && (!state.db_config.host || state.db_config.host === 'localhost') && defaultDbHost === 'host.docker.internal') {
@@ -300,27 +490,90 @@
         }
 
         const selectedLangInput = document.getElementById('selected_lang');
+        const tzSelect = document.getElementById('selected_timezone');
         const container = document.getElementById('lang-cards-container');
+
+        // Browser timezone detection
+        let detectedTz = 'Africa/Douala';
+        try {
+            detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Douala';
+        } catch(e) {
+            detectedTz = 'Africa/Douala';
+        }
+
+        if (!state.app_config) state.app_config = {};
+        if (!state.app_config.time_zone) {
+            state.app_config.time_zone = detectedTz;
+        }
+
+        function populateTimezones(timezonesMap) {
+            const allTzs = new Set();
+            if (typeof Intl !== 'undefined' && typeof Intl.supportedValuesOf === 'function') {
+                try {
+                    Intl.supportedValuesOf('timeZone').forEach(tz => allTzs.add(tz));
+                } catch(e) {}
+            }
+            if (timezonesMap) {
+                Object.values(timezonesMap).forEach(list => {
+                    if (Array.isArray(list)) {
+                        list.forEach(tz => allTzs.add(tz));
+                    }
+                });
+            }
+            allTzs.add('Africa/Douala');
+            allTzs.add('Europe/Paris');
+            allTzs.add('UTC');
+            if (detectedTz) allTzs.add(detectedTz);
+
+            const activeTz = state.app_config.time_zone || detectedTz;
+            allTzs.add(activeTz);
+
+            const sorted = Array.from(allTzs).sort();
+            tzSelect.innerHTML = '';
+            sorted.forEach(tz => {
+                const opt = document.createElement('option');
+                opt.value = tz;
+                opt.textContent = tz;
+                if (tz === activeTz) opt.selected = true;
+                tzSelect.appendChild(opt);
+            });
+        }
+
+        populateTimezones(null);
+
+        tzSelect.addEventListener('change', () => {
+            state.app_config.time_zone = tzSelect.value;
+            sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+        });
+
+        const serverLang = "{{ current_lang|default('fr') }}";
+        state.app_config = state.app_config || {};
+        state.app_config.lang = serverLang;
+        sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
 
         function setupCardsListener() {
             const cards = container.querySelectorAll('.lang-card');
             cards.forEach(card => {
                 card.addEventListener('click', () => {
+                    const chosenLang = card.dataset.code;
                     cards.forEach(c => c.classList.remove('active'));
                     card.classList.add('active');
-                    selectedLangInput.value = card.dataset.code;
-                    state.app_config.lang = card.dataset.code;
+                    selectedLangInput.value = chosenLang;
+                    state.app_config.lang = chosenLang;
                     sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+                    if (chosenLang && chosenLang !== serverLang) {
+                        window.location.href = `/set-language?lang=${encodeURIComponent(chosenLang)}&redirect=/install`;
+                    }
                 });
             });
         }
 
         setupCardsListener();
 
-        // Restore initial active card from state
-        if (state.app_config && state.app_config.lang) {
-            selectedLangInput.value = state.app_config.lang;
-            const targetCard = container.querySelector(`[data-code="${state.app_config.lang}"]`);
+        // Restore initial active card from server language
+        if (serverLang) {
+            selectedLangInput.value = serverLang;
+            const targetCard = container.querySelector(`[data-code="${serverLang}"]`);
             if (targetCard) {
                 container.querySelectorAll('.lang-card').forEach(c => c.classList.remove('active'));
                 targetCard.classList.add('active');
@@ -338,6 +591,9 @@
                         state.db_config.host = data.default_db_host;
                         sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
                     }
+                }
+                if (data.timezones) {
+                    populateTimezones(data.timezones);
                 }
                 if (data.languages && data.languages.length > 0) {
                     container.innerHTML = '';
@@ -361,12 +617,39 @@
                 console.warn('Fallback standard languages actif', err);
             });
 
+        // Gestion de la sélection du mode serveur (Central vs Local)
+        const modeCards = document.querySelectorAll('.mode-card');
+        const selectedModeInput = document.getElementById('selected_server_mode');
+        const runningServerMode = "{{ config.SERVER_MODE|default('central') }}".toLowerCase();
+
+        if (runningServerMode === 'local') {
+            modeCards.forEach(c => c.classList.remove('active'));
+            const localCard = document.querySelector('.mode-card[data-mode="local"]');
+            if (localCard) localCard.classList.add('active');
+            if (selectedModeInput) selectedModeInput.value = 'local';
+        }
+
+        modeCards.forEach(card => {
+            card.addEventListener('click', () => {
+                modeCards.forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                if (selectedModeInput) selectedModeInput.value = card.dataset.mode;
+            });
+        });
+
         const form = document.getElementById('lang-form');
         form.addEventListener('submit', (e) => {
             e.preventDefault();
             state.app_config.lang = selectedLangInput.value;
+            state.app_config.time_zone = tzSelect.value;
             sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
-            window.location.href = '/install/step1';
+
+            const chosenMode = selectedModeInput ? selectedModeInput.value : 'central';
+            if (chosenMode === 'local') {
+                window.location.href = '/install/local';
+            } else {
+                window.location.href = '/install/step1';
+            }
         });
     });
 </script>

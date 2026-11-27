@@ -1,8 +1,94 @@
-{# Design System Component: Skeleton Loader #}
+{# Design System Component: Skeleton Loader (Atomic Shapes & Pre-composed Presets) #}
+{% set preset = preset|default(None) %}
 {% set shape = shape|default('rect') %}
 {% set width = width|default('100%') %}
 {% set height = height|default('1rem') %}
-<div class="ds-skeleton ds-skeleton-{{ shape }} {{ css_class|default('') }}"
+{% set rows = rows|default(5) %}
+{% set cols = cols|default(4) %}
+{% set items = items|default(4) %}
+{% set fields = fields|default(3) %}
+{% set css_class = css_class|default('') %}
+
+{% if preset == 'table' %}
+<table class="ds-skeleton-table {{ css_class }}" aria-hidden="true" {{ extra_attrs|default('') }}>
+  <thead>
+    <tr>
+      {% for c in range(cols) %}
+      <th><div class="ds-skeleton ds-skeleton-text ds-skeleton--w-50"></div></th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in range(rows) %}
+    <tr>
+      {% for c in range(cols) %}
+      <td>
+        <div class="ds-skeleton ds-skeleton-text {% if loop.first %}ds-skeleton--w-75{% elif loop.last %}ds-skeleton--w-33{% else %}ds-skeleton--w-66{% endif %}"></div>
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% elif preset == 'card' %}
+<div class="ds-skeleton-card {{ css_class }}" aria-hidden="true" {{ extra_attrs|default('') }}>
+  {% if with_image|default(false) %}
+  <div class="ds-skeleton ds-skeleton-thumbnail"></div>
+  {% endif %}
+  <div class="ds-skeleton-card__header">
+    <div class="ds-skeleton ds-skeleton-avatar ds-skeleton-avatar-md"></div>
+    <div style="flex: 1;">
+      <div class="ds-skeleton ds-skeleton-title" style="margin-bottom: 0.35rem;"></div>
+      <div class="ds-skeleton ds-skeleton-subtitle" style="margin-bottom: 0;"></div>
+    </div>
+  </div>
+  <div class="ds-skeleton-card__body">
+    <div class="ds-skeleton ds-skeleton-text ds-skeleton--w-100"></div>
+    <div class="ds-skeleton ds-skeleton-text ds-skeleton--w-75"></div>
+    <div class="ds-skeleton ds-skeleton-text ds-skeleton--w-50"></div>
+  </div>
+  <div class="ds-skeleton-card__footer">
+    <div class="ds-skeleton ds-skeleton-button"></div>
+  </div>
+</div>
+{% elif preset == 'list' %}
+<div class="ds-skeleton-list {{ css_class }}" aria-hidden="true" {{ extra_attrs|default('') }}>
+  {% for i in range(items) %}
+  <div class="ds-skeleton-list-item">
+    <div class="ds-skeleton ds-skeleton-avatar ds-skeleton-avatar-sm"></div>
+    <div class="ds-skeleton-list-item__content">
+      <div class="ds-skeleton ds-skeleton-text ds-skeleton--w-50"></div>
+      <div class="ds-skeleton ds-skeleton-text ds-skeleton--w-33"></div>
+    </div>
+    <div class="ds-skeleton ds-skeleton-badge"></div>
+  </div>
+  {% endfor %}
+</div>
+{% elif preset == 'stat' %}
+<div class="ds-skeleton-stat {{ css_class }}" aria-hidden="true" {{ extra_attrs|default('') }}>
+  <div class="ds-skeleton-stat__top">
+    <div class="ds-skeleton ds-skeleton-text ds-skeleton--w-50"></div>
+    <div class="ds-skeleton ds-skeleton-avatar ds-skeleton-avatar-sm"></div>
+  </div>
+  <div class="ds-skeleton-stat__number"></div>
+  <div class="ds-skeleton ds-skeleton-text ds-skeleton--w-33"></div>
+</div>
+{% elif preset == 'form' %}
+<div class="ds-skeleton-form {{ css_class }}" aria-hidden="true" {{ extra_attrs|default('') }}>
+  {% for f in range(fields) %}
+  <div class="ds-skeleton-form__field">
+    <div class="ds-skeleton ds-skeleton-text ds-skeleton--w-25"></div>
+    <div class="ds-skeleton ds-skeleton-input"></div>
+  </div>
+  {% endfor %}
+  <div style="margin-top: 1rem; display: flex; gap: 0.5rem; justify-content: flex-end;">
+    <div class="ds-skeleton ds-skeleton-button ds-skeleton--w-25"></div>
+  </div>
+</div>
+{% else %}
+{# Atomic Shape #}
+<div class="ds-skeleton ds-skeleton-{{ shape }} {{ css_class }}"
      style="width: {{ width }}; height: {{ height }};"
      aria-hidden="true"
      {{ extra_attrs|default('') }}></div>
+{% endif %}

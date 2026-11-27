@@ -22,6 +22,7 @@ EXCLUDED_NAMES = {
     "venv",
     ".venv",
     "env",
+    "node_modules",
     "dist",
     ".DS_Store",
     "Thumbs.db",
@@ -34,6 +35,29 @@ EXCLUDED_EXTENSIONS = {
     ".pyd",
     ".log",
 }
+
+# Extensions sources exclues du code MELODI ERP lors du packaging de distribution (seuls les .js et .css compilés sont livrés)
+MELODI_SOURCE_EXCLUDED_EXTENSIONS = {
+    ".ts",
+    ".scss",
+}
+
+# Répertoires réservés aux bibliothèques externes protégées (aucune exclusion de source ou typage)
+EXTERNAL_LIB_DIR_NAMES = {
+    "libs",
+    "lib",
+    "melodiJS",
+    "vendor",
+    "vendors",
+}
+
+
+def is_external_lib(path: Path) -> bool:
+    """
+    Vérifie si le fichier se trouve dans un dossier réservé aux bibliothèques externes
+    (ex: static/libs/..., static/lib/..., melodiJS/...).
+    """
+    return any(part in EXTERNAL_LIB_DIR_NAMES for part in path.parts)
 
 # Config files or patterns to exclude from core distribution (instance specific runtime data/credentials)
 EXCLUDED_CONFIG_FILES = {
@@ -73,8 +97,16 @@ def is_excluded(path: Path, root_dir: Path) -> bool:
         if part in EXCLUDED_NAMES or part.startswith(".git"):
             return True
 
-    if path.is_file() and path.suffix.lower() in EXCLUDED_EXTENSIONS:
-        return True
+    if path.is_file():
+        suffix = path.suffix.lower()
+        if suffix in EXCLUDED_EXTENSIONS:
+            return True
+
+        # Exclure les fichiers sources .ts et .scss propres à MELODI ERP
+        if suffix in MELODI_SOURCE_EXCLUDED_EXTENSIONS:
+            # Ne pas exclure si le fichier appartient à une bibliothèque externe protégée (libs/ ou melodiJS)
+            if not is_external_lib(path):
+                return True
 
     return False
 

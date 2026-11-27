@@ -2,17 +2,16 @@ pip install quart
 pip install hypercorn
 pip install pytest
 pip install SQLAlchemy
-pip install python-dotenv
-pip install psycopg2-binary
 pip install cryptography
-pip install markdown
 pip install asyncpg
+pip install aiosqlite
 pip install "python-jose[cryptography]"
-pip install xhtml2pdf
-pip install qrcode[pil]
-pip install python-barcode pillow
+pip install pillow
 pip install httpx
+pip install psutil
+pip install packaging
 pip install redis
 pip install taskiq taskiq-redis
-pip install pandas openpyxl
+pip install Flask
+pip install requests
 pip freeze > requirements.txt

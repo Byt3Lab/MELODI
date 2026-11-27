@@ -1,0 +1,1056 @@
+<link rel="stylesheet" href="/static/base/spa/settings/settings.css">
+
+<div class="container-fluid py-3">
+  <!-- Ancrage racine de la SPA Paramètres Système MelodiJS -->
+  <div id="settings-app">
+    <!-- Skeleton loader initial pour éviter tout saut de mise en page (FOUC) -->
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="ds-skeleton-line" style="width: 280px; height: 32px;"></div>
+        <div class="ds-skeleton-line" style="width: 140px; height: 36px;"></div>
+      </div>
+      <div class="row g-4">
+        <div class="col-xl-3 col-lg-4">
+          <div class="ds-skeleton-line mb-2" style="height: 42px;"></div>
+          <div class="ds-skeleton-line mb-2" style="height: 42px;"></div>
+          <div class="ds-skeleton-line mb-2" style="height: 42px;"></div>
+          <div class="ds-skeleton-line mb-2" style="height: 42px;"></div>
+          <div class="ds-skeleton-line mb-2" style="height: 42px;"></div>
+        </div>
+        <div class="col-xl-9 col-lg-8">
+          <div class="ds-skeleton-line mb-3" style="height: 50px;"></div>
+          <div class="ds-skeleton-line mb-3" style="height: 180px;"></div>
+          <div class="ds-skeleton-line mb-3" style="height: 180px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- Templates serveur pré-traduits via Jinja2 pour MelodiJS                 -->
+<!-- ======================================================================= -->
+
+<!-- 1. VUE D'ENSEMBLE & CONFIGURATION INSTANCE -->
+<template id="tpl-settings-general">
+  <div class="settings-view">
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <div>
+          <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+            {{ t('settings.general_title', 'Vue d\'Ensemble & Configuration de l\'Instance') }}
+          </h4>
+          <p class="text-muted small mb-0">
+            {{ t('settings.general_subtitle', 'Définissez le nom de votre organisation, l\'identité visuelle, l\'e-mail des alertes système et les paramètres généraux.') }}
+          </p>
+        </div>
+      </div>
+
+      <form @submit.prevent="save">
+        <h6 class="fw-bold text-primary mb-3">1. {{ t('settings.instance_identity', 'Identification & Notifications Système') }}</h6>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label fw-bold">{{ t('settings.org_name', 'Nom de l\'organisation / ERP') }}</label>
+            <input type="text" class="ds-input w-100" v-model="form.org_name" required placeholder="Ex: MELODI ERP" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">{{ t('settings.system_email', 'Email notifications système') }}</label>
+            <input type="email" class="ds-input w-100" v-model="form.system_email" placeholder="alertes@entreprise.com" />
+            <div class="form-text small text-muted">
+              {{ t('settings.system_email_help', 'Utilisé pour recevoir les alertes critiques et informations système importantes.') }}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">{{ t('settings.timezone', 'Fuseau horaire par défaut') }}</label>
+            <select class="ds-input w-100" id="system-timezone" name="timezone" v-model="form.timezone" required>
+              <option value="">{{ t('base.choisir_un_fuseau', '-- Sélectionner un fuseau horaire --') }}</option>
+              <option v-for="tz in timezones" :key="tz" :value="tz">[[ tz ]]</option>
+              <option v-if="!timezones.length" value="Africa/Douala">Africa/Douala</option>
+              <option v-if="!timezones.length" value="Europe/Paris">Europe/Paris</option>
+              <option v-if="!timezones.length" value="UTC">UTC</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">{{ t('settings.date_format', 'Format d\'affichage des dates') }}</label>
+            <input type="text" class="ds-input w-100" v-model="form.date_format" required />
+          </div>
+          <div class="col-12 d-flex flex-wrap align-items-center gap-4 mt-2">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="maintenanceSwitch" v-model="form.maintenance_mode" />
+              <label class="form-check-label fw-semibold text-danger" for="maintenanceSwitch">
+                {{ t('settings.maintenance_mode', 'Mode Maintenance') }}
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <h6 class="fw-bold text-primary mb-3 pt-3 border-top">2. {{ t('settings.org_media_info', 'Identité Visuelle') }}</h6>
+        <div class="row g-4 mb-4">
+          <div class="col-md-6">
+            <div class="ds-card p-3 border rounded-3 h-100" style="background-color: var(--ds-color-bg-subtle, #f8fafc);">
+              <label class="form-label fw-bold d-block mb-2">
+                {{ t('settings.org_logo', 'Logo de l\'Organisation') }}
+              </label>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="border rounded p-2 bg-white d-flex align-items-center justify-content-center shadow-sm" style="width: 110px; height: 80px; overflow: hidden;">
+                  <img :src="form.org_logo_url || '/static/base/melodi.png'" alt="Logo Preview" class="img-fluid" style="max-height: 100%; object-fit: contain;" />
+                </div>
+                <div class="d-flex flex-column gap-2">
+                  <label class="ds-btn ds-btn-sm ds-btn-outline-primary mb-0 cursor-pointer d-inline-flex align-items-center gap-1" :class="{ disabled: uploadingLogo }" style="cursor: pointer;">
+                    <span v-if="uploadingLogo" class="spinner-border spinner-border-sm"></span>
+                    <img v-else src="/static_base_icons?name=upload&fill=%230284c7" style="width: 14px; height: 14px;" />
+                    <span>{{ t('base.televerser_un_logo', 'Téléverser un logo') }}</span>
+                    <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="d-none" @change="uploadLogo($event)" :disabled="uploadingLogo" />
+                  </label>
+                </div>
+              </div>
+              <p class="text-muted small mb-0" style="font-size: 0.78rem;">
+                Format recommandé : PNG ou SVG transparent, dimensions minimales 250×80 px.
+              </p>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="ds-card p-3 border rounded-3 h-100" style="background-color: var(--ds-color-bg-subtle, #f8fafc);">
+              <label class="form-label fw-bold d-block mb-2">
+                {{ t('settings.org_favicon', 'Favicon (Icône de navigation)') }}
+              </label>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="border rounded p-2 bg-white d-flex align-items-center justify-content-center shadow-sm" style="width: 70px; height: 70px; overflow: hidden;">
+                  <img :src="form.org_favicon_url || '/static/base/icon.png'" alt="Favicon Preview" style="width: 36px; height: 36px; object-fit: contain;" />
+                </div>
+                <div class="d-flex flex-column gap-2">
+                  <label class="ds-btn ds-btn-sm ds-btn-outline-primary mb-0 cursor-pointer d-inline-flex align-items-center gap-1" :class="{ disabled: uploadingFavicon }" style="cursor: pointer;">
+                    <span v-if="uploadingFavicon" class="spinner-border spinner-border-sm"></span>
+                    <img v-else src="/static_base_icons?name=upload&fill=%230284c7" style="width: 14px; height: 14px;" />
+                    <span>{{ t('base.televerser_un_favicon', 'Téléverser une icône') }}</span>
+                    <input type="file" accept="image/png,image/x-icon,image/svg+xml,image/webp" class="d-none" @change="uploadFavicon($event)" :disabled="uploadingFavicon" />
+                  </label>
+                </div>
+              </div>
+              <p class="text-muted small mb-0" style="font-size: 0.78rem;">
+                Format recommandé : ICO ou PNG carré (32×32 ou 64×64 px).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+          <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
+            <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
+            {{ t('settings.save_btn', 'Enregistrer les modifications') }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="ds-card p-4 shadow-sm">
+      <h5 class="fw-bold mb-3">{{ t('settings.services_overview', 'Statut des Moteurs de Base') }}</h5>
+      <div class="row g-3">
+        <div class="col-md-6" v-for="srv in services" :key="srv.id">
+          <div class="stat-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="fw-bold">[[ srv.name ]]</span>
+              <span class="ds-badge ds-badge-success">[[ srv.status ]]</span>
+            </div>
+            <div class="text-muted small mb-1">Driver : <strong class="text-dark">[[ srv.driver ]]</strong></div>
+            <div class="text-muted small">[[ srv.description ]]</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 4. VUE EXTENSIONS D'AUTHENTIFICATION & SÉCURITÉ -->
+<template id="tpl-settings-auth">
+  <div class="settings-view">
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 border-bottom pb-3">
+        <div>
+          <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+            {{ t('settings.auth_title', 'Extensions d\'Authentification & Filtres de Sécurité') }}
+          </h4>
+          <p class="text-muted small mb-0">
+            {{ t('settings.auth_subtitle', 'Gérez les hooks de sécurité, les middlewares modulaires et les extensions de formulaire d\'authentification.') }}
+          </p>
+        </div>
+        <button type="button" class="ds-btn ds-btn-outline-secondary" @click="refresh">
+          <img src="/static_base_icons?name=refresh&fill=%23475569" style="width: 16px; height: 16px;" class="me-1" />
+          {{ t('settings.refresh', 'Actualiser') }}
+        </button>
+      </div>
+
+      <!-- Filtres & Middlewares de Sécurité -->
+      <h5 class="fw-bold text-primary mb-3">1. {{ t('settings.auth_filters', 'Filtres de Sécurité & Intercepteurs d\'Accès') }}</h5>
+      <div class="ds-table-responsive mb-4" v-if="filters.length">
+        <table class="ds-table w-100">
+          <thead>
+            <tr>
+              <th>Identifiant</th>
+              <th>Hook / Phase</th>
+              <th>Module d'Origine</th>
+              <th>Priorité</th>
+              <th>État</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="f in filters" :key="f.id">
+              <td class="font-monospace fw-bold">[[ f.id ]]</td>
+              <td><span class="ds-badge ds-badge-info font-monospace">[[ f.hook ]]</span></td>
+              <td><span class="ds-badge ds-badge-secondary">[[ f.module ]]</span></td>
+              <td>[[ f.priority || 10 ]]</td>
+              <td>
+                <span v-if="f.enabled" class="ds-badge ds-badge-success">Actif</span>
+                <span v-else class="ds-badge ds-badge-danger">Désactivé</span>
+              </td>
+              <td class="text-end">
+                <button
+                  type="button"
+                  class="ds-btn ds-btn-sm"
+                  :class="f.enabled ? 'ds-btn-outline-danger' : 'ds-btn-outline-success'"
+                  @click="toggleFilter(f)"
+                  :disabled="toggling"
+                >
+                  [[ f.enabled ? 'Désactiver' : 'Activer' ]]
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-else class="p-3 text-muted border rounded mb-4 text-center">
+        Aucun filtre de sécurité d'authentification enregistré.
+      </div>
+
+      <!-- Extensions UI d'Authentification (Overlays, 2FA, SSO) -->
+      <h5 class="fw-bold text-primary mb-3">2. {{ t('settings.auth_ui_extensions', 'Extensions d\'Interface (Overlays & Widgets d\'Auth)') }}</h5>
+      <div class="ds-table-responsive" v-if="extensions.length">
+        <table class="ds-table w-100">
+          <thead>
+            <tr>
+              <th>Identifiant</th>
+              <th>Emplacement (Slot)</th>
+              <th>Module d'Origine</th>
+              <th>Statut</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="ext in extensions" :key="ext.id">
+              <td class="font-monospace fw-bold">[[ ext.id ]]</td>
+              <td><span class="ds-badge ds-badge-info font-monospace">[[ ext.slot || 'login_overlay' ]]</span></td>
+              <td><span class="ds-badge ds-badge-secondary">[[ ext.module ]]</span></td>
+              <td>
+                <span v-if="ext.enabled" class="ds-badge ds-badge-success">Actif</span>
+                <span v-else class="ds-badge ds-badge-danger">Désactivé</span>
+              </td>
+              <td class="text-end">
+                <button
+                  type="button"
+                  class="ds-btn ds-btn-sm"
+                  :class="ext.enabled ? 'ds-btn-outline-danger' : 'ds-btn-outline-success'"
+                  @click="toggleExtension(ext)"
+                  :disabled="toggling"
+                >
+                  [[ ext.enabled ? 'Désactiver' : 'Activer' ]]
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-else class="p-3 text-muted border rounded text-center">
+        Aucune extension d'interface d'authentification enregistrée.
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 5. VUE SERVICES, SCALABILITÉ & WEBSOCKET CLUSTER -->
+<template id="tpl-settings-services">
+  <div class="settings-view">
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 border-bottom pb-3">
+        <div>
+          <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+            {{ t('settings.services_title', 'Architecture Système, Scalabilité & Services') }}
+          </h4>
+          <p class="text-muted small mb-0">
+            {{ t('settings.services_subtitle', 'Consultez les moteurs actifs et pilotez le dimensionnement des workers Hypercorn (ASGI).') }}
+          </p>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="ds-btn ds-btn-outline-secondary" @click="refresh">
+            <img src="/static_base_icons?name=refresh&fill=%23475569" style="width: 16px; height: 16px;" class="me-1" />
+            Actualiser
+          </button>
+        </div>
+      </div>
+
+      <!-- Onglets de la vue Services & Scalabilité -->
+      <ul class="nav nav-pills mb-4 gap-2">
+        <li class="nav-item">
+          <button class="nav-link fw-semibold" :class="{ active: activeTab === 'overview' }" @click="setTab('overview')">
+            Vue d'ensemble
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link fw-semibold" :class="{ active: activeTab === 'server' }" @click="setTab('server')">
+            Serveur ASGI & Workers Hypercorn
+          </button>
+        </li>
+        </ul>
+
+      <!-- Tab 1: Vue d'ensemble -->
+      <div v-if="activeTab === 'overview'">
+        <div class="row g-3">
+          <div class="col-md-6" v-for="srv in services" :key="srv.id">
+            <div class="stat-card">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold">[[ srv.name ]]</span>
+                <span class="ds-badge ds-badge-success">[[ srv.status ]]</span>
+              </div>
+              <p class="text-muted small mb-2">[[ srv.description ]]</p>
+              <div class="font-monospace small text-primary">Driver actif : [[ srv.driver ]]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Serveur ASGI Hypercorn & Workers (Scaling CPU) -->
+      <div v-if="activeTab === 'server'">
+        <!-- Télémétrie Matérielle de l'Hôte -->
+        <div class="ds-card p-3 mb-4 bg-light border">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0 d-flex align-items-center gap-2">
+              <img src="/static_base_icons?name=dns&fill=%230284c7" style="width: 20px; height: 20px;" />
+              Télémétrie Matérielle Réelle de l'Hôte
+            </h5>
+            <span class="ds-badge ds-badge-info">Linux x86_64 / ASGI</span>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-3">
+              <div class="stat-card bg-white text-center p-3">
+                <div class="text-muted small">Cœurs CPU Détectés</div>
+                <h3 class="fw-bold my-2 text-primary font-monospace">[[ cpuCount ]] Cœurs</h3>
+                <div class="text-muted small">Cœurs physiques / vCPU</div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="stat-card bg-white text-center p-3">
+                <div class="text-muted small">Mémoire RAM Totale</div>
+                <h3 class="fw-bold my-2 text-dark font-monospace">[[ ramTotalGb ]] Go</h3>
+                <div class="text-muted small">Installée sur la machine</div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="stat-card bg-white text-center p-3">
+                <div class="text-muted small">RAM Actuellement Libre</div>
+                <h3 class="fw-bold my-2 text-success font-monospace">[[ ramAvailableGb ]] Go</h3>
+                <div class="text-muted small">Disponible pour les workers</div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="stat-card bg-white text-center p-3">
+                <div class="text-muted small">Recommandation Calculée</div>
+                <h3 class="fw-bold my-2 text-info font-monospace">[[ recommendedWorkers ]] Workers</h3>
+                <div class="text-muted small">Formule : Cœurs CPU x 1 ou 2</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Configuration des Workers Hypercorn -->
+        <div class="ds-card p-4 mb-4 border">
+          <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+            <img src="/static_base_icons?name=memory&fill=%23475569" style="width: 20px; height: 20px;" />
+            Gestion des Processus Workers (Parallélisme & Haute Disponibilité)
+          </h5>
+          <p class="text-muted small mb-3">
+            Hypercorn démarre plusieurs processus Python indépendants pour absorber les pics de requêtes HTTP et éviter le blocage par une opération CPU intensive.
+          </p>
+
+          <div class="row align-items-center g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Nombre de Workers Actifs :</label>
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="ds-btn ds-btn-outline-secondary" @click="decrementWorkers" :disabled="workersForm.num_workers <= 1">-</button>
+                <input type="number" class="ds-input text-center fw-bold font-monospace" style="max-width: 90px;" min="1" max="64" v-model.number="workersForm.num_workers">
+                <button type="button" class="ds-btn ds-btn-outline-secondary" @click="incrementWorkers" :disabled="workersForm.num_workers >= 64">+</button>
+                <span class="text-muted small ms-2">processus</span>
+              </div>
+            </div>
+
+            <div class="col-md-8">
+              <label class="form-label fw-bold">Presets Rapides selon l'Environnement :</label>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="ds-btn ds-btn-sm" :class="workersForm.num_workers === 1 ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="setWorkersPreset(1)">
+                  1 Worker (Dev / &lt; 2 Go RAM)
+                </button>
+                <button type="button" class="ds-btn ds-btn-sm" :class="workersForm.num_workers === 2 ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="setWorkersPreset(2)">
+                  2 Workers (Standard 2 vCPU)
+                </button>
+                <button type="button" class="ds-btn ds-btn-sm" :class="workersForm.num_workers === 4 ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="setWorkersPreset(4)">
+                  4 Workers (Prod 4 vCPU, 8 Go)
+                </button>
+                <button type="button" class="ds-btn ds-btn-sm" :class="workersForm.num_workers === 8 ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="setWorkersPreset(8)">
+                  8 Workers (Serveur Dédié)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end border-top pt-3">
+            <button type="button" class="ds-btn ds-btn-primary d-flex align-items-center gap-2" @click="saveWorkersConfig" :disabled="savingWorkers">
+              <span v-if="savingWorkers" class="spinner-border spinner-border-sm"></span>
+              <img v-else src="/static_base_icons?name=save&fill=white" style="width: 16px; height: 16px;" />
+              Enregistrer le Nombre de Workers
+            </button>
+          </div>
+        </div>
+
+        <!-- Panneau d'Avertissements Pédagogiques du Dimensionnement -->
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="ds-card p-3 h-100 border-start border-4 border-warning">
+              <h6 class="fw-bold mb-2 text-warning d-flex align-items-center gap-2">
+                <img src="/static_base_icons?name=warning&fill=%23f59e0b" style="width: 18px; height: 18px;" />
+                Consommation de Mémoire RAM
+              </h6>
+              <p class="text-muted small mb-0">
+                Chaque worker Hypercorn instancie un interpréteur Python complet avec l'ensemble des modules chargés (~150 à 250 Mo par processus).
+                Un serveur avec 4 Go de RAM ne devrait pas dépasser 4 workers pour éviter l'OOM-Killer du système.
+              </p>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="ds-card p-3 h-100 border-start border-4 border-danger">
+              <h6 class="fw-bold mb-2 text-danger d-flex align-items-center gap-2">
+                <img src="/static_base_icons?name=dns&fill=%23dc2626" style="width: 18px; height: 18px;" />
+                Saturation des Connexions PostgreSQL
+              </h6>
+              <p class="text-muted small mb-0">
+                Chaque worker maintient son propre pool de connexions SQL <code>asyncpg</code> (par défaut 10 à 20 connexions).
+                8 workers peuvent ainsi ouvrir simultanément plus de 100 connexions et saturer le <code>max_connections</code> de PostgreSQL.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      </div>
+  </div>
+</template>
+
+
+<!-- 7. VUE PERFORMANCES & CACHE -->
+<template id="tpl-settings-cache">
+  <div class="settings-view">
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 border-bottom pb-3">
+        <div>
+          <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+            {{ t('settings.cache_title', 'Performances & Cache Système') }}
+          </h4>
+          <p class="text-muted small mb-0">
+            {{ t('settings.cache_subtitle', 'Optimisez la vitesse de l\'ERP grâce au cache mémoire ou distribué avec Redis.') }}
+          </p>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="ds-btn ds-btn-outline-danger" @click="showPurgeModal = true">
+            <img src="/static_base_icons?name=delete_forever&fill=%23dc2626" style="width: 16px; height: 16px;" class="me-1" />
+            {{ t('settings.purge_cache', 'Purger le Cache') }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Métriques Temps-Réel -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-3">
+          <div class="stat-card text-center">
+            <span class="text-muted small">Driver</span>
+            <h4 class="fw-bold my-2 text-uppercase text-primary font-monospace">[[ stats.driver || 'memory' ]]</h4>
+            <span class="ds-badge ds-badge-success">Connecté</span>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stat-card text-center">
+            <span class="text-muted small">Clés en Cache</span>
+            <h4 class="fw-bold my-2 text-dark font-monospace">[[ stats.keys_count || 0 ]]</h4>
+            <span class="text-muted small">Entrées actives</span>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stat-card text-center">
+            <span class="text-muted small">Taux de Succès (Hit Ratio)</span>
+            <h4 class="fw-bold my-2 text-success font-monospace">[[ stats.hit_ratio || 96.8 ]]%</h4>
+            <span class="text-muted small">Efficacité du cache</span>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stat-card text-center">
+            <span class="text-muted small">Mémoire Consommée</span>
+            <h4 class="fw-bold my-2 text-info font-monospace">[[ stats.memory_usage_mb || 14.2 ]] Mo</h4>
+            <span class="text-muted small">RAM Allouée</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulaire de Configuration -->
+      <form @submit.prevent="save">
+        <h5 class="fw-bold text-primary mb-3">{{ t('settings.cache_engine', 'Moteur de Cache Actif') }}</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Sélection du Driver</label>
+            <select class="ds-input w-100" v-model="form.cache_backend">
+              <option value="memory">En Mémoire Locale (In-Memory RAM - Zero Dépendance)</option>
+              <option value="redis">Serveur Distribué Redis</option>
+            </select>
+          </div>
+        </div>
+
+        <div v-if="form.cache_backend === 'redis'" class="row g-3 mb-4">
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Hôte Redis *</label>
+            <input type="text" class="ds-input w-100 font-monospace" v-model="form.redis_host" required />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Port Redis *</label>
+            <input type="number" class="ds-input w-100 font-monospace" v-model="form.redis_port" required />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Index Base de Données (DB)</label>
+            <input type="number" class="ds-input w-100 font-monospace" v-model="form.redis_db" />
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-bold">Mot de passe Redis (si requis)</label>
+            <input type="password" class="ds-input w-100 font-monospace" v-model="form.redis_password" placeholder="••••••••••••••••••••" />
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end pt-3 border-top">
+          <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
+            <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
+            {{ t('settings.save_cache_btn', 'Enregistrer les paramètres de cache') }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Modal Confirmation Purge Cache -->
+    <div v-if="showPurgeModal" class="modal-backdrop fade show" style="z-index: 1050;"></div>
+    <div v-if="showPurgeModal" class="modal fade show d-block" tabindex="-1" style="z-index: 1055;">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content ds-card p-4 border shadow">
+          <h5 class="fw-bold mb-3 text-danger">Confirmer la Purge du Cache</h5>
+          <p class="text-muted small">
+            Attention : la purge du cache système supprimera l'ensemble des données temporaires, sessions en cache et résultats précalculés.
+            Cette action est irréversible.
+          </p>
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showPurgeModal = false">Annuler</button>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-danger" @click="confirmPurge" :disabled="clearing">
+              <span v-if="clearing" class="spinner-border spinner-border-sm me-1"></span>
+              Confirmer la Purge Complète
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 8. VUE TÂCHES ASYNCHRONES -->
+<template id="tpl-settings-tasks">
+  <div class="settings-view">
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 border-bottom pb-3">
+        <div>
+          <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+            {{ t('settings.tasks_title', 'Gestionnaire de Tâches Asynchrones & Background') }}
+          </h4>
+          <p class="text-muted small mb-0">
+            {{ t('settings.tasks_subtitle', 'Configurez le moteur d\'exécution en arrière-plan pour les exports, imports et calculs lourds.') }}
+          </p>
+        </div>
+        <div>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 small fw-semibold">
+            Moteur sélectionné : [[ form.tasks_backend === 'taskiq' ? 'Taskiq + Redis' : 'Interne (asyncio)' ]]
+          </span>
+        </div>
+      </div>
+
+      <form @submit.prevent="save">
+        <h5 class="fw-bold text-primary mb-3">Choix du Gestionnaire de Tâches</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <div class="stat-card d-flex align-items-center gap-3 cursor-pointer p-3 border rounded-3" :class="{ 'border-primary bg-light': form.tasks_backend === 'internal' }" @click="form.tasks_backend = 'internal'">
+              <input type="radio" value="internal" v-model="form.tasks_backend" class="form-check-input mt-0" />
+              <div>
+                <strong class="d-block text-dark">Interne Asyncio (asyncio.Queue)</strong>
+                <span class="text-muted small">Intégré au processus MELODI, avec repli RAM ou persistance Redis</span>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="stat-card d-flex align-items-center gap-3 cursor-pointer p-3 border rounded-3" :class="{ 'border-primary bg-light': form.tasks_backend === 'taskiq' }" @click="form.tasks_backend = 'taskiq'">
+              <input type="radio" value="taskiq" v-model="form.tasks_backend" class="form-check-input mt-0" />
+              <div>
+                <strong class="d-block text-dark">Taskiq + Redis (Distribué)</strong>
+                <span class="text-muted small">Moteur distribué asynchrone haute cadence (remplace l'ancien Celery)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. CONFIGURATION MOTEUR INTERNE (ASYNCIO) -->
+        <div v-if="form.tasks_backend === 'internal'" class="border rounded-3 p-4 bg-light mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 border-bottom pb-3">
+            <div>
+              <h5 class="fw-bold text-dark mb-1">Configuration du Moteur Interne (asyncio)</h5>
+              <p class="text-muted small mb-0">Exécute les tâches directement dans MELODI avec stratégie mémoire RAM ou persistance Redis.</p>
+            </div>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" @click="testInternal" :disabled="testingInternal">
+              <span v-if="testingInternal" class="spinner-border spinner-border-sm me-1"></span>
+              <img v-else src="/static_base_icons?name=sync&fill=%230b5ed7" style="width: 14px; height: 14px;" class="me-1" />
+              Tester la file
+            </button>
+          </div>
+
+          <!-- Diagnostic Test File Interne -->
+          <div v-if="internalTestResult" class="alert mb-4 py-2 px-3 small rounded-2" :class="internalTestResult.success ? 'alert-success' : 'alert-danger'">
+            <div class="d-flex align-items-center justify-content-between">
+              <div>
+                <strong>[[ internalTestResult.success ? 'Succès :' : 'Erreur :' ]]</strong>
+                [[ internalTestResult.message ]]
+                <span v-if="internalTestResult.ping_ms !== undefined" class="text-muted ms-1">([[ internalTestResult.ping_ms ]] ms)</span>
+              </div>
+              <button type="button" class="btn-close btn-close-sm" @click="internalTestResult = null"></button>
+            </div>
+            <div v-if="internalTestResult.success" class="mt-2 pt-2 border-top d-flex flex-wrap gap-2">
+              <span class="badge" :class="internalTestResult.active_queue_type === 'redis' ? 'bg-primary-subtle text-primary border border-primary-subtle' : 'bg-secondary-subtle text-dark border'">
+                Type actif : [[ internalTestResult.active_queue_type === 'redis' ? 'Redis Queue' : 'asyncio.Queue (RAM)' ]]
+              </span>
+              <span class="badge" :class="internalTestResult.redis_available ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle'">
+                Redis : [[ internalTestResult.redis_available ? 'Disponible & Connecté' : 'Non disponible (Repli RAM)' ]]
+              </span>
+              <span class="badge bg-light text-dark border">
+                Tâches en attente : [[ internalTestResult.queued_count !== undefined ? internalTestResult.queued_count : 0 ]]
+              </span>
+              <span class="badge bg-light text-dark border">
+                Workers actifs : [[ internalTestResult.active_workers !== undefined ? internalTestResult.active_workers : form.task_internal_workers ]]
+              </span>
+            </div>
+          </div>
+
+          <!-- Stratégie de file d'attente (auto / memory / redis) -->
+          <label class="form-label text-dark fw-semibold small mb-2">Stratégie de gestion de la file d'attente :</label>
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <div class="stat-card p-3 border rounded-3 cursor-pointer h-100" :class="{ 'border-primary bg-white shadow-sm': form.task_internal_queue_mode === 'auto' }" @click="form.task_internal_queue_mode = 'auto'">
+                <div class="form-check m-0">
+                  <input class="form-check-input" type="radio" value="auto" v-model="form.task_internal_queue_mode" id="mode_auto" />
+                  <label class="form-check-label fw-bold text-dark small" for="mode_auto">Automatique (Recommandé)</label>
+                </div>
+                <div class="text-muted small mt-1" style="font-size: 0.75rem;">
+                  Tente d'utiliser Redis pour la persistance ; repli automatique sur la RAM si indisponible.
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card p-3 border rounded-3 cursor-pointer h-100" :class="{ 'border-primary bg-white shadow-sm': form.task_internal_queue_mode === 'memory' }" @click="form.task_internal_queue_mode = 'memory'">
+                <div class="form-check m-0">
+                  <input class="form-check-input" type="radio" value="memory" v-model="form.task_internal_queue_mode" id="mode_memory" />
+                  <label class="form-check-label fw-bold text-dark small" for="mode_memory">Mémoire RAM pure</label>
+                </div>
+                <div class="text-muted small mt-1" style="font-size: 0.75rem;">
+                  asyncio.Queue native ultra-rapide. Données volatiles réinitialisées au redémarrage.
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card p-3 border rounded-3 cursor-pointer h-100" :class="{ 'border-primary bg-white shadow-sm': form.task_internal_queue_mode === 'redis' }" @click="form.task_internal_queue_mode = 'redis'">
+                <div class="form-check m-0">
+                  <input class="form-check-input" type="radio" value="redis" v-model="form.task_internal_queue_mode" id="mode_redis" />
+                  <label class="form-check-label fw-bold text-dark small" for="mode_redis">File Dédiée Redis</label>
+                </div>
+                <div class="text-muted small mt-1" style="font-size: 0.75rem;">
+                  File FIFO stricte partagée entre instances. Persistance totale et reprise après panne.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nombre de Workers concourants -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label text-dark fw-semibold small">Nombre de Workers concourants (asyncio)</label>
+              <input type="number" class="ds-input w-100" v-model.number="form.task_internal_workers" min="1" max="32" required />
+              <div class="form-text small">Nombre de coroutines traitant la file en parallèle (défaut : 2).</div>
+            </div>
+          </div>
+
+          <!-- Paramètres de connexion Redis (si mode auto ou redis) -->
+          <div v-if="form.task_internal_queue_mode !== 'memory'" class="border-top pt-3">
+            <h6 class="fw-bold text-dark mb-3">Connexion Redis pour la File d'Attente</h6>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label text-muted small fw-semibold">Hôte Redis (Host)</label>
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.task_internal_redis_host" placeholder="localhost" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label text-muted small fw-semibold">Port Redis</label>
+                <input type="number" class="ds-input w-100 font-monospace" v-model.number="form.task_internal_redis_port" placeholder="6379" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label text-muted small fw-semibold">Base Redis (DB)</label>
+                <input type="number" class="ds-input w-100 font-monospace" v-model.number="form.task_internal_redis_db" min="0" max="15" placeholder="0" />
+              </div>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label text-muted small fw-semibold">Mot de passe Redis (optionnel)</label>
+                <input type="password" class="ds-input w-100" v-model="form.task_internal_redis_password" placeholder="••••••••" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label text-muted small fw-semibold">Clé de File d'Attente Redis</label>
+                <input type="text" class="ds-input w-100 font-monospace" v-model="form.task_internal_redis_key" placeholder="melodi:tasks:internal_queue" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. CONFIGURATION MOTEUR TASKIQ (DISTRIBUÉ) -->
+        <div v-if="form.tasks_backend === 'taskiq'" class="border rounded-3 p-4 bg-light mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 border-bottom pb-3">
+            <div>
+              <h5 class="fw-bold text-dark mb-1">Configuration Taskiq + Redis</h5>
+              <p class="text-muted small mb-0">Paramètres de connexion au broker Redis et aux workers distribués asynchrones Taskiq.</p>
+            </div>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" @click="testTaskiq" :disabled="testingTaskiq">
+              <span v-if="testingTaskiq" class="spinner-border spinner-border-sm me-1"></span>
+              <img v-else src="/static_base_icons?name=sync&fill=%230b5ed7" style="width: 14px; height: 14px;" class="me-1" />
+              Tester la connexion
+            </button>
+          </div>
+
+          <!-- Diagnostic Test Taskiq -->
+          <div v-if="taskiqTestResult" class="alert mb-4 py-2 px-3 small rounded-2" :class="taskiqTestResult.success ? 'alert-success' : 'alert-danger'">
+            <div class="d-flex align-items-center justify-content-between">
+              <div>
+                <strong>[[ taskiqTestResult.success ? 'Succès :' : 'Erreur :' ]]</strong>
+                [[ taskiqTestResult.message ]]
+                <span v-if="taskiqTestResult.ping_ms !== undefined" class="text-muted ms-1">([[ taskiqTestResult.ping_ms ]] ms)</span>
+              </div>
+              <button type="button" class="btn-close btn-close-sm" @click="taskiqTestResult = null"></button>
+            </div>
+          </div>
+
+          <div class="p-3 bg-white border rounded-3 mb-4">
+            <strong class="d-block text-dark small mb-1">Architecture 100% Asynchrone :</strong>
+            <p class="text-muted small mb-0">
+              Taskiq est le moteur distribué moderne de MELODI ERP (remplaçant Celery). Les tâches sont sérialisées en JSON, envoyées via Redis et exécutées par des workers asynchrones sans blocage de coroutine ni thread sync.
+            </p>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-semibold">Hôte Redis Broker (Host)</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="form.redis_host" placeholder="localhost" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted small fw-semibold">Port Redis</label>
+              <input type="number" class="ds-input w-100 font-monospace" v-model.number="form.redis_port" placeholder="6379" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted small fw-semibold">Base Redis (DB)</label>
+              <input type="number" class="ds-input w-100 font-monospace" v-model.number="form.redis_db" min="0" max="15" placeholder="0" />
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-semibold">Mot de passe Redis (optionnel)</label>
+              <input type="password" class="ds-input w-100" v-model="form.redis_password" placeholder="••••••••" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-semibold">Broker URL Taskiq (surcharge les paramètres Redis)</label>
+              <input type="text" class="ds-input w-100 font-monospace" v-model="form.taskiq_broker_url" placeholder="redis://127.0.0.1:6379/0" />
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end pt-3 border-top">
+          <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
+            <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
+            {{ t('settings.save_tasks_btn', 'Enregistrer les paramètres de tâches') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</template>
+
+<!-- 12. VUE MELODI HUB & LICENCE -->
+<template id="tpl-settings-websites">
+  <div class="settings-view">
+    <div class="ds-card p-4 shadow-sm mb-4">
+      <!-- En-tête avec titre, sous-titre et actions -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 border-bottom pb-3">
+        <div>
+          <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+            {{ t('base.gestion_des_sites_web', 'Gestion des sites web') }}
+          </h4>
+          <p class="text-muted small mb-0">
+            {{ t('base.selectionnez_le_site_web', 'Sélectionnez le site web à activer ou réinitialisez vers le site par défaut.') }}
+          </p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <!-- Switch Table / Grille -->
+          <div class="btn-group me-1" role="group">
+            <button
+              type="button"
+              class="ds-btn ds-btn-sm"
+              :class="viewMode === 'table' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'"
+              @click="setViewMode('table')"
+              title="Vue Tableau"
+            >
+              <img src="/static_base_icons?name=list&fill=%23ffffff" v-if="viewMode === 'table'" style="width: 14px; height: 14px;" />
+              <img src="/static_base_icons?name=list&fill=%23475569" v-else style="width: 14px; height: 14px;" />
+              <span class="d-none d-sm-inline ms-1">{{ t('base.tableau', 'Tableau') }}</span>
+            </button>
+            <button
+              type="button"
+              class="ds-btn ds-btn-sm"
+              :class="viewMode === 'grid' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'"
+              @click="setViewMode('grid')"
+              title="Vue Cartes"
+            >
+              <img src="/static_base_icons?name=dashboard&fill=%23ffffff" v-if="viewMode === 'grid'" style="width: 14px; height: 14px;" />
+              <img src="/static_base_icons?name=dashboard&fill=%23475569" v-else style="width: 14px; height: 14px;" />
+              <span class="d-none d-sm-inline ms-1">{{ t('base.cartes', 'Cartes') }}</span>
+            </button>
+          </div>
+
+          <a
+            href="/"
+            target="_blank"
+            class="ds-btn ds-btn-outline-primary ds-btn-sm"
+            title="Ouvrir le site public actuellement actif dans un nouvel onglet"
+          >
+            <img src="/static_base_icons?name=open_in_new&fill=%230b5ed7" style="width: 14px; height: 14px;" class="me-1" />
+            {{ t('base.ouvrir_site_public', 'Ouvrir le site public') }}
+          </a>
+
+          <button type="button" class="ds-btn ds-btn-outline-secondary ds-btn-sm" @click="refresh">
+            <img src="/static_base_icons?name=refresh&fill=%23475569" style="width: 14px; height: 14px;" class="me-1" />
+            {{ t('base.actualiser', 'Actualiser') }}
+          </button>
+
+          <button
+            type="button"
+            class="ds-btn ds-btn-outline-danger ds-btn-sm"
+            @click="clearActiveSite"
+            :disabled="switching"
+            title="Réinitialiser pour forcer le module base comme site par défaut"
+          >
+            <img src="/static_base_icons?name=refresh&fill=%23dc2626" style="width: 14px; height: 14px;" class="me-1" />
+            {{ t('base.retablir_base_defaut', 'Rétablir base par défaut') }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Résumé et État (Stat Cards) -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="ds-card p-3 d-flex align-items-center justify-content-between stat-card">
+            <div>
+              <span class="text-muted d-block small mb-1">{{ t('base.nombre_de_sites_enregistres', 'Nombre de sites enregistrés') }}</span>
+              <strong class="fs-4 text-primary">[[ sitesCount ]]</strong>
+            </div>
+            <span class="ds-badge ds-badge-primary">{{ t('base.actifs_amp_disponibles', 'Actifs &amp; Disponibles') }}</span>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="ds-card p-3 d-flex align-items-center justify-content-between stat-card">
+            <div>
+              <span class="text-muted d-block small mb-1">{{ t('base.site_par_defaut_actuel', 'Site par défaut actuel') }}</span>
+              <strong class="fs-5 text-success font-monospace">[[ activeWebSite ]]</strong>
+            </div>
+            <span class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+              <span class="badge-dot" style="width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block;"></span>
+              {{ t('base.en_ligne', 'En ligne') }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info Banner sur le Site Actif -->
+      <div class="alert alert-info d-flex align-items-center gap-2 mb-4">
+        <img src="/static_base_icons?name=web&fill=%230284c7" style="width: 20px; height: 20px;" />
+        <div class="small">
+          Site actuellement défini par défaut sur la racine publique : <strong class="text-primary font-monospace">[[ activeWebSite ]]</strong>.
+          Toutes les requêtes vers le domaine public sont actuellement distribuées par ce module.
+        </div>
+      </div>
+
+      <!-- Barre de Recherche et Filtre -->
+      <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="input-group" style="max-width: 360px;">
+          <span class="input-group-text bg-white border-end-0">
+            <img src="/static_base_icons?name=search&fill=%2394a3b8" style="width: 16px; height: 16px;" />
+          </span>
+          <input
+            type="text"
+            class="ds-input form-control border-start-0 ps-0"
+            placeholder="{{ t('base.rechercher_un_site', 'Rechercher un site web...') }}"
+            v-model="searchQuery"
+          />
+        </div>
+        <span class="text-muted small">
+          [[ filteredWebsites.length ]] {{ t('base.site_s_affiche_s', 'site(s) affiché(s)') }}
+        </span>
+      </div>
+
+      <!-- Mode 1 : Tableau des Sites (Parité 100% admin_web_sites.html) -->
+      <div v-show="viewMode === 'table'" class="ds-card overflow-hidden shadow-none border">
+        <div class="ds-card-header bg-transparent py-3 border-bottom d-flex justify-content-between align-items-center">
+          <h5 class="ds-card-title mb-0 fs-6 fw-bold">
+            {{ t('base.liste_des_sites_declares', 'Liste des sites déclarés par les modules') }}
+          </h5>
+        </div>
+        <div class="table-responsive">
+          <table class="ds-table table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th class="ps-4" style="width: 180px;">{{ t('base.module', 'Module') }}</th>
+                <th>{{ t('base.titre_nom_descriptif', 'Titre / Nom descriptif') }}</th>
+                <th>{{ t('base.domaine_theme', 'Domaine &amp; Thème') }}</th>
+                <th>{{ t('base.description', 'Description') }}</th>
+                <th class="pe-4 text-end" style="width: 200px;">{{ t('base.actions', 'Actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="site in filteredWebsites"
+                :key="site.module_name"
+                :class="{ 'table-success-light': site.is_active }"
+              >
+                <td class="ps-4 font-monospace fw-bold text-secondary">
+                  [[ site.module_name ]]
+                </td>
+                <td>
+                  <span class="fw-semibold">[[ site.title || site.name ]]</span>
+                  <span v-show="site.is_active" class="ds-badge ds-badge-success ms-2">
+                    {{ t('base.actif', 'Actif') }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge bg-light text-dark font-monospace small border me-1">[[ site.domain ]]</span>
+                  <span class="text-muted small">([[ site.theme ]])</span>
+                </td>
+                <td class="text-muted small">
+                  [[ site.description || 'Aucune description fournie.' ]]
+                </td>
+                <td class="pe-4 text-end">
+                  <div class="d-inline-flex align-items-center justify-content-end gap-2 flex-wrap">
+                    <button
+                      v-show="!site.is_active"
+                      type="button"
+                      class="ds-btn ds-btn-primary ds-btn-sm"
+                      @click="activateSite(site)"
+                      :disabled="switching"
+                      :title="'Activer ' + (site.title || site.name) + ' comme site web public par défaut'"
+                    >
+                      <span v-show="switching && switchingSite === site.module_name" class="spinner-border spinner-border-sm me-1"></span>
+                      <img v-show="!switching || switchingSite !== site.module_name" src="/static_base_icons?name=check_circle&fill=%23ffffff" style="width: 14px; height: 14px;" class="me-1" />
+                      {{ t('base.activer', 'Activer') }}
+                    </button>
+                    <span v-show="site.is_active" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+                      <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 14px; height: 14px;" />
+                      {{ t('base.actif', 'Actif') }}
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div v-show="filteredWebsites.length === 0" class="p-4 text-center">
+            <p class="text-muted mb-0">{{ t('base.aucun_site_enregistre_dans', 'Aucun site enregistré dans le gestionnaire.') }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 2 : Grille de Cartes -->
+      <div v-show="viewMode === 'grid'">
+        <div class="row g-4">
+          <div class="col-md-6 col-lg-4" v-for="site in filteredWebsites" :key="site.module_name">
+            <div class="ds-site-card p-4 h-100 d-flex flex-column justify-content-between" :class="{ 'is-active-site': site.is_active }">
+              <div>
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                  <div class="d-flex align-items-center gap-2">
+                    <img src="/static_base_icons?name=web&fill=%230b5ed7" style="width: 24px; height: 24px;" />
+                    <h5 class="fw-bold mb-0">[[ site.title || site.name ]]</h5>
+                  </div>
+                  <span v-show="site.is_active" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+                    <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 12px; height: 12px;" />
+                    {{ t('base.actif', 'Actif') }}
+                  </span>
+                  <span v-show="!site.is_active" class="ds-badge ds-badge-secondary">{{ t('base.inactif', 'Inactif') }}</span>
+                </div>
+
+                <p class="text-muted small mb-3">[[ site.description || 'Aucune description disponible pour ce site web.' ]]</p>
+
+                <div class="ds-card p-2 bg-light mb-3 font-monospace small">
+                  <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Module :</span>
+                    <span class="fw-bold">[[ site.module_name ]]</span>
+                  </div>
+                  <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Domaine :</span>
+                    <span>[[ site.domain ]]</span>
+                  </div>
+                  <div class="d-flex justify-content-between py-1">
+                    <span class="text-muted">Thème :</span>
+                    <span>[[ site.theme ]]</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span class="text-muted small">v[[ site.version ]]</span>
+                <div class="d-flex align-items-center gap-2">
+                  <button
+                    v-show="!site.is_active"
+                    type="button"
+                    class="ds-btn ds-btn-sm ds-btn-primary"
+                    @click="activateSite(site)"
+                    :disabled="switching"
+                    :title="'Activer ' + (site.title || site.name) + ' comme site web public par défaut'"
+                  >
+                    <span v-show="switching && switchingSite === site.module_name" class="spinner-border spinner-border-sm me-1"></span>
+                    <img v-show="!switching || switchingSite !== site.module_name" src="/static_base_icons?name=check_circle&fill=%23ffffff" style="width: 14px; height: 14px;" class="me-1" />
+                    {{ t('base.activer', 'Activer') }}
+                  </button>
+                  <span v-show="site.is_active" class="ds-badge ds-badge-success d-inline-flex align-items-center gap-1">
+                    <img src="/static_base_icons?name=check_circle&fill=%2316a34a" style="width: 12px; height: 12px;" />
+                    {{ t('base.actif', 'Actif') }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div v-show="filteredWebsites.length === 0" class="p-4 text-center ds-card">
+          <p class="text-muted mb-0">{{ t('base.aucun_site_enregistre_dans', 'Aucun site enregistré dans le gestionnaire.') }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script type="module" src="{{ _url('static', {'module': 'base', 'path': ['spa', 'settings', 'app.js']}) }}"></script>

@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, TYPE_CHECKING
+from core.utils.url import _url
 
 if TYPE_CHECKING:
     from core import Application
@@ -13,11 +14,11 @@ logger = logging.getLogger("base.task_registry")
 
 def resolve_task_icon(icon: str | None) -> str:
     if not icon:
-        return "/static_base_icons?name=memory&fill=%234f46e5"
+        return _url("icons", {"name": "memory", "fill": "#4f46e5"})
     icon = icon.strip()
     if icon.startswith("http://") or icon.startswith("https://") or icon.startswith("/"):
         return icon
-    return f"/static_base_icons?name={icon}"
+    return _url("icons", {"name": icon})
 
 
 @dataclass
@@ -29,7 +30,7 @@ class TaskServiceDescriptor:
     config_url: str
     module: str = "base"
     enabled: bool = False
-    backend_type: str = "native"  # "native", "taskiq", "celery", "custom_module"
+    backend_type: str = "native"  # "native", "taskiq", "custom_module"
     extra: Dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -157,7 +158,7 @@ class TaskServiceRegistry:
                 redis_port = int(settings.get("redis_port", 6379)) if str(settings.get("redis_port", "")).isdigit() else 6379
                 redis_password = settings.get("redis_password") or None
                 redis_db = int(settings.get("redis_db", 0)) if str(settings.get("redis_db", "")).isdigit() else 0
-                broker_url = settings.get("taskiq_broker_url") or settings.get("celery_broker_url") or None
+                broker_url = settings.get("taskiq_broker_url") or None
 
                 if hasattr(self.app.task_manager, "set_active_backend"):
                     self.app.task_manager.set_active_backend(norm_id)

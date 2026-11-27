@@ -16,8 +16,11 @@ class DataBase():
         # Ensure the URL uses an async driver
         if url.startswith("postgresql://"):
             url = url.replace("postgresql://", "postgresql+asyncpg://")
-            
-        self.engine = create_async_engine(url)
+
+        if "sqlite" in url:
+            self.engine = create_async_engine(url, connect_args={"check_same_thread": False})
+        else:
+            self.engine = create_async_engine(url)
 
     async def create_all(self, model:BaseModel|list[BaseModel]):
         async with self.engine.begin() as conn:
@@ -38,17 +41,18 @@ class DataBase():
     async def execute(self, query: str | Any, params: dict = None, query_type: str = "read", session:AsyncSession|None=None):
         if isinstance(query, str):
             query = text(query)
-            
-        if session == None:
-            session = self.get_session()
 
-        async with session:
+        if session is not None:
             result = await session.execute(query, params or {})
-            
             if query_type == "read":
                 return [dict(row._mapping) for row in result]
-            
-            await session.commit()
+            return result
+
+        async with self.get_session() as new_session:
+            result = await new_session.execute(query, params or {})
+            if query_type == "read":
+                return [dict(row._mapping) for row in result]
+            await new_session.commit()
             return result
         
     async def close_engine(self):

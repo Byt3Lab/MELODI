@@ -70,138 +70,155 @@ comp.require_js("/static/crm/contacts.js", priority=30, defer=True)
 - Même si 50 instances du même composant sont présentes sur une page, chaque fichier CSS ou JS n'est émis **qu'une seule et unique fois**.
 - `layout.html` délègue l'insertion des styles à `<!-- MELODI_HEAD_STYLES -->`, garantissant un code HTML épuré sans balise `<link>` en double.
 
-### 3.3 Composition récursive via Slots
-Pour imbriquer un composant dans un emplacement précis :
+### 3.3 Composition Déclarative Style Flutter (`children`, `actions`, `footer`) & Slots
+Vous pouvez imbriquer vos composants de façon déclarative **comme en Flutter** directement lors de l'appel des fonctions `ds_*`, ou via `.add(child, slot)` :
+
 ```python
-card = Component("base", "design_system.components.card", context={"title": "Statistiques"})
-chart = Component("crm", "widgets.contacts_chart")
+from base.components import (
+    ds_row, ds_column, ds_card, ds_button,
+    ds_info_tile, ds_form_field, ds_empty_state
+)
 
-# Insère 'chart' dans le corps principal (slot par défaut)
-card.add(chart)
-
-# Insère un bouton d'action dans le slot 'actions'
-action_btn = Component("base", "design_system.components.button", context={"label": "Rafraîchir"})
-card.add(action_btn, slot="actions")
+view_tree = ds_row(
+    gutter=3,
+    children=[
+        ds_column(
+            span=6,
+            children=[
+                ds_card(
+                    title="Fiche Client",
+                    subtitle="Détails principaux",
+                    actions=[
+                        ds_button(label="Éditer", variant="outline-primary", size="sm", icon="edit"),
+                    ],
+                    children=[
+                        ds_info_tile(label="Email", value="client@melodi.io", icon="email", copyable=True),
+                        ds_form_field(name="name", label="Raison sociale", value="SARL Alpha", required=True),
+                    ],
+                    footer=[
+                        ds_button(label="Sauvegarder", variant="primary", icon="save"),
+                    ],
+                )
+            ],
+        ),
+        ds_column(
+            span=6,
+            children=[
+                ds_empty_state(
+                    title="Aucune facture",
+                    description="Créez une première facture pour ce client.",
+                    icon="receipt_long",
+                    children=[
+                        ds_button(label="Nouvelle facture", variant="primary", icon="add"),
+                    ],
+                )
+            ],
+        ),
+    ],
+)
 ```
 
 Dans le template Jinja2 du parent, les emplacements d'insertion sont matérialisés par :
 ```html
-<!-- MELODI_CHILDREN -->           {# Slot principal par défaut #}
+<!-- MELODI_CHILDREN -->           {# Slot principal par défaut (children) #}
 <!-- MELODI_CHILDREN:actions -->   {# Slot nommé 'actions' #}
 <!-- MELODI_CHILDREN:footer -->    {# Slot nommé 'footer' #}
+<!-- MELODI_CHILDREN:trailing -->  {# Slot nommé 'trailing' #}
 ```
+
+### 3.4 Appel Direct dans les Templates Jinja2 (`{{ ds_*() }}`) & Cache RAM (`@lru_cache`)
+Grâce à `Component.__html__()` et à l'injection automatique des fonctions `ds_*` dans le contexte Jinja2, vous pouvez appeler et imbriquer n'importe quel composant `ds_*` directement dans vos fichiers `.html` (MPA comme coquilles SPA `<template id="tpl-...">`) :
+
+```jinja2
+{{ ds_page_header(
+    title=t('contacts.title', 'Annuaire des Contacts'),
+    subtitle=t('contacts.subtitle', 'Gérez vos clients et partenaires.'),
+    icon='contacts',
+    actions=[
+      ds_button(
+        label=t('contacts.new_contact', 'Nouveau Contact'),
+        variant='primary',
+        icon='add',
+        extra_attrs='@click="goToNew"'
+      )
+    ]
+) }}
+```
+
+- **Zéro impact sur la vitesse (`@lru_cache` en RAM)** : La lecture disque (`_cached_read_template`) et la compilation du bytecode Jinja2 (`_cached_jinja_template`) sont mises en cache en mémoire vive.
+- **100 % compatible avec le multilingue dynamique (`t()`)** : Le cache conserve le bytecode compilé contenant l'appel `t('key')`, et non le texte traduit figé. Le changement de langue (`fr` $\leftrightarrow$ `en`) est donc pris en compte instantanément à chaque requête sans jamais invalider le cache.
 
 ---
 
-## 4. Bibliothèque de Composants Prêts à l'Emploi
+## 4. Bibliothèque de Composants Prêts à l'Emploi (95+ composants `ds_*`)
 
-Le module `base.components` propose des fonctions usines Python rapides :
+Le module `base.components` propose plus de 95 fonctions usines Python organisées en 14 catégories :
 
 ```python
 from base.components import (
-    ds_button,
-    ds_badge,
-    ds_card,
-    ds_stat_card,
-    ds_data_table,
-    ds_empty_state,
-    ds_alert,
-    ds_modal,
-    ds_form_field,
-    ds_avatar,
-    ds_spinner,
-    ds_divider,
-    ds_breadcrumb
+    # Fondamentaux & Layout
+    ds_container, ds_row, ds_column, ds_grid, ds_stack,
+    ds_page_header, ds_card, ds_stat_card, ds_data_table, ds_empty_state,
+    ds_button, ds_badge, ds_alert, ds_modal, ds_form_field, ds_avatar,
+    # Composants Style Flutter & ERP Avancés
+    ds_list_tile,
+    ds_segmented_control,
+    ds_info_tile,
+    ds_sticky_action_bar,
+    ds_stepper,
+    ds_kanban_card,
+    ds_status_ribbon,
+    ds_quick_action_card,
+    ds_avatar_group,
+    ds_callout,
+    ds_secret_field,
 )
 ```
 
-### Exemples d'utilisation courante :
-
-#### 1. Bouton universel (`ds_button`)
-```python
-btn = ds_button(
-    label="Créer une facture",
-    variant="primary", # primary, secondary, outline, ghost, success, danger
-    size="sm",         # sm, md, lg
-    icon="add",
-    href="/admin/melodi_invoicing/invoices/create"
-)
-```
-
-#### 2. Badge de statut (`ds_badge`)
-```python
-badge = ds_badge(label="Payée", variant="success", pill=True, dot=True)
-```
-
-#### 3. Carte indicateur KPI (`ds_stat_card`)
-```python
-kpi = ds_stat_card(
-    label="Chiffre d'Affaires",
-    value="124 500 €",
-    change="+12.4%",
-    is_positive=True,
-    change_period="M-1",
-    icon="payments"
-)
-```
-
-#### 4. Tableau de données (`ds_data_table`)
-```python
-columns = [
-    {"key": "ref", "label": "Référence"},
-    {"key": "client", "label": "Client"},
-    {"key": "total", "label": "Total TTC", "align": "right"},
-]
-rows = [
-    {"ref": "FAC-2025-001", "client": "Acme Corp", "total": "1 250,00 €"},
-]
-table = ds_data_table(columns=columns, rows=rows, empty_message="Aucune facture.")
-```
-
-#### 5. État vide (`ds_empty_state`)
-```python
-empty = ds_empty_state(
-    title="Aucun contact",
-    description="Commencez par ajouter votre premier client ou fournisseur.",
-    icon="contact_page",
-    action_label="Nouveau Contact",
-    action_url="/admin/base/contacts/add"
-)
-```
+### Nouveaux Composants Style Flutter & ERP Avancés :
+1. **`ds_list_tile`** : Élément de liste universel (`icon`/`avatar_text`, `title`, `subtitle`, `badge`, slot `trailing=[...]`).
+2. **`ds_segmented_control`** : Sélecteur segmenté fluide (`CupertinoSegmentedControl`) pour filtrer ou basculer entre vues (`Table` / `Cartes`).
+3. **`ds_info_tile`** : Tuile clé/valeur avec médaillon d'icône et bouton de copie rapide (`copyable=True`) pour les fiches 360°.
+4. **`ds_sticky_action_bar`** : Barre d'action flottante glassmorphique en bas d'écran (`Annuler` / `Enregistrer`).
+5. **`ds_stepper`** : Pipeline d'étapes de processus ERP (`Brouillon` $\rightarrow$ `Validation` $\rightarrow$ `Payé`).
+6. **`ds_kanban_card`** : Carte métier structurée pour vues Grille / Kanban.
+7. **`ds_status_ribbon`** : Ruban d'état diagonal ou supérieur (`PAYÉ`, `VALIDÉ`).
+8. **`ds_quick_action_card`** : Carte raccourci d'action rapide avec flèche animée.
+9. **`ds_avatar_group`** : Avatars empilés avec compteur `+N`.
+10. **`ds_callout`** : Encart pédagogique / astuce métier avec bordure d'accentuation.
+11. **`ds_secret_field`** : Champ clé API / token masqué avec bascule œil et copie.
 
 ---
 
-## 5. Rendu d'une page dans un Contrôleur Web
+## 5. Les 4 Architectures de Création de Pages dans MELODI ERP
 
-Pour assembler une vue administrative complète :
+| Mode | Description | Utilisation des composants `ds_*` |
+| :--- | :--- | :--- |
+| **1. Style MPA pur** | Rendu serveur classique (`PageBuilder`) sans routeur client. Utilisé pour Login, Installation, pages d'erreurs ou états imprimables. | En arbre Python (`children=[...]`) dans le contrôleur Web **ou** via `{{ ds_*() }}` dans un template Jinja2. |
+| **2. Style MPA + Réactivité locale** | Page serveur enrichie d'un îlot réactif MelodiJS (`createApp` sans `MelodiRouter`) ou d'un composant partagé (`page.require_component`). | `{{ ds_*() }}` dans le template avec expressions `[[ ... ]]` et `extra_attrs='@click="..."'`. |
+| **3. Style SPA complet (*Standard par défaut*)** | 1 seule route serveur pour la coquille (`0 requête SQL`) + `MelodiRouter` (`mode: 'hash'`) + `MelodiStore` + `melodi.api`. | `{{ ds_page_header(...) }}`, `{{ ds_stat_card(...) }}`, `{{ ds_segmented_control(...) }}`, `{{ ds_empty_state(...) }}` à l'intérieur des `<template id="tpl-...">`. |
+| **4. Style Hybride MPA + Multi-SPA** | Pour les grands modules (> 15 vues ou rôles distincts, comme `base`) : routage serveur entre domaines + 1 SPA autonome par domaine partageant la même API REST. | `ds_*` dans chaque coquille `<domaine>_shell.html` et dans les pages MPA annexes. |
 
-```python
-from core.routing import Request, Response
-from core.page_builder import Page, Component
-from base.components import admin_layout, ds_button
+### Exemple en Mode SPA (Coquille HTML + MelodiJS + `ds_*`) :
+```html
+<template id="tpl-contacts-list">
+  <div class="contacts-list-view">
+    {{ ds_page_header(
+      title=t('contacts.title', 'Annuaire des Contacts'),
+      subtitle=t('contacts.subtitle', 'Gérez vos contacts commerciaux.'),
+      icon='contacts',
+      actions=[
+        ds_button(label=t('contacts.new_contact', 'Nouveau Contact'), variant='primary', icon='add', extra_attrs='@click="goToNew"')
+      ]
+    ) }}
 
-class InvoiceWebController:
-
-    @classmethod
-    async def index(cls, request: Request, response: Response):
-        # 1. Composant métier
-        content = Component(
-            module_name="melodi_invoicing",
-            name="admin_invoices",
-            context={"invoices": await get_invoices()}
-        )
-
-        # 2. Ajout éventuel de composants UI
-        content.add(ds_button("Nouvelle Facture", icon="add", href="/admin/invoicing/new"), "header_actions")
-
-        # 3. Assemblage avec le layout admin officiel
-        layout = admin_layout(content)
-
-        # 4. Orchestration dans Page
-        page = Page("Facturation | MELODI ERP", layout)
-
-        # 5. Rendu final avec injection automatique du thème et des assets
-        return await response.render_page(page)
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        {{ ds_stat_card(title=t('contacts.kpi_total', 'Total Contacts'), value='[[ total ]]', icon='contacts', color='primary') }}
+      </div>
+    </div>
+  </div>
+</template>
 ```
 
 ---

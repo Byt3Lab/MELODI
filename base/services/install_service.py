@@ -5,6 +5,164 @@ import json
 import os
 
 class InstallService(Service):
+    def _schedule_auto_restart_if_supervised(self, delay: float = 0.8) -> bool:
+        """Déclenche un redémarrage automatique si le processus est supervisé par scripts/start.py."""
+        if str(os.environ.get("MELODI_SUPERVISED_BY_STARTER", "")).strip() != "1":
+            return False
+        if hasattr(self.app, "schedule_restart"):
+            self.app.schedule_restart(delay=delay)
+            return True
+        return False
+
+    async def pair_central(self, data: dict | None) -> dict:
+        """
+        Contacte le serveur central pour valider les identifiants administrateur et récupérer la clé API.
+        """
+        if not data:
+            return self.response(data={"message": "Données manquantes"}, status_code=400)
+
+        central_url = str(data.get("central_url") or "").strip().rstrip("/")
+        admin_username = data.get("admin_username")
+        admin_password = data.get("admin_password")
+        node_name = data.get("node_name") or "Serveur Local"
+        node_code = data.get("node_code") or ""
+
+        if not central_url:
+            return self.response(data={"message": "L'adresse du serveur central est requise."}, status_code=400)
+        if not admin_username or not admin_password:
+            return self.response(data={"message": "Identifiant et mot de passe administrateur du serveur central requis."}, status_code=400)
+
+        import httpx
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                res = await client.post(
+                    f"{central_url}/api/base/local-servers/pair",
+                    json={
+                        "admin_username": admin_username,
+                        "admin_password": admin_password,
+                        "node_name": node_name,
+                        "node_code": node_code
+                    }
+                )
+                if res.status_code == 200:
+                    return self.response(data=res.json(), status_code=200)
+                else:
+                    err_data = res.json() if res.headers.get("content-type", "").startswith("application/json") else {}
+                    msg = err_data.get("message") or f"Échec de validation sur le serveur central (HTTP {res.status_code})"
+                    return self.response(data={"message": msg}, status_code=res.status_code)
+        except Exception as e:
+            return self.response(data={"message": f"Impossible de joindre le serveur central : {str(e)}"}, status_code=500)
+
+    async def install_local(self, data: dict | None) -> dict:
+        """
+        Finalise l'installation en mode Serveur Local (avec SQLite et appairage Central).
+        """
+        if not data:
+            return self.response(data={"message": "Données manquantes"}, status_code=400)
+
+        pairing = data.get("pairing") or {}
+        admin_user = data.get("admin_user") or {}
+        org_config = data.get("org_config") or {}
+
+        central_url = str(pairing.get("central_url") or "").strip().rstrip("/")
+        api_key = str(pairing.get("api_key") or "").strip()
+        jwt_token = str(pairing.get("jwt_token") or "").strip()
+        node_id = str(pairing.get("node_id") or "").strip()
+        node_name = str(pairing.get("node_name") or "Serveur Local").strip()
+        node_code = str(pairing.get("node_code") or "LOC-01").strip()
+
+        if not central_url or not api_key:
+            return self.response(data={"message": "Paramètres d'association au serveur central incomplets."}, status_code=400)
+
+        self.admin_username = admin_user.get("username")
+        self.admin_email = admin_user.get("email") or f"{self.admin_username}@local.melodi"
+        self.admin_password = admin_user.get("password")
+        self.admin_first_name = admin_user.get("first_name") or "Admin"
+        self.admin_last_name = admin_user.get("last_name") or "Local"
+
+        if not self.admin_username or not self.admin_password:
+            return self.response(data={"message": "Identifiant et mot de passe de l'administrateur local requis."}, status_code=400)
+
+        self.currency = org_config.get("currency") or "XAF"
+        self.lang = org_config.get("lang") or "fr"
+        self.time_zone = org_config.get("time_zone") or "UTC"
+        self.country = org_config.get("country") or "CM"
+        org_name = org_config.get("org_name") or node_name
+
+        # 1. Sauvegarde des configurations locales
+        try:
+            save_config("server_mode", "local")
+            save_config("central_server_url", central_url)
+            save_config("local_api_key", api_key)
+            save_config("local_jwt_token", jwt_token)
+            save_config("local_node_id", node_id)
+            save_config("local_node_name", node_name)
+            save_config("local_node_code", node_code)
+            save_config("db_conf", json.dumps({"db_provider": "sqlite"}, indent=4))
+            save_config("prefix_table", "ml_")
+
+            self.app.config.SERVER_MODE = "local"
+            self.app.config.DB_PROVIDER = "sqlite"
+            self.app.config.CENTRAL_SERVER_URL = central_url
+            self.app.config.LOCAL_API_KEY = api_key
+            self.app.config.LOCAL_JWT_TOKEN = jwt_token
+            self.app.config.LOCAL_NODE_ID = node_id
+            self.app.config.LOCAL_NODE_NAME = node_name
+            self.app.config.PREFIX_TABLE = "ml_"
+            self.app.config.CURRENCY = self.currency
+            self.app.config.LANG = self.lang
+            self.app.config.TIME_ZONE = self.time_zone
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors de la sauvegarde de la configuration locale: {str(e)}"}, status_code=500)
+
+        # 2. Initialisation de la base SQLite et création des tables
+        try:
+            await self._init_database()
+            await self._create_all_base_tables()
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors de la création de la base de données locale SQLite: {str(e)}"}, status_code=500)
+
+        # 3. Création du compte administrateur local
+        try:
+            await self._create_admin_user()
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors de la création de l'administrateur local: {str(e)}"}, status_code=500)
+
+        # 4. Enregistrement des paramètres dans la base SQLite locale
+        try:
+            from base.repositories.setting_repository import SettingRepository
+            setting_repo = SettingRepository(self.module)
+            await setting_repo.set_setting("org_name", org_name)
+            await setting_repo.set_setting("currency", self.currency)
+            await setting_repo.set_setting("org_currency", self.currency)
+            await setting_repo.set_setting("lang", self.lang)
+            await setting_repo.set_setting("org_default_language", self.lang)
+            await setting_repo.set_setting("time_zone", self.time_zone)
+            await setting_repo.set_setting("country", self.country)
+            await setting_repo.set_setting("server_mode", "local")
+            await setting_repo.set_setting("central_server_url", central_url)
+            await setting_repo.set_setting("local_node_id", node_id)
+            await setting_repo.set_setting("local_node_name", node_name)
+            await setting_repo.set_setting("local_node_code", node_code)
+            await setting_repo.set_setting("site_active", "base")
+            await setting_repo.set_setting("modules_on", json.dumps([]))
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors de l'enregistrement des paramètres locaux: {str(e)}"}, status_code=500)
+
+        # 5. Verrouillage de l'installation
+        try:
+            save_config("install", "finish")
+            self.app.config.__init__()
+            self.app.app_is_installed = True
+            self.app.app_is_finish_install = False
+            self.app.app_is_installing = False
+            self.app.user_sudo_exist = True
+        except Exception as e:
+            return self.response(data={"message": f"Erreur lors du verrouillage de l'installation: {str(e)}"}, status_code=500)
+
+        auto_restarting = self._schedule_auto_restart_if_supervised(delay=0.8)
+        return self.response(data={"message": "Serveur Local installé avec succès !", "state": "installed", "auto_restarting": auto_restarting}, status_code=200)
+
     async def install(self, data: dict | None) -> dict:
         if not data:
             return self.response(data={"message": "Contenu JSON manquant ou invalide"}, status_code=400)
@@ -40,23 +198,23 @@ class InstallService(Service):
         self.admin_last_name = admin_user.get('last_name')
 
         # 4. Extract application parameters
-        self.country = app_config.get('country', 'CM')
-        self.lang = app_config.get('lang', 'fr')
-        self.currency = app_config.get('currency', 'XAF')
-        self.time_zone = app_config.get('time_zone', 'UTC')
-        self.prefix_table = app_config.get('prefix_table', 'ml_')
+        self.country = app_config.get('country') or 'CM'
+        self.lang = app_config.get('lang') or 'fr'
+        self.currency = app_config.get('currency') or getattr(self.app.config, "CURRENCY", None) or "XAF"
+        self.time_zone = app_config.get('time_zone') or 'UTC'
+        self.prefix_table = app_config.get('prefix_table') or 'ml_'
 
-        # 5. Extract Headquarters branch info
-        self.hq_name = app_config.get('hq_name', 'Siège Principal')
-        self.hq_code = app_config.get('hq_code', 'SIEGE')
-        self.hq_email = app_config.get('hq_email')
-        self.hq_phone = app_config.get('hq_phone')
-        self.hq_city = app_config.get('hq_city')
-        self.hq_state = app_config.get('hq_region') or app_config.get('hq_state')
-        self.hq_street = app_config.get('hq_street')
-        self.hq_zip_code = app_config.get('hq_zip_code')
-        self.hq_region_code = app_config.get('hq_region_code')
-        self.hq_city_code = app_config.get('hq_city_code')
+        # 5. Extract Headquarters branch info with safe defaults
+        self.hq_name = app_config.get('hq_name') or 'Siège Principal'
+        self.hq_code = app_config.get('hq_code') or 'SIEGE'
+        self.hq_email = app_config.get('hq_email') or self.admin_email
+        self.hq_phone = app_config.get('hq_phone') or '+237 000 000 000'
+        self.hq_city = app_config.get('hq_city') or 'Douala'
+        self.hq_state = app_config.get('hq_region') or app_config.get('hq_state') or 'Littoral'
+        self.hq_street = app_config.get('hq_street') or 'Siège Social'
+        self.hq_zip_code = app_config.get('hq_zip_code') or '0000'
+        self.hq_region_code = app_config.get('hq_region_code') or 'LT'
+        self.hq_city_code = app_config.get('hq_city_code') or 'DLA'
 
         # 6. Test DB connection
         import asyncpg
@@ -105,7 +263,12 @@ class InstallService(Service):
                 "hq_street": self.hq_street,
                 "hq_zip_code": self.hq_zip_code,
                 "hq_region_code": self.hq_region_code,
-                "hq_city_code": self.hq_city_code
+                "hq_city_code": self.hq_city_code,
+                "country": (self.country or "CM").strip().upper(),
+                "lang": (self.lang or "fr").strip(),
+                "currency": (self.currency or "XAF").strip().upper(),
+                "time_zone": (self.time_zone or "UTC").strip(),
+                "infos_org": getattr(self.app.config, "infos_org", {})
             }
             save_config("hq_temp", json.dumps(hq_data, indent=4))
         except Exception as e:
@@ -117,7 +280,8 @@ class InstallService(Service):
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de l'écriture du lock: {str(e)}"}, status_code=500)
 
-        return self.response(data={"message": "ok", "state": "restart_for_finish"}, status_code=200)
+        auto_restarting = self._schedule_auto_restart_if_supervised(delay=0.8)
+        return self.response(data={"message": "ok", "state": "restart_for_finish", "auto_restarting": auto_restarting}, status_code=200)
 
     async def finalize_install(self) -> dict:
         if getattr(self.app, "booted_mode", None) != "finish_install":
@@ -143,13 +307,6 @@ class InstallService(Service):
         self.admin_first_name = admin_data.get('first_name')
         self.admin_last_name = admin_data.get('last_name')
 
-        self.currency = self.app.config.CURRENCY
-        self.time_zone = self.app.config.TIME_ZONE
-        self.lang = self.app.config.LANG
-
-        country_val = get_config("country")
-        self.country = str(country_val).strip() if country_val else "CM"
-
         hq_data = None
         raw_hq = get_config("hq_temp")
         if raw_hq:
@@ -157,6 +314,19 @@ class InstallService(Service):
                 hq_data = json.loads(raw_hq)
             except Exception:
                 hq_data = None
+
+        self.currency = (hq_data.get("currency") if isinstance(hq_data, dict) else None) or self.app.config.CURRENCY or "XAF"
+        self.time_zone = (hq_data.get("time_zone") if isinstance(hq_data, dict) else None) or self.app.config.TIME_ZONE or "UTC"
+        self.lang = (hq_data.get("lang") if isinstance(hq_data, dict) else None) or self.app.config.LANG or "fr"
+
+        country_val = (hq_data.get("country") if isinstance(hq_data, dict) else None) or get_config("country")
+        self.country = str(country_val).strip() if country_val else "CM"
+        self.infos_org = (hq_data.get("infos_org") if isinstance(hq_data, dict) else None) or getattr(self.app.config, "infos_org", {}) or {
+            "name": (hq_data.get("hq_name") if isinstance(hq_data, dict) else None) or "Siège Principal",
+            "country": self.country,
+            "currency": self.currency,
+            "timezone": self.time_zone
+        }
 
         if hq_data:
             self.hq_name = hq_data.get('hq_name', 'Siège Principal')
@@ -195,100 +365,31 @@ class InstallService(Service):
             
             await self._create_all_base_tables()
 
-            # Seed default currency
-            if self.currency:
-                from core.utils.geo import get_currency
-                from base.models.currency_model import CurrencyModel
-                from sqlalchemy import select
-                
-                currency_info = get_currency(self.currency)
-                currency_name = currency_info.get("name", self.currency) if currency_info else self.currency
-                currency_symbol = currency_info.get("symbol", self.currency) if currency_info else self.currency
-                
-                async with self.app.db.get_session() as session:
-                    stmt = select(CurrencyModel).filter_by(code=self.currency)
-                    res = await session.execute(stmt)
-                    if not res.scalar():
-                        new_currency = CurrencyModel(
-                            code=self.currency,
-                            name=currency_name,
-                            symbol=currency_symbol
-                        )
-                        session.add(new_currency)
-                        await session.commit()
-
-            # Create HQ branch & settings
-            from base.repositories.branch_repository import BranchRepository
             from base.repositories.setting_repository import SettingRepository
-            from core.utils.generate import gen_id_by_uuid4
-            from base.models.geo_model import CountryModel, RegionModel, CityModel
-            
-            async with self.app.db.get_session() as session:
-                from core.utils.geo import get_country as get_std_country
-                std_c = get_std_country(self.country)
-                c_name = std_c.get("name", self.country) if std_c else self.country
-                
-                stmt_c = select(CountryModel).filter_by(name=c_name)
-                c_obj = (await session.execute(stmt_c)).scalar_one_or_none()
-                if not c_obj:
-                    c_obj = CountryModel(name=c_name, code_iso=(self.country + 'X')[:3].upper(), default_currency_code=self.currency)
-                    session.add(c_obj)
-                    await session.commit()
-                    await session.refresh(c_obj)
-                
-                r_name = (self.hq_state or "Région Principale").strip()
-                stmt_r = select(RegionModel).filter_by(country_id=c_obj.code_iso, name=r_name)
-                r_obj = (await session.execute(stmt_r)).scalar_one_or_none()
-                if not r_obj:
-                    if self.hq_region_code:
-                        r_id = self.hq_region_code.lower().strip()
-                    else:
-                        r_id = c_name.lower().replace(' ', '_') + '_' + r_name.lower().replace(' ', '_')
-                    r_obj = RegionModel(id=r_id, country_id=c_obj.code_iso, name=r_name)
-                    session.add(r_obj)
-                    await session.commit()
-                    await session.refresh(r_obj)
-                
-                city_name = (self.hq_city or "Ville Principale").strip()
-                stmt_city = select(CityModel).filter_by(region_id=r_obj.id, name=city_name)
-                city_obj = (await session.execute(stmt_city)).scalar_one_or_none()
-                if not city_obj:
-                    if self.hq_city_code:
-                        city_unique_id = f"{self.hq_city_code.lower().strip()}"
-                    else:
-                        city_unique_id = f"{r_obj.id}_{city_name.lower().replace(' ', '_')}"
-                    city_obj = CityModel(id=city_unique_id, region_id=r_obj.id, name=city_name, postal_code=self.hq_zip_code)
-                    session.add(city_obj)
-                    await session.commit()
-                    await session.refresh(city_obj)
-                    
-            branch_id = gen_id_by_uuid4()
-            self.created_branch_id = branch_id
-            
-            branch_data = {
-                "branch_id": branch_id,
-                "code": self.hq_code.strip().upper(),
-                "name": self.hq_name.strip(),
-                "city": city_obj.name,
-                "state": r_obj.name,
-                "street": (self.hq_street or "").strip(),
-                "email": (self.hq_email or "").strip() or None,
-                "phone": (self.hq_phone or "").strip() or None,
-                "zip_code": (self.hq_zip_code or "").strip() or None,
-                "country": c_obj.name,
-                "city_id": city_obj.id,
-                "currency_code": self.currency,
-                "timezone": self.time_zone,
-                "is_active": True
-            }
-            
-            branch_repo = BranchRepository(self.module)
-            await branch_repo.create_branch(branch_data, ["branch"])
-            
             setting_repo = SettingRepository(self.module)
-            await setting_repo.set_setting("org_branch_id", branch_id)
-            await setting_repo.set_setting("org_name", self.hq_name.strip())
+            org_name = (hq_data.get('hq_name') if isinstance(hq_data, dict) else None) or self.hq_name or "Organisation"
+            await setting_repo.set_setting("org_name", org_name.strip())
             await setting_repo.set_setting("org_default_language", self.lang)
+            await setting_repo.set_setting("lang", self.lang)
+            if self.currency:
+                await setting_repo.set_setting("currency", self.currency)
+                await setting_repo.set_setting("org_currency", self.currency)
+                await setting_repo.set_setting("org_default_currency", self.currency)
+            await setting_repo.set_setting("time_zone", self.time_zone)
+            await setting_repo.set_setting("timezone", self.time_zone)
+            await setting_repo.set_setting("country", self.country)
+            await setting_repo.set_setting("org_country", self.country)
+            if self.hq_email:
+                await setting_repo.set_setting("org_email", self.hq_email.strip())
+            if self.hq_phone:
+                await setting_repo.set_setting("org_phone", self.hq_phone.strip())
+            await setting_repo.set_setting("site_active", "base")
+            await setting_repo.set_setting("task_backend", self.app.config.TASK_BACKEND)
+            await setting_repo.set_setting("infos_org", json.dumps(self.infos_org, indent=4))
+            await setting_repo.set_setting("modules_on", json.dumps([]))
+            if getattr(self.app.config, "REQUIREMENTS_HASH", ""):
+                await setting_repo.set_setting("requirements_hash", self.app.config.REQUIREMENTS_HASH)
+
 
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de la création des tables: {str(e)}"}, status_code=500)
@@ -296,17 +397,6 @@ class InstallService(Service):
         # 3. Create Admin User
         try:
             await self._create_admin_user()
-            
-            if hasattr(self, 'created_branch_id') and hasattr(self, 'admin_user_id'):
-                from base.models.branch_model import UserBranchModel
-                async with self.app.db.get_session() as session:
-                    user_branch = UserBranchModel(
-                        user_id=self.admin_user_id,
-                        branch_id=self.created_branch_id,
-                        is_default=True
-                    )
-                    session.add(user_branch)
-                    await session.commit()
         except Exception as e:
             return self.response(data={"message": f"Erreur lors de la création de l'administrateur: {str(e)}"}, status_code=500)
 
@@ -315,6 +405,8 @@ class InstallService(Service):
             save_config("install", "finish")
             delete_config("admin_temp")
             delete_config("hq_temp")
+            for obsolete_key in ("country", "lang", "time_zone", "currency", "infos_org"):
+                delete_config(obsolete_key)
             self.app.config.__init__()
             self.app.app_is_installed = True
             self.app.app_is_finish_install = False
@@ -323,12 +415,13 @@ class InstallService(Service):
         except Exception as e:
             return self.response(data={"message": f"Erreur lors du verrouillage: {str(e)}"}, status_code=500)
 
-        return self.response(data={"message": "ok", "state": "restart_for_erp"}, status_code=200)
+        auto_restarting = self._schedule_auto_restart_if_supervised(delay=0.8)
+        return self.response(data={"message": "ok", "state": "restart_for_erp", "auto_restarting": auto_restarting}, status_code=200)
     
     def validate_form_data(self, data: dict) -> bool:
         required_db_fields = ['provider', 'user', 'password', 'host', 'port', 'name']
         required_admin_fields = ['username', 'email', 'password', 'first_name', 'last_name']
-        required_cloud_fields = ['country', 'lang', 'currency', 'time_zone', 'prefix_table']
+        required_cloud_fields = ['lang', 'time_zone']
 
         db_config = data.get('db_config', {})
         admin_user = data.get('admin_user', {})
@@ -353,6 +446,11 @@ class InstallService(Service):
             return False
         
         if app_config:
+            if not app_config.get('country'):
+                app_config['country'] = 'CM'
+            if not app_config.get('prefix_table'):
+                app_config['prefix_table'] = 'ml_'
+
             for field in required_cloud_fields:
                 if field not in app_config or not app_config[field]:
                     return False
@@ -377,14 +475,10 @@ class InstallService(Service):
 
     def _save_app_config(self):
         country = (self.country or 'CM').strip().upper()
-        save_config("country", country)
-
         lang = (self.lang or 'fr').strip()
-        save_config("lang", lang)
         self.app.config.LANG = lang
 
         tz = (self.time_zone or 'UTC').strip()
-        save_config("time_zone", tz)
         self.app.config.TIME_ZONE = tz
 
         prefix = (self.prefix_table or 'ml_').strip().lower()
@@ -393,23 +487,16 @@ class InstallService(Service):
         save_config("prefix_table", prefix)
         self.app.config.PREFIX_TABLE = prefix
 
-        cur = (self.currency or 'XAF').strip()
-        save_config("currency", cur)
-        self.app.config.CURRENCY = cur
+        cur = (self.currency or '').strip()
+        if cur:
+            self.app.config.CURRENCY = cur
 
-        org_data = {}
-        raw_org = get_config("infos_org")
-        if raw_org:
-            try:
-                org_data = json.loads(raw_org)
-            except Exception:
-                org_data = {}
+        org_data = dict(getattr(self.app.config, "infos_org", {}) or {})
         org_data["name"] = self.hq_name.strip()
         org_data["country"] = country
-        org_data["currency"] = cur
+        if cur:
+            org_data["currency"] = cur
         org_data["timezone"] = tz
-        org_content = json.dumps(org_data, indent=4)
-        save_config("infos_org", org_content)
         self.app.config.infos_org = org_data
 
         import secrets

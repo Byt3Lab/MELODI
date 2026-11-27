@@ -4,8 +4,9 @@ import shutil
 import json
 import uuid
 from werkzeug.utils import secure_filename
-from core.utils import join_paths, path_exist, create_dir_if_not_exist, read_file, calculateSHA256, is_docker
+from core.utils import join_paths, path_exist, create_dir_if_not_exist, read_file, calculateSHA256, is_docker, is_core_update_blocked
 from core.service import Service
+from pathlib import Path
 
 class ModuleService(Service):
     async def remove_module(self, module_name: str) -> tuple[bool, str]:
@@ -24,7 +25,13 @@ class ModuleService(Service):
         try:
             shutil.rmtree(target_dir)
 
-            self.app.migration.remove_tracking_migration_for_module(module_name)
+            if hasattr(self.app, "vendor_manager") and self.app.vendor_manager:
+                self.app.vendor_manager.unregister_module(module_name)
+
+            import inspect
+            rem_res = self.app.migration.remove_tracking_migration_for_module(module_name)
+            if inspect.isawaitable(rem_res):
+                await rem_res
             
             if module_name in self.app.module_manager.list_modules_installs:
                 self.app.module_manager.list_modules_installs.remove(module_name)
@@ -49,6 +56,7 @@ class ModuleService(Service):
         allow_update = options.get('allow_update', False)
         allow_upgrade = options.get('allow_upgrade', False)
         allow_backup = options.get('allow_backup', False)
+        require_existing = bool(options.get('require_existing', False))
         module_hash = options.get('module_hash', None)
         backup_already_exist = False
 
@@ -101,12 +109,21 @@ class ModuleService(Service):
 
             # Determine official module name (slug) and strip version suffixes (ex: nomdumodule_v1.0.0 -> nomdumodule)
             import re
-            raw_name = options.get('module_name') or infos_data.get("name") or infos_data.get("slug")
-            if not raw_name:
+            expected_module_name = options.get('module_name')
+            archive_name = infos_data.get("name") or infos_data.get("slug")
+            if not archive_name:
                 dirname = os.path.basename(module_source_dir) if module_source_dir != extract_dir else filename.replace('.zip', '')
-                raw_name = dirname
+                archive_name = dirname
 
-            module_name = re.sub(r'[-_]v?\d+(\.\d+)*$', '', str(raw_name).strip(), flags=re.IGNORECASE)
+            detected_module_name = re.sub(r'[-_]v?\d+(\.\d+)*$', '', str(archive_name).strip(), flags=re.IGNORECASE)
+            if expected_module_name:
+                clean_expected = re.sub(r'[-_]v?\d+(\.\d+)*$', '', str(expected_module_name).strip(), flags=re.IGNORECASE)
+                if detected_module_name and detected_module_name != clean_expected:
+                    return False, f"L'archive fournie correspond au module '{detected_module_name}' et non au module ciblé '{clean_expected}'."
+                module_name = clean_expected
+            else:
+                module_name = detected_module_name
+
             if not module_name:
                 return False, "Impossible de déterminer le nom du module."
 
@@ -119,11 +136,16 @@ class ModuleService(Service):
             target_dir = join_paths(module_dir, module_name)
             backup_dir = None
             
+            is_updating = False
             try:
+                if require_existing and not os.path.exists(target_dir):
+                    return False, f"Le module '{module_name}' n'est pas installé. Utilisez l'onglet Installer un Module pour une première installation."
+
                 if os.path.exists(target_dir):
                     if not allow_update:
                         return False, f"Un module nommé '{module_name}' existe déjà."
 
+                    is_updating = True
                     # Check version compatibility
                     old_infos = self.app.module_manager.get_module_infos(module_name)
                     if old_infos:
@@ -141,10 +163,22 @@ class ModuleService(Service):
                         if not is_superior and not allow_upgrade:
                             return False, f"La version du module ({new_version}) doit être supérieure à la version installée ({old_version})."
 
-                    backup_dir = join_paths(self.app.config.PATH_DIR_STORAGE_BACKUPS, "module_backup_" + module_name + "_v" + (old_infos.get("version", "0.0.0") if old_infos else "0.0.0"))
+                    old_ver_label = old_infos.get("version", "0.0.0") if old_infos else "0.0.0"
+                    backup_dir = join_paths(self.app.config.PATH_DIR_STORAGE_BACKUPS, f"module_backup_{module_name}_v{old_ver_label}_{temp_id[:8]}")
+
+                    if allow_backup:
+                        try:
+                            from base.services.backup_service import BackupService
+                            await BackupService(self.app).create_module_backup(
+                                module_name,
+                                note="Auto-sauvegarde avant mise à jour",
+                                include_db=bool(options.get("include_db", False)),
+                            )
+                        except Exception as be:
+                            print(f"Notice: Auto-sauvegarde versionnée ignorée pour {module_name}: {be}")
 
                     if not os.path.exists(backup_dir):
-                        create_dir_if_not_exist(backup_dir, permissions={"read":True,"write":True,"execute":True})
+                        create_dir_if_not_exist(os.path.dirname(backup_dir), permissions={"read":True,"write":True,"execute":True})
                         shutil.move(target_dir, backup_dir)
                     else:
                         backup_already_exist = True
@@ -153,10 +187,19 @@ class ModuleService(Service):
                 # Installation / Move to target folder
                 shutil.move(module_source_dir, target_dir)
 
+                # Résolution automatique des dépendances vendorisées (CentralVendorManager)
+                if hasattr(self.app, "vendor_manager") and self.app.vendor_manager:
+                    try:
+                        self.app.vendor_manager.resolve_module_dependencies(module_name, Path(target_dir), auto_install=True)
+                    except Exception as ve:
+                        print(f"Notice: Erreur résolution vendor pour {module_name}: {ve}")
+
                 # migration de la base de donnes (appel asynchrone attendu)
                 await self.app.migration._run_migrations_for_module(module_name, target_dir)
             except Exception as e:
                 if backup_dir and os.path.exists(backup_dir):
+                    if os.path.exists(target_dir):
+                        shutil.rmtree(target_dir, ignore_errors=True)
                     shutil.move(backup_dir, target_dir)
                 return False, f"Erreur système lors de l'installation : {str(e)}"
             finally:
@@ -165,8 +208,11 @@ class ModuleService(Service):
 
             if module_name not in self.app.module_manager.list_modules_installs:
                 self.app.module_manager.list_modules_installs.append(module_name)
-            
-            return True, f"Module '{module_name}' installé avec succès."
+
+            new_ver = infos_data.get("version", "1.0.0")
+            if is_updating:
+                return True, f"Module '{module_name}' mis à jour vers la version {new_ver} avec succès."
+            return True, f"Module '{module_name}' (v{new_ver}) installé avec succès."
         except zipfile.BadZipFile:
             return False, "Le fichier ZIP est corrompu."
         except Exception as e:
@@ -209,7 +255,7 @@ class ModuleService(Service):
         - scripts/
         - les fichiers racines (main.py, etc.)
         """
-        if is_docker(self.app):
+        if is_core_update_blocked(self.app):
             return False, self.module.t(
                 "base.docker_core_update_blocked",
                 "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker."
@@ -306,8 +352,8 @@ class ModuleService(Service):
             create_dir_if_not_exist(backup_melodi_erp, permissions={"read":True,"write":True,"execute":True})
 
             # Read previous requirements_hash if present
-            from core.utils import get_config, save_config
-            old_req_hash = get_config("requirements_hash")
+            from core.utils import get_config, get_config_db, save_config_db, delete_config
+            old_req_hash = await get_config_db("requirements_hash", app=self.app) or get_config("requirements_hash")
             if old_req_hash:
                 old_req_hash = str(old_req_hash).strip()
             else:
@@ -316,6 +362,16 @@ class ModuleService(Service):
             backed_items = [] # (backup_path, original_path, type)
 
             try:
+                if allow_backup:
+                    try:
+                        from base.services.backup_service import BackupService
+                        await BackupService(self.app).create_core_backup(
+                            note="Auto-sauvegarde avant mise à jour Core",
+                            include_db=bool(options.get("include_db", False)),
+                        )
+                    except Exception as be:
+                        print(f"Notice: Auto-sauvegarde versionnée Core ignorée: {be}")
+
                 # Backup core, base, and scripts (if present)
                 for name in ["core", "base", "scripts"]:
                     src = join_paths(racine_dir, name)
@@ -379,7 +435,8 @@ class ModuleService(Service):
                             except Exception as e:
                                 print(f"[Melodi] Error executing install.py: {e}")
 
-                    save_config("requirements_hash", new_req_hash)
+                    await save_config_db("requirements_hash", new_req_hash, app=self.app)
+                    delete_config("requirements_hash")
 
                 # Post-installation
                 if "base" not in self.app.module_manager.list_modules_installs:

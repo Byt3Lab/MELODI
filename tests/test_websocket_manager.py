@@ -4,7 +4,7 @@ Tests the HTTP client communication with the standalone melodi_websocket microse
 """
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from core.websocket.websocket_manager import WebSocketManager
+from modules.melodi_ws.services.ws_service import WebSocketService as WebSocketManager
 
 
 class MockApp:
@@ -148,3 +148,155 @@ async def test_check_health_scalable_mode():
         assert health["scale_mode"] == "scalable"
         assert health["redis_status"] == "connected"
         assert health["node_id"] == "node_abc123"
+
+
+@pytest.mark.anyio
+async def test_availability_initial_state():
+    app = MockApp()
+    manager = WebSocketManager(app=app)
+    assert manager.is_available is False
+    assert manager.status is None
+    assert manager.connection_status is None
+
+
+@pytest.mark.anyio
+async def test_check_availability_success_emits_event():
+    app = MockApp()
+    app.hook_manager = MagicMock()
+    app.hook_manager.event_listener = MagicMock()
+    app.hook_manager.event_listener.notify = AsyncMock()
+
+    manager = WebSocketManager(app=app)
+
+    callback_called = []
+    manager.on_available(lambda data: callback_called.append(data))
+
+    mock_health = {"status": "ok", "service": "melodi_websocket"}
+    with patch.object(manager, "check_health", new_callable=AsyncMock) as mock_check:
+        mock_check.return_value = mock_health
+
+        is_avail = await manager.check_availability()
+        assert is_avail is True
+        assert manager.is_available is True
+
+        # Le statut est accessible UNIQUEMENT quand disponible
+        status = manager.status
+        assert status is not None
+        assert status["available"] is True
+        assert status["status"] == "connected"
+        assert status["port"] == 8002
+        assert status["details"] == mock_health
+
+        # Vérifier que l'événement websocket.available a été émis sur hook_manager.event_listener
+        assert app.hook_manager.event_listener.notify.await_count >= 1
+        calls = [c.args for c in app.hook_manager.event_listener.notify.await_args_list]
+        assert ("base", "websocket.available", status) in calls
+        assert ("core", "websocket.available", status) in calls
+
+        # Callback direct exécuté
+        assert len(callback_called) == 1
+        assert callback_called[0] == status
+
+
+@pytest.mark.anyio
+async def test_check_availability_failure_clears_status_and_emits_unavailable():
+    app = MockApp()
+    app.hook_manager = MagicMock()
+    app.hook_manager.event_listener = MagicMock()
+    app.hook_manager.event_listener.notify = AsyncMock()
+
+    manager = WebSocketManager(app=app)
+
+    unavailable_callbacks = []
+    manager.on_unavailable(lambda data: unavailable_callbacks.append(data))
+
+    # 1. Établir d'abord l'état disponible
+    with patch.object(manager, "check_health", new_callable=AsyncMock) as mock_check:
+        mock_check.return_value = {"status": "ok"}
+        await manager.check_availability()
+        assert manager.is_available is True
+        assert manager.status is not None
+
+    app.hook_manager.event_listener.notify.reset_mock()
+
+    # 2. Simuler coupure du service (check_health renvoie None)
+    with patch.object(manager, "check_health", new_callable=AsyncMock) as mock_check:
+        mock_check.return_value = None
+
+        is_avail = await manager.check_availability()
+        assert is_avail is False
+        assert manager.is_available is False
+
+        # Exigence stricte : le statut de connexion doit être None quand indisponible !
+        assert manager.status is None
+        assert manager.connection_status is None
+
+        # Vérifier que l'événement websocket.unavailable a été émis
+        calls = [c.args for c in app.hook_manager.event_listener.notify.await_args_list]
+        events_emitted = [args[1] for args in calls]
+        assert "websocket.unavailable" in events_emitted
+
+        # Callback direct exécuté
+        assert len(unavailable_callbacks) == 1
+        assert unavailable_callbacks[0]["available"] is False
+        assert unavailable_callbacks[0]["status"] is None
+
+
+@pytest.mark.anyio
+async def test_state_change_debounce_no_redundant_events():
+    app = MockApp()
+    app.hook_manager = MagicMock()
+    app.hook_manager.event_listener = MagicMock()
+    app.hook_manager.event_listener.notify = AsyncMock()
+
+    manager = WebSocketManager(app=app)
+
+    with patch.object(manager, "check_health", new_callable=AsyncMock) as mock_check:
+        mock_check.return_value = {"status": "ok"}
+
+        # Premier check -> transition False -> True -> émission
+        await manager.check_availability()
+        assert app.hook_manager.event_listener.notify.await_count == 2  # base et core
+
+        # Deuxième check identique -> pas de ré-émission
+        await manager.check_availability()
+        assert app.hook_manager.event_listener.notify.await_count == 2
+
+        # Troisième check avec coupure -> transition True -> False -> émission
+        mock_check.return_value = None
+        await manager.check_availability()
+        assert app.hook_manager.event_listener.notify.await_count == 4
+
+        # Quatrième check toujours coupé -> pas de ré-émission
+        await manager.check_availability()
+        assert app.hook_manager.event_listener.notify.await_count == 4
+
+
+@pytest.mark.anyio
+async def test_monitoring_start_and_stop():
+    app = MockApp()
+    manager = WebSocketManager(app=app)
+
+    with patch.object(manager, "check_availability", new_callable=AsyncMock) as mock_avail:
+        manager.start_monitoring(interval=0.05)
+        assert manager._monitor_task is not None
+        assert not manager._monitor_task.done()
+
+        import asyncio
+        await asyncio.sleep(0.12)
+        assert mock_avail.await_count >= 1
+
+        manager.stop_monitoring()
+        assert manager._monitor_task is None
+
+
+@pytest.mark.anyio
+def test_ws_status_widget_has_d_none_by_default():
+    from pathlib import Path
+    widget_file = Path("base/widgets/ws_status.html")
+    assert widget_file.exists()
+    content = widget_file.read_text(encoding="utf-8")
+    # Vérifie que le conteneur du widget a bien la classe d-none par défaut
+    assert 'id="ws-status" class="d-none' in content
+
+

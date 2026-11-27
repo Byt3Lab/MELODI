@@ -1,0 +1,122 @@
+<div class="container-fluid py-3">
+  <div id="local-servers-app">
+    <div class="ds-page-header mb-4">
+      <div class="ds-page-header-title-box">
+        <h1 class="ds-page-header-title mb-1">{{ t('local_servers.title', 'Serveurs Locaux & Nœuds Hors-Ligne') }}</h1>
+        <p class="ds-page-header-subtitle mb-0">{{ t('local_servers.subtitle', 'Supervisez et gérez les terminaux locaux (POS / Caisses) connectés à cette instance centrale.') }}</p>
+      </div>
+      <div class="ds-page-header-actions">
+        <button type="button" class="ds-btn ds-btn-secondary w-100 w-sm-auto" @click="loadServers" :disabled="loading">
+          <img src="{{ _url('icons', {'name': 'refresh'}) }}" alt="" aria-hidden="true" style="width:16px;height:16px;">
+          <span>{{ t('common.refresh', 'Actualiser') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div v-if="error" class="ds-alert ds-alert-danger mb-4" role="alert">[[ error ]]</div>
+
+    <!-- Statistiques rapides (Mobile-First : 1 col -> 2 col -> 4 col) -->
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="ds-stat-card">
+          <div>
+            <div class="ds-stat-label">{{ t('local_servers.stat_total', 'Total Nœuds Locaux') }}</div>
+            <div class="ds-stat-value">[[ totalCount ]]</div>
+          </div>
+          <div class="ds-stat-icon-wrapper" aria-hidden="true">
+            <img src="{{ _url('icons', {'name': 'dns', 'fill': '#3b82f6'}) }}" alt="" style="width:22px;height:22px;">
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="ds-stat-card">
+          <div>
+            <div class="ds-stat-label">{{ t('local_servers.stat_active', 'Nœuds Actifs') }}</div>
+            <div class="ds-stat-value text-success">[[ activeCount ]]</div>
+          </div>
+          <div class="ds-stat-icon-wrapper" aria-hidden="true">
+            <img src="{{ _url('icons', {'name': 'check_circle', 'fill': '#059669'}) }}" alt="" style="width:22px;height:22px;">
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="ds-stat-card">
+          <div>
+            <div class="ds-stat-label">{{ t('local_servers.stat_synced', 'Synchro Récente (24h)') }}</div>
+            <div class="ds-stat-value text-warning">[[ syncedRecentlyCount ]]</div>
+          </div>
+          <div class="ds-stat-icon-wrapper" aria-hidden="true">
+            <img src="{{ _url('icons', {'name': 'sync', 'fill': '#d97706'}) }}" alt="" style="width:22px;height:22px;">
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="ds-stat-card">
+          <div>
+            <div class="ds-stat-label">{{ t('local_servers.stat_revoked', 'Nœuds Révoqués') }}</div>
+            <div class="ds-stat-value text-danger">[[ revokedCount ]]</div>
+          </div>
+          <div class="ds-stat-icon-wrapper" aria-hidden="true">
+            <img src="{{ _url('icons', {'name': 'block', 'fill': '#e11d48'}) }}" alt="" style="width:22px;height:22px;">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skeleton loader -->
+    <div v-if="loading" class="ds-card p-4">
+      <div class="ds-skeleton-line mb-3" style="height: 36px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 44px;"></div>
+      <div class="ds-skeleton-line mb-2" style="height: 44px;"></div>
+    </div>
+
+    <!-- État vide -->
+    <div v-else-if="servers.length === 0" class="ds-empty-state">
+      <div class="ds-empty-icon" aria-hidden="true">
+        <img src="{{ _url('icons', {'name': 'dns'}) }}" alt="" style="width:28px;height:28px;opacity:0.55;">
+      </div>
+      <h2 class="ds-empty-title">{{ t('local_servers.empty_title', 'Aucun serveur local associé pour le moment.') }}</h2>
+      <p class="ds-empty-desc">{{ t('local_servers.empty_desc', "Lorsqu'un terminal installe MELODI en mode local et renseigne ce serveur central, il apparaîtra ici automatiquement.") }}</p>
+    </div>
+
+    <!-- Liste des serveurs -->
+    <div v-else class="ds-table-container">
+      <div class="ds-table-responsive">
+        <table class="ds-table ds-table-mobile-cards w-100 mb-0">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('local_servers.th_node', 'Nœud / Terminal') }}</th>
+              <th scope="col">{{ t('local_servers.th_code', 'Code') }}</th>
+              <th scope="col">{{ t('local_servers.th_status', 'Statut') }}</th>
+              <th scope="col">{{ t('local_servers.th_last_seen', 'Dernière Présence') }}</th>
+              <th scope="col">{{ t('local_servers.th_last_sync', 'Dernière Synchronisation') }}</th>
+              <th scope="col">{{ t('local_servers.th_ip', 'Adresse IP') }}</th>
+              <th scope="col" class="text-end">{{ t('common.actions', 'Actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="s in servers" :key="s.id">
+              <td data-label="{{ t('local_servers.th_node', 'Nœud / Terminal') }}" class="fw-semibold">[[ s.name || s.code || s.server_code ]]</td>
+              <td data-label="{{ t('local_servers.th_code', 'Code') }}"><span class="ds-badge ds-badge-neutral font-monospace">[[ s.code || s.server_code || '—' ]]</span></td>
+              <td data-label="{{ t('local_servers.th_status', 'Statut') }}">
+                <span class="ds-badge ds-badge-dot" :class="s.status === 'active' ? 'ds-badge-success' : 'ds-badge-danger'">
+                  [[ s.status === 'active' ? '{{ t('local_servers.status_active', 'Actif') }}' : '{{ t('local_servers.status_revoked', 'Révoqué') }}' ]]
+                </span>
+              </td>
+              <td data-label="{{ t('local_servers.th_last_seen', 'Dernière Présence') }}">[[ formatDate(s.last_seen_at) ]]</td>
+              <td data-label="{{ t('local_servers.th_last_sync', 'Dernière Synchronisation') }}">[[ formatDate(s.last_sync_at) ]]</td>
+              <td data-label="{{ t('local_servers.th_ip', 'Adresse IP') }}" class="font-monospace">[[ s.ip_address || '—' ]]</td>
+              <td data-label="{{ t('common.actions', 'Actions') }}" class="text-end">
+                <button type="button" class="ds-btn ds-btn-sm" :class="s.status === 'active' ? 'ds-btn-danger' : 'ds-btn-success'" @click="toggleStatus(s)">
+                  [[ s.status === 'active' ? '{{ t('local_servers.revoke', 'Révoquer') }}' : '{{ t('local_servers.activate', 'Réactiver') }}' ]]
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="{{ _url('static', {'module': 'base', 'path': ['spa', 'local_servers', 'app.js']}) }}"></script>

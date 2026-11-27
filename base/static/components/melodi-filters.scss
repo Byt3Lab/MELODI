@@ -1,0 +1,201 @@
+// =============================================================================
+// MELODI ERP — Styles Réactifs pour Composants de Filtres & Sélecteurs
+// Conforme au Design System MELODI (AGENTS.md §8.3 & §8.8)
+// =============================================================================
+
+.melodi-filter-component {
+  position: relative;
+  width: 100%;
+  font-family: inherit;
+
+  .melodi-filter-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ds-color-text-muted, #64748b);
+    margin-bottom: 0.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  // Trigger Button / Custom Select Input
+  .melodi-filter-trigger {
+    width: 100%;
+    min-height: 38px;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.875rem;
+    background-color: var(--ds-color-surface, #ffffff);
+    color: var(--ds-color-text, #1e293b);
+    border: 1px solid var(--ds-color-border, #cbd5e1);
+    border-radius: var(--ds-radius-md, 6px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+
+    &:hover:not(:disabled) {
+      border-color: var(--ds-color-primary, #002a4e);
+    }
+
+    &:focus,
+    &.is-open {
+      outline: none;
+      border-color: var(--ds-color-primary, #002a4e);
+      box-shadow: 0 0 0 3px rgba(0, 42, 78, 0.15);
+    }
+
+    &:disabled {
+      background-color: var(--ds-color-bg-subtle, #f1f5f9);
+      color: var(--ds-color-text-muted, #94a3b8);
+      cursor: not-allowed;
+      opacity: 0.75;
+    }
+  }
+
+  // Dropdown Popover
+  .melodi-filter-popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 1050;
+    background-color: var(--ds-color-surface, #ffffff);
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    border-radius: var(--ds-radius-md, 6px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    padding: 0.5rem;
+    min-width: 220px;
+  }
+
+  // Search Input inside popover
+  .melodi-filter-search-box {
+    position: relative;
+    margin-bottom: 0.5rem;
+
+    .melodi-filter-search-input {
+      width: 100%;
+      padding: 0.35rem 0.65rem 0.35rem 2rem;
+      font-size: 0.8125rem;
+      border: 1px solid var(--ds-color-border, #cbd5e1);
+      border-radius: var(--ds-radius-sm, 4px);
+      background-color: var(--ds-color-bg-subtle, #f8fafc);
+      color: var(--ds-color-text, #1e293b);
+
+      &:focus {
+        outline: none;
+        background-color: var(--ds-color-surface, #ffffff);
+        border-color: var(--ds-color-primary, #002a4e);
+      }
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.6rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  }
+
+  // Options List
+  .melodi-filter-options-list {
+    max-height: 240px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+    &::-webkit-scrollbar-track {
+      background: var(--ds-color-bg-subtle, #f1f5f9);
+      border-radius: 3px;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: var(--ds-color-border, #cbd5e1);
+      border-radius: 3px;
+    }
+  }
+
+  // Option Item
+  .melodi-filter-option {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8125rem;
+    color: var(--ds-color-text, #1e293b);
+    border-radius: var(--ds-radius-sm, 4px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.1s ease;
+
+    &:hover {
+      background-color: var(--ds-color-bg-subtle, #f1f5f9);
+    }
+
+    &.is-selected {
+      background-color: rgba(0, 42, 78, 0.08);
+      color: var(--ds-color-primary, #002a4e);
+      font-weight: 600;
+    }
+  }
+
+  // Badge Chips for Multi-Select
+  .melodi-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.4rem;
+
+    .melodi-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background-color: var(--ds-color-bg-subtle, #e2e8f0);
+      color: var(--ds-color-text, #1e293b);
+      border-radius: var(--ds-radius-pill, 9999px);
+      border: 1px solid var(--ds-color-border, #cbd5e1);
+
+      .chip-remove {
+        cursor: pointer;
+        font-weight: bold;
+        line-height: 1;
+        opacity: 0.6;
+        &:hover {
+          opacity: 1;
+          color: var(--ds-color-danger, #ef4444);
+        }
+      }
+    }
+  }
+
+  // Empty & Loading States
+  .melodi-filter-empty {
+    padding: 1rem 0.5rem;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--ds-color-text-muted, #94a3b8);
+  }
+
+  .melodi-filter-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--ds-color-text-muted, #64748b);
+  }
+}

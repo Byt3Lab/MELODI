@@ -1,0 +1,604 @@
+<style>
+    :root {
+        --mw-bg-main: #090d16;
+        --mw-surface: rgba(15, 23, 42, 0.75);
+        --mw-surface-card: rgba(30, 41, 59, 0.6);
+        --mw-surface-hover: rgba(51, 65, 85, 0.6);
+        --mw-border: rgba(148, 163, 184, 0.15);
+        --mw-border-hover: rgba(59, 130, 246, 0.5);
+        --mw-primary: #3b82f6;
+        --mw-primary-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        --mw-success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        --mw-primary-glow: rgba(59, 130, 246, 0.35);
+        --mw-text: #f8fafc;
+        --mw-text-muted: #94a3b8;
+        --mw-text-dim: #64748b;
+        --mw-radius-lg: 1.5rem;
+        --mw-radius-md: 1rem;
+        --mw-radius-sm: 0.6rem;
+    }
+
+    .melodi-install {
+        min-height: 100vh;
+        background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 45%, var(--mw-bg-main) 100%);
+        color: var(--mw-text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1.5rem;
+        position: relative;
+        overflow: hidden;
+        font-family: inherit;
+    }
+
+    .melodi-ambient-glow {
+        position: absolute;
+        top: -180px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 750px;
+        height: 480px;
+        background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.18) 0%, rgba(59, 130, 246, 0.1) 40%, transparent 70%);
+        filter: blur(50px);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .melodi-grid-pattern {
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+        background-size: 32px 32px;
+        opacity: 0.6;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .install-container {
+        background: var(--mw-surface);
+        border: 1px solid var(--mw-border);
+        border-radius: var(--mw-radius-lg);
+        width: 100%;
+        max-width: 680px;
+        box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.65), 0 0 40px rgba(16, 185, 129, 0.08);
+        backdrop-filter: blur(28px);
+        -webkit-backdrop-filter: blur(28px);
+        overflow: hidden;
+        position: relative;
+        z-index: 1;
+    }
+
+    .install-header {
+        padding: 2.25rem 2.25rem 1.25rem;
+        text-align: center;
+        position: relative;
+        border-bottom: 1px solid var(--mw-border);
+    }
+
+    .install-logo-box {
+        width: 54px;
+        height: 54px;
+        border-radius: var(--mw-radius-md);
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.25rem;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+
+    .install-logo-box img {
+        width: 38px;
+        height: 38px;
+        object-fit: contain;
+    }
+
+    .install-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+        letter-spacing: -0.025em;
+    }
+
+    .install-badge-local {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        background: rgba(16, 185, 129, 0.15);
+        color: #34d399;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        padding: 0.2rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+
+    .install-subtitle {
+        color: var(--mw-text-muted);
+        font-size: 0.88rem;
+        line-height: 1.4;
+        max-width: 520px;
+        margin: 0 auto;
+    }
+
+    .install-body {
+        padding: 2rem 2.25rem;
+    }
+
+    .wizard-step {
+        display: none;
+    }
+
+    .wizard-step.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .step-pill-indicator {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1.75rem;
+    }
+
+    .step-pill {
+        flex: 1;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .step-pill.active {
+        background: #10b981;
+        box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+    }
+
+    .step-pill.passed {
+        background: #059669;
+    }
+
+    .form-group {
+        margin-bottom: 1.25rem;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--mw-text-muted);
+        margin-bottom: 0.45rem;
+    }
+
+    .form-control-custom {
+        width: 100%;
+        background: var(--mw-surface-card);
+        border: 1px solid var(--mw-border);
+        border-radius: var(--mw-radius-sm);
+        padding: 0.75rem 1rem;
+        color: var(--mw-text);
+        font-size: 0.9rem;
+        outline: none;
+        transition: all 0.2s ease;
+    }
+
+    .form-control-custom:focus {
+        border-color: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    .info-card {
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid rgba(148, 163, 184, 0.15);
+        border-radius: var(--mw-radius-md);
+        padding: 1rem 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .info-card.success {
+        background: rgba(16, 185, 129, 0.08);
+        border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1.75rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--mw-border);
+    }
+
+    .btn-custom {
+        padding: 0.75rem 1.5rem;
+        border-radius: 9999px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        border: none;
+        transition: all 0.2s ease;
+        text-decoration: none;
+    }
+
+    .btn-secondary {
+        background: transparent;
+        color: var(--mw-text-muted);
+        border: 1px solid var(--mw-border);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: #fff;
+    }
+
+    .btn-primary-green {
+        background: var(--mw-success-gradient);
+        color: #ffffff;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-primary-green:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+    }
+
+    .error-alert {
+        background: rgba(239, 68, 68, 0.15);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+        padding: 0.75rem 1rem;
+        border-radius: var(--mw-radius-sm);
+        font-size: 0.82rem;
+        margin-bottom: 1.25rem;
+        display: none;
+    }
+
+    .header-lang-bar {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 0.5rem;
+    }
+
+    .lang-switcher-pills {
+        display: inline-flex;
+        background: rgba(30, 41, 59, 0.8);
+        border: 1px solid var(--mw-border);
+        border-radius: 9999px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+    .lang-pill {
+        color: var(--mw-text-muted);
+        text-decoration: none;
+        padding: 0.25rem 0.65rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .lang-pill:hover {
+        color: #ffffff;
+    }
+
+    .lang-pill.active {
+        background: var(--mw-primary);
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+    }
+</style>
+
+<div class="melodi-install">
+    <div class="melodi-ambient-glow"></div>
+    <div class="melodi-grid-pattern"></div>
+
+    <div class="install-container">
+        <div class="install-header">
+            <div class="header-lang-bar">
+                <div class="lang-switcher-pills">
+                    <a href="/set-language?lang=fr&redirect=/install/local" class="lang-pill {{ 'active' if (current_lang|default('fr')) != 'en' else '' }}">FR</a>
+                    <a href="/set-language?lang=en&redirect=/install/local" class="lang-pill {{ 'active' if (current_lang|default('fr')) == 'en' else '' }}">EN</a>
+                </div>
+            </div>
+            <div class="install-logo-box">
+                <img src="/static/base/icon.png" alt="MELODI ERP">
+            </div>
+            <div class="install-badge-local">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                {{ t('base.local_badge_titre', 'Serveur Local / Nœud Caisse (Offline-First)') }}
+            </div>
+            <h1 class="install-title">{{ t('base.local_install_titre', 'Installation du Serveur Local') }}</h1>
+            <p class="install-subtitle">{{ t('base.local_install_subtitle', 'Ce mode configure MELODI pour fonctionner en toute autonomie sur base SQLite même en cas de coupure Internet, avec synchronisation continue vers votre Serveur Central.') }}</p>
+        </div>
+
+        <div class="install-body">
+            <div class="step-pill-indicator">
+                <div class="step-pill active" id="pill-step-1"></div>
+                <div class="step-pill" id="pill-step-2"></div>
+                <div class="step-pill" id="pill-step-3"></div>
+            </div>
+
+            <div id="error-box" class="error-alert"></div>
+
+            <!-- ÉTAPE 1 : ASSOCIATION AU SERVEUR CENTRAL -->
+            <div class="wizard-step active" id="step-1">
+                <div class="info-card">
+                    <p style="margin: 0; font-size: 0.84rem; color: var(--mw-text-muted);">
+                        {{ t('base.local_step1_info', 'Renseignez l\'adresse de votre Serveur Central (Master ERP) ainsi que les identifiants d\'un compte administrateur central pour valider l\'association et générer automatiquement la clé API de ce terminal.') }}
+                    </p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="central_url">{{ t('base.local_central_url_label', 'Adresse URL du Serveur Central *') }}</label>
+                    <input type="url" id="central_url" class="form-control-custom" placeholder="https://erp.monentreprise.com / http://192.168.1.50:3000" required>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="admin_username">{{ t('base.local_admin_central_login', 'Admin Serveur Central (Login / Email) *') }}</label>
+                        <input type="text" id="admin_username" class="form-control-custom" placeholder="admin" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="admin_password">{{ t('base.local_admin_central_pass', 'Mot de passe Admin Central *') }}</label>
+                        <input type="password" id="admin_password" class="form-control-custom" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="node_name">{{ t('base.local_node_name_label', 'Nom du Serveur Local / Terminal *') }}</label>
+                        <input type="text" id="node_name" class="form-control-custom" placeholder="{{ t('base.local_node_name_placeholder', 'Ex: Caisse Principale Magasin') }}" value="{{ t('base.local_node_name_default', 'Caisse Principale') }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="node_code">{{ t('base.local_node_code_label', 'Code Abrégé') }}</label>
+                        <input type="text" id="node_code" class="form-control-custom" placeholder="POS-01" value="POS-01">
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <a href="/" class="btn-custom btn-secondary">{{ t('base.retour_a_l_accueil', 'Retour à l\'accueil') }}</a>
+                    <button type="button" class="btn-custom btn-primary-green" id="btn-pair">
+                        <span>{{ t('base.local_associer_au_central', 'Associer au Central') }}</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ÉTAPE 2 : CONFIRMATION CENTRAL & ADMIN LOCAL -->
+            <div class="wizard-step" id="step-2">
+                <div class="info-card success">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; color: #34d399; font-weight: 700; margin-bottom: 0.35rem;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        {{ t('base.local_association_validee', 'Association validée avec le Serveur Central !') }}
+                    </div>
+                    <div style="font-size: 0.82rem; color: var(--mw-text-muted);" id="pairing-summary-text">
+                        {{ t('base.local_noeud_enregistre', 'Nœud enregistré. Clé API attribuée et paramètres d\'organisation synchronisés.') }}
+                    </div>
+                </div>
+
+                <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 0.85rem; color: #fff;">{{ t('base.local_admin_hors_ligne_titre', 'Création du Compte Administrateur Local Hors-Ligne') }}</h3>
+                <p style="font-size: 0.82rem; color: var(--mw-text-muted); margin-bottom: 1.25rem;">
+                    {{ t('base.local_admin_hors_ligne_desc', 'Ce compte permettra de vous connecter à ce poste local même en cas de coupure totale d\'Internet.') }}
+                </p>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="local_user_name">{{ t('base.local_identifiant_local', 'Identifiant Local (Login) *') }}</label>
+                        <input type="text" id="local_user_name" class="form-control-custom" value="admin_local" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="local_user_pass">{{ t('base.local_mdp_local', 'Mot de passe / Code PIN Local *') }}</label>
+                        <input type="password" id="local_user_pass" class="form-control-custom" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="local_first_name">{{ t('base.prenom', 'Prénom') }}</label>
+                        <input type="text" id="local_first_name" class="form-control-custom" value="Admin">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="local_last_name">{{ t('base.nom', 'Nom') }}</label>
+                        <input type="text" id="local_last_name" class="form-control-custom" value="Local">
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button type="button" class="btn-custom btn-secondary" id="btn-back-to-step1">{{ t('base.precedent', 'Précédent') }}</button>
+                    <button type="button" class="btn-custom btn-primary-green" id="btn-finish-install">
+                        <span>{{ t('base.local_creer_sqlite_finaliser', 'Créer la base SQLite & Finaliser') }}</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ÉTAPE 3 : FINALISATION & DÉMARRAGE -->
+            <div class="wizard-step" id="step-3">
+                <div style="text-align: center; padding: 1.5rem 1rem;">
+                    <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: #10b981; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem;">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <h2 style="font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; color: #fff;">{{ t('base.local_install_terminee', 'Installation Locale Terminée !') }}</h2>
+                    <p style="font-size: 0.88rem; color: var(--mw-text-muted); max-width: 480px; margin: 0 auto 1rem;">
+                        {{ t('base.local_sqlite_generee_redemarrer', 'La base de données SQLite locale a été générée. Veuillez redémarrer le serveur local pour activer l\'interface d\'administration.') }}
+                    </p>
+                    <p id="local-restart-status" style="font-size: 0.82rem; color: #fbbf24; margin: 0 auto 1.5rem;">
+                        {{ t('base.local_attente_redemarrage', 'En attente du redémarrage du serveur local...') }}
+                    </p>
+                    <a href="/admin" id="btn-goto-local-admin" class="btn-custom btn-primary-green" style="padding: 0.85rem 2.5rem; font-size: 1rem; opacity: 0.5; pointer-events: none;">
+                        <span>{{ t('base.attente_redemarrage_court', 'En attente du redémarrage...') }}</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    let pairingData = null;
+
+    const errorBox = document.getElementById('error-box');
+    function showError(msg) {
+        if (!msg) {
+            errorBox.style.display = 'none';
+            return;
+        }
+        errorBox.textContent = msg;
+        errorBox.style.display = 'block';
+    }
+
+    // ÉTAPE 1 : ASSOCIER AU CENTRAL
+    document.getElementById('btn-pair').addEventListener('click', async () => {
+        showError(null);
+        const centralUrl = document.getElementById('central_url').value.trim();
+        const adminUsername = document.getElementById('admin_username').value.trim();
+        const adminPassword = document.getElementById('admin_password').value;
+        const nodeName = document.getElementById('node_name').value.trim();
+        const nodeCode = document.getElementById('node_code').value.trim();
+
+        if (!centralUrl) return showError("{{ t('base.local_err_url_requise', 'L\'adresse URL du serveur central est requise.') }}");
+        if (!adminUsername || !adminPassword) return showError("{{ t('base.local_err_identifiants_central', 'Identifiant et mot de passe administrateur central requis.') }}");
+
+        const btn = document.getElementById('btn-pair');
+        btn.disabled = true;
+        btn.innerHTML = '<span>{{ t("base.local_connexion_central", "Connexion au Central...") }}</span>';
+
+        try {
+            const res = await fetch('/api/base/install/local/pair', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    central_url: centralUrl,
+                    admin_username: adminUsername,
+                    admin_password: adminPassword,
+                    node_name: nodeName,
+                    node_code: nodeCode
+                })
+            });
+
+            const data = await res.json();
+            if (res.ok && data.status === 'ok') {
+                pairingData = {
+                    central_url: centralUrl,
+                    api_key: data.server.api_key,
+                    jwt_token: data.server.jwt_token,
+                    node_id: data.server.id,
+                    node_name: data.server.name,
+                    node_code: data.server.code,
+                    org_config: data.org_config
+                };
+
+                document.getElementById('pairing-summary-text').innerHTML = `
+                    <strong>{{ t('base.local_organisation', 'Organisation') }} :</strong> ${data.org_config.org_name || 'MELODI'}<br>
+                    <strong>{{ t('base.local_terminal', 'Terminal') }} :</strong> ${data.server.name} (${data.server.code})<br>
+                    <strong>{{ t('base.local_cle_api', 'Clé API') }} :</strong> <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px;">${data.server.api_key.substring(0, 14)}...</code>
+                `;
+
+                // Passer à l'étape 2
+                document.getElementById('step-1').classList.remove('active');
+                document.getElementById('step-2').classList.add('active');
+                document.getElementById('pill-step-1').classList.add('passed');
+                document.getElementById('pill-step-2').classList.add('active');
+            } else {
+                showError(data.message || "{{ t('base.local_err_validation_central', 'Échec de validation auprès du serveur central.') }}");
+            }
+        } catch (e) {
+            showError("{{ t('base.local_err_joindre_central', 'Impossible de joindre le serveur central :') }} " + e.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<span>{{ t("base.local_associer_au_central", "Associer au Central") }}</span> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>';
+        }
+    });
+
+    document.getElementById('btn-back-to-step1').addEventListener('click', () => {
+        document.getElementById('step-2').classList.remove('active');
+        document.getElementById('step-1').classList.add('active');
+        document.getElementById('pill-step-2').classList.remove('active');
+    });
+
+    // ÉTAPE 2 : FINALISATION INSTALLATION LOCALE
+    document.getElementById('btn-finish-install').addEventListener('click', async () => {
+        showError(null);
+        const username = document.getElementById('local_user_name').value.trim();
+        const password = document.getElementById('local_user_pass').value;
+        const firstName = document.getElementById('local_first_name').value.trim();
+        const lastName = document.getElementById('local_last_name').value.trim();
+
+        if (!username || !password) return showError("{{ t('base.local_err_identifiants_local', 'Identifiant et mot de passe local requis.') }}");
+        if (password.length < 4) return showError("{{ t('base.local_err_mdp_court', 'Le mot de passe local doit contenir au moins 4 caractères.') }}");
+
+        const btn = document.getElementById('btn-finish-install');
+        btn.disabled = true;
+        btn.innerHTML = '<span>{{ t("base.local_generation_sqlite", "Génération base SQLite & tables...") }}</span>';
+
+        try {
+            const res = await fetch('/api/base/install/local/finish', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    pairing: pairingData,
+                    admin_user: {
+                        username: username,
+                        password: password,
+                        first_name: firstName,
+                        last_name: lastName
+                    },
+                    org_config: pairingData ? pairingData.org_config : {}
+                })
+            });
+
+            const data = await res.json();
+            if (res.ok && (data.state === 'installed' || data.status === 'ok' || data.message)) {
+                document.getElementById('step-2').classList.remove('active');
+                document.getElementById('step-3').classList.add('active');
+                document.getElementById('pill-step-2').classList.add('passed');
+                document.getElementById('pill-step-3').classList.add('active');
+
+                const initialBootId = "{{ boot_id|default('') }}";
+                const statusEl = document.getElementById('local-restart-status');
+                const gotoBtn = document.getElementById('btn-goto-local-admin');
+                const pollRestart = setInterval(async () => {
+                    try {
+                        const pingRes = await fetch('/api/base/ping', { cache: 'no-store' });
+                        if (pingRes.ok) {
+                            const pingData = await pingRes.json();
+                            if (pingData.boot_id && pingData.boot_id !== initialBootId && pingData.booted_mode === 'normal') {
+                                clearInterval(pollRestart);
+                                if (statusEl) {
+                                    statusEl.style.color = '#34d399';
+                                    statusEl.textContent = "{{ t('base.local_serveur_redemarre', 'Serveur local redémarré ! Redirection en cours...') }}";
+                                }
+                                if (gotoBtn) {
+                                    gotoBtn.style.opacity = '1';
+                                    gotoBtn.style.pointerEvents = 'auto';
+                                    gotoBtn.querySelector('span').textContent = "{{ t('base.local_acceder_admin', 'Accéder à l\'Administration Locale') }}";
+                                }
+                                setTimeout(() => { window.location.href = '/admin'; }, 800);
+                            }
+                        }
+                    } catch (_) {}
+                }, 2000);
+            } else {
+                showError(data.message || "{{ t('base.erreur_finalisation', 'Erreur lors de la finalisation.') }}");
+                btn.disabled = false;
+                btn.innerHTML = '<span>{{ t("base.local_creer_sqlite_finaliser", "Créer la base SQLite & Finaliser") }}</span>';
+            }
+        } catch (e) {
+            showError("{{ t('base.common_erreur_prefix', 'Erreur :') }} " + e.message);
+            btn.disabled = false;
+            btn.innerHTML = '<span>{{ t("base.local_creer_sqlite_finaliser", "Créer la base SQLite & Finaliser") }}</span>';
+        }
+    });
+</script>

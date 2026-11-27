@@ -81,9 +81,26 @@ class Translation:
 
         return translations
 
+    @staticmethod
+    def _extract_key(data: dict, key: str):
+        if not isinstance(data, dict):
+            return None
+        if key in data:
+            return data[key]
+        if "." in key:
+            curr = data
+            for part in key.split("."):
+                if isinstance(curr, dict) and part in curr:
+                    curr = curr[part]
+                else:
+                    return None
+            return curr
+        return None
+
     def t(self, key: str, default: str | None = None, filename: str | None = None, lang: str | None = None, context: dict | None = None) -> str:
         """
         Traduit une clé unique avec interpolation optionnelle des variables de contexte : [nom_var].
+        - Supporte les clés directes et la notation pointée imbriquée : "section.cle".
         - Si filename est None, cherche d'abord dans 'messages.json'.
         - Si introuvable dans 'messages.json', recherche dans les autres fichiers JSON de la langue.
         - Fallback vers default_lang si non trouvée.
@@ -101,18 +118,15 @@ class Translation:
         if filename:
             # Recherche ciblée sur un fichier précis
             data = self._load_json_file(target_lang, filename)
-            if key in data:
-                raw_result = data[key]
-            elif target_lang != self.default_lang:
+            raw_result = self._extract_key(data, key)
+            if raw_result is None and target_lang != self.default_lang:
                 fallback_data = self._load_json_file(self.default_lang, filename)
-                if key in fallback_data:
-                    raw_result = fallback_data[key]
+                raw_result = self._extract_key(fallback_data, key)
         else:
             # Recherche automatique : d'abord 'messages.json'
             data = self._load_json_file(target_lang, "messages")
-            if key in data:
-                raw_result = data[key]
-            else:
+            raw_result = self._extract_key(data, key)
+            if raw_result is None:
                 # Sinon parcourir les autres fichiers JSON du dossier lang
                 lang_dir = join_paths(self.path_dir, target_lang)
                 if path_exist(lang_dir) and os.path.isdir(lang_dir):
@@ -121,8 +135,8 @@ class Translation:
                             if fname.endswith(".json") and fname != "messages.json" and fname != "infos.json":
                                 base_name = fname[:-5]
                                 f_data = self._load_json_file(target_lang, base_name)
-                                if key in f_data:
-                                    raw_result = f_data[key]
+                                raw_result = self._extract_key(f_data, key)
+                                if raw_result is not None:
                                     break
                     except Exception:
                         pass
@@ -130,9 +144,8 @@ class Translation:
                 # Fallback sur la langue par défaut si différent
                 if raw_result is None and target_lang != self.default_lang:
                     data_def = self._load_json_file(self.default_lang, "messages")
-                    if key in data_def:
-                        raw_result = data_def[key]
-                    else:
+                    raw_result = self._extract_key(data_def, key)
+                    if raw_result is None:
                         def_dir = join_paths(self.path_dir, self.default_lang)
                         if path_exist(def_dir) and os.path.isdir(def_dir):
                             try:
@@ -140,8 +153,8 @@ class Translation:
                                     if fname.endswith(".json") and fname != "messages.json" and fname != "infos.json":
                                         base_name = fname[:-5]
                                         f_data = self._load_json_file(self.default_lang, base_name)
-                                        if key in f_data:
-                                            raw_result = f_data[key]
+                                        raw_result = self._extract_key(f_data, key)
+                                        if raw_result is not None:
                                             break
                             except Exception:
                                 pass

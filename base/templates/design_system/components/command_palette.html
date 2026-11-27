@@ -2,7 +2,7 @@
 <div id="ds-command-palette-modal" class="ds-command-palette-backdrop {{ css_class|default('') }}" style="display: none;">
   <div class="ds-command-palette-panel">
     <div class="ds-command-palette-header">
-      <img src="/static_base_icons?name=search" alt="" style="width: 18px; height: 18px;">
+      <img src="{{ _url('icons', {'name': 'search'}) }}" alt="" style="width: 18px; height: 18px;">
       <input type="text"
              id="ds-command-palette-input"
              class="ds-command-palette-input"
@@ -15,7 +15,7 @@
       {% for cmd in commands|default([]) %}
       <a href="{{ cmd.url|default('#') }}" class="ds-command-item" data-title="{{ cmd.title }}">
         {% if cmd.icon %}
-        <img src="/static_base_icons?name={{ cmd.icon }}" alt="" style="width: 16px; height: 16px;">
+        <img src="{{ _url('icons', {'name': cmd.icon}) }}" alt="" style="width: 16px; height: 16px;">
         {% endif %}
         <span class="ds-command-item-title">{{ cmd.title }}</span>
         {% if cmd.category %}

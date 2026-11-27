@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, TYPE_CHECKING
+from core.utils.url import _url
 
 if TYPE_CHECKING:
     from core import Application
@@ -13,11 +14,11 @@ logger = logging.getLogger("base.cache_registry")
 
 def resolve_cache_icon(icon: str | None) -> str:
     if not icon:
-        return "/static_base_icons?name=memory&fill=%2364748b"
+        return _url("icons", {"name": "memory", "fill": "#64748b"})
     icon = icon.strip()
     if icon.startswith("http://") or icon.startswith("https://") or icon.startswith("/"):
         return icon
-    return f"/static_base_icons?name={icon}"
+    return _url("icons", {"name": icon})
 
 
 @dataclass

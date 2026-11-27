@@ -2,13 +2,21 @@ import subprocess
 import sys
 import os
 
+def get_mac_service_label(service_name: str) -> str:
+    """Return the launchd label for a MELODI service on macOS."""
+    clean = str(service_name or "melodi").strip()
+    if clean.startswith("com."):
+        return clean
+    return f"com.melodi.{clean}"
+
+
 def is_admin(os_type):
     """
     Vérifie si le script actuel est exécuté avec les privilèges administrateur.
     Renvoie True si admin/root, False sinon.
     """
     try:
-        if os_type == "linux":
+        if os_type in ("linux", "mac", "darwin"):
             # ---- Test pour Linux / macOS ----
             if hasattr(os, 'getuid'):
                 # os.getuid() renvoie 0 si l'utilisateur est 'root' (sudo)
@@ -29,6 +37,8 @@ def is_service_installed(service_name, os_type):
         return is_windows_service_installed(service_name)
     elif os_type == "linux":
         return is_linux_service_installed(service_name)
+    elif os_type in ("mac", "darwin"):
+        return is_mac_service_installed(service_name)
     else:
         return False
         
@@ -57,6 +67,24 @@ def is_windows_service_installed(service_name):
         print("[!] Erreur : Impossible d'exécuter la commande 'sc'.", file=sys.stderr)
         return False
 
+
+def is_windows_task_installed(service_name):
+    """
+    Vérifie si une tâche planifiée Windows existe pour ce service.
+    Renvoie True si elle existe, False sinon.
+    """
+    try:
+        result = subprocess.run(
+            ["schtasks", "/Query", "/TN", service_name],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        return result.returncode == 0
+    except FileNotFoundError:
+        return False
+
+
 def is_linux_service_installed(service_name):
     """
     Vérifie si un service systemctl est installé sur le système.
@@ -65,7 +93,11 @@ def is_linux_service_installed(service_name):
     # Ajoute l'extension .service si elle a été oubliée
     if not service_name.endswith('.service'):
         service_name += '.service'
-        
+
+    unit_path = f"/etc/systemd/system/{service_name}"
+    if os.path.exists(unit_path):
+        return True
+
     try:
         # On exécute la commande de vérification sans afficher le résultat à l'écran
         result = subprocess.run(
@@ -81,4 +113,27 @@ def is_linux_service_installed(service_name):
     except FileNotFoundError:
         # Sécurité si le script est lancé sur un OS sans systemctl (comme Windows)
         print("[!] Erreur : systemctl n'est pas disponible sur ce système.")
+        return False
+
+
+def is_mac_service_installed(service_name):
+    """
+    Vérifie si un service launchd est installé sur macOS.
+    Renvoie True s'il existe, False sinon.
+    """
+    label = get_mac_service_label(service_name)
+    for plist_name in (f"{label}.plist", f"{service_name}.plist"):
+        if os.path.exists(f"/Library/LaunchDaemons/{plist_name}"):
+            return True
+
+    try:
+        result = subprocess.run(
+            ["launchctl", "list", label],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        return result.returncode == 0
+    except FileNotFoundError:
+        print("[!] Erreur : launchctl n'est pas disponible sur ce système.")
         return False

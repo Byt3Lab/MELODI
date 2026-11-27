@@ -4,7 +4,7 @@
           class="ds-btn ds-btn-{{ trigger_variant|default('secondary') }} ds-btn-{{ size|default('md') }} ds-dropdown-trigger"
           onclick="toggleDsDropdown(this)">
     {% if icon %}
-    <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 16px; height: 16px;">
+    <img src="{{ _url('icons', {'name': icon}) }}" alt="" style="width: 16px; height: 16px;">
     {% endif %}
     <span>{{ label|default('Menu') }}</span>
     <span class="ds-dropdown-arrow">▾</span>
@@ -18,7 +18,7 @@
            class="ds-dropdown-item {% if item.danger %}ds-dropdown-item-danger{% endif %} {% if item.disabled %}disabled{% endif %}"
            {% if item.onclick %}onclick="{{ item.onclick }}"{% endif %}>
           {% if item.icon %}
-          <img src="/static_base_icons?name={{ item.icon }}" alt="" style="width: 14px; height: 14px;">
+          <img src="{{ _url('icons', {'name': item.icon}) }}" alt="" style="width: 14px; height: 14px;">
           {% endif %}
           <span>{{ item.label }}</span>
         </a>

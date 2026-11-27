@@ -2,6 +2,6 @@
 <a href="{{ href|default('javascript:history.back()') }}"
    class="ds-btn ds-btn-ghost ds-btn-sm ds-back-btn {{ css_class|default('') }}"
    {{ extra_attrs|default('') }}>
-  <img src="/static_base_icons?name=arrow_back" alt="" style="width: 16px; height: 16px;">
+  <img src="{{ _url('icons', {'name': 'arrow_back'}) }}" alt="" style="width: 16px; height: 16px;">
   <span>{{ label|default('Retour') }}</span>
 </a>

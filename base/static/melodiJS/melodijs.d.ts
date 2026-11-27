@@ -15,22 +15,46 @@ export interface MelodiOptions {
     methods?: Record<string, (this: any, ...args: any[]) => any>;
     computed?: Record<string, (this: any) => any>;
     watch?: Record<string, WatchCallback | WatchOptions>;
+    hooks?: Record<string, (this: any) => void>;
+    beforeCreate?: (this: any) => void;
+    created?: (this: any) => void;
+    beforeMount?: (this: any) => void;
+    mounted?: (this: any) => void;
+    beforeUpdate?: (this: any) => void;
+    updated?: (this: any) => void;
+    beforeUnmount?: (this: any) => void;
+    unmounted?: (this: any) => void;
+    delimiters?: [string, string];
     template?: string | {
         el?: string;
         url?: string;
     };
 }
+export interface WritableComputedDef<T = any> {
+    get: (this: any) => T;
+    set?: (this: any, value: T) => void;
+}
+export type ComputedGetter<T = any> = (this: any) => T;
 export interface ComponentDef {
     template?: string | {
         el?: string;
         url?: string;
     };
+    delimiters?: [string, string];
     data?: () => Record<string, any>;
     methods?: Record<string, (this: any, ...args: any[]) => any>;
     props?: string[] | Record<string, PropDef>;
     hooks?: Record<string, (this: any) => void>;
+    beforeCreate?: (this: any) => void;
+    created?: (this: any) => void;
+    beforeMount?: (this: any) => void;
+    mounted?: (this: any) => void;
+    beforeUpdate?: (this: any) => void;
+    updated?: (this: any) => void;
+    beforeUnmount?: (this: any) => void;
+    unmounted?: (this: any) => void;
     components?: Record<string, ComponentDef>;
-    computed?: Record<string, (this: any) => any>;
+    computed?: Record<string, ComputedGetter | WritableComputedDef>;
     watch?: Record<string, WatchCallback | WatchOptions>;
 }
 export interface PropDef {
@@ -48,15 +72,18 @@ declare class MelodiReactive {
 export interface Plugin {
     install: (app: MelodiJS, options?: any) => void;
 }
+export declare function nextTick(fn?: () => void): Promise<void>;
 declare class MelodiJS {
     options: MelodiOptions;
     root: Element | null;
+    rootComponent: Component | null;
     components: Record<string, ComponentDef>;
     _mountedComponents: Component[];
     reactivity: MelodiReactive;
     store: any;
     _plugins: Set<Plugin>;
     constructor(options: MelodiOptions);
+    get state(): any;
     use(plugin: Plugin, options?: any): this;
     mount(target: string | Element): Promise<any[]>;
     _isDescendantOfCustom(node: Element, customTags: string[]): boolean;
@@ -67,17 +94,19 @@ export declare class Component {
         el?: string;
         url?: string;
     };
+    delimiters?: [string, string] | null;
     dataFn: (this: any) => Record<string, any>;
     methodsDef: Record<string, (this: any, ...args: any[]) => any>;
     propsDef: string[] | Record<string, PropDef> | null;
     hooks: Record<string, (this: any) => void>;
     components: Record<string, ComponentDef>;
-    computedDef: Record<string, (this: any) => any>;
+    computedDef: Record<string, ComputedGetter | WritableComputedDef>;
     watchDef: Record<string, WatchCallback | WatchOptions>;
     el: Element | null;
     app: MelodiJS | null;
     state: any;
     methods: Record<string, Function>;
+    $refs: Record<string, any>;
     _listeners: {
         node: Element;
         ev: string;
@@ -97,7 +126,10 @@ export declare class Component {
     _coerceAttrValue(val: string): any;
     _gatherDeclaredProps(): Record<string, PropDef> | null;
     _coercePropValue(val: any, def: PropDef): any;
+    _getNestedValue(path: string): any;
+    _setNestedValue(path: string, val: any): void;
     _makeReactive(obj: any): any;
+    _makeDeepReactive(val: any, notify: () => void): any;
     _makeReactiveArray(arr: any[], setter: SignalWrite<any>): any[];
     _evalExpression(expr: string, scope: any): any;
     _render(isInitial: boolean): Promise<boolean>;
@@ -114,6 +146,11 @@ export declare class Component {
     _bindModels(): void;
     unmount(): void;
     _mountNestedComponents(): Promise<void>;
+    /**
+     * Mount nested components within a specific DOM node.
+     * This is called after v-for or v-if dynamically inserts new nodes.
+     */
+    _mountComponentsIn(node: Element): Promise<void>;
     _createEffect(fn: EffectFn): CleanupFn;
 }
 declare function createApp(options: MelodiOptions): MelodiJS;

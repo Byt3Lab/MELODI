@@ -5,7 +5,7 @@ import json
 import os
 import sys
 import asyncio
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING, Callable, Any
 from core.utils import join_paths, path_exist, read_file
 from .module import Module
 
@@ -32,7 +32,7 @@ class ModuleManager:
 
         self.load_list_modules_installs()
         self.load_modules_on()
-        self.check_modules_on()
+        self.check_modules_on(persist=False)
 
     async def run_func_when_module_loaded(self, func: Callable, module_name: str):
         if self.isLoad(module_name):
@@ -57,6 +57,42 @@ class ModuleManager:
             except Exception:
                 pass
         self.modules_on = []
+
+    async def load_modules_on_db(self):
+        from core.utils import get_config_db, save_config_db, get_config, delete_config
+        val = await get_config_db("modules_on", app=self.app, auto_json=True)
+        if isinstance(val, list):
+            self.modules_on = val
+        elif isinstance(val, str) and val.strip():
+            try:
+                parsed = json.loads(val)
+                if isinstance(parsed, list):
+                    self.modules_on = parsed
+            except Exception:
+                self.modules_on = []
+        else:
+            file_val = get_config("modules_on")
+            if file_val:
+                try:
+                    parsed = json.loads(file_val)
+                    if isinstance(parsed, list):
+                        self.modules_on = parsed
+                except Exception:
+                    self.modules_on = []
+                await save_config_db("modules_on", self.modules_on, app=self.app)
+                delete_config("modules_on")
+            else:
+                self.modules_on = []
+
+        self.check_modules_on(persist=False)
+        await self.save_modules_on_db()
+
+    async def save_modules_on_db(self):
+        from core.utils import save_config_db
+        try:
+            await save_config_db("modules_on", self.modules_on, app=self.app)
+        except Exception:
+            pass
             
     def load_list_modules_installs(self):
         if not os.path.isdir(self.PATH_DIR_MODULES):
@@ -72,6 +108,34 @@ class ModuleManager:
             
             self.list_modules_installs.append(current_module_dirname)
             
+    def check_module_distribution_compatibility(self, name_module: str) -> bool:
+        """
+        Vérifie la compatibilité de distribution du module avec le mode d'exécution du serveur :
+        - En mode Serveur Central : les modules de type 'local' sont interdits.
+        - En mode Serveur Local : les modules de type 'central' ou 'cloud' sont interdits.
+          Seuls les modules 'local', 'universal' ou core ('base') sont autorisés.
+        """
+        if name_module == "base":
+            return True
+
+        module_infos = self.get_module_infos(name_module)
+        if not module_infos:
+            return True
+
+        type_dist = str(module_infos.get("type_distribution", "central")).lower().strip()
+        server_mode = getattr(self.app.config, "SERVER_MODE", "central") if self.app and hasattr(self.app, "config") else "central"
+
+        if server_mode == "central":
+            if type_dist == "local":
+                print(f"[Melodi] Le module '{name_module}' est de type de distribution 'local' et ne peut pas être chargé sur un Serveur Central.")
+                return False
+        elif server_mode == "local":
+            if type_dist in ("central", "cloud"):
+                print(f"[Melodi] Le module '{name_module}' est de type de distribution '{type_dist}' et ne peut pas être chargé sur un Serveur Local.")
+                return False
+
+        return True
+
     def get_module(self, name: str):
         return self.modules.get(name)
 
@@ -98,6 +162,7 @@ class ModuleManager:
         une instance de `Module` (ou d'une sous-classe). Pour chaque module, on
         appelle `module.load()` puis `self.add_module(module)`.
         """
+        await self.load_modules_on_db()
 
         # parcourir les éléments du dossier modules
 
@@ -121,6 +186,12 @@ class ModuleManager:
 
         module_name_space = f"modules.{name_module}.module"
 
+        if hasattr(self.app, "vendor_manager") and self.app.vendor_manager:
+            try:
+                self.app.vendor_manager.resolve_module_dependencies(name_module, Path(path_dir_to_current_module), auto_install=False)
+            except Exception:
+                pass
+
         try:
             mod = self._load_module_from_path(module_name_space, path_file_to_current_module_py)
         except Exception as e:
@@ -140,10 +211,10 @@ class ModuleManager:
             print(f"Objet `module` dans {name_module} n'est pas une instance de Module, skipped.")
             return
 
-        module_infos = self.get_module_infos(name_module)
-        if module_infos and module_infos.get("type_distribution") == "local":
-            print(f"Le module {name_module} est de type de distribution 'local' et ne peut pas être chargé.")
+        if not self.check_module_distribution_compatibility(name_module):
             return
+
+        module_infos = self.get_module_infos(name_module)
 
         depends = self.get_module_dependencies(module_infos)
 
@@ -193,8 +264,23 @@ class ModuleManager:
                 await module_instance.load()
             else:
                 module_instance.load()
-            
-            pass
+
+            # Synchronisation systématique des permissions et rôles via le hook action déclaré par 'base'
+            if self.app.hook_manager and hasattr(self.app.hook_manager, "action"):
+                perms = getattr(module_instance, "permissions", None)
+                if perms and len(perms) > 0:
+                    await self.app.hook_manager.action.execute(
+                        "base",
+                        "sync_permissions",
+                        {"module": name_module, "permissions": perms}
+                    )
+                roles = getattr(module_instance, "roles", None)
+                if roles and len(roles) > 0:
+                    await self.app.hook_manager.action.execute(
+                        "base",
+                        "sync_roles",
+                        {"module": name_module, "roles": roles}
+                    )
         except Exception as e:
             print(f"Erreur pendant module.load() / sync_permissions pour {name_module}: {e}")
 
@@ -242,10 +328,10 @@ class ModuleManager:
         if not path_exist(path_file_module_py) or not path_exist(path_file_module_infos):
             return False
         
-        module_infos = self.get_module_infos(name_module)
-        if module_infos and module_infos.get("type_distribution") == "local":
-            print(f"Le module {name_module} est de type de distribution 'local' et ne peut pas être activé.")
+        if not self.check_module_distribution_compatibility(name_module):
             return False
+
+        module_infos = self.get_module_infos(name_module)
         
         depends = self.get_module_dependencies(module_infos)
         
@@ -269,7 +355,7 @@ class ModuleManager:
                 return False
 
         self.modules_on.append(name_module)
-        self.set_file_modules_on()
+        await self.save_modules_on_db()
         return True
 
     async def off_module(self, name_module):
@@ -288,21 +374,195 @@ class ModuleManager:
 
 
         self.modules_on.remove(name_module)
-        self.set_file_modules_on()
+        await self.save_modules_on_db()
 
         # Unregister the module's contributions from the Registry
         if hasattr(self.app, 'registry'):
             self.app.registry.unregister(name_module)
 
-        for depend in depends:
-            try:
-                name = self.parse_module_name(depend).get("name", "")
-            except:
-                return False
-            
-            await self.off_module(name)
-
         return True
+
+    def check_module_readiness(self, module_name: str) -> dict[str, Any]:
+        """
+        Analyse l'état de préparation et la santé d'un module :
+        - Dépendances modules MELODI (installées, actives, compatibles).
+        - Dépendances Python via CentralVendorManager (installées, mutualisées, isolées, conflits).
+        - Statut synthétique (ready, inactive_deps, missing_deps, python_issues).
+        - Liste des bloqueurs et avertissements.
+        """
+        from pathlib import Path
+        infos = self.get_module_infos(module_name) or {}
+        raw_depends = self.get_module_dependencies(infos)
+        module_deps: list[dict[str, Any]] = []
+
+        blockers: list[str] = []
+        warnings: list[str] = []
+        inactive_dependencies: list[str] = []
+        missing_dependencies: list[str] = []
+
+        for dep in raw_depends:
+            parsed = self.parse_module_name(dep)
+            dep_name = parsed.get("name", "")
+            if not dep_name:
+                continue
+
+            constraints = parsed.get("constraints", [])
+            is_optional = parsed.get("is_optional", False)
+
+            if dep_name == "base":
+                is_installed = True
+                is_active = True
+                dep_infos = self.get_module_infos("base") or {}
+                dep_version = dep_infos.get("version", "1.0.0")
+                is_compatible = self.check_compatibility(constraints, dep_version)
+                status = "ready" if is_compatible else "incompatible"
+            else:
+                is_installed = self.isInstall(dep_name)
+                is_active = self.isOn(dep_name)
+                dep_infos = self.get_module_infos(dep_name) or {}
+                dep_version = dep_infos.get("version") if is_installed else None
+                is_compatible = self.check_compatibility(constraints, dep_version) if dep_version else False
+
+                if not is_installed:
+                    status = "missing"
+                    if not is_optional:
+                        missing_dependencies.append(dep_name)
+                        blockers.append(f"Module '{dep_name}' requis mais non installé.")
+                    else:
+                        warnings.append(f"Module optionnel '{dep_name}' non installé.")
+                elif not is_active:
+                    status = "inactive"
+                    if not is_optional:
+                        inactive_dependencies.append(dep_name)
+                        blockers.append(f"Module '{dep_name}' requis mais inactif.")
+                    else:
+                        warnings.append(f"Module optionnel '{dep_name}' inactif.")
+                elif not is_compatible:
+                    status = "incompatible"
+                    if not is_optional:
+                        blockers.append(f"Module '{dep_name}' (v{dep_version}) incompatible avec les contraintes requises.")
+                    else:
+                        warnings.append(f"Module optionnel '{dep_name}' (v{dep_version}) incompatible.")
+                else:
+                    status = "ready"
+
+            dep_icon = dep_infos.get("icon")
+            dep_title = dep_infos.get("title") or dep_infos.get("name") or dep_name
+
+            module_deps.append({
+                "name": dep_name,
+                "title": dep_title,
+                "icon": dep_icon,
+                "raw": dep,
+                "constraints": constraints,
+                "is_optional": is_optional,
+                "is_installed": is_installed,
+                "is_active": is_active,
+                "installed_version": dep_version,
+                "is_compatible": is_compatible,
+                "status": status,
+            })
+
+        # Inspection des dépendances Python
+        python_deps: list[dict[str, Any]] = []
+        if hasattr(self.app, "vendor_manager") and self.app.vendor_manager:
+            mod_path = Path(self.PATH_DIR_MODULES) / module_name if module_name != "base" else Path(self.app.config.PATH_DIR_RACINE) / "base"
+            python_deps = self.app.vendor_manager.inspect_module_python_dependencies(module_name, mod_path)
+
+            for pdep in python_deps:
+                if pdep.get("location") == "missing":
+                    blockers.append(f"Bibliothèque Python '{pdep.get('display_name')}' non installée.")
+                elif pdep.get("conflict"):
+                    blockers.append(f"Conflit de version Python sur '{pdep.get('display_name')}' : {pdep.get('conflict_details')}")
+                elif not pdep.get("is_compatible"):
+                    blockers.append(f"Bibliothèque Python '{pdep.get('display_name')}' incompatible (v{pdep.get('installed_version')}).")
+
+        # Vérification du mode de distribution
+        if not self.check_module_distribution_compatibility(module_name):
+            server_mode = getattr(self.app.config, "SERVER_MODE", "central") if self.app and hasattr(self.app, "config") else "central"
+            type_dist = str(infos.get("type_distribution", "central")).lower().strip()
+            if server_mode == "central" and type_dist == "local":
+                blockers.append("Ce module est de type 'local' et ne peut s'exécuter que sur un Serveur Local (POS/Edge).")
+            elif server_mode == "local" and type_dist in ("central", "cloud"):
+                blockers.append(f"Ce module est de type '{type_dist}' et nécessite un Serveur Central.")
+
+        # Synthèse finale
+        is_ready = len(blockers) == 0
+        can_auto_activate = (
+            len(missing_dependencies) == 0
+            and all(p.get("is_installed") and p.get("is_compatible") for p in python_deps)
+            and all(d.get("status") in ["ready", "inactive"] for d in module_deps if not d.get("is_optional"))
+        )
+
+        if is_ready:
+            overall_status = "ready"
+        elif len(missing_dependencies) > 0:
+            overall_status = "missing_deps"
+        elif any(p.get("conflict") for p in python_deps):
+            overall_status = "python_conflict"
+        elif any(p.get("location") == "missing" for p in python_deps):
+            overall_status = "python_missing"
+        elif len(inactive_dependencies) > 0:
+            overall_status = "inactive_deps"
+        else:
+            overall_status = "blocked"
+
+        return {
+            "module_name": module_name,
+            "is_ready": is_ready,
+            "status": overall_status,
+            "blockers": blockers,
+            "warnings": warnings,
+            "can_auto_activate": can_auto_activate,
+            "inactive_dependencies": inactive_dependencies,
+            "missing_dependencies": missing_dependencies,
+            "module_dependencies": module_deps,
+            "python_dependencies": python_deps,
+            "counts": {
+                "modules_total": len(module_deps),
+                "modules_ready": len([d for d in module_deps if d.get("status") == "ready"]),
+                "python_total": len(python_deps),
+                "python_ready": len([p for p in python_deps if p.get("is_installed") and p.get("is_compatible")]),
+                "conflicts": len([p for p in python_deps if p.get("conflict")]),
+                "isolated": len([p for p in python_deps if p.get("is_isolated")]),
+            }
+        }
+
+    async def on_module_with_dependencies(self, module_name: str) -> tuple[bool, str, list[str]]:
+        """
+        Active un module et toutes ses dépendances requises inactives en une opération atomique ordonnée.
+        """
+        readiness = self.check_module_readiness(module_name)
+        if len(readiness.get("missing_dependencies", [])) > 0:
+            missing_str = ", ".join(readiness["missing_dependencies"])
+            return False, f"Impossible d'activer le module : dépendances non installées ({missing_str}).", []
+
+        if readiness.get("status") in ["python_conflict", "python_missing"]:
+            return False, "Impossible d'activer le module : conflits ou dépendances Python manquantes.", []
+
+        activated: list[str] = []
+
+        # 1. Activer d'abord récursivement les dépendances requises
+        for dep in readiness.get("module_dependencies", []):
+            if dep.get("is_optional"):
+                continue
+            dep_name = dep.get("name")
+            if dep_name and dep_name != "base" and not self.isOn(dep_name):
+                ok, _, sub_activated = await self.on_module_with_dependencies(dep_name)
+                if not ok:
+                    return False, f"Échec de l'activation de la dépendance '{dep_name}'.", activated
+                for m in sub_activated:
+                    if m not in activated:
+                        activated.append(m)
+
+        # 2. Activer le module cible
+        success = await self.on_module(module_name)
+        if success:
+            if module_name not in activated:
+                activated.append(module_name)
+            return True, f"Module '{module_name}' et ses dépendances activés avec succès.", activated
+        else:
+            return False, f"Échec de l'activation du module '{module_name}'.", activated
 
     def get_module_infos(self,name_module):
         infos = {}
@@ -332,6 +592,14 @@ class ModuleManager:
         if isinstance(depends, dict):
             depends = depends.get("modules", [])
         return depends if isinstance(depends, list) else []
+
+    def get_module_commercial_infos(self, name_module: str) -> dict:
+        """
+        Retourne la configuration commerciale déclarée dans infos.json,
+        ou un dictionnaire par défaut {'enabled': False, 'model': 'free'}.
+        """
+        infos = self.get_module_infos(name_module) or {}
+        return infos.get("commercial", {"enabled": False, "model": "free"})
     
     def get_depends_by(self, name_module):
         depends_by = []
@@ -346,9 +614,11 @@ class ModuleManager:
         return depends_by
     
     def set_file_modules_on(self):
-        from core.utils import save_config
-        content = json.dumps(self.modules_on, indent=4, ensure_ascii=False)
-        save_config("modules_on", content)
+        from core.utils import save_config_db, run_background
+        try:
+            run_background(save_config_db("modules_on", self.modules_on, app=self.app))
+        except Exception:
+            pass
 
     def add_module(self, module: Module, name_module:str):
         """Enregistre une instance de module dans le registre."""
@@ -438,7 +708,7 @@ class ModuleManager:
 
         return matching_modules
     
-    def check_modules_on(self):
+    def check_modules_on(self, persist: bool = True):
         modules_on = [] 
         
         for module in self.modules_on:
@@ -447,7 +717,8 @@ class ModuleManager:
                 continue
         
         self.modules_on = modules_on
-        self.set_file_modules_on()
+        if persist:
+            self.set_file_modules_on()
 
     def parse_module_name(self, requirement: str) -> dict:
         """
@@ -548,16 +819,47 @@ class ModuleManager:
         # Si toutes les contraintes ont été vérifiées et satisfaites
         return True
 
-    def is_valid_module_name(self, name: str) -> bool:
+    @staticmethod
+    def parse_module_namespace(name: str) -> dict:
         """
-        Vérifie que le nom du module :
-        - commence obligatoirement par une lettre
-        - contient uniquement des lettres, des chiffres et des underscores (_)
-        - ne contient aucun caractère spécial (espaces, tirets, accents)
+        Analyse un nom de module selon la convention normalisée `<editeur>_<nom>`.
+        Découpe sur le premier '_' :
+          - 'melodi_sale' -> {'publisher': 'melodi', 'short_name': 'sale', 'is_namespaced': True}
+          - 'byt3lab_suku' -> {'publisher': 'byt3lab', 'short_name': 'suku', 'is_namespaced': True}
+          - 'melodi_assets_management' -> {'publisher': 'melodi', 'short_name': 'assets_management', 'is_namespaced': True}
+          - 'base' -> {'publisher': None, 'short_name': 'base', 'is_namespaced': False}
         """
+        clean = (name or "").strip()
+        if "_" in clean:
+            publisher, short_name = clean.split("_", 1)
+            if publisher and short_name:
+                return {
+                    "publisher": publisher.lower(),
+                    "short_name": short_name,
+                    "is_namespaced": True,
+                }
+        return {
+            "publisher": None,
+            "short_name": clean,
+            "is_namespaced": False,
+        }
+
+    @staticmethod
+    def is_namespaced_module_name(name: str) -> bool:
+        """Vérifie la conformité stricte au standard `<editeur>_<nom>` en minuscules."""
         import re
 
-        pattern = r"^[A-Za-z][A-Za-z0-9_]*$"
-        return bool(re.match(pattern, name))
+        return bool(re.match(r"^[a-z][a-z0-9]*_[a-z][a-z0-9_]*$", name or ""))
+
+    def is_valid_module_name(self, name: str) -> bool:
+        """
+        Vérifie que le nom du module respecte la norme `<editeur>_<nom>` :
+        - 'base' est autorisé en tant que module système central
+        - tout autre module doit être structuré en `<editeur>_<nom>` en minuscules
+          (ex: `melodi_sale`, `byt3lab_suku`, `melodi_assets_management`)
+        """
+        if name == "base":
+            return True
+        return self.is_namespaced_module_name(name)
 
         

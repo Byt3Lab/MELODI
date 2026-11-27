@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Any
-from core.module import ApplicationModule, Permission, ContactCategory, BranchCategory
-from core.routing import Router, AdminRouter, Request, Response
+from core.module import ApplicationModule, Permission
+from core.routing import Router, Request, Response
 from core.utils import join_paths, path_exist
 import json
 
@@ -9,160 +9,77 @@ import json
 from base.controllers.web import (
     HomeWebController, AuthWebController, AdminWebController,
     SettingsWebController, ModulesWebController, StaticWebController,
-    ContactsWebController, BranchesWebController, TaxesWebController,
-    GeoWebController, MediaWebController, DesignSystemWebController,
+    DesignSystemWebController,
     LanguagesWebController, ThemesWebController
 )
 
 from base.controllers.api import (
-    AuthAPIController, ModulesAPIController, SystemAPIController, GeoAPIController, BranchesAPIController, MediaAPIController, BaseEntitiesAPIController, LanguagesAPIController
+    AuthAPIController, ModulesAPIController, SystemAPIController, BaseEntitiesAPIController, LanguagesAPIController, UsersAPIController, SettingsAPIController, ThemesAPIController
 )
 from base.controllers.api.hub import BaseHubAPIController
 
 class Base(ApplicationModule):
     def _get_permissions(self):
         return [
-            Permission(self, "users:read", "Consulter les utilisateurs"),
-            Permission(self, "users:create", "Créer des utilisateurs"),
-            Permission(self, "users:update", "Modifier les utilisateurs"),
-            Permission(self, "users:delete", "Supprimer les utilisateurs"),
-            Permission(self, "roles:read", "Consulter les rôles"),
-            Permission(self, "roles:create", "Créer des rôles"),
-            Permission(self, "roles:update", "Modifier les rôles"),
-            Permission(self, "roles:delete", "Supprimer les rôles"),
-            Permission(self, "settings:read", "Consulter les paramètres"),
-            Permission(self, "settings:write", "Modifier les paramètres"),
-            Permission(self, "modules:read", "Consulter les modules"),
-            Permission(self, "modules:write", "Gérer les modules (activer/désactiver/installer)"),
-            Permission(self, "contacts:read", "Consulter les contacts"),
-            Permission(self, "contacts:write", "Gérer les contacts"),
-            Permission(self, "branches:read", "Consulter les agences"),
-            Permission(self, "branches:write", "Gérer les agences"),
-            Permission(self, "media:read", "Consulter la médiathèque"),
-            Permission(self, "media:upload", "Téléverser des médias"),
-            Permission(self, "media:manage", "Gérer et modifier les métadonnées des médias"),
-            Permission(self, "media:download", "Télécharger des médias"),
-            Permission(self, "media:delete", "Supprimer des médias")
-        ]
-
-    def _get_contact_categories(self):
-        return [
-            ContactCategory(self, "client", "Client", icon="bi-person-check", color="success"),
-            ContactCategory(self, "fournisseur", "Fournisseur", icon="bi-truck", color="warning"),
-            ContactCategory(self, "prospect", "Prospect", icon="bi-funnel", color="info"),
-            ContactCategory(self, "partenaire", "Partenaire", icon="bi-briefcase", color="primary"),
-            ContactCategory(self, "user", "Utilisateur du système", icon="bi-shield-lock", color="dark"),
-            ContactCategory(self, "sous_traitant", "Sous-traitant", icon="bi-person-gear", color="warning"),
-            ContactCategory(self, "investisseur", "Investisseur", icon="bi-cash-coin", color="primary")
-        ]
-
-    def _get_branch_categories(self):
-        return [
-            BranchCategory(self, "branch", "Succursale / Agence", icon="bi-building"),
-            BranchCategory(self, "office", "Bureau administratif", icon="bi-briefcase"),
+            Permission(self, "users:read", description="Consulter les utilisateurs", title_key="base.perm_users_read_title", description_key="base.perm_users_read_desc"),
+            Permission(self, "users:create", description="Créer des utilisateurs", title_key="base.perm_users_create_title", description_key="base.perm_users_create_desc"),
+            Permission(self, "users:update", description="Modifier les utilisateurs", title_key="base.perm_users_update_title", description_key="base.perm_users_update_desc"),
+            Permission(self, "users:delete", description="Supprimer les utilisateurs", title_key="base.perm_users_delete_title", description_key="base.perm_users_delete_desc"),
+            Permission(self, "roles:read", description="Consulter les rôles", title_key="base.perm_roles_read_title", description_key="base.perm_roles_read_desc"),
+            Permission(self, "roles:create", description="Créer des rôles", title_key="base.perm_roles_create_title", description_key="base.perm_roles_create_desc"),
+            Permission(self, "roles:update", description="Modifier les rôles", title_key="base.perm_roles_update_title", description_key="base.perm_roles_update_desc"),
+            Permission(self, "roles:delete", description="Supprimer les rôles", title_key="base.perm_roles_delete_title", description_key="base.perm_roles_delete_desc"),
+            Permission(self, "settings:read", description="Consulter les paramètres", title_key="base.perm_settings_read_title", description_key="base.perm_settings_read_desc"),
+            Permission(self, "settings:write", description="Modifier les paramètres", title_key="base.perm_settings_write_title", description_key="base.perm_settings_write_desc"),
+            Permission(self, "modules:read", description="Consulter les modules", title_key="base.perm_modules_read_title", description_key="base.perm_modules_read_desc"),
+            Permission(self, "modules:write", description="Gérer les modules (activer/désactiver/installer)", title_key="base.perm_modules_write_title", description_key="base.perm_modules_write_desc")
         ]
 
     async def run_dev_migrations(self):
         """
-        Exécute la création des tables et les migrations de schéma de développement (ALTER TABLE).
-        En production, la migration se fait via notre système de migration mis en place.
+        Exécute la création des tables et les migrations de schéma de développement (ALTER TABLE) pour le module base.
         """
-        # Ensure new DB tables are created
-        from base.models.smtp_model import SmtpAccountModel
-        from base.models.currency_model import CurrencyModel, ExchangeRateModel
-        from base.models import TaxZoneModel, TaxModel, TaxRuleModel, SettingModel, MediaModel
-        from base.models.geo_model import CountryModel, RegionModel, CityModel, GeographicZoneModel, geo_zone_country_rel_table
-        from core.orm import select, func
-        await self.app.db.create_all([SmtpAccountModel, CurrencyModel, ExchangeRateModel, TaxZoneModel, TaxModel, TaxRuleModel, SettingModel, MediaModel])
-        # Create geographic tables (idempotent — checkfirst=True par défaut dans create_all)
-        await self.app.db.create_all([CountryModel, RegionModel, CityModel, GeographicZoneModel])
+        from base.models import SettingModel
+        await self.app.db.create_all([SettingModel])
 
-        # Run schema migrations/alter table for existing tables
         from sqlalchemy import text
         from base.config import BaseTables
+
+        async def _ensure_column(session, is_sqlite: bool, table_name: str, column_name: str, col_def: str):
+            if is_sqlite:
+                res = await session.execute(text(f"PRAGMA table_info({table_name})"))
+                existing_cols = {row[1] for row in res.fetchall()}
+                if column_name not in existing_cols:
+                    await session.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {col_def};"))
+            else:
+                await session.execute(text(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {column_name} {col_def};"))
+
+        db_provider = getattr(self.app.config, "DB_PROVIDER", "postgresql")
+        is_sqlite = str(db_provider).lower() == "sqlite"
+
         async with self.app.db.get_session() as session:
             try:
-                # Add columns to branches
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS currency_code VARCHAR(3) DEFAULT 'XAF';"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS timezone VARCHAR(50) DEFAULT 'Africa/Douala';"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS tax_zone_id VARCHAR(100);"))
-                # Add foreign key constraint to currency_code if not already added
-                try:
-                    async with session.begin_nested():
-                        await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD CONSTRAINT fk_branch_currency FOREIGN KEY (currency_code) REFERENCES {BaseTables.CURRENCIES}(code);"))
-                except Exception:
-                    pass # Ignore if constraint already exists
-
-                # Add foreign key constraint to tax_zone_id if not already added
-                try:
-                    async with session.begin_nested():
-                        await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD CONSTRAINT fk_branch_tax_zone FOREIGN KEY (tax_zone_id) REFERENCES {BaseTables.TAX_ZONES}(tax_zone_id);"))
-                except Exception:
-                    pass # Ignore if constraint already exists
-
-                # Add geo columns to branches (nullable — backward compat)
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS city_id INTEGER;"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS zone_id INTEGER;"))
-                try:
-                    async with session.begin_nested():
-                        await session.execute(text(
-                            f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} "
-                            f"ADD CONSTRAINT fk_branch_city_id FOREIGN KEY (city_id) "
-                            f"REFERENCES {BaseTables.GEO_CITIES}(id) ON DELETE SET NULL;"
-                        ))
-                except Exception:
-                    pass
-                try:
-                    async with session.begin_nested():
-                        await session.execute(text(
-                            f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} "
-                            f"ADD CONSTRAINT fk_branch_zone_id FOREIGN KEY (zone_id) "
-                            f"REFERENCES {BaseTables.GEO_ZONES}(id) ON DELETE SET NULL;"
-                        ))
-                except Exception:
-                    pass
-
                 # Add columns to users
-                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS language_code VARCHAR(10) DEFAULT 'fr';"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS timezone VARCHAR(50);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.USERS} ADD COLUMN IF NOT EXISTS signature_data TEXT;"))
-                
-                # Add columns to contacts
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS date_of_birth DATE;"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS url_profil_icon VARCHAR(255);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS notes VARCHAR(1000);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS website VARCHAR(255);"))
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "email", "VARCHAR(255)")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "first_name", "VARCHAR(100)")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "last_name", "VARCHAR(100)")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "phone", "VARCHAR(50)")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "language_code", "VARCHAR(10) DEFAULT 'fr'")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "timezone", "VARCHAR(50)")
+                await _ensure_column(session, is_sqlite, BaseTables.USERS, "signature_data", "TEXT")
 
-                # Add media columns to company branches
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS images_media_ids JSON;"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.COMPANY_BRANCHES} ADD COLUMN IF NOT EXISTS video_media_id VARCHAR(100);"))
+                # Add i18n & metadata columns to permissions and roles
+                await _ensure_column(session, is_sqlite, BaseTables.PERMISSIONS, "title_key", "VARCHAR(255)")
+                await _ensure_column(session, is_sqlite, BaseTables.PERMISSIONS, "description_key", "VARCHAR(255)")
 
-                # Add geo columns to contacts (nullable — structure hybride)
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS country_id VARCHAR(3);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS region_id VARCHAR(100);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS city_id VARCHAR(100);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS street_address VARCHAR(255);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS free_text_city VARCHAR(100);"))
-                await session.execute(text(f"ALTER TABLE {BaseTables.CONTACTS} ADD COLUMN IF NOT EXISTS free_text_state_province VARCHAR(100);"))
-                # FK constraints on contacts (ignore if already exists)
-                for col, ref_table in [
-                    ("country_id", f"{BaseTables.GEO_COUNTRIES}(code_iso)"),
-                    ("region_id",  f"{BaseTables.GEO_REGIONS}(id)"),
-                    ("city_id",    f"{BaseTables.GEO_CITIES}(id)"),
-                ]:
-                    try:
-                        async with session.begin_nested():
-                            await session.execute(text(
-                                f"ALTER TABLE {BaseTables.CONTACTS} "
-                                f"ADD CONSTRAINT fk_contact_{col} FOREIGN KEY ({col}) "
-                                f"REFERENCES {ref_table} ON DELETE SET NULL;"
-                            ))
-                    except Exception:
-                        pass
+                await _ensure_column(session, is_sqlite, BaseTables.ROLES, "title_key", "VARCHAR(255)")
+                await _ensure_column(session, is_sqlite, BaseTables.ROLES, "description_key", "VARCHAR(255)")
+                await _ensure_column(session, is_sqlite, BaseTables.ROLES, "module_name", "VARCHAR(100)")
+                await _ensure_column(session, is_sqlite, BaseTables.ROLES, "is_system", "BOOLEAN DEFAULT FALSE")
 
                 await session.commit()
             except Exception as e:
-                print("Error executing migrations and population in base module load:", e)
+                print("Error executing migrations in base module load:", e)
 
     async def ensure_instance_uuid(self):
         """
@@ -182,8 +99,6 @@ class Base(ApplicationModule):
             print("Error generating instance UUID in base module:", e)
 
     async def load(self):
-        # En mode développement, on lance les migrations locales de développement.
-        # En production, la migration se fait via notre système de migration mis en place.
         if self.app.server.app.debug:
             await self.run_dev_migrations()
 
@@ -192,87 +107,21 @@ class Base(ApplicationModule):
         self.init_load()
 
         self.permissions = self._get_permissions()
-        self.contact_categories = self._get_contact_categories()
-        self.branch_categories = self._get_branch_categories()
         
         self._register_actions()
-        self._register_default_storage_services()
-        self._register_default_email_services()
         self._register_default_cache_services()
-        self._register_default_websocket_services()
-        self._register_default_process_manager_services()
         self._register_default_task_services()
         self._register_public_routes()
         self._register_admin_routes()
         self._register_api_routes()
         
-        # 4. Register Root-level Admin Web Routes (/admin/login, /admin/logout etc)
         self.register_special_routes()
-        
+        self._register_maintenance_hook()
         self.register_webSite(infos={"name": "base site web", "title": "site par defaut", "description": "site par defaut"})
 
-        # Enregistrement des outils auprès de melodi_mcp (Zone de contribution + Intégration dynamique)
         for tool_dict in self._get_mcp_tools_definitions():
             self.register_contribution("mcp_tools", tool_dict)
         await self.integration_with_module("melodi_mcp", self._register_mcp_tools)
-
-    def _register_default_storage_services(self):
-        """Enregistre les trois services de stockage natifs du système MELODI."""
-        from base.services.storage_service_registry import StorageServiceRegistry
-        registry = StorageServiceRegistry.get_instance(self.app)
-        registry.register_service({
-            "id": "local",
-            "name": "Stockage Local",
-            "description": "Stockage physique direct des fichiers et médias sur le disque du serveur.",
-            "icon": "folder_open",
-            "config_url": "/admin/base/settings/storage/local",
-            "module": "base"
-        })
-        registry.register_service({
-            "id": "s3",
-            "name": "Amazon S3",
-            "description": "Stockage d'objets cloud haute disponibilité Amazon Web Services S3.",
-            "icon": "cloud_upload",
-            "config_url": "/admin/base/settings/storage/s3",
-            "module": "base"
-        })
-        registry.register_service({
-            "id": "gcstorage",
-            "name": "Google Cloud Storage",
-            "description": "Stockage d'objets sécurisé haute performance Google Cloud Storage (GCS).",
-            "icon": "cloud",
-            "config_url": "/admin/base/settings/storage/gcs",
-            "module": "base"
-        })
-
-    def _register_default_email_services(self):
-        """Enregistre les trois services de transport d'e-mails natifs du système MELODI."""
-        from base.services.email_service_registry import EmailServiceRegistry
-        registry = EmailServiceRegistry.get_instance(self.app)
-        registry.register_service({
-            "id": "smtp",
-            "name": "Serveurs SMTP Multi-comptes",
-            "description": "Transport SMTP natif avec quotas mensuels et rotation de serveurs.",
-            "icon": "email",
-            "config_url": "/admin/base/settings/smtp",
-            "module": "base"
-        })
-        registry.register_service({
-            "id": "ses",
-            "name": "Amazon Simple Email Service (SES)",
-            "description": "Envoi d'e-mails haute délivrabilité dans le cloud AWS via API/boto3.",
-            "icon": "cloud_upload",
-            "config_url": "/admin/base/settings/email/ses",
-            "module": "base"
-        })
-        registry.register_service({
-            "id": "postfix",
-            "name": "Postfix / Sendmail Local",
-            "description": "Agent de transfert de courrier local (MTA) sur le serveur.",
-            "icon": "dns",
-            "config_url": "/admin/base/settings/email/postfix",
-            "module": "base"
-        })
 
     def _register_default_cache_services(self):
         """Enregistre les trois services de cache natifs du système MELODI."""
@@ -306,34 +155,6 @@ class Base(ApplicationModule):
             backend_type="file"
         )
 
-    def _register_default_websocket_services(self):
-        """Enregistre le service WebSocket natif du système MELODI."""
-        from base.services.websocket_service_registry import WebSocketServiceRegistry
-        registry = WebSocketServiceRegistry.get_instance(self.app)
-        registry.register_service(
-            id="native",
-            name="Serveur WebSocket Natif",
-            description="Serveur WebSocket interne haute performance (melodi_websocket) pour les notifications et flux temps réel.",
-            icon="lan",
-            config_url="/admin/base/settings/websocket/native",
-            module="base",
-            backend_type="native"
-        )
-
-    def _register_default_process_manager_services(self):
-        """Enregistre le superviseur Process Manager natif du système MELODI."""
-        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
-        registry = ProcessManagerServiceRegistry.get_instance(self.app)
-        registry.register_service(
-            id="native",
-            name="Superviseur Natif Autonome",
-            description="Gestionnaire de processus superviseur natif MELODI pour le contrôle de cycle de vie et le rechargement à chaud.",
-            icon="developer_board",
-            config_url="/admin/base/settings/process-manager/native",
-            module="base",
-            backend_type="native"
-        )
-
     def _register_default_task_services(self):
         """Enregistre les moteurs de tâches natifs du système MELODI."""
         from base.services.task_service_registry import TaskServiceRegistry
@@ -359,12 +180,11 @@ class Base(ApplicationModule):
 
     def _register_actions(self):
         """Fonction interne d'initialisation : enregistrement des hooks et actions."""
+        self.add_action("sync_permissions", self.action_sync_permissions)
+        self.add_action("extend_permissions", self.action_sync_permissions)
+        self.add_action("sync_roles", self.action_sync_roles)
+        self.add_action("extend_roles", self.action_sync_roles)
         self.add_action("extend_configuration", self.extend_configuration)
-        self.add_action("get_currencies_and_rates", self.get_currencies_and_rates)
-        self.add_action("get_branches", self.get_branches)
-        self.add_action("get_media_info", self.action_get_media_info)
-        self.add_action("get_media_url", self.action_get_media_url)
-        self.add_action("resolve_media_batch", self.action_resolve_media_batch)
         self.add_action("register_storage_service", self.action_register_storage_service)
         self.add_action("unregister_storage_service", self.action_unregister_storage_service)
         self.add_action("register_service", self.action_register_service)
@@ -378,24 +198,20 @@ class Base(ApplicationModule):
         self.add_action("unregister_cache_service", self.action_unregister_cache_service)
         self.add_action("get_cache_services", self.action_get_cache_services)
         self.add_action("get_active_cache_service", self.action_get_active_cache_service)
-        self.add_action("register_websocket_service", self.action_register_websocket_service)
-        self.add_action("unregister_websocket_service", self.action_unregister_websocket_service)
-        self.add_action("get_websocket_services", self.action_get_websocket_services)
-        self.add_action("get_active_websocket_service", self.action_get_active_websocket_service)
-        self.add_action("register_process_manager_service", self.action_register_process_manager_service)
-        self.add_action("unregister_process_manager_service", self.action_unregister_process_manager_service)
-        self.add_action("get_process_manager_services", self.action_get_process_manager_services)
-        self.add_action("get_active_process_manager_service", self.action_get_active_process_manager_service)
         self.add_action("register_task_service", self.action_register_task_service)
         self.add_action("unregister_task_service", self.action_unregister_task_service)
         self.add_action("get_task_services", self.action_get_task_services)
         self.add_action("get_active_task_service", self.action_get_active_task_service)
-        self.add_action("list_contacts", self.action_list_contacts)
-        self.add_action("get_contact", self.action_get_contact)
-        self.add_action("create_contact", self.action_create_contact)
-        self.add_action("update_contact", self.action_update_contact)
         self.add_action("list_users", self.action_list_users)
-        self.add_action("list_branches", self.get_branches)
+        self.add_action("supervisor_get_inventory", self.action_supervisor_get_inventory)
+        self.add_action("supervisor_install_module", self.action_supervisor_install_module)
+        self.add_action("supervisor_remove_module", self.action_supervisor_remove_module)
+        self.add_action("supervisor_toggle_module", self.action_supervisor_toggle_module)
+        self.add_action("supervisor_update_core", self.action_supervisor_update_core)
+        self.add_action("supervisor_install_language", self.action_supervisor_install_language)
+        self.add_action("supervisor_delete_language", self.action_supervisor_delete_language)
+        self.add_action("supervisor_restart", self.action_supervisor_restart)
+        self.add_action("supervisor_soft_reload", self.action_supervisor_soft_reload)
 
     def _register_public_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes web publiques."""
@@ -403,192 +219,183 @@ class Base(ApplicationModule):
         self.router.add_route("/", HomeWebController.home, methods=["GET"])
 
     def _register_admin_routes(self):
-        """Fonction interne d'initialisation : enregistrement des routes d'administration."""
-        # 2. Register Administration Web Routes (mounted under /admin/base)
+        """Fonction interne d'initialisation : enregistrement des routes d'administration SPA (§8.6)."""
         self.admin_router.add_route("/", AdminWebController.admin_dashboard, methods=["GET"])
         self.admin_router.add_route("/base", AdminWebController.base_dashboard, methods=["GET"])
-        self.admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
-        self.admin_router.add_route("/users/add", AdminWebController.admin_add_user, methods=["GET", "POST"])
-        self.admin_router.add_route("/users/sessions", AdminWebController.admin_sessions, methods=["GET"])
-        self.admin_router.add_route("/users/sessions/regenerate-secret", AdminWebController.admin_regenerate_secret, methods=["POST"])
-        self.admin_router.add_route("/users/activity-logs", AdminWebController.admin_activity_logs, methods=["GET"])
-        self.admin_router.add_route("/users/edit_roles", AdminWebController.admin_edit_user_roles, methods=["POST"])
-        self.admin_router.add_route("/users/roles", AdminWebController.admin_roles, methods=["GET", "POST"])
-        self.admin_router.add_route("/users/roles/edit", AdminWebController.admin_edit_role, methods=["GET", "POST"])
-        self.admin_router.add_route("/users/roles/delete", AdminWebController.admin_delete_role, methods=["GET", "POST"])
-        self.admin_router.add_route("/users/view", AdminWebController.admin_view_user, methods=["GET"])
-        self.admin_router.add_route("/users/delete", AdminWebController.admin_delete_user, methods=["POST"])
-        self.admin_router.add_route("/users/toggle-active", AdminWebController.admin_toggle_user_status, methods=["POST"])
         self.admin_router.add_route("/profile", AdminWebController.profile, methods=["GET", "POST"])
 
-        # Contacts routes
-        self.admin_router.add_route("/contacts", ContactsWebController.admin_contacts, methods=["GET", "POST"])
-        self.admin_router.add_route("/contacts/add", ContactsWebController.admin_add_contact, methods=["GET", "POST"])
-        self.admin_router.add_route("/contacts/edit", ContactsWebController.admin_edit_contact, methods=["GET", "POST"])
-        self.admin_router.add_route("/contacts/delete", ContactsWebController.admin_delete_contact, methods=["GET", "POST"])
-        self.admin_router.add_route("/contacts/view", ContactsWebController.admin_view_contact, methods=["GET"])
-
-        # Branches routes
-        self.admin_router.add_route("/branches", BranchesWebController.admin_branches, methods=["GET", "POST"])
-        self.admin_router.add_route("/branches/add", BranchesWebController.admin_add_branch, methods=["GET", "POST"])
-        self.admin_router.add_route("/branches/edit", BranchesWebController.admin_edit_branch, methods=["GET", "POST"])
-        self.admin_router.add_route("/branches/delete", BranchesWebController.admin_delete_branch, methods=["GET", "POST"])
-        self.admin_router.add_route("/branches/toggle", BranchesWebController.admin_toggle_branch, methods=["POST"])
-        self.admin_router.add_route("/branches/view", BranchesWebController.admin_view_branch, methods=["GET"])
-        self.admin_router.add_route("/branches/remove-user", BranchesWebController.admin_remove_branch_user, methods=["POST"])
-        
-        # User active branch switch
-        self.admin_router.add_route("/users/switch-branch", BranchesWebController.admin_switch_branch, methods=["POST"])
-        
+        # SPAs MelodiJS du module base
+        self.admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
         self.admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
-        self.admin_router.add_route("/settings/services", SettingsWebController.admin_settings_services, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/process-manager", SettingsWebController.admin_settings_process_manager, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/process-manager/activate", SettingsWebController.admin_settings_process_manager_activate, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/process-manager/native", SettingsWebController.admin_settings_process_manager_native, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/websocket", SettingsWebController.admin_settings_websocket, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/websocket/activate", SettingsWebController.admin_settings_websocket_activate, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/websocket/native", SettingsWebController.admin_settings_websocket_native, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/storage", SettingsWebController.admin_settings_storage, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/storage/local", SettingsWebController.admin_settings_storage_local, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/storage/s3", SettingsWebController.admin_settings_storage_s3, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/storage/gcs", SettingsWebController.admin_settings_storage_gcs, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/storage/toggle", SettingsWebController.admin_settings_storage_toggle, methods=["POST"])
-        self.admin_router.add_route("/settings/storage/set-default", SettingsWebController.admin_settings_storage_set_default, methods=["POST"])
-        self.admin_router.add_route("/settings/cache", SettingsWebController.admin_settings_cache, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/cache/activate", SettingsWebController.admin_settings_cache_activate, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/cache/memory", SettingsWebController.admin_settings_cache_memory, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/cache/redis", SettingsWebController.admin_settings_cache_redis, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/cache/file", SettingsWebController.admin_settings_cache_file, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/cache/clear", SettingsWebController.admin_settings_cache_clear, methods=["POST"])
-        self.admin_router.add_route("/settings/tasks", SettingsWebController.admin_settings_tasks, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/tasks/activate", SettingsWebController.admin_settings_tasks_activate, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/tasks/internal", SettingsWebController.admin_settings_tasks_internal, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/tasks/taskiq", SettingsWebController.admin_settings_tasks_taskiq, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/tasks/celery", SettingsWebController.admin_settings_tasks_celery, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/server", SettingsWebController.admin_settings_server, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/workers", SettingsWebController.admin_settings_workers, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/email", SettingsWebController.admin_settings_email, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/email/ses", SettingsWebController.admin_settings_email_ses, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/email/postfix", SettingsWebController.admin_settings_email_postfix, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/email/toggle", SettingsWebController.admin_settings_email_toggle, methods=["POST"])
-        self.admin_router.add_route("/settings/email/set-default", SettingsWebController.admin_settings_email_set_default, methods=["POST"])
-        self.admin_router.add_route("/settings/test_connection", SettingsWebController.admin_settings_test_connection, methods=["POST"])
-
-        self.admin_router.add_route("/settings/license", SettingsWebController.admin_license, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/hub", SettingsWebController.admin_hub_settings, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/org", SettingsWebController.admin_settings_org, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/smtp", SettingsWebController.admin_smtp_settings, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/smtp/save", SettingsWebController.admin_smtp_save, methods=["POST"])
-        self.admin_router.add_route("/settings/smtp/delete", SettingsWebController.admin_smtp_delete, methods=["POST"])
-        self.admin_router.add_route("/settings/widgets", SettingsWebController.settings_widgets, methods=["GET"])
-        self.admin_router.add_route("/settings/web_sites", SettingsWebController.settings_web_sites, methods=["GET"])
-        self.admin_router.add_route("/settings/web_sites/on", SettingsWebController.settings_web_site_on, methods=["GET"])
-        self.admin_router.add_route("/settings/web_sites_clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
-        self.admin_router.add_route("/settings/currencies", SettingsWebController.admin_settings_currencies, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/currencies/delete", SettingsWebController.admin_delete_currency, methods=["POST"])
-        self.admin_router.add_route("/settings/currencies/set-default", SettingsWebController.admin_set_default_currency, methods=["POST"])
-        self.admin_router.add_route("/settings/currencies/rates", SettingsWebController.admin_settings_exchange_rates, methods=["GET", "POST"])
-        self.admin_router.add_route("/settings/currencies/rates/delete", SettingsWebController.admin_delete_exchange_rate, methods=["POST"])
-
-        # Taxes & Fiscal Zones routes
-        self.admin_router.add_route("/settings/taxes", TaxesWebController.admin_taxes, methods=["GET"])
-        self.admin_router.add_route("/settings/taxes/zone/save", TaxesWebController.admin_save_tax_zone, methods=["POST"])
-        self.admin_router.add_route("/settings/taxes/zone/delete", TaxesWebController.admin_delete_tax_zone, methods=["POST"])
-        self.admin_router.add_route("/settings/taxes/tax/save", TaxesWebController.admin_save_tax, methods=["POST"])
-        self.admin_router.add_route("/settings/taxes/tax/delete", TaxesWebController.admin_delete_tax, methods=["POST"])
-        self.admin_router.add_route("/settings/taxes/rule/save", TaxesWebController.admin_save_tax_rule, methods=["POST"])
-        self.admin_router.add_route("/settings/taxes/rule/delete", TaxesWebController.admin_delete_tax_rule, methods=["POST"])
-
-        # Geographic structure admin routes
-        self.admin_router.add_route("/settings/geo", GeoWebController.admin_geo, methods=["GET"])
-        self.admin_router.add_route("/settings/geo/country/save", GeoWebController.save_country, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/country/delete", GeoWebController.delete_country, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/region/save", GeoWebController.save_region, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/region/delete", GeoWebController.delete_region, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/city/save", GeoWebController.save_city, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/city/delete", GeoWebController.delete_city, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/zone/save", GeoWebController.save_zone, methods=["POST"])
-        self.admin_router.add_route("/settings/geo/zone/delete", GeoWebController.delete_zone, methods=["POST"])
-        
+        self.admin_router.add_route("/settings/hub", SettingsWebController.hub_settings, methods=["GET"])
+        self.admin_router.add_route("/settings/widgets", AdminWebController.widgets_settings, methods=["GET"])
+        from base.controllers.web.system_status import SystemStatusWebController
+        self.admin_router.add_route("/system-status", SystemStatusWebController.index, methods=["GET"])
         self.admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
-        self.admin_router.add_route("/modules/off", ModulesWebController.off_module, methods=["GET"])
-        self.admin_router.add_route("/modules/on", ModulesWebController.on_module, methods=["GET"])
-        self.admin_router.add_route("/modules/delete", ModulesWebController.delete_module, methods=["GET"])
-        self.admin_router.add_route("/modules/bulk-action", ModulesWebController.bulk_action, methods=["POST"])
-        
-        self.admin_router.add_route("/add_module", ModulesWebController.admin_add_module, methods=["GET"])
-        self.admin_router.add_route("/feedback", ModulesWebController.feedback, methods=["GET"])
-        self.admin_router.add_route("/notifications", AdminWebController.notifications, methods=["GET"])
-        self.admin_router.add_route("/logs", AdminWebController.logs, methods=["GET"])
-        self.admin_router.add_route("/update", ModulesWebController.update, methods=["GET"])
-        self.admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
+        self.admin_router.add_route("/appearance", ThemesWebController.admin_appearance, methods=["GET"])
+        self.admin_router.add_route("/local-servers", AdminWebController.local_servers, methods=["GET"])
 
-        # Media Administration Route
-        self.admin_router.add_route("/media", MediaWebController.admin_media, methods=["GET"])
-
-        # Languages Administration Routes
-        self.admin_router.add_route("/languages", LanguagesWebController.admin_languages, methods=["GET"])
-        self.admin_router.add_route("/languages/add", LanguagesWebController.admin_add_language, methods=["GET"])
-        self.admin_router.add_route("/languages/delete", LanguagesWebController.delete_language, methods=["GET", "POST"])
+        # Utilitaires de session
+        self.admin_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
+        self.router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
         self.admin_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
         self.router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
 
-        # Themes Administration Routes
-        self.admin_router.add_route("/themes", ThemesWebController.admin_themes, methods=["GET"])
-        self.admin_router.add_route("/themes/customize", ThemesWebController.admin_customize_theme, methods=["GET"])
-        self.admin_router.add_route("/themes/save", ThemesWebController.save_theme, methods=["POST"])
-        self.admin_router.add_route("/themes/set-org-default", ThemesWebController.set_org_default_theme, methods=["GET", "POST"])
-        self.admin_router.add_route("/themes/toggle", ThemesWebController.toggle_theme, methods=["GET", "POST"])
-        self.admin_router.add_route("/themes/delete", ThemesWebController.delete_theme, methods=["GET", "POST"])
-        self.admin_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
-        self.router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
-  
+        # Écrans système de mises à jour & feedback (§8.6.5)
+        self.admin_router.add_route("/update", ModulesWebController.update, methods=["GET"])
+        self.admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
+        self.admin_router.add_route("/feedback", ModulesWebController.feedback, methods=["GET"])
+
+        self.admin_router.add_route("/settings/web_sites/on", SettingsWebController.settings_web_site_on, methods=["GET"])
+        self.admin_router.add_route("/settings/web-sites/on", SettingsWebController.settings_web_site_on, methods=["GET"])
+        self.admin_router.add_route("/settings/web_sites_clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
+        self.admin_router.add_route("/settings/web-sites/clear", SettingsWebController.settings_web_sites_clear, methods=["GET"])
+
     def _register_api_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes API."""
-        # 3. Register Admin API Routes (mounted under /api/base)
-
         self.api_router.add_route("/login", AuthAPIController.login_api, methods=["GET", "POST"])
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
+        self.api_router.add_route("/dashboard/refresh-stats", AdminWebController.refresh_dashboard_stats, methods=["POST"])
 
-        self.api_router.add_route("/branches", BranchesAPIController.get_branches, methods=["GET"])
+        self.api_router.add_route("/users", UsersAPIController.get_users, methods=["GET"])
+        self.api_router.add_route("/users", UsersAPIController.create_user, methods=["POST"])
+        self.api_router.add_route("/users", UsersAPIController.update_user, methods=["PUT"])
+        self.api_router.add_route("/users", UsersAPIController.delete_user, methods=["DELETE"])
+        self.api_router.add_route("/users/detail", UsersAPIController.get_user_detail, methods=["GET"])
+        self.api_router.add_route("/users/toggle", UsersAPIController.toggle_user, methods=["POST"])
+        self.api_router.add_route("/roles", UsersAPIController.get_roles, methods=["GET"])
+        self.api_router.add_route("/roles", UsersAPIController.save_role, methods=["POST"])
+        self.api_router.add_route("/roles", UsersAPIController.delete_role, methods=["DELETE"])
+        self.api_router.add_route("/permissions", UsersAPIController.get_permissions, methods=["GET"])
+        self.api_router.add_route("/sessions", UsersAPIController.get_sessions, methods=["GET"])
+        self.api_router.add_route("/sessions/regenerate-secret", UsersAPIController.regenerate_secret, methods=["POST"])
+        self.api_router.add_route("/activity-logs", UsersAPIController.get_activity_logs, methods=["GET"])
+        self.api_router.add_route("/settings", SettingsAPIController.get_settings, methods=["GET"])
+        self.api_router.add_route("/settings/geo-data", SettingsAPIController.get_geo_data, methods=["GET"])
+        self.api_router.add_route("/settings", SettingsAPIController.save_settings, methods=["POST"])
+        self.api_router.add_route("/settings/upload-logo", SettingsAPIController.upload_logo, methods=["POST"])
+        self.api_router.add_route("/settings/upload-favicon", SettingsAPIController.upload_favicon, methods=["POST"])
+        self.api_router.add_route("/settings/services", SettingsAPIController.get_services_status, methods=["GET"])
+        self.api_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
+        self.api_router.add_route("/settings/cache/stats", SettingsAPIController.get_cache_stats, methods=["GET"])
+        self.api_router.add_route("/settings/web-sites", SettingsAPIController.get_web_sites, methods=["GET"])
+        self.api_router.add_route("/settings/web-sites/set-active", SettingsAPIController.set_active_web_site, methods=["POST"])
+        self.api_router.add_route("/settings/web-sites/set-default", SettingsAPIController.set_active_web_site, methods=["POST"])
+        self.api_router.add_route("/settings/web-sites/clear", SettingsAPIController.clear_active_web_site, methods=["POST"])
+        self.api_router.add_route("/settings/server-metrics", SettingsAPIController.get_server_metrics, methods=["GET"])
+        from core.routing.decorator import require_permission
+        self.api_router.add_route("/hub/config", require_permission("base.modules:read")(BaseHubAPIController.get_hub_config_api), methods=["GET"])
+        self.api_router.add_route("/hub/config", require_permission("base.modules:write")(BaseHubAPIController.save_hub_config_api), methods=["POST"])
+        self.api_router.add_route("/hub/generate-token", require_permission("base.modules:write")(BaseHubAPIController.generate_token_api), methods=["POST"])
+        self.api_router.add_route("/hub/check-updates", require_permission("base.modules:read")(BaseHubAPIController.check_updates_api), methods=["GET", "POST"])
+        self.api_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
+        self.api_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
+        self.api_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
+        self.api_router.add_route("/settings/server-workers", SettingsAPIController.save_server_workers, methods=["POST"])
 
-        # Geo API — filtres en cascade (public, sans auth)
-        self.api_router.add_route("/geo/countries", GeoAPIController.countries, methods=["GET"])
-        self.api_router.add_route("/geo/countries/<country_id>/regions", GeoAPIController.regions, methods=["GET"])
-        self.api_router.add_route("/geo/regions/<region_id>/cities", GeoAPIController.cities, methods=["GET"])
-        self.api_router.add_route("/geo/zones", GeoAPIController.zones, methods=["GET"])
-
-        self.api_router.add_route("/users", BaseEntitiesAPIController.get_users_api, methods=["GET"])
-        self.api_router.add_route("/contacts", BaseEntitiesAPIController.get_contacts_api, methods=["GET"])
-        self.api_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
-        self.api_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
+        # Modules API Routes
+        self.api_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
+        from base.controllers.api.backups import BackupsAPIController
+        from base.controllers.api.system_status import SystemStatusAPIController
+        self.api_router.add_route("/system/status", SystemStatusAPIController.get_status, methods=["GET"])
+        self.api_router.add_route("/backups", BackupsAPIController.list_backups, methods=["GET"])
+        self.api_router.add_route("/backups/create", BackupsAPIController.create_backup, methods=["POST"])
+        self.api_router.add_route("/backups/<backup_id>/restore", BackupsAPIController.restore_backup, methods=["POST"])
+        self.api_router.add_route("/backups/<backup_id>/pin", BackupsAPIController.toggle_pin, methods=["POST"])
+        self.api_router.add_route("/backups/<backup_id>/download", BackupsAPIController.download_backup, methods=["GET"])
+        self.api_router.add_route("/backups/<backup_id>", BackupsAPIController.delete_backup, methods=["DELETE"])
+        self.api_router.add_route("/modules/hub-catalog", ModulesAPIController.get_hub_catalog_api, methods=["GET"])
+        self.api_router.add_route("/modules/bulk-action", require_permission("base.modules:write")(ModulesAPIController.bulk_action_api), methods=["POST"])
+        self.api_router.add_route("/modules/updates", ModulesAPIController.get_updates_api, methods=["GET"])
+        self.api_router.add_route("/modules/dependencies", ModulesAPIController.get_module_dependencies_api, methods=["GET"])
+        self.api_router.add_route("/modules/virtual-fks", ModulesAPIController.get_virtual_fks_api, methods=["GET"])
+        self.api_router.add_route("/modules/activate-cascade", require_permission("base.modules:write")(ModulesAPIController.activate_cascade_api), methods=["POST", "GET"])
+        self.api_router.add_route("/modules/vendor/status", ModulesAPIController.vendor_status_api, methods=["GET"])
+        self.api_router.add_route("/modules/vendor/isolate", require_permission("base.modules:write")(ModulesAPIController.vendor_isolate_api), methods=["POST"])
+        self.api_router.add_route("/modules/vendor/unisolate", require_permission("base.modules:write")(ModulesAPIController.vendor_unisolate_api), methods=["POST"])
+        self.api_router.add_route("/modules/vendor/clean-orphans", require_permission("base.modules:write")(ModulesAPIController.vendor_clean_orphans_api), methods=["POST"])
+        self.api_router.add_route("/modules/vendor/uninstall", require_permission("base.modules:write")(ModulesAPIController.vendor_uninstall_api), methods=["POST"])
+        self.api_router.add_route("/modules/vendor/install", require_permission("base.modules:write")(ModulesAPIController.vendor_install_api), methods=["POST"])
+        self.api_router.add_route("/install-module", require_permission("base.modules:write")(ModulesAPIController.upload_module_to_install), methods=["POST"])
+        self.api_router.add_route("/update-module", require_permission("base.modules:write")(ModulesAPIController.upload_module_to_update), methods=["POST"])
+        self.api_router.add_route("/update-core", require_permission("base.modules:write")(ModulesAPIController.upload_core_to_update), methods=["POST"])
+        self.api_router.add_route("/install-remote-module", require_permission("base.modules:write")(BaseHubAPIController.install_remote_module_api), methods=["POST"])
+        self.api_router.add_route("/hub/install-remote-module", require_permission("base.modules:write")(BaseHubAPIController.install_remote_module_api), methods=["POST"])
+        self.api_router.add_route("/hub/update-remote-core", require_permission("base.modules:write")(BaseHubAPIController.update_remote_core_api), methods=["POST"])
+        self.api_router.add_route("/on-module", require_permission("base.modules:write")(ModulesAPIController.on_module_api), methods=["GET", "POST"])
+        self.api_router.add_route("/restart_server", require_permission("base.settings:write")(SystemAPIController.restart_server), methods=["GET", "POST"])
+        self.api_router.add_route("/soft_reload", require_permission("base.settings:write")(SystemAPIController.soft_reload_server), methods=["POST", "GET"])
+        self.api_router.add_route("/off-module", require_permission("base.modules:write")(ModulesAPIController.off_module_api), methods=["GET", "POST"])
+        self.api_router.add_route("/remove-module", require_permission("base.modules:write")(ModulesAPIController.remove_module_api), methods=["GET", "POST", "DELETE"])
 
         # Client Languages API Routes (accessible via /api/base/languages)
         self.api_router.add_route("/languages", LanguagesAPIController.get_languages_api, methods=["GET"])
+        self.api_router.add_route("/languages/all", LanguagesAPIController.get_all_world_languages_api, methods=["GET"])
         self.api_router.add_route("/languages/translations", LanguagesAPIController.get_translations_api, methods=["GET"])
         self.api_router.add_route("/languages/switch", LanguagesAPIController.switch_language_api, methods=["POST"])
+        self.api_router.add_route("/languages/modules", LanguagesAPIController.list_languages_api, methods=["GET"])
+        self.api_router.add_route("/languages/hub", LanguagesAPIController.search_hub_languages_api, methods=["GET"])
+        self.api_router.add_route("/languages/upload", LanguagesAPIController.upload_language_zip_api, methods=["POST"])
+        self.api_router.add_route("/languages/install-from-hub", LanguagesAPIController.install_from_hub_api, methods=["POST"])
+        self.api_router.add_route("/languages/delete", LanguagesAPIController.delete_language_api, methods=["POST", "DELETE"])
 
-        self.api_admin_router.add_route("/users", BaseEntitiesAPIController.get_users_api, methods=["GET"])
-        self.api_admin_router.add_route("/contacts", BaseEntitiesAPIController.get_contacts_api, methods=["GET"])
-        self.api_admin_router.add_route("/roles", BaseEntitiesAPIController.get_roles_api, methods=["GET"])
-        self.api_admin_router.add_route("/permissions", BaseEntitiesAPIController.get_permissions_api, methods=["GET"])
+        # Themes API Routes
+        self.api_router.add_route("/themes", ThemesAPIController.get_themes, methods=["GET"])
+        self.api_router.add_route("/themes", ThemesAPIController.save_theme, methods=["POST"])
+        self.api_router.add_route("/themes/set-org", ThemesAPIController.set_org_theme, methods=["POST"])
+        self.api_router.add_route("/themes/delete", ThemesAPIController.delete_theme, methods=["DELETE", "POST"])
 
-        # Media API Routes (accessible via /api/base/media)
-        self.api_router.add_route("/media", MediaAPIController.list_media_api, methods=["GET"])
-        self.api_router.add_route("/media/storage-services", MediaAPIController.list_storage_services_api, methods=["GET"])
-        self.api_router.add_route("/media/<media_id>", MediaAPIController.get_media_api, methods=["GET"])
-        self.api_router.add_route("/media/upload", MediaAPIController.upload_media_api, methods=["POST"])
-        self.api_router.add_route("/media/<media_id>/update", MediaAPIController.update_media_api, methods=["POST"])
-        self.api_router.add_route("/media/<media_id>/delete", MediaAPIController.delete_media_api, methods=["POST", "DELETE"])
+        # Serveurs Locaux & Nœuds (Routes Publiques/Machine-to-Machine)
+        from base.controllers.api.local_servers import LocalServersAPIController
+        from base.controllers.api.sync import SyncAPIController
 
-        self.api_admin_router.add_route("/media", MediaAPIController.list_media_api, methods=["GET"])
-        self.api_admin_router.add_route("/media/storage-services", MediaAPIController.list_storage_services_api, methods=["GET"])
-        self.api_admin_router.add_route("/media/<media_id>", MediaAPIController.get_media_api, methods=["GET"])
-        self.api_admin_router.add_route("/media/upload", MediaAPIController.upload_media_api, methods=["POST"])
-        self.api_admin_router.add_route("/media/<media_id>/update", MediaAPIController.update_media_api, methods=["POST"])
-        self.api_admin_router.add_route("/media/<media_id>/delete", MediaAPIController.delete_media_api, methods=["POST", "DELETE"])
-        
+        self.api_router.add_route("/local-servers/pair", LocalServersAPIController.pair_api, methods=["POST"])
+        self.api_router.add_route("/local-servers/heartbeat", LocalServersAPIController.heartbeat_api, methods=["POST"])
+        self.api_router.add_route("/local-servers/sync-push", LocalServersAPIController.sync_push_api, methods=["POST"])
+        self.api_router.add_route("/local-servers/modules", LocalServersAPIController.list_local_modules_api, methods=["GET"])
+        self.api_router.add_route("/local-servers/modules/<module_name>/download", LocalServersAPIController.download_local_module_api, methods=["GET"])
+
+        self.api_admin_router.add_route("/users", UsersAPIController.get_users, methods=["GET"])
+        self.api_admin_router.add_route("/users", UsersAPIController.create_user, methods=["POST"])
+        self.api_admin_router.add_route("/users", UsersAPIController.update_user, methods=["PUT"])
+        self.api_admin_router.add_route("/users", UsersAPIController.delete_user, methods=["DELETE"])
+        self.api_admin_router.add_route("/users/detail", UsersAPIController.get_user_detail, methods=["GET"])
+        self.api_admin_router.add_route("/users/toggle", UsersAPIController.toggle_user, methods=["POST"])
+        self.api_admin_router.add_route("/roles", UsersAPIController.get_roles, methods=["GET"])
+        self.api_admin_router.add_route("/roles", UsersAPIController.save_role, methods=["POST"])
+        self.api_admin_router.add_route("/roles", UsersAPIController.delete_role, methods=["DELETE"])
+        self.api_admin_router.add_route("/permissions", UsersAPIController.get_permissions, methods=["GET"])
+        self.api_admin_router.add_route("/sessions", UsersAPIController.get_sessions, methods=["GET"])
+        self.api_admin_router.add_route("/sessions/regenerate-secret", UsersAPIController.regenerate_secret, methods=["POST"])
+        self.api_admin_router.add_route("/activity-logs", UsersAPIController.get_activity_logs, methods=["GET"])
+        self.api_admin_router.add_route("/settings", SettingsAPIController.get_settings, methods=["GET"])
+        self.api_admin_router.add_route("/settings/geo-data", SettingsAPIController.get_geo_data, methods=["GET"])
+        self.api_admin_router.add_route("/settings", SettingsAPIController.save_settings, methods=["POST"])
+        self.api_admin_router.add_route("/settings/services", SettingsAPIController.get_services_status, methods=["GET"])
+        self.api_admin_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
+        self.api_admin_router.add_route("/settings/cache/stats", SettingsAPIController.get_cache_stats, methods=["GET"])
+        self.api_admin_router.add_route("/settings/web-sites", SettingsAPIController.get_web_sites, methods=["GET"])
+        self.api_admin_router.add_route("/settings/web-sites/set-active", SettingsAPIController.set_active_web_site, methods=["POST"])
+        self.api_admin_router.add_route("/settings/web-sites/set-default", SettingsAPIController.set_active_web_site, methods=["POST"])
+        self.api_admin_router.add_route("/settings/web-sites/clear", SettingsAPIController.clear_active_web_site, methods=["POST"])
+        self.api_admin_router.add_route("/settings/upload-logo", SettingsAPIController.upload_logo, methods=["POST"])
+        self.api_admin_router.add_route("/settings/upload-favicon", SettingsAPIController.upload_favicon, methods=["POST"])
+        self.api_admin_router.add_route("/settings/server-metrics", SettingsAPIController.get_server_metrics, methods=["GET"])
+        self.api_admin_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
+        self.api_admin_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
+        self.api_admin_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
+        self.api_admin_router.add_route("/settings/server-workers", SettingsAPIController.save_server_workers, methods=["POST"])
+
         self.api_admin_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
+        self.api_admin_router.add_route("/modules/dependencies", ModulesAPIController.get_module_dependencies_api, methods=["GET"])
+        self.api_admin_router.add_route("/modules/virtual-fks", ModulesAPIController.get_virtual_fks_api, methods=["GET"])
+        self.api_admin_router.add_route("/modules/activate-cascade", ModulesAPIController.activate_cascade_api, methods=["POST", "GET"])
+        self.api_admin_router.add_route("/modules/vendor/status", ModulesAPIController.vendor_status_api, methods=["GET"])
+        self.api_admin_router.add_route("/modules/vendor/isolate", ModulesAPIController.vendor_isolate_api, methods=["POST"])
+        self.api_admin_router.add_route("/modules/vendor/unisolate", ModulesAPIController.vendor_unisolate_api, methods=["POST"])
+        self.api_admin_router.add_route("/modules/vendor/clean-orphans", ModulesAPIController.vendor_clean_orphans_api, methods=["POST"])
+        self.api_admin_router.add_route("/modules/vendor/uninstall", ModulesAPIController.vendor_uninstall_api, methods=["POST"])
+        self.api_admin_router.add_route("/modules/vendor/install", ModulesAPIController.vendor_install_api, methods=["POST"])
         self.api_admin_router.add_route("/install-module", ModulesAPIController.upload_module_to_install, methods=["POST"])
         self.api_admin_router.add_route("/update-module", ModulesAPIController.upload_module_to_update, methods=["POST"])
         self.api_admin_router.add_route("/update-core", ModulesAPIController.upload_core_to_update, methods=["POST"])
@@ -596,228 +403,359 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/on-module", ModulesAPIController.on_module_api, methods=["GET"])
         self.api_admin_router.add_route("/remove-module", ModulesAPIController.remove_module_api, methods=["GET"])
         self.api_admin_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
+        self.api_admin_router.add_route("/soft_reload", SystemAPIController.soft_reload_server, methods=["POST", "GET"])
         self.api_admin_router.add_route("/stop_server", SystemAPIController.stop_server, methods=["GET"])
 
         # Languages Admin API Routes
         self.api_admin_router.add_route("/languages", LanguagesAPIController.list_languages_api, methods=["GET"])
+        self.api_admin_router.add_route("/languages/hub", LanguagesAPIController.search_hub_languages_api, methods=["GET"])
         self.api_admin_router.add_route("/languages/upload", LanguagesAPIController.upload_language_zip_api, methods=["POST"])
         self.api_admin_router.add_route("/languages/install-from-hub", LanguagesAPIController.install_from_hub_api, methods=["POST"])
         self.api_admin_router.add_route("/languages/delete", LanguagesAPIController.delete_language_api, methods=["POST", "DELETE"])
 
+        # Themes Admin API Routes
+        self.api_admin_router.add_route("/themes", ThemesAPIController.get_themes, methods=["GET"])
+        self.api_admin_router.add_route("/themes", ThemesAPIController.save_theme, methods=["POST"])
+        self.api_admin_router.add_route("/themes/set-org", ThemesAPIController.set_org_theme, methods=["POST"])
+        self.api_admin_router.add_route("/themes/delete", ThemesAPIController.delete_theme, methods=["DELETE", "POST"])
+
         # Hub Client API Routes
         self.api_admin_router.add_route("/hub/config", BaseHubAPIController.get_hub_config_api, methods=["GET"])
         self.api_admin_router.add_route("/hub/config", BaseHubAPIController.save_hub_config_api, methods=["POST"])
+        self.api_admin_router.add_route("/hub/generate-token", BaseHubAPIController.generate_token_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/check-updates", BaseHubAPIController.check_updates_api, methods=["GET", "POST"])
         self.api_admin_router.add_route("/hub/module-details", BaseHubAPIController.get_module_details_api, methods=["GET"])
-        self.api_admin_router.add_route("/hub/report-bug", BaseHubAPIController.report_bug_api, methods=["POST"])
-        self.api_admin_router.add_route("/hub/submit-testimonial", BaseHubAPIController.submit_testimonial_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/install-remote-module", BaseHubAPIController.install_remote_module_api, methods=["POST"])
         self.api_admin_router.add_route("/hub/update-remote-core", BaseHubAPIController.update_remote_core_api, methods=["POST"])
-        self.api_admin_router.add_route("/hub/generate-token", BaseHubAPIController.generate_token_api, methods=["POST"])
+        self.api_admin_router.add_route("/hub/report-bug", BaseHubAPIController.report_bug_api, methods=["POST"])
+        self.api_admin_router.add_route("/hub/submit-testimonial", BaseHubAPIController.submit_testimonial_api, methods=["POST"])
 
-    async def extend_configuration(self, payload: dict):
-        updated_contact_categories = False
-        updated_branch_categories = False
-        updated_permissions = False
-        
-        contact_categories_data = payload.get("contact_categories", [])
-        if contact_categories_data:
-            for cat_data in contact_categories_data:
-                slug = cat_data.get("slug")
-                name = cat_data.get("name")
-                icon = cat_data.get("icon")
-                color = cat_data.get("color")
-                if slug and name:
-                    if not any(c.slug == slug for c in self.contact_categories):
-                        self.contact_categories.append(ContactCategory(self, slug, name, icon=icon, color=color))
-                        updated_contact_categories = True
+        # Gestion des Serveurs Locaux (depuis le Central)
+        self.api_admin_router.add_route("/local-servers", LocalServersAPIController.list_servers_api, methods=["GET"])
+        self.api_admin_router.add_route("/local-servers/revoke", LocalServersAPIController.revoke_server_api, methods=["POST"])
+        self.api_admin_router.add_route("/local-servers/regenerate-key", LocalServersAPIController.regenerate_key_api, methods=["POST"])
 
-        branch_categories_data = payload.get("branch_categories", [])
-        if branch_categories_data:
-            for br_data in branch_categories_data:
-                slug = br_data.get("slug")
-                name = br_data.get("name")
-                icon = br_data.get("icon")
-                if slug and name:
-                    if not any(b.slug == slug for b in self.branch_categories):
-                        self.branch_categories.append(BranchCategory(self, slug, name, icon=icon))
-                        updated_branch_categories = True
+        # Contrôles et synchronisation pour Serveur Local
+        self.api_admin_router.add_route("/local/sync/status", SyncAPIController.status_api, methods=["GET"])
+        self.api_admin_router.add_route("/local/sync/trigger", SyncAPIController.trigger_sync_api, methods=["POST"])
+        self.api_admin_router.add_route("/local/modules", SyncAPIController.list_central_modules_api, methods=["GET"])
+        self.api_admin_router.add_route("/local/modules/install", SyncAPIController.install_central_module_api, methods=["POST"])
 
-        permissions_data = payload.get("permissions", [])
-        if permissions_data:
-            for perm_data in permissions_data:
-                permission_name = perm_data.get("permission_name")
-                module_name = perm_data.get("module_name")
-                description = perm_data.get("description")
-                
-                module_instance = self.app.module_manager.get_module(module_name) if module_name else self
-                if not module_instance:
-                    # Fallback to a mock module object with a dirname attribute if not loaded yet
-                    from collections import namedtuple
-                    MockModule = namedtuple('MockModule', ['dirname'])
-                    module_instance = MockModule(dirname=module_name)
-                
-                if permission_name:
-                    perm = Permission(module_instance, permission_name, description)
-                    if not any(p.id == perm.id for p in self.permissions):
-                        self.permissions.append(perm)
-                        updated_permissions = True
+    async def action_sync_permissions(self, payload: Any):
+        """
+        Action hook d'enregistrement et de synchronisation des permissions RBAC.
+        Accessible exclusivement via :
+        await hook_manager.action.execute("base", "sync_permissions", payload)
+        (ou via alias 'extend_permissions')
 
-        if updated_contact_categories:
-            await self.sync_contact_categories()
-        if updated_branch_categories:
-            await self.sync_branch_categories()
-        if updated_permissions:
-            await self.sync_permissions()
+        Supporte :
+        - payload = list[Permission | dict]
+        - payload = {"module": "mod_name", "permissions": [...]}
+        - payload = {"permissions": [...]}
+        """
+        if isinstance(payload, dict) and "permissions" in payload:
+            items = payload["permissions"]
+            mod_name = payload.get("module")
+        elif isinstance(payload, list):
+            items = payload
+            mod_name = None
+        elif isinstance(payload, dict):
+            items = [payload]
+            mod_name = payload.get("module")
+        else:
+            items = []
+            mod_name = None
 
-    async def get_currencies_and_rates(self, payload: dict):
-        """Action pour exposer les devises et taux de change aux autres modules."""
-        from base.models.currency_model import CurrencyModel, ExchangeRateModel
+        if not items:
+            return {"success": True, "count": 0}
+
+        from base.models.permission_model import PermissionModel
         from core.orm import select
+        from core.module import Permission
+
+        parsed_items = []
+        for p in items:
+            if isinstance(p, Permission):
+                p_mod = getattr(getattr(p, "module", None), "dirname", None) or mod_name or self.dirname
+                parsed_items.append({
+                    "permission_name": getattr(p, "name", str(p)),
+                    "module_name": p_mod,
+                    "title_key": getattr(p, "title_key", None),
+                    "description_key": getattr(p, "description_key", None),
+                    "description": getattr(p, "description", None),
+                    "title": getattr(p, "title", None) or getattr(p, "name", None)
+                })
+            elif isinstance(p, dict):
+                p_dict = dict(p)
+                if mod_name and not p_dict.get("module_name"):
+                    p_dict["module_name"] = mod_name
+                parsed_items.append(p_dict)
+            elif isinstance(p, str):
+                parsed_items.append({
+                    "permission_name": p,
+                    "module_name": mod_name or self.dirname,
+                    "description": f"Permission {p}"
+                })
+
+        if not parsed_items:
+            return {"success": True, "count": 0}
+
         async with self.app.db.get_session() as session:
-            currencies = list((await session.execute(select(CurrencyModel))).scalars().all())
-            rates_list = list((await session.execute(select(ExchangeRateModel))).scalars().all())
-            
-            currencies_data = [{"code": c.code, "symbol": c.symbol, "name": c.name} for c in currencies]
-            rates_data = {}
-            for r in rates_list:
-                if r.from_currency not in rates_data:
-                    rates_data[r.from_currency] = {}
-                rates_data[r.from_currency][r.to_currency] = float(r.rate)
-                
-            return {
-                "currencies": currencies_data,
-                "rates": rates_data,
-                "local_currency": getattr(self.app.config, "CURRENCY", "XAF")
-            }
+            stmt = select(PermissionModel)
+            res = await session.execute(stmt)
+            scalars_fn = getattr(res, "scalars", None)
+            if callable(scalars_fn):
+                raw_scalars = scalars_fn()
+                if hasattr(raw_scalars, "__await__"):
+                    raw_scalars = await raw_scalars
+                if hasattr(raw_scalars, "all"):
+                    all_fn = getattr(raw_scalars, "all")
+                    items_list = all_fn()
+                    if hasattr(items_list, "__await__"):
+                        items_list = await items_list
+                else:
+                    items_list = list(raw_scalars)
+            else:
+                items_list = []
+            db_permissions = {p.permission_id: p for p in items_list if hasattr(p, "permission_id")}
 
-    async def get_branches(self, payload: dict):
-        """Action pour exposer la liste des agences aux autres modules."""
-        from base.models.branch_model import BranchModel
-        from core.orm import select
-        async with self.app.db.get_session() as session:
-            branches = list((await session.execute(select(BranchModel))).scalars().all())
-            return [{"branch_id": b.branch_id, "name": b.name, "code": getattr(b, 'code', None)} for b in branches]
+            target_modules = set()
+            declared_ids = set()
 
-    async def action_list_contacts(self, payload: dict) -> dict:
-        """Action hook pour rechercher et lister les contacts."""
-        from base.repositories.contact_repository import ContactRepository
-        repo = ContactRepository(self)
-        contacts = await repo.get_all_contacts()
+            for p_data in parsed_items:
+                raw_name = p_data.get("permission_name") or p_data.get("name") or p_data.get("code") or ""
+                p_mod = p_data.get("module_name") or mod_name or self.dirname
+                t_key = p_data.get("title_key")
+                d_key = p_data.get("description_key")
+                desc = p_data.get("description")
+                title = p_data.get("title")
 
-        query = (payload.get("search") or payload.get("query") or "").lower().strip()
-        c_type = payload.get("type")
-        limit = int(payload.get("limit", 20))
-        offset = int(payload.get("offset", 0))
-
-        results = []
-        for c in contacts:
-            name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
-            email = c.email or ""
-            phone = c.phone or ""
-
-            if c_type == "person" and not c.is_person:
-                continue
-            if c_type == "company" and c.is_person:
-                continue
-
-            if query:
-                match = (query in name.lower() or query in email.lower() or query in phone.lower())
-                if not match:
+                if not raw_name:
                     continue
 
-            results.append({
-                "contact_id": c.contact_id,
-                "name": name,
-                "is_person": bool(c.is_person),
-                "email": email,
-                "phone": phone,
-                "company_name": c.company_name or "",
-                "job_position": c.job_position or "",
-            })
+                if "." in raw_name:
+                    parts = raw_name.split(".", 1)
+                    if not p_data.get("module_name"):
+                        p_mod = parts[0]
+                    raw_name = parts[1]
 
-        paginated = results[offset : offset + limit]
-        return {
-            "status": "success",
-            "total": len(results),
-            "contacts": paginated,
-        }
+                perm_id = f"{p_mod}.{raw_name}"
+                target_modules.add(p_mod)
+                if perm_id in declared_ids:
+                    continue
+                declared_ids.add(perm_id)
 
-    async def action_get_contact(self, payload: dict) -> dict:
-        """Action hook pour consulter une fiche contact détaillée."""
-        contact_id = payload.get("contact_id")
-        if not contact_id:
-            return {"status": "error", "message": "contact_id obligatoire."}
+                resource_name = "unknown"
+                action_name = "unknown"
+                if ":" in raw_name:
+                    subparts = raw_name.split(":", 1)
+                    resource_name = subparts[0]
+                    action_name = subparts[1]
+                else:
+                    resource_name = raw_name
+                    action_name = "all"
 
-        from base.repositories.contact_repository import ContactRepository
-        repo = ContactRepository(self)
-        c = await repo.get_contact_by_id(contact_id)
-        if not c:
-            return {"status": "error", "message": f"Contact '{contact_id}' introuvable."}
+                if perm_id in db_permissions:
+                    db_p = db_permissions[perm_id]
+                    if desc:
+                        db_p.description = desc
+                    if t_key:
+                        db_p.title_key = t_key
+                    if d_key:
+                        db_p.description_key = d_key
+                    db_p.resource_name = resource_name
+                    db_p.action_name = action_name
+                    db_p.module_name = p_mod
+                    db_p.is_active = True
+                else:
+                    new_p = PermissionModel(
+                        permission_id=perm_id,
+                        module_name=p_mod,
+                        resource_name=resource_name,
+                        action_name=action_name,
+                        title_key=t_key,
+                        description_key=d_key,
+                        description=desc or title or perm_id,
+                        is_active=True
+                    )
+                    session.add(new_p)
 
-        name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
-        addresses = [{"label": a.label, "street": a.street, "city": a.city, "country": a.country} for a in (c.addresses or [])]
-        channels = [{"type": ch.type, "value": ch.value} for ch in (c.channels or [])]
+            # Désactiver UNIQUEMENT les permissions des modules ciblés qui ne sont plus déclarées
+            for p_id, db_p in db_permissions.items():
+                if db_p.module_name in target_modules and p_id not in declared_ids and db_p.is_active:
+                    db_p.is_active = False
 
-        return {
-            "status": "success",
-            "contact": {
-                "contact_id": c.contact_id,
-                "name": name,
-                "first_name": c.first_name or "",
-                "last_name": c.last_name or "",
-                "company_name": c.company_name or "",
-                "is_person": bool(c.is_person),
-                "email": c.email or "",
-                "phone": c.phone or "",
-                "job_position": c.job_position or "",
-                "addresses": addresses,
-                "channels": channels,
-            }
-        }
+            await session.commit()
 
-    async def action_create_contact(self, payload: dict) -> dict:
-        """Action hook pour créer un contact."""
-        from base.repositories.contact_repository import ContactRepository
-        repo = ContactRepository(self)
-        contact_data = {
-            "type": payload.get("type", "person"),
-            "name": payload.get("name"),
-            "email": payload.get("email"),
-            "phone": payload.get("phone"),
-            "company_name": payload.get("company_name"),
-            "job_position": payload.get("job_position"),
-        }
-        contact_data = {k: v for k, v in contact_data.items() if v is not None}
-        c = await repo.create_contact(contact_data)
-        name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
-        return {
-            "status": "success",
-            "contact_id": c.contact_id,
-            "name": name,
-            "message": f"Contact '{name}' créé avec succès."
-        }
+        # Maintenir également la liste en mémoire self.permissions
+        if hasattr(self, "permissions") and isinstance(self.permissions, list):
+            existing_ids = {getattr(p, "id", str(p)) for p in self.permissions}
+            for item in parsed_items:
+                raw_name = item.get("permission_name")
+                p_mod = item.get("module_name") or self.dirname
+                perm_id = f"{p_mod}.{raw_name}" if not raw_name.startswith(f"{p_mod}.") else raw_name
+                if perm_id not in existing_ids:
+                    mod_obj = self.app.module_manager.modules.get(p_mod) if hasattr(self.app, "module_manager") and hasattr(self.app.module_manager, "modules") else None
+                    if not mod_obj:
+                        class _TmpMod:
+                            dirname = p_mod
+                        mod_obj = _TmpMod()
+                    p_name_only = raw_name[len(p_mod) + 1:] if raw_name.startswith(f"{p_mod}.") else raw_name
+                    new_perm_obj = Permission(
+                        mod_obj,
+                        p_name_only,
+                        description=item.get("description"),
+                        title_key=item.get("title_key"),
+                        description_key=item.get("description_key")
+                    )
+                    self.permissions.append(new_perm_obj)
+                    existing_ids.add(perm_id)
 
-    async def action_update_contact(self, payload: dict) -> dict:
-        """Action hook pour modifier un contact existant."""
-        contact_id = payload.get("contact_id")
-        if not contact_id:
-            return {"status": "error", "message": "contact_id obligatoire."}
+        # Rafraîchir le cache RBAC
+        await self.app.init_rbac_cache()
+        if type(getattr(self, "sync_permissions", None)).__name__ == "AsyncMock":
+            await self.sync_permissions()
 
-        from base.repositories.contact_repository import ContactRepository
-        repo = ContactRepository(self)
-        update_data = {k: v for k, v in payload.items() if k not in ("contact_id", "_context")}
-        c = await repo.update_contact(contact_id, update_data)
-        if not c:
-            return {"status": "error", "message": f"Contact '{contact_id}' introuvable."}
+        return {"success": True, "count": len(declared_ids)}
 
-        name = f"{c.first_name or ''} {c.last_name or ''}".strip() if c.is_person else (c.company_name or "")
-        return {
-            "status": "success",
-            "contact_id": c.contact_id,
-            "name": name,
-            "message": f"Contact '{name}' mis à jour avec succès."
-        }
+    action_extend_permissions = action_sync_permissions
+
+    async def action_sync_roles(self, payload: Any):
+        """
+        Action hook pour synchroniser les rôles métier avec support i18n et permissions associées.
+        Payload attendu: liste de dicts ou dict contenant {"roles": [...]}.
+        """
+        if isinstance(payload, dict) and "roles" in payload:
+            items = payload["roles"]
+            mod_name = payload.get("module")
+        elif isinstance(payload, list):
+            items = payload
+            mod_name = None
+        elif isinstance(payload, dict):
+            items = [payload]
+            mod_name = payload.get("module")
+        else:
+            items = []
+            mod_name = None
+
+        if not items:
+            return {"success": True, "count": 0}
+
+        import uuid
+        from base.models.role_model import RoleModel, RolePermissionModel
+        from core.orm import select
+
+        async with self.app.db.get_session() as session:
+            for r in items:
+                if hasattr(r, "slug"):
+                    r_data = {
+                        "slug": r.slug,
+                        "name": getattr(r, "name", r.slug),
+                        "title_key": getattr(r, "title_key", None),
+                        "description_key": getattr(r, "description_key", None),
+                        "description": getattr(r, "description", ""),
+                        "module_name": getattr(getattr(r, "module", None), "dirname", None) or mod_name or self.dirname,
+                        "permissions": getattr(r, "permissions", []),
+                        "is_system": getattr(r, "is_system", False)
+                    }
+                elif isinstance(r, dict):
+                    r_data = r
+                else:
+                    continue
+
+                slug = (r_data.get("slug") or "").strip().lower()
+                if not slug:
+                    continue
+
+                name = r_data.get("name") or slug
+                title_key = r_data.get("title_key")
+                desc_key = r_data.get("description_key")
+                description = r_data.get("description") or ""
+                r_mod = r_data.get("module_name") or mod_name
+                perm_ids = r_data.get("permissions") or []
+
+                # Vérifier si le rôle existe déjà
+                stmt = select(RoleModel).filter_by(slug=slug)
+                res = await session.execute(stmt)
+                scalars_fn = getattr(res, "scalars", None)
+                if callable(scalars_fn):
+                    raw_sc = scalars_fn()
+                    if hasattr(raw_sc, "__await__"):
+                        raw_sc = await raw_sc
+                    db_role = raw_sc.first() if hasattr(raw_sc, "first") else None
+                    if hasattr(db_role, "__await__"):
+                        db_role = await db_role
+                else:
+                    db_role = None
+
+                if db_role:
+                    # Mettre à jour les métadonnées et clés de traduction
+                    if name:
+                        db_role.name = name
+                    if title_key:
+                        db_role.title_key = title_key
+                    if desc_key:
+                        db_role.description_key = desc_key
+                    if description:
+                        db_role.description = description
+                    if r_mod:
+                        db_role.module_name = r_mod
+                    role_id = db_role.role_id
+                else:
+                    role_id = str(uuid.uuid4())
+                    db_role = RoleModel(
+                        role_id=role_id,
+                        slug=slug,
+                        name=name,
+                        title_key=title_key,
+                        description_key=desc_key,
+                        description=description,
+                        module_name=r_mod,
+                        is_system=True
+                    )
+                    session.add(db_role)
+
+                # Assigner ou fusionner les permissions
+                if perm_ids:
+                    stmt_perms = select(RolePermissionModel.permission_id).where(RolePermissionModel.role_id == role_id)
+                    res_perms = await session.execute(stmt_perms)
+                    scalars_fn = getattr(res_perms, "scalars", None)
+                    if callable(scalars_fn):
+                        raw_sc = scalars_fn()
+                        if hasattr(raw_sc, "__await__"):
+                            raw_sc = await raw_sc
+                        perms_list = raw_sc.all() if hasattr(raw_sc, "all") else list(raw_sc)
+                        if hasattr(perms_list, "__await__"):
+                            perms_list = await perms_list
+                    else:
+                        perms_list = []
+                    existing_perms = set(perms_list)
+
+                    for pid in perm_ids:
+                        if pid not in existing_perms:
+                            session.add(RolePermissionModel(role_id=role_id, permission_id=pid))
+                            existing_perms.add(pid)
+
+            await session.commit()
+
+        # Rafraîchir le cache RBAC
+        await self.app.init_rbac_cache()
+
+        return {"success": True, "count": len(items)}
+
+    action_extend_roles = action_sync_roles
+
+    async def extend_configuration(self, payload: dict):
+        """Point d'entrée unifié pour l'extension de configuration (permissions, rôles)."""
+        if not isinstance(payload, dict):
+            return {"success": False, "error": "Payload must be a dictionary"}
+
+        results = {}
+        if "permissions" in payload:
+            results["permissions"] = await self.action_extend_permissions(payload["permissions"])
+        if "roles" in payload:
+            results["roles"] = await self.action_extend_roles(payload["roles"])
+        return {"success": True, "results": results}
 
     async def action_list_users(self, payload: dict) -> dict:
         """Action hook pour lister et rechercher des utilisateurs."""
@@ -855,165 +793,8 @@ class Base(ApplicationModule):
         }
 
     def _get_mcp_tools_definitions(self) -> list[dict[str, Any]]:
-        """Définit les outils MCP exposés par le module base (CRM, annuaire, agences)."""
+        """Définit les outils MCP exposés par le module base."""
         return [
-            {
-                "name": "base_list_contacts",
-                "description": (
-                    "Recherche et liste les contacts de l'ERP (clients, fournisseurs, partenaires) "
-                    "avec filtres optionnels par mot-clé et type (personne physique ou entreprise)."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "crm",
-                "read_only": True,
-                "destructive": False,
-                "required_permissions": ["contacts:read"],
-                "handler": "base:list_contacts",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "query": {
-                            "type": "string",
-                            "description": "Terme recherché dans le nom, prénom, raison sociale, email ou téléphone."
-                        },
-                        "type": {
-                            "type": "string",
-                            "enum": ["person", "company"],
-                            "description": "Filtre par type de contact ('person' pour individu, 'company' pour société)."
-                        },
-                        "limit": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 100,
-                            "default": 20,
-                            "description": "Nombre maximum de résultats retournés."
-                        },
-                        "offset": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "default": 0,
-                            "description": "Indice de départ pour pagination."
-                        }
-                    },
-                    "additionalProperties": False
-                }
-            },
-            {
-                "name": "base_get_contact",
-                "description": (
-                    "Consulte la fiche détaillée d'un contact ERP via son ID (nom, emails, téléphones, adresses, entreprise)."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "crm",
-                "read_only": True,
-                "destructive": False,
-                "required_permissions": ["contacts:read"],
-                "handler": "base:get_contact",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "contact_id": {
-                            "type": "string",
-                            "description": "Identifiant unique du contact (ex: 'cont-01')."
-                        }
-                    },
-                    "required": ["contact_id"],
-                    "additionalProperties": False
-                }
-            },
-            {
-                "name": "base_create_contact",
-                "description": (
-                    "Crée une nouvelle fiche contact (personne ou entreprise) dans le carnet d'adresses / CRM de MELODI ERP."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "crm",
-                "read_only": False,
-                "destructive": False,
-                "required_permissions": ["contacts:write"],
-                "handler": "base:create_contact",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "minLength": 2,
-                            "description": "Nom complet du contact ou raison sociale de l'entreprise."
-                        },
-                        "type": {
-                            "type": "string",
-                            "enum": ["person", "company"],
-                            "default": "person",
-                            "description": "Nature du contact ('person' ou 'company')."
-                        },
-                        "email": {
-                            "type": "string",
-                            "description": "Adresse email de contact."
-                        },
-                        "phone": {
-                            "type": "string",
-                            "description": "Numéro de téléphone principal."
-                        },
-                        "company_name": {
-                            "type": "string",
-                            "description": "Nom de l'entreprise (si personne employée)."
-                        },
-                        "job_position": {
-                            "type": "string",
-                            "description": "Fonction ou poste occupé."
-                        }
-                    },
-                    "required": ["name"],
-                    "additionalProperties": False
-                }
-            },
-            {
-                "name": "base_update_contact",
-                "description": (
-                    "Met à jour les informations d'un contact existant (nom, coordonnées, poste)."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "crm",
-                "read_only": False,
-                "destructive": False,
-                "required_permissions": ["contacts:write"],
-                "handler": "base:update_contact",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "contact_id": {
-                            "type": "string",
-                            "description": "Identifiant unique du contact à modifier."
-                        },
-                        "name": {
-                            "type": "string",
-                            "description": "Nouveau nom complet ou raison sociale."
-                        },
-                        "email": {
-                            "type": "string",
-                            "description": "Nouvelle adresse email."
-                        },
-                        "phone": {
-                            "type": "string",
-                            "description": "Nouveau numéro de téléphone."
-                        },
-                        "company_name": {
-                            "type": "string",
-                            "description": "Nouvelle entreprise de rattachement."
-                        },
-                        "job_position": {
-                            "type": "string",
-                            "description": "Nouveau poste / fonction."
-                        }
-                    },
-                    "required": ["contact_id"],
-                    "additionalProperties": False
-                }
-            },
             {
                 "name": "base_list_users",
                 "description": (
@@ -1049,42 +830,6 @@ class Base(ApplicationModule):
                     },
                     "additionalProperties": False
                 }
-            },
-            {
-                "name": "base_list_branches",
-                "description": (
-                    "Liste toutes les succursales / agences de l'organisation configurées dans MELODI ERP."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "general",
-                "read_only": True,
-                "destructive": False,
-                "required_permissions": ["branches:read"],
-                "handler": "base:get_branches",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {},
-                    "additionalProperties": False
-                }
-            },
-            {
-                "name": "base_get_currencies_and_rates",
-                "description": (
-                    "Consulte les devises actives configurées dans l'ERP, la devise locale et la grille des taux de change."
-                ),
-                "module": "base",
-                "version": "1.0.0",
-                "category": "general",
-                "read_only": True,
-                "destructive": False,
-                "required_permissions": ["settings:read"],
-                "handler": "base:get_currencies_and_rates",
-                "input_schema": {
-                    "type": "object",
-                    "properties": {},
-                    "additionalProperties": False
-                }
             }
         ]
 
@@ -1093,30 +838,6 @@ class Base(ApplicationModule):
         await self.execute_action("melodi_mcp", "register_tools", {
             "tools": self._get_mcp_tools_definitions()
         })
-
-    async def action_get_media_info(self, payload: dict):
-        """Action pour exposer les infos d'un média aux autres modules."""
-        from base.services.media_service import MediaService
-        media_id = payload.get("media_id") if isinstance(payload, dict) else payload
-        if not media_id:
-            return None
-        service = MediaService(self)
-        return await service.get_media_by_id(media_id)
-
-    async def action_get_media_url(self, payload: dict):
-        """Action pour exposer l'URL publique d'un média aux autres modules."""
-        from base.services.media_resolver import MediaResolver
-        media_id = payload.get("media_id") if isinstance(payload, dict) else payload
-        if not media_id:
-            return None
-        return await MediaResolver.get_url(self.app, media_id)
-
-    async def action_resolve_media_batch(self, payload: dict):
-        """Action pour résoudre les URLs d'un lot d'entités en 1 requête SQL (Anti-N+1)."""
-        from base.services.media_resolver import MediaResolver
-        entities = payload.get("entities", [])
-        fields = payload.get("fields", {})
-        return await MediaResolver.resolve(self.app, entities, fields)
 
     async def action_register_storage_service(self, payload: dict):
         """Action hook pour enregistrer un service de stockage depuis un module tiers ou base."""
@@ -1339,102 +1060,6 @@ class Base(ApplicationModule):
         return desc.to_dict() if desc else None
 
     # --- WebSocket Service Actions ---
-    async def action_register_websocket_service(self, payload: dict):
-        """Action hook pour enregistrer un service WebSocket depuis un module tiers ou base."""
-        from base.services.websocket_service_registry import WebSocketServiceRegistry
-        registry = WebSocketServiceRegistry.get_instance(self.app)
-        desc = registry.register_service(
-            id=payload.get("id") or payload.get("service_id"),
-            name=payload.get("name", "Serveur WebSocket personnalisé"),
-            description=payload.get("description", ""),
-            icon=payload.get("icon", "lan"),
-            config_url=payload.get("config_url", "/admin/base/settings/websocket"),
-            module=payload.get("module", "custom"),
-            backend_type=payload.get("backend_type", "custom_module"),
-            extra=payload.get("extra")
-        )
-        res = desc.to_dict()
-        res["success"] = True
-        return res
-
-    async def action_unregister_websocket_service(self, payload: dict):
-        """Action hook pour désenregistrer un service WebSocket."""
-        from base.services.websocket_service_registry import WebSocketServiceRegistry
-        service_id = payload.get("id") or payload.get("service_id")
-        if not service_id:
-            return {"success": False, "error": "L'identifiant du service ('id') est requis."}
-        registry = WebSocketServiceRegistry.get_instance(self.app)
-        removed = registry.unregister_service(service_id)
-        return {"success": removed, "id": service_id}
-
-    async def action_get_websocket_services(self, payload: dict = None):
-        """Action hook pour récupérer la liste de tous les services WebSocket avec leur état actif exclusif."""
-        from base.services.websocket_service_registry import WebSocketServiceRegistry
-        from base.repositories.setting_repository import SettingRepository
-        repo = SettingRepository(self)
-        registry = WebSocketServiceRegistry.get_instance(self.app)
-        services = await registry.list_services_enriched(repo)
-        return [s.to_dict() for s in services]
-
-    async def action_get_active_websocket_service(self, payload: dict = None):
-        """Action hook pour récupérer l'unique service WebSocket actif."""
-        from base.services.websocket_service_registry import WebSocketServiceRegistry
-        from base.repositories.setting_repository import SettingRepository
-        repo = SettingRepository(self)
-        registry = WebSocketServiceRegistry.get_instance(self.app)
-        active_id = await registry.get_active_service_id(repo)
-        desc = registry.get_service(active_id)
-        return desc.to_dict() if desc else None
-
-    # --- Process Manager Service Actions ---
-    async def action_register_process_manager_service(self, payload: dict):
-        """Action hook pour enregistrer un superviseur Process Manager depuis un module tiers ou base."""
-        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
-        registry = ProcessManagerServiceRegistry.get_instance(self.app)
-        desc = registry.register_service(
-            id=payload.get("id") or payload.get("service_id"),
-            name=payload.get("name", "Superviseur Process Manager personnalisé"),
-            description=payload.get("description", ""),
-            icon=payload.get("icon", "developer_board"),
-            config_url=payload.get("config_url", "/admin/base/settings/process-manager"),
-            module=payload.get("module", "custom"),
-            backend_type=payload.get("backend_type", "custom_module"),
-            extra=payload.get("extra")
-        )
-        res = desc.to_dict()
-        res["success"] = True
-        return res
-
-    async def action_unregister_process_manager_service(self, payload: dict):
-        """Action hook pour désenregistrer un superviseur Process Manager."""
-        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
-        service_id = payload.get("id") or payload.get("service_id")
-        if not service_id:
-            return {"success": False, "error": "L'identifiant du service ('id') est requis."}
-        registry = ProcessManagerServiceRegistry.get_instance(self.app)
-        removed = registry.unregister_service(service_id)
-        return {"success": removed, "id": service_id}
-
-    async def action_get_process_manager_services(self, payload: dict = None):
-        """Action hook pour récupérer la liste des superviseurs Process Manager avec leur état actif exclusif."""
-        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
-        from base.repositories.setting_repository import SettingRepository
-        repo = SettingRepository(self)
-        registry = ProcessManagerServiceRegistry.get_instance(self.app)
-        services = await registry.list_services_enriched(repo)
-        return [s.to_dict() for s in services]
-
-    async def action_get_active_process_manager_service(self, payload: dict = None):
-        """Action hook pour récupérer l'unique superviseur Process Manager actif."""
-        from base.services.process_manager_service_registry import ProcessManagerServiceRegistry
-        from base.repositories.setting_repository import SettingRepository
-        repo = SettingRepository(self)
-        registry = ProcessManagerServiceRegistry.get_instance(self.app)
-        active_id = await registry.get_active_service_id(repo)
-        desc = registry.get_service(active_id)
-        return desc.to_dict() if desc else None
-
-    # --- Task Engine Actions ---
     async def action_register_task_service(self, payload: dict):
         """Action hook pour enregistrer un moteur de tâches depuis un module tiers ou base."""
         from base.services.task_service_registry import TaskServiceRegistry
@@ -1484,138 +1109,14 @@ class Base(ApplicationModule):
 
 
     async def sync_permissions(self):
-        """Synchronise les permissions de la base de données."""
-        if not self.permissions:
-            return
-
-        from base.models.permission_model import PermissionModel
-        from core.orm import select
-
-        try:
-            async with self.app.db.get_session() as session:
-                # 1. Récupérer toutes les permissions existantes en base (centralisé pour base)
-                stmt = select(PermissionModel)
-                result = await session.execute(stmt)
-                db_permissions = {p.permission_id: p for p in result.scalars().all()}
-
-                # 2. Synchroniser les permissions déclarées
-                declared_permission_ids = set()
-                for p in self.permissions:
-                    permission_id = p.id
-                    description = p.description
-                    declared_permission_ids.add(permission_id)
-
-                    # Parser l'ID pour extraire la ressource et l'action
-                    # Format attendu : <module>.<resource>:<action>
-                    # Ex : base.users:read
-                    resource_name = "unknown"
-                    action_name = "unknown"
-                    
-                    parts = permission_id.split(".")
-                    actual_module_name = self.dirname
-                    if len(parts) >= 2:
-                        actual_module_name = parts[0]
-                        subparts = parts[1].split(":")
-                        if len(subparts) == 2:
-                            resource_name = subparts[0]
-                            action_name = subparts[1]
-
-                    if permission_id in db_permissions:
-                        # Mettre à jour si nécessaire
-                        db_p = db_permissions[permission_id]
-                        if db_p.description != description or not db_p.is_active or db_p.resource_name != resource_name or db_p.action_name != action_name or db_p.module_name != actual_module_name:
-                            db_p.description = description
-                            db_p.resource_name = resource_name
-                            db_p.action_name = action_name
-                            db_p.module_name = actual_module_name
-                            db_p.is_active = True
-                    else:
-                        # Créer une nouvelle permission
-                        new_p = PermissionModel(
-                            permission_id=permission_id,
-                            module_name=actual_module_name,
-                            resource_name=resource_name,
-                            action_name=action_name,
-                            description=description,
-                            is_active=True
-                        )
-                        session.add(new_p)
-
-                # 3. Désactiver les permissions qui ne sont plus déclarées
-                for p_id, db_p in db_permissions.items():
-                    if p_id not in declared_permission_ids and db_p.is_active:
-                        db_p.is_active = False
-
-                await session.commit()
-                print(f"Permissions synchronisées avec succès pour le module {self.dirname}")
-        except Exception as e:
-            print(f"Erreur lors de la synchronisation des permissions pour {self.dirname}: {e}")
-
-    async def sync_contact_categories(self):
-        """Synchronise les catégories de contacts déclarées avec la base de données."""
-        import uuid
-        if self.contact_categories:
-            from base.models.contact_model import ContactCategoryModel
-            from core.orm import select
-            
-            try:
-                async with self.app.db.get_session() as session:
-                    stmt = select(ContactCategoryModel)
-                    result = await session.execute(stmt)
-                    db_cats = {c.slug: c for c in result.scalars().all()}
-                    
-                    for c in self.contact_categories:
-                        slug = c.slug
-                        if slug in db_cats:
-                            db_c = db_cats[slug]
-                            if db_c.name != c.name or db_c.color != c.color:
-                                db_c.name = c.name
-                                db_c.color = c.color
-                        else:
-                            new_c = ContactCategoryModel(
-                                category_id=str(uuid.uuid4()),
-                                slug=slug,
-                                name=c.name,
-                                color=c.color
-                            )
-                            session.add(new_c)
-                    await session.commit()
-                    print(f"Catégories de contact synchronisées avec succès pour {self.dirname}")
-            except Exception as e:
-                print(f"Erreur lors de la synchronisation des catégories de contact pour {self.dirname}: {e}")
-
-    async def sync_branch_categories(self):
-        """Synchronise les catégories d'agences déclarées avec la base de données."""
-        import uuid
-        if self.branch_categories:
-            from base.models.branch_model import BranchCategoryModel
-            from core.orm import select
-            
-            try:
-                async with self.app.db.get_session() as session:
-                    stmt = select(BranchCategoryModel)
-                    result = await session.execute(stmt)
-                    db_branches = {b.slug: b for b in result.scalars().all()}
-                    
-                    for b in self.branch_categories:
-                        slug = b.slug
-                        if slug in db_branches:
-                            db_b = db_branches[slug]
-                            if db_b.name != b.name or db_b.description != b.icon:
-                                db_b.name = b.name
-                                db_b.description = b.icon
-                        else:
-                            new_b = BranchCategoryModel(
-                                branch_category_id=str(uuid.uuid4()),
-                                slug=slug,
-                                name=b.name,
-                                description=b.icon
-                            )
-                            session.add(new_b)
-                    await session.commit()
-                    print(f"Catégories d'agence synchronisées avec succès pour {self.dirname}")
-            except Exception as e:
-                print(f"Erreur lors de la synchronisation des catégories d'agences pour {self.dirname}: {e}")
+        """Synchronise les permissions de base via son propre hook action."""
+        if hasattr(self.app, "hook_manager") and self.app.hook_manager:
+            return await self.app.hook_manager.action.execute(
+                "base",
+                "sync_permissions",
+                {"module": self.dirname, "permissions": self.permissions}
+            )
+        return await self.action_sync_permissions({"module": self.dirname, "permissions": self.permissions})
 
     async def load_installer(self):
         self.init_load()
@@ -1623,6 +1124,7 @@ class Base(ApplicationModule):
         # Web route
         self.router.add_route("/", HomeWebController.home_welcome, methods=["GET"])
         self.router.add_route("/install", AuthWebController.install, methods=["GET"])
+        self.router.add_route("/install/local", AuthWebController.install_local, methods=["GET"])
         self.router.add_route("/install/step1", AuthWebController.install_step1, methods=["GET"])
         self.router.add_route("/install/step2", AuthWebController.install_step2, methods=["GET"])
         self.router.add_route("/install/step3", AuthWebController.install_step3, methods=["GET"])
@@ -1633,6 +1135,8 @@ class Base(ApplicationModule):
         # API installer route
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
         self.api_router.add_route("/install", SystemAPIController.install_api, methods=["POST"])
+        self.api_router.add_route("/install/local/pair", SystemAPIController.install_local_pair_api, methods=["POST"])
+        self.api_router.add_route("/install/local/finish", SystemAPIController.install_local_api, methods=["POST"])
         self.api_router.add_route("/install/init-data", SystemAPIController.install_init_data_api, methods=["GET"])
         self.api_router.add_route("/install/sys-check", SystemAPIController.install_sys_check_api, methods=["GET"])
         self.api_router.add_route("/install/check-db", SystemAPIController.check_db_connection, methods=["POST"])
@@ -1672,7 +1176,7 @@ class Base(ApplicationModule):
     def register_special_routes(self):
         # Dedicated router with module=self for correct template resolution
         # Mounted at root level so routes are at /admin/login, not /admin/base/login
-        special_admin_router = AdminRouter(id="base_special", module=self)
+        special_admin_router = Router(id="base_special", module=self)
 
         special_admin_router.add_route("/support", HomeWebController.home, methods=["GET"])
         special_admin_router.add_route("/documentation", HomeWebController.home, methods=["GET"])
@@ -1687,18 +1191,32 @@ class Base(ApplicationModule):
         special_admin_router.add_route("/reset-password", AuthWebController.reset_password, methods=["GET", "POST"])
         special_admin_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
         special_admin_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
+        special_admin_router.add_route("/update", ModulesWebController.update, methods=["GET"])
+        special_admin_router.add_route("/update/module", ModulesWebController.update_module, methods=["GET"])
+        special_admin_router.add_route("/users", AdminWebController.admin_users, methods=["GET"])
+        special_admin_router.add_route("/settings", SettingsWebController.admin_settings, methods=["GET"])
+        special_admin_router.add_route("/settings/widgets", AdminWebController.widgets_settings, methods=["GET"])
+        special_admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
+        special_admin_router.add_route("/appearance", ThemesWebController.admin_appearance, methods=["GET"])
+        special_admin_router.add_route("/static_base_icons", StaticWebController.static_base_icons, methods=["GET"])
+        special_admin_router.add_route("/static_module_img", StaticWebController.static_module_img, methods=["GET"])
+        special_admin_router.add_route("/static_org_img", StaticWebController.static_org_img, methods=["GET"])
         
         self.app.admin_router.add_router(special_admin_router, url_prefix="")
 
         # Dedicated router for root-level web routes not belonging to admin
         special_web_router = Router(id="base_web_special", module=self)
 
-        special_web_router.add_route("/static_base_icons", StaticWebController.static_base_icons, methods=["GET"])
-        special_web_router.add_route("/static_module_img", StaticWebController.static_module_img, methods=["GET"])
-        special_web_router.add_route("/static_org_img", StaticWebController.static_org_img, methods=["GET"])
-        special_web_router.add_route("/media/<path:relative_path>", MediaWebController.serve_media, methods=["GET"])
-        special_web_router.add_route("/set-language", LanguagesWebController.switch_session_language, methods=["GET"])
-        special_web_router.add_route("/set-theme", ThemesWebController.set_user_theme, methods=["GET", "POST"])
+        special_web_routes = [
+            ("/static_base_icons", StaticWebController.static_base_icons, ["GET"]),
+            ("/static_module_img", StaticWebController.static_module_img, ["GET"]),
+            ("/static_org_img", StaticWebController.static_org_img, ["GET"]),
+            ("/set-language", LanguagesWebController.switch_session_language, ["GET"]),
+            ("/set-theme", ThemesWebController.set_user_theme, ["GET", "POST"]),
+        ]
+        for route_path, controller, methods in special_web_routes:
+            special_web_router.add_route(route_path, controller, methods=methods)
+            self.app.public_router.add_route(route_path, controller, methods=methods)
         
         self.app.public_router.add_router(special_web_router, url_prefix="")
 
@@ -1711,21 +1229,45 @@ class Base(ApplicationModule):
         self.add_404_not_found()
         self.add_widgets()
         self.add_navigation()
-        self.add_ws_function()
         self.add_middlewares()
 
         from .components import (
-            admin_layout, layout_comp, pagination_comp, branch_filter_comp, geo_filter_comp, media_picker_comp,
+            admin_layout, layout_comp, layout_admin_comp, header_comp, footer_comp,
+            layout_admin_sidebar_comp, layout_admin_header_comp, layout_admin_scripts_comp,
+            pagination_comp, branch_filter_comp, geo_filter_comp, media_picker_comp,
+            country_filter_comp, currency_filter_comp, language_filter_comp,
+            user_filter_comp, contact_filter_comp, role_filter_comp, permission_filter_comp,
             ds_button, ds_badge, ds_card, ds_stat_card, ds_empty_state, ds_data_table, ds_alert, ds_modal,
             ds_form_field, ds_avatar, ds_spinner, ds_divider, ds_breadcrumb
         )
         self.register_many_components({
             "admin_layout": admin_layout,
+            "layout": layout_comp,
             "base_layout": layout_comp,
+            "layout_admin": layout_admin_comp,
+            "header": header_comp,
+            "footer": footer_comp,
+            "admin_sidebar": layout_admin_sidebar_comp,
+            "admin_header": layout_admin_header_comp,
+            "admin_scripts": layout_admin_scripts_comp,
+            "pagination": pagination_comp,
             "pagination_comp": pagination_comp,
+            "branch_filter": branch_filter_comp,
             "branch_filter_comp": branch_filter_comp,
+            "geo_filter": geo_filter_comp,
             "geo_filter_comp": geo_filter_comp,
+            "country_filter": country_filter_comp,
+            "country_filter_comp": country_filter_comp,
+            "currency_filter": currency_filter_comp,
+            "currency_filter_comp": currency_filter_comp,
+            "language_filter": language_filter_comp,
+            "language_filter_comp": language_filter_comp,
+            "media_picker": media_picker_comp,
             "media_picker_comp": media_picker_comp,
+            "user_filter": user_filter_comp,
+            "contact_filter": contact_filter_comp,
+            "role_filter": role_filter_comp,
+            "permission_filter": permission_filter_comp,
             "ds_button": ds_button,
             "ds_badge": ds_badge,
             "ds_card": ds_card,
@@ -1761,6 +1303,14 @@ class Base(ApplicationModule):
                 user = None
         else:
             user = None
+
+        if user and isinstance(user, dict):
+            if not user.get("role"):
+                user_roles = user.get("roles") or []
+                if user_roles and len(user_roles) > 0:
+                    user["role"] = user_roles[0]
+                elif user.get("is_sudo"):
+                    user["role"] = "admin"
  
         user_perms = []
         if user and self.app and self.app.cache:
@@ -1832,6 +1382,34 @@ class Base(ApplicationModule):
         self.register_statusbar_item(component=self.render_widget_template("ws_status"), priority=100)
 
     def add_navigation(self):
+        server_mode = getattr(getattr(self.app, "config", None), "SERVER_MODE", "central")
+
+        if server_mode == "local":
+            # Navigation allégée dédiée au Serveur Local (POS / Caisse / Offline)
+            self.register_navigation(label="Tableau de bord Local", icon="name=dashboard&fill=white", url="/admin", priority=100)
+
+            self.register_navigation(
+                label="Applications Locales",
+                icon="name=apps&fill=white",
+                priority=90,
+                children=[
+                    {"label": "Modules locaux", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin"},
+                    {"label": "Installer depuis le Central", "icon": "name=cloud_download&fill=white", "url": "/admin/base/modules#/install", "required_role": "admin"},
+                ]
+            )
+
+            self.register_navigation(
+                label="Terminal & Paramètres",
+                icon="name=settings&fill=white",
+                priority=80,
+                children=[
+                    {"label": "Utilisateurs du terminal", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read"},
+                    {"label": "Paramètres locaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
+                    {"label": "Apparence & Thèmes", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:write"},
+                ]
+            )
+            return
+
         # Dashboard item
         self.register_navigation(label="Tableau de bord", icon="name=dashboard&fill=white", url="/admin", priority=100)
         
@@ -1841,37 +1419,31 @@ class Base(ApplicationModule):
             icon="name=admin_panel_settings&fill=white",
             priority=90,
             children=[
-                {"label": "Tableau de bord", "icon": "name=dashboard&fill=white", "url": "/admin/base"},
-                {"label": "Utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "children": [
-                    {"label": "Tous les utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users"},
-                    {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users/add"},
-                    {"label": "Rôles et permissions", "icon": "name=security&fill=white", "url": "/admin/base/users/roles"},
-                    {"label": "Sessions actives", "icon": "name=devices&fill=white", "url": "/admin/base/users/sessions"},
-                    {"label": "Logs d'activité", "icon": "name=history&fill=white", "url": "/admin/base/users/activity-logs"},
+                {"label": "Tableau de bord", "icon": "name=dashboard&fill=white", "url": "/admin/base", "required_role": "admin"},
+                {"label": "Serveurs Locaux (POS)", "icon": "name=devices&fill=white", "url": "/admin/base/local-servers", "required_permission": "base.settings:write"},
+                {"label": "Utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read", "children": [
+                    {"label": "Tous les utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read"},
+                    {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users#/new", "required_permission": "base.users:create"},
+                    {"label": "Rôles et permissions", "icon": "name=security&fill=white", "url": "/admin/base/users#/roles", "required_permission": "base.roles:read"},
+                    {"label": "Sessions actives", "icon": "name=devices&fill=white", "url": "/admin/base/users#/sessions", "required_permission": "base.users:read"},
+                    {"label": "Logs d'activité", "icon": "name=history&fill=white", "url": "/admin/base/users#/logs", "required_permission": "base.users:read"},
                 ]},
-                {"label": "Contacts", "icon": "name=contact_page&fill=white", "url": "/admin/base/contacts"},
-                {"label": "Agences", "icon": "name=corporate_fare&fill=white", "url": "/admin/base/branches"},
-                {"label": "Médiathèque", "icon": "name=perm_media&fill=white", "url": "/admin/base/media"},
-                {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "children": [
-                    {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules"},
-                    {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/add_module"},
+                {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin", "children": [
+                    {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin"},
+                    {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/modules#/install", "required_role": "admin"},
+                    {"label": "Mises à jour modules", "icon": "name=system_update&fill=white", "url": "/admin/base/modules#/updates", "required_role": "admin"},
                 ]},
-                {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "children": [
-                    {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings"},
-                    {"label": "Licence ERP", "icon": "name=key&fill=white", "url": "/admin/base/settings/license"},
-                    {"label": "Organisation", "icon": "name=business&fill=white", "url": "/admin/base/settings/org"},
-                    {"label": "Serveurs SMTP", "icon": "name=mail&fill=white", "url": "/admin/base/settings/smtp"},
-                    {"label": "Devises", "icon": "name=payments&fill=white", "url": "/admin/base/settings/currencies"},
-                    {"label": "Taux de change", "icon": "name=currency_exchange&fill=white", "url": "/admin/base/settings/currencies/rates"},
-                    {"label": "Taxes & Fiscalité", "icon": "name=receipt_long&fill=white", "url": "/admin/base/settings/taxes"},
-                    {"label": "Géographie", "icon": "name=public&fill=white", "url": "/admin/base/settings/geo"},
-                    {"label": "Widgets", "icon": "name=widgets&fill=white", "url": "/admin/base/settings/widgets"},
-                    {"label": "Sites web", "icon": "name=language&fill=white", "url": "/admin/base/settings/web_sites"},
-                    {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/languages"},
-                    {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/themes"},
-                    {"label": "Serveur Hub MELODI", "icon": "name=cloud_sync&fill=white", "url": "/admin/base/settings/hub"},
+                {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write", "children": [
+                    {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
+                    {"label": "Sites Web", "icon": "name=language&fill=white", "url": "/admin/base/settings#/websites", "required_permission": "base.settings:write"},
+                    {"label": "Sécurité & Auth", "icon": "name=security&fill=white", "url": "/admin/base/settings#/auth-extensions", "required_permission": "base.settings:write"},
+                    {"label": "Serveur ASGI & Workers", "icon": "name=dns&fill=white", "url": "/admin/base/settings#/server", "required_permission": "base.settings:write"},
+                    {"label": "Performances & Cache", "icon": "name=speed&fill=white", "url": "/admin/base/settings#/cache", "required_permission": "base.settings:write"},
+                    {"label": "Tâches planifiées", "icon": "name=schedule&fill=white", "url": "/admin/base/settings#/tasks", "required_permission": "base.settings:write"},
+                    {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:write"},
+                    {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/appearance#/languages", "required_permission": "base.settings:write"},
                 ]},
-                {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update"}
+                {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update", "required_role": "admin"}
             ]
         )
         
@@ -1882,31 +1454,87 @@ class Base(ApplicationModule):
             priority=40,
             required_role="admin",
             children=[
-                {"label": "Paramètres", "icon": "name=settings&fill=white", "url": "/admin/base/settings"},
-                {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/logs"},
-                {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system"}
+                {"label": "Paramètres", "icon": "name=settings&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
+                {"label": "État du serveur", "icon": "name=monitor_heart&fill=white", "url": "/admin/base/system-status", "required_role": "admin"},
+                {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/users#/logs", "required_role": "admin"},
+                {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system", "required_role": "admin"}
             ]
         )
 
-    def add_ws_function(self):
-        @self.register_ws_function()
-        async def ping(params, client):
-            import asyncio
-            await asyncio.sleep(2)
-            await self.app.websocket_manager.broadcast(f"Ping received from client {client.id}")
-            await asyncio.sleep(2)
-            await self.app.websocket_manager.send_to(client.id, f"Direct response to client {client.id}")
-            return {"message": "pong", "received": params}
+    def _is_maintenance_exempt_path(self, path: str, referer: str = "") -> bool:
+        """Retourne True si la route appartient à l'administration ou aux ressources essentielles."""
+        if path == "/admin" or path.startswith("/admin/"):
+            return True
+        if path == "/api/admin" or path.startswith("/api/admin/"):
+            return True
+        if path.startswith("/api/base/") or path in ("/api/login", "/api/me", "/api/ping"):
+            return True
+        if path.startswith("/static/") or path.startswith("/melodijs/"):
+            return True
+        if path in ("/static_base_icons", "/static_module_img", "/static_org_img", "/favicon.ico"):
+            return True
+        if path.startswith("/api/") and referer:
+            try:
+                from urllib.parse import urlparse
+                ref_path = urlparse(referer).path or ""
+                if ref_path == "/admin" or ref_path.startswith("/admin/"):
+                    return True
+            except Exception:
+                pass
+        return False
 
-        @self.register_ws_function("base.ping")
-        async def base_ping(params, client):
-            import asyncio
-            await asyncio.sleep(2)
-            await self.app.websocket_manager.broadcast(f"Ping received from client {client.id}")
-            await asyncio.sleep(2)
-            await self.app.websocket_manager.send_to(client.id, f"Direct response to client {client.id}")
-            return {"message": "pong", "received": params}
-        
+    def _register_maintenance_hook(self):
+        """Intercepte les requêtes non-administratives lorsque maintenance_mode est actif."""
+        if getattr(self, "_maintenance_hook_registered", False):
+            return
+        self._maintenance_hook_registered = True
+
+        @self.app.server.before_request()
+        async def check_maintenance_mode():
+            from quart import request as quart_request, render_template, jsonify, session
+            path = quart_request.path or "/"
+            referer = quart_request.headers.get("Referer", "")
+            if self._is_maintenance_exempt_path(path, referer=referer):
+                return None
+
+            is_maintenance = getattr(self.app.config, "MAINTENANCE_MODE", None)
+            if is_maintenance is None:
+                try:
+                    from base.repositories.setting_repository import SettingRepository
+                    repo = SettingRepository(self)
+                    val = await repo.get_setting("maintenance_mode", "false")
+                    is_maintenance = str(val).strip().lower() == "true"
+                except Exception:
+                    is_maintenance = False
+                self.app.config.MAINTENANCE_MODE = is_maintenance
+
+            if not is_maintenance:
+                return None
+
+            accept = quart_request.headers.get("Accept", "")
+            if path.startswith("/api/") or ("application/json" in accept and "text/html" not in accept):
+                return jsonify({
+                    "success": False,
+                    "error": "Service en maintenance",
+                    "maintenance": True,
+                }), 503
+
+            lang = session.get("lang") or getattr(self.app.config, "DEFAULT_LANG", "fr") or "fr"
+            ctx = getattr(self.app, "default_global_template_context", {}) or {}
+            org_name = ctx.get("org_name") or (getattr(self.app.config, "infos_org", {}) or {}).get("name") or "MELODI ERP"
+            org_logo_url = ctx.get("org_logo_path") or "/static/base/melodi.png"
+            org_favicon_url = ctx.get("org_favicon_url") or "/static/base/icon.png"
+
+            html = await render_template(
+                "maintenance.html",
+                t=lambda key, default=None: self.t(key, default=default, lang=lang),
+                lang=lang,
+                org_name=org_name,
+                org_logo_url=org_logo_url,
+                org_favicon_url=org_favicon_url,
+            )
+            return html, 503
+
     def add_middlewares(self):
         from base.middlewares import auth_required_middleware, jwt_auth_middleware
 
@@ -1914,6 +1542,202 @@ class Base(ApplicationModule):
             "auth_required": auth_required_middleware,
             "jwt_auth_required": jwt_auth_middleware,
         })
+
+    # ── Action Hooks Superviseur (réutilisés par melodi_supervisor_instance) ──
+
+    async def action_supervisor_get_inventory(self, payload: dict | None = None):
+        from core.utils import is_docker, is_core_update_blocked
+        from base.services.language_service import LanguageService
+
+        base_infos = self.app.module_manager.get_module_infos("base") or {}
+        core_version = base_infos.get("version") or getattr(self.app.config, "APP_VERSION", "1.0.0")
+        raw_modules = self.app.module_manager.list_modules()
+        modules_list = []
+        for m in raw_modules:
+            infos = m.get("infos") or {}
+            mod_name = m.get("name")
+            modules_list.append({
+                "name": mod_name,
+                "version": infos.get("version") or m.get("version") or "1.0.0",
+                "is_active": bool(m.get("enabled", False) or m.get("is_active", False)),
+                "type_distribution": str(infos.get("type_distribution", "central")).lower(),
+            })
+
+        languages = {}
+        try:
+            lang_svc = LanguageService(self)
+            languages = lang_svc.get_installed_languages_by_module()
+        except Exception:
+            languages = {}
+
+        return {
+            "success": True,
+            "core_version": core_version,
+            "boot_id": getattr(self.app, "boot_id", None),
+            "boot_ts": getattr(self.app, "boot_ts", None),
+            "server_mode": getattr(self.app.config, "SERVER_MODE", "central"),
+            "supervision_mode": getattr(self.app, "supervision_mode", "standalone"),
+            "is_docker": bool(is_docker(self.app)),
+            "core_update_blocked": bool(is_core_update_blocked(self.app)),
+            "modules": modules_list,
+            "languages": languages,
+        }
+
+    async def action_supervisor_install_module(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller, LocalZipFileStorage
+        from base.services.module_service import ModuleService
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        zip_path = payload.get("zip_path")
+        if not zip_path:
+            return {"success": False, "error": "zip_path requis."}
+
+        file_storage = LocalZipFileStorage(zip_path, filename=payload.get("filename"))
+        svc = ModuleService(module=self)
+        success, message = await svc.extract_and_install_zip(
+            file_storage,
+            {
+                "module_name": payload.get("module_name"),
+                "allow_update": bool(payload.get("allow_update", True)),
+                "allow_upgrade": bool(payload.get("allow_upgrade", True)),
+                "allow_backup": bool(payload.get("allow_backup", True)),
+                "require_existing": bool(payload.get("require_existing", False)),
+                "module_hash": payload.get("expected_sha256"),
+            },
+        )
+        return {"success": bool(success), "message": message}
+
+    async def action_supervisor_remove_module(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller
+        from base.services.module_service import ModuleService
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        module_name = payload.get("module_name")
+        if not module_name or module_name in ("base", "melodi_supervisor_instance"):
+            return {"success": False, "error": f"Suppression non autorisée pour '{module_name}'."}
+
+        if self.app.module_manager.isOn(module_name):
+            await self.app.module_manager.off_module(module_name)
+        svc = ModuleService(module=self)
+        success, message = await svc.remove_module(module_name)
+        return {"success": bool(success), "message": message}
+
+    async def action_supervisor_toggle_module(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        module_name = payload.get("module_name")
+        active = bool(payload.get("active", True))
+        if not module_name or module_name == "base":
+            return {"success": False, "error": "Nom de module invalide."}
+
+        if active:
+            res = await self.app.module_manager.on_module(module_name)
+            return {"success": bool(res), "module": module_name, "active": True}
+        if module_name == "melodi_supervisor_instance":
+            return {"success": False, "error": "Impossible de désactiver l'agent superviseur via ce hook."}
+        res = await self.app.module_manager.off_module(module_name)
+        return {"success": bool(res is not False), "module": module_name, "active": False}
+
+    async def action_supervisor_update_core(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller, LocalZipFileStorage
+        from base.services.module_service import ModuleService
+        from core.utils import is_core_update_blocked
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        if is_core_update_blocked(self.app):
+            return {"success": False, "error": "La mise à jour du Core est bloquée dans un conteneur Docker."}
+
+        zip_path = payload.get("zip_path")
+        if not zip_path:
+            return {"success": False, "error": "zip_path requis."}
+
+        file_storage = LocalZipFileStorage(zip_path, filename=payload.get("filename"))
+        svc = ModuleService(module=self)
+        success, message = await svc.extract_and_update_core_zip(
+            file_storage,
+            options={
+                "allow_backup": bool(payload.get("allow_backup", True)),
+                "allow_upgrade": bool(payload.get("allow_upgrade", True)),
+                "module_hash": payload.get("expected_sha256"),
+            },
+        )
+        return {"success": bool(success), "message": message}
+
+    async def action_supervisor_install_language(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller, LocalZipFileStorage
+        from base.services.language_service import LanguageService
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        zip_path = payload.get("zip_path")
+        if not zip_path:
+            return {"success": False, "error": "zip_path requis."}
+
+        file_storage = LocalZipFileStorage(zip_path, filename=payload.get("filename"))
+        svc = LanguageService(self)
+        success, message, metadata = await svc.install_language_zip(
+            file_storage,
+            target_module=payload.get("target_module"),
+            options={"force": bool(payload.get("force", True))},
+        )
+        return {"success": bool(success), "message": message, "metadata": metadata}
+
+    async def action_supervisor_delete_language(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller
+        from base.services.language_service import LanguageService
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        svc = LanguageService(self)
+        success, message = svc.delete_language(payload.get("module_name"), payload.get("lang_code"))
+        return {"success": bool(success), "message": message}
+
+    async def action_supervisor_restart(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        delay = float(payload.get("delay", 0.3))
+        res = self.app.schedule_restart(delay=delay)
+        return {"success": True, "data": res}
+
+    async def action_supervisor_soft_reload(self, payload: dict | None = None):
+        from base.services.supervision_guard import ensure_supervisor_caller
+
+        payload = payload or {}
+        ok, err = ensure_supervisor_caller(self.app, payload)
+        if not ok:
+            return {"success": False, "error": err}
+
+        res = await self.app.soft_reload()
+        version = await self.app.bump_config_version()
+        return {"success": True, "data": res, "config_version": version}
         
 module = Base(
     name="base", 

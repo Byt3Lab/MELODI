@@ -14,7 +14,7 @@ from core.tasks import (
     TaskRegistry,
     task,
     InternalTaskBackend,
-    CeleryTaskBackend,
+    TaskiqTaskBackend,
     CustomTaskBackend,
 )
 
@@ -131,16 +131,17 @@ class TestTaskEngineAbstraction(unittest.IsolatedAsyncioTestCase):
         res = await manager.execute("test.inline", 5)
         self.assertEqual(res, 10)
 
-    async def test_celery_status_mapping(self):
-        """Test CeleryTaskBackend status mapping without requiring a running Celery server."""
-        celery_backend = CeleryTaskBackend()
-        
-        self.assertEqual(celery_backend.CELERY_STATUS_MAP.get("PENDING"), TaskStatus.QUEUED)
-        self.assertEqual(celery_backend.CELERY_STATUS_MAP.get("STARTED"), TaskStatus.RUNNING)
-        self.assertEqual(celery_backend.CELERY_STATUS_MAP.get("SUCCESS"), TaskStatus.SUCCESS)
-        self.assertEqual(celery_backend.CELERY_STATUS_MAP.get("FAILURE"), TaskStatus.FAILED)
-        self.assertEqual(celery_backend.CELERY_STATUS_MAP.get("REVOKED"), TaskStatus.CANCELLED)
-        self.assertEqual(celery_backend.CELERY_STATUS_MAP.get("RETRY"), TaskStatus.RETRY)
+    async def test_taskiq_backend_initialization(self):
+        """Test TaskiqTaskBackend initialization and broker URL resolution."""
+        taskiq_backend = TaskiqTaskBackend(
+            redis_host="127.0.0.1",
+            redis_port=6379,
+            redis_db=2,
+            redis_password="secret_password"
+        )
+        self.assertEqual(taskiq_backend.broker_url, "redis://:secret_password@127.0.0.1:6379/2")
+        self.assertEqual(taskiq_backend.result_backend, "redis://:secret_password@127.0.0.1:6379/2")
+        self.assertEqual(taskiq_backend._normalize_id("task_abc-123"), "abc-123")
 
     async def test_custom_backend_registration(self):
         """Test registering a custom task backend provided by a custom module."""

@@ -1,26 +1,69 @@
 import os
+from pathlib import Path
+import signal
 import subprocess
 import sys
+import time
+import uuid
 
-from core.utils import join_paths, path_exist, read_file, save_config, get_config
+from core.utils import join_paths, path_exist, read_file, get_config
 
-def start_server(host, port, env, plateform, service_name):
+RESTART_EXIT_CODE = 42
+RESTART_FLAG_FILENAME = ".restart_requested"
+
+
+def get_restart_flag_path(base_dir: str | Path) -> Path:
+    return Path(base_dir) / "storage" / RESTART_FLAG_FILENAME
+
+
+def generate_boot_identity(last_boot_ts: int = 0) -> tuple[int, str]:
+    boot_ts = max(int(time.time() * 1000), int(last_boot_ts) + 1)
+    boot_id = f"{boot_ts}-{uuid.uuid4().hex[:8]}"
+    return boot_ts, boot_id
+
+
+def start_server(host, port, env, plateform, service_name, mode="central"):
     from core import PATH_DIR_RACINE
 
-    num_workers = get_config("num_workers", default=1)
     base_dir = PATH_DIR_RACINE
     executable = sys.executable
+    restart_flag = get_restart_flag_path(base_dir)
 
-    save_config("env", env)
-    save_config("plateform", plateform)
-    save_config("port", port)
-    save_config("service_name", service_name)
-    save_config("host", host)
-    
-    def start_on_linux():
-        if env == "prod":
-            subprocess.run(
-                [
+    child_env = os.environ.copy()
+    child_env["MELODI_ENV"] = str(env)
+    child_env["MELODI_PLATFORM"] = str(plateform)
+    child_env["MELODI_PORT"] = str(port)
+    child_env["MELODI_SERVICE_NAME"] = str(service_name)
+    child_env["MELODI_HOST"] = str(host)
+    child_env["MELODI_SERVER_MODE"] = str(mode)
+    child_env["MELODI_SUPERVISED_BY_STARTER"] = "1"
+
+    if plateform == "auto":
+        if sys.platform.startswith("linux"):
+            plateform = "linux"
+        elif sys.platform == "darwin":
+            plateform = "mac"
+        elif sys.platform.startswith("win"):
+            plateform = "windows"
+        else:
+            print(f"OS not supported: {sys.platform}")
+            return
+    elif plateform == "darwin":
+        plateform = "mac"
+
+    if plateform not in ("linux", "mac", "windows", "docker"):
+        print(f"OS not supported: {plateform}")
+        return
+
+    print("Starting server ...")
+    print(f"Port: {port}, Environment: {env}, Platform: {plateform}")
+    child_env["MELODI_PLATFORM"] = str(plateform)
+
+    def _build_command() -> list[str]:
+        num_workers = os.environ.get("MELODI_WORKERS") or get_config("num_workers", default=1)
+        if plateform in ("linux", "mac", "docker"):
+            if env == "prod":
+                return [
                     executable,
                     "-m",
                     "hypercorn",
@@ -29,56 +72,118 @@ def start_server(host, port, env, plateform, service_name):
                     str(num_workers),
                     "--bind",
                     f"0.0.0.0:{port}",
-                ],
-                cwd=base_dir,
-                check=True,
-            )
-            return
-
-        subprocess.run(
-                [
-                    executable,
-                    "main.py",
-                    "--port",
-                    str(port),
-                ],
-                cwd=base_dir,
-                check=True,
-            )
-
-    def start_on_windows():
-        subprocess.run(
-            [
+                ]
+            return [
                 executable,
                 "main.py",
-            ],
-            cwd=base_dir,
-            check=True,
-        )
+                "--port",
+                str(port),
+            ]
+        # windows
+        return [
+            executable,
+            "main.py",
+        ]
 
-    def start_on_docker():
-        start_on_linux()
+    is_docker = plateform == "docker"
+    shutdown_requested = False
+    active_proc = None
+    prev_sigterm = None
+    prev_sigint = None
 
-    if plateform == "auto":
-        if sys.platform.startswith("linux"):
-            plateform = "linux"
-        elif sys.platform.startswith("win"):
-            plateform = "windows"
-        else:
-            print(f"OS not supported: {sys.platform}")
-            return
+    if is_docker:
+        def _handle_docker_signal(signum, _frame):
+            nonlocal shutdown_requested
+            shutdown_requested = True
+            if active_proc is not None and active_proc.poll() is None:
+                try:
+                    active_proc.terminate()
+                except OSError:
+                    pass
 
-    print("Starting server ...")
-    print(f"Port: {port}, Environment: {env}, Platform: {plateform}")
+        try:
+            prev_sigterm = signal.signal(signal.SIGTERM, _handle_docker_signal)
+            prev_sigint = signal.signal(signal.SIGINT, _handle_docker_signal)
+        except ValueError:
+            # Signal handlers can only be registered from the main thread
+            prev_sigterm = None
+            prev_sigint = None
 
-    if plateform == "linux":
-        start_on_linux()
-    elif plateform == "windows":
-        start_on_windows()
-    elif plateform == "docker":
-        start_on_docker()
-    else:
-        print(f"OS not supported: {plateform}")
+    last_boot_ts = 0
+    try:
+        while True:
+            if restart_flag.exists():
+                try:
+                    restart_flag.unlink()
+                except OSError:
+                    pass
+
+            last_boot_ts, boot_id = generate_boot_identity(last_boot_ts)
+            run_env = child_env.copy()
+            run_env["MELODI_BOOT_TS"] = str(last_boot_ts)
+            run_env["MELODI_BOOT_ID"] = boot_id
+
+            cmd = _build_command()
+            try:
+                if is_docker:
+                    active_proc = subprocess.Popen(
+                        cmd,
+                        cwd=base_dir,
+                        env=run_env,
+                    )
+                    while True:
+                        try:
+                            returncode = active_proc.wait(timeout=0.5)
+                            break
+                        except subprocess.TimeoutExpired:
+                            if shutdown_requested:
+                                try:
+                                    active_proc.terminate()
+                                    returncode = active_proc.wait(timeout=8)
+                                except subprocess.TimeoutExpired:
+                                    active_proc.kill()
+                                    returncode = active_proc.wait()
+                                break
+                    active_proc = None
+                else:
+                    proc = subprocess.run(
+                        cmd,
+                        cwd=base_dir,
+                        env=run_env,
+                    )
+                    returncode = getattr(proc, "returncode", 0)
+            except KeyboardInterrupt:
+                print("[MELODI] Arrêt du superviseur (KeyboardInterrupt).")
+                return
+
+            if is_docker and shutdown_requested:
+                print("[MELODI] Arrêt propre du conteneur Docker (SIGTERM).")
+                return
+
+            if returncode == RESTART_EXIT_CODE or restart_flag.exists():
+                try:
+                    restart_flag.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                print("[MELODI] Redémarrage demandé, relance du serveur...")
+                continue
+
+            if isinstance(returncode, int) and returncode != 0:
+                raise subprocess.CalledProcessError(returncode, cmd)
+
+            break
+    finally:
+        if is_docker:
+            if prev_sigterm is not None:
+                try:
+                    signal.signal(signal.SIGTERM, prev_sigterm)
+                except ValueError:
+                    pass
+            if prev_sigint is not None:
+                try:
+                    signal.signal(signal.SIGINT, prev_sigint)
+                except ValueError:
+                    pass
 
 def get_service_name():
     service_name = get_config("service_name")
@@ -92,6 +197,7 @@ if __name__ == "__main__":
     parser.add_argument("--env", type=str, default="dev", help="Melodi server environment")
     parser.add_argument("--plateform", type=str, default="auto", help="Melodi server platform")
     parser.add_argument("--service_name", type=str, default=get_service_name(), help="Melodi service name")
+    parser.add_argument("--mode", type=str, default=os.environ.get("MELODI_SERVER_MODE") or get_config("server_mode", default="central"), help="Melodi server mode (central|local)")
     args, unknown = parser.parse_known_args()
     
-    start_server(args.host, args.port, args.env, args.plateform, args.service_name)
+    start_server(args.host, args.port, args.env, args.plateform, args.service_name, mode=args.mode)

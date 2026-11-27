@@ -1,7 +1,7 @@
 {# Design System Component: Notification Center #}
 <div class="ds-notification-center ds-dropdown {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
   <button type="button" class="ds-icon-btn ds-icon-btn-ghost position-relative" onclick="toggleDsDropdown(this)" title="Notifications">
-    <img src="/static_base_icons?name=notifications" alt="Notifications" style="width: 18px; height: 18px;">
+    <img src="{{ _url('icons', {'name': 'notifications'}) }}" alt="Notifications" style="width: 18px; height: 18px;">
     {% if unread_count and unread_count > 0 %}
     <span class="ds-badge ds-badge-danger ds-badge-pill ds-notification-badge">{{ unread_count }}</span>
     {% endif %}

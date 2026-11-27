@@ -8,7 +8,7 @@
       <div class="modal-header border-0 pb-0">
         <h5 class="modal-title fw-semibold text-dark" id="{{ modal_id }}Label">
           {% if icon %}
-          <img src="/static_base_icons?name={{ icon }}" style="width: 20px; height: 20px;" class="me-2" alt="">
+          <img src="{{ _url('icons', {'name': icon}) }}" style="width: 20px; height: 20px;" class="me-2" alt="">
           {% endif %}
           {{ title|default('Modal') }}
         </h5>

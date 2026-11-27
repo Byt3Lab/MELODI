@@ -477,7 +477,7 @@ class TestDesignSystem(unittest.IsolatedAsyncioTestCase):
 
         # 3. Complete admin layout rendering with toggle
         class MockRegistry:
-            def get_zone(self, zone_name):
+            def get_zone(self, zone_name, *args, **kwargs):
                 return items if zone_name == "navigation" else []
 
         dummy = Component(module_name="base", name="admin_dashboard")

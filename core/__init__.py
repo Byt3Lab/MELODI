@@ -1,11 +1,17 @@
 import pathlib
-from core.utils import join_paths, path_exist, read_file, get_config, save_config, delete_config, config_exists
+import os
 
 PATH_DIR_RACINE = pathlib.Path(__file__).parent.parent.resolve()
-PATH_DIR_CONFIG = join_paths(PATH_DIR_RACINE, "config")
-PATH_DIR_CORE = join_paths(PATH_DIR_RACINE, "core")
-PATH_DIR_BASE_MODULE = join_paths(PATH_DIR_RACINE, "base")
-PATH_DIR_MODULES = join_paths(PATH_DIR_RACINE, "modules")
+PATH_DIR_CONFIG = os.path.join(PATH_DIR_RACINE, "config")
+PATH_DIR_CORE = os.path.join(PATH_DIR_RACINE, "core")
+PATH_DIR_BASE_MODULE = os.path.join(PATH_DIR_RACINE, "base")
+PATH_DIR_MODULES = os.path.join(PATH_DIR_RACINE, "modules")
+
+from core.utils import (
+    join_paths, path_exist, read_file,
+    get_config, save_config, delete_config, config_exists,
+    get_config_db, save_config_db, delete_config_db, config_exists_db
+)
 
 def get_prefix_table(module_name: str | None = None) -> str:
     """
@@ -60,6 +66,10 @@ __all__ = [
     "get_config",
     "delete_config",
     "config_exists",
+    "save_config_db",
+    "get_config_db",
+    "delete_config_db",
+    "config_exists_db",
     "PATH_DIR_BASE_MODULE",
     "PATH_DIR_MODULES",
     "PATH_DIR_CORE",

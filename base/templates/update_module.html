@@ -196,8 +196,8 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                     <a href="/admin/base/feedback?type=bug&mod={{ mod }}" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-bold">
                         <img src="/static_base_icons?name=bug_report&fill=white" style="width: 16px; height: 16px;" class="me-1"> {{ t('base.signaler_bug', 'Signaler bug') }}
                     </a>
-                    <a href="/admin/base/settings/hub" class="btn btn-outline-light btn-sm px-3 rounded-pill d-inline-flex align-items-center gap-1">
-                        <img src="/static_base_icons?name=settings&fill=white" style="width: 16px; height: 16px;" alt="Config">
+                    <a href="/admin/base/update#hub-config" class="btn btn-outline-light btn-sm px-3 rounded-pill d-inline-flex align-items-center gap-1">
+                        <img src="{{ _url('icons', {'name': 'settings', 'fill': 'white'}) }}" style="width: 16px; height: 16px;" alt="" aria-hidden="true">
                         <span>{{ t('base.configuration_du_hub', 'Configuration du Hub') }}</span>
                     </a>
                 </div>
@@ -428,6 +428,19 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                     const versionSelect = document.getElementById('hubVersionSelect');
                     const btnRemote = document.getElementById('btnRemoteUpdateModule');
 
+                    function compareSemver(a, b) {
+                        const pa = String(a || '0.0.0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+                        const pb = String(b || '0.0.0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+                        const len = Math.max(pa.length, pb.length);
+                        for (let i = 0; i < len; i++) {
+                            const va = pa[i] || 0;
+                            const vb = pb[i] || 0;
+                            if (va > vb) return 1;
+                            if (va < vb) return -1;
+                        }
+                        return 0;
+                    }
+
                     function updateVersionUI() {
                         const opt = versionSelect.options[versionSelect.selectedIndex];
                         if (!opt) return;
@@ -441,12 +454,13 @@ Gestion du module : {{ mod|capitalize }} | MELODI ERP
                             notesBox.classList.add('d-none');
                         }
 
-                        if (selVer === currentInstalledVer) {
+                        const cmp = compareSemver(selVer, currentInstalledVer);
+                        if (cmp === 0) {
                             statusTitle.innerHTML = `<i class="bi bi-check-circle-fill text-success me-2"></i>Version v${selVer} (Actuellement installée)`;
                             statusDesc.textContent = `Vous avez sélectionné la version déjà installée sur votre système.`;
                             btnRemote.className = "btn btn-outline-success rounded-pill px-4 fw-bold shadow-sm";
                             btnRemote.innerHTML = `<i class="bi bi-arrow-repeat me-1"></i> Réinstaller v${selVer}`;
-                        } else if (selVer > currentInstalledVer) {
+                        } else if (cmp > 0) {
                             statusTitle.innerHTML = `<i class="bi bi-arrow-up-circle-fill text-warning me-2"></i>Mise à jour disponible : v${selVer}`;
                             statusDesc.textContent = `Une version plus récente (${selVer}) est disponible sur le Hub (v${currentInstalledVer} -> v${selVer}).`;
                             btnRemote.className = "btn btn-warning text-dark rounded-pill px-4 fw-bold shadow-sm";

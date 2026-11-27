@@ -140,15 +140,20 @@ public_url = request.app.storage.get_url(storage_path)
 
 ---
 
-## 4. WebSockets & Temps Réel (`core/websocket/`)
+## 4. WebSockets & Process Management Découplés (`modules/melodi_ws` & `modules/melodi_pm`)
 
-Pour des besoins temps réel (notification instantanée à l'écran lorsqu'un statut change, barre de progression dynamique d'une tâche, chat interne), le Core intègre un serveur WebSocket asynchrone natif ([core/websocket/websocket_manager.py](file:///home/gomsugaetant/Documents/byt3lab/projets/MELODI/core/websocket/websocket_manager.py)).
+Afin de préserver le minimalisme absolu du `core/`, les fonctionnalités temps réel et de supervision de processus sont prises en charge par des modules spécialisés :
 
-### 4.1 Diffusion d'un Événement (Broadcast)
-Lorsqu'un véhicule est mis à jour dans le backend, vous pouvez diffuser l'information en temps réel aux tableaux de bord ouverts :
+### 4.1 Service WebSockets (`modules/melodi_ws/`)
+Le module `melodi_ws` fournit un service temps réel asynchrone (`WebSocketService`) :
+- Gestion des connexions clients WebSocket sécurisées.
+- Canaux de diffusion (`broadcast`) et messages ciblés (`send_to`).
+- API REST et interface d'administration SPA pour inspecter les canaux actifs.
 
 ```python
-await request.app.websocket_manager.broadcast(
+# Exemple de diffusion via le service de websocket
+ws_service = request.app.module_manager.get_module("melodi_ws").ws_service
+await ws_service.broadcast(
     channel="fleet_live_dashboard",
     data={
         "event": "vehicle_status_changed",
@@ -158,7 +163,8 @@ await request.app.websocket_manager.broadcast(
 )
 ```
 
-Côté client web, la bibliothèque JavaScript native `melodiJS` écoute ce canal et rafraîchit les indicateurs à l'écran sans rechargement de page.
+### 4.2 Superviseur de Processus (`modules/melodi_pm/`)
+Le module `melodi_pm` supervise les processus applicatifs et workers système (démarrage, arrêt, monitoring CPU/RAM, redémarrage automatique) sans alourdir le noyau.
 
 ---
 

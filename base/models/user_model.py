@@ -10,10 +10,20 @@ class UserModel(BaseModel):
 
     user_id: Mapped[str] = mapped_column(String(100), primary_key=True)
     username: Mapped[str] = mapped_column(String(50), unique=True)
-    contact_id: Mapped[str] = mapped_column(String(100), ForeignKey(f"{BaseTables.CONTACTS}.contact_id"), unique=True, nullable=True)
-    is_person: Mapped[bool] = mapped_column(Boolean)
+    email: Mapped[str] = mapped_column(String(255), nullable=True)
+    first_name: Mapped[str] = mapped_column(String(100), nullable=True)
+    last_name: Mapped[str] = mapped_column(String(100), nullable=True)
+    phone: Mapped[str] = mapped_column(String(50), nullable=True)
+    contact_id: Mapped[str] = mapped_column(String(100), unique=True, nullable=True)
+    is_person: Mapped[bool] = mapped_column(Boolean, default=True)
     
-    contact: Mapped["ContactModel"] = relationship("ContactModel", back_populates="user")
+    @property
+    def contact(self):
+        return getattr(self, "_contact", None)
+
+    @contact.setter
+    def contact(self, value):
+        self._contact = value
     password: Mapped[str] = mapped_column(String(255))
     is_sudo: Mapped[bool] = mapped_column(Boolean)
     is_active: Mapped[bool] = mapped_column(Boolean)

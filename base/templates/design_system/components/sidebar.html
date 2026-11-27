@@ -1,4 +1,5 @@
 {# Design System Component: Sidebar (Desktop & Mobile) #}
+{% set user = user if user is defined and user else (current_user if current_user is defined else None) %}
 {% macro nav_icon(item, size="18px") %}
 <span class="ds-nav-icon-wrapper d-inline-flex align-items-center justify-content-center me-2" style="width:20px;height:20px;flex-shrink:0;">
 {% if item.get('icon_url') %}
@@ -18,14 +19,14 @@
 {% macro render_flyout_menu(menu_items) %}
 <ul class="flyout-menu-list">
     {% for child in menu_items %}
-    {% if not child.get('required_role') or user.get('role') == child.get('required_role') %}
+    {% if (not user and not child.get('required_role') and not child.get('required_permission')) or (user and (user.get('is_sudo') or not child.get('required_role') or (user.get('roles') and child.get('required_role') in user.get('roles')) or user.get('role') == child.get('required_role')) and (not child.get('required_permission') or (has_permission is defined and has_permission(child.get('required_permission'))))) %}
     {% set child_has_kids = child.get('children') and child.children|length > 0 %}
     <li class="flyout-item {% if child_has_kids %}has-flyout{% endif %}">
         <a href="{{ child.url or '#' }}" class="flyout-link {% if request and request.path == child.url %}active{% endif %}">
             {{ nav_icon(child, "14px") }}
             <span>{{ child.label | safe }}</span>
             {% if child_has_kids %}
-            <img src="/static_base_icons?name=chevron_right&fill=white" class="ms-auto sub-arrow"
+            <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': 'white'}) }}" class="ms-auto sub-arrow"
                 style="width:12px;height:12px;opacity:0.6;">
             {% endif %}
         </a>
@@ -48,7 +49,7 @@
 {% macro nav_menu(items, prefix) %}
 <ul class="nav flex-column ds-sidebar-nav">
     {% for item in (items or []) %}
-    {% if not item.get('required_role') or user.get('role') == item.get('required_role') %}
+    {% if (not user and not item.get('required_role') and not item.get('required_permission')) or (user and (user.get('is_sudo') or not item.get('required_role') or (user.get('roles') and item.get('required_role') in user.get('roles')) or user.get('role') == item.get('required_role')) and (not item.get('required_permission') or (has_permission is defined and has_permission(item.get('required_permission'))))) %}
     {% set has_children = item.get('children') and item.children|length > 0 %}
     <li class="nav-item ds-sidebar-item {% if has_children and prefix == 'dsk_' %}has-flyout{% endif %}">
         {% set l1_id = prefix ~ (item.id or loop.index) %}
@@ -58,14 +59,14 @@
             aria-controls="{{ l1_id }}">
             {{ nav_icon(item, "18px") }}
             <span>{{ item.label | safe }}</span>
-            <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto collapse-arrow"
+            <img src="{{ _url('icons', {'name': 'expand_more', 'fill': 'white'}) }}" class="ms-auto collapse-arrow"
                 style="width:14px;height:14px;">
         </a>
 
         <div class="collapse" id="{{ l1_id }}">
             <ul class="nav flex-column sidebar-subnav">
                 {% for child in item.children %}
-                {% if not child.get('required_role') or user.get('role') == child.get('required_role') %}
+                {% if (not user and not child.get('required_role') and not child.get('required_permission')) or (user and (user.get('is_sudo') or not child.get('required_role') or (user.get('roles') and child.get('required_role') in user.get('roles')) or user.get('role') == child.get('required_role')) and (not child.get('required_permission') or (has_permission is defined and has_permission(child.get('required_permission'))))) %}
                 {% set l2_id = l1_id ~ '_' ~ loop.index %}
                 {% set child_has_kids = child.get('children') and child.children|length > 0 %}
                 <li class="nav-item ds-sidebar-item {% if child_has_kids and prefix == 'dsk_' %}has-flyout{% endif %}">
@@ -75,14 +76,14 @@
                         aria-expanded="false" aria-controls="{{ l2_id }}" style="font-size:0.85em;">
                         {{ nav_icon(child, "15px") }}
                         <span>{{ child.label | safe }}</span>
-                        <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto collapse-arrow"
+                        <img src="{{ _url('icons', {'name': 'expand_more', 'fill': 'white'}) }}" class="ms-auto collapse-arrow"
                             style="width:13px;height:13px;">
                     </a>
 
                     <div class="collapse" id="{{ l2_id }}">
                         <ul class="nav flex-column sidebar-subnav">
                             {% for grandchild in child.children %}
-                            {% if not grandchild.get('required_role') or user.get('role') == grandchild.get('required_role') %}
+                            {% if (not user and not grandchild.get('required_role') and not grandchild.get('required_permission')) or (user and (user.get('is_sudo') or not grandchild.get('required_role') or (user.get('roles') and grandchild.get('required_role') in user.get('roles')) or user.get('role') == grandchild.get('required_role')) and (not grandchild.get('required_permission') or (has_permission is defined and has_permission(grandchild.get('required_permission'))))) %}
                             <li class="nav-item ds-sidebar-item">
                                 <a href="{{ grandchild.url or '#' }}"
                                     class="nav-link ds-sidebar-link py-1 {% if request and request.path == grandchild.url %}active{% endif %}"
@@ -181,7 +182,7 @@
 
     <div class="offcanvas-body ds-offcanvas-body p-0 d-flex flex-column">
         <div class="sidebar-menu ds-sidebar-menu">
-            {{ nav_menu(items or (registry.get_zone('navigation') if registry else []), 'mob_') }}
+            {{ nav_menu(items or (registry.get_zone('navigation', user=user) if registry else []), 'mob_') }}
             <!-- MELODI_CHILDREN -->
         </div>
         {{ sidebar_footer_profile() }}
@@ -205,7 +206,7 @@
     </div>
 
     <div class="sidebar-menu ds-sidebar-menu">
-        {{ nav_menu(items or (registry.get_zone('navigation') if registry else []), 'dsk_') }}
+        {{ nav_menu(items or (registry.get_zone('navigation', user=user) if registry else []), 'dsk_') }}
         <!-- MELODI_CHILDREN -->
     </div>
 

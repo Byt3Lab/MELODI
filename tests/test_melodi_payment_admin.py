@@ -409,7 +409,9 @@ class TestMelodiPaymentAdmin(unittest.TestCase):
 
         async def run_test():
             app = Application()
-            await app.module_manager.load_modules()
+            app.module_manager.modules_on = ["melodi_payment"]
+            for m in app.module_manager.list_modules_installs:
+                await app.module_manager._load_module(m)
             app.module_manager.run_modules()
 
             # Vérifie que melodi_payment est bien dans les modules chargés
@@ -435,7 +437,7 @@ class TestMelodiPaymentAdmin(unittest.TestCase):
             ]
 
             for path, method in routes_to_test:
-                controller, _, _, matched_module = app.admin_router.match(path, method)
+                controller, _, _, _, matched_module = app.admin_router.match(path, method)
                 self.assertIsNotNone(controller, f"La route {method} {path} n'a pas été trouvée dans admin_router")
                 self.assertEqual(matched_module.name, "melodi_payment")
 

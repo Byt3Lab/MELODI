@@ -147,6 +147,7 @@
         background: transparent;
         border: none;
         color: var(--mw-text-muted);
+        text-decoration: none;
         font-size: 0.8rem;
         font-weight: 600;
         padding: 0.35rem 0.75rem;
@@ -236,10 +237,10 @@
         line-height: 1.65;
     }
 
-    /* 4 Steps Journey Cards */
+    /* 3 Steps Journey Cards */
     .melodi-steps-grid {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 1.15rem;
         margin-bottom: 2.75rem;
     }
@@ -443,12 +444,12 @@
 
                 <!-- Language Switcher Pill -->
                 <div class="melodi-lang-pill" id="lang-switcher">
-                    <button type="button" class="melodi-lang-btn active" data-lang="fr" title="Français">
+                    <a href="/set-language?lang=fr&redirect=/" class="melodi-lang-btn {{ 'active' if (current_lang|default('fr')) != 'en' else '' }}" data-lang="fr" title="Français">
                         <span>🇫🇷</span> FR
-                    </button>
-                    <button type="button" class="melodi-lang-btn" data-lang="en" title="English">
+                    </a>
+                    <a href="/set-language?lang=en&redirect=/" class="melodi-lang-btn {{ 'active' if (current_lang|default('fr')) == 'en' else '' }}" data-lang="en" title="English">
                         <span>🇺🇸</span> EN
-                    </button>
+                    </a>
                 </div>
             </div>
         </div>
@@ -464,11 +465,15 @@
 
             <h1 class="melodi-hero-title">{{ t('base.initialisation_de_votre_erp', 'Initialisation de votre ERP') }}</h1>
             <p class="melodi-hero-subtitle">
-                {{ t('base.votre_environnement_est_pret', 'Votre environnement est prêt. Lancez l\'installation guidée pour configurer vos diagnostics, votre base PostgreSQL, les paramètres de l\'entreprise et votre compte administrateur.') }}
+                {% if config is defined and config and config.SERVER_MODE == 'local' %}
+                {{ t('base.votre_environnement_est_pret_local', 'Votre environnement est prêt. Lancez l\'installation guidée pour appairer ce terminal au Serveur Central, initialiser votre base SQLite locale et créer votre compte administrateur.') }}
+                {% else %}
+                {{ t('base.votre_environnement_est_pret_3steps', 'Votre environnement est prêt. Lancez l\'installation guidée pour configurer vos diagnostics, votre base PostgreSQL et votre compte administrateur.') }}
+                {% endif %}
             </p>
         </div>
 
-        <!-- 4 Steps Journey Cards -->
+        <!-- 3 Steps Journey Cards -->
         <div class="melodi-steps-grid">
             <!-- Step 1 -->
             <div class="melodi-step-card">
@@ -482,7 +487,7 @@
                     <span class="melodi-step-num">1</span>
                 </div>
                 <h3 class="melodi-step-title">{{ t('base.etape_pre_requis', 'Diagnostics') }}</h3>
-                <p class="melodi-step-desc">{{ t('base.desc_pre_requis', 'Vérification Python 3.12+, permissions storage et répertoires de config.') }}</p>
+                <p class="melodi-step-desc">{{ t('base.desc_pre_requis', 'Vérification Python 3.10+, permissions storage et répertoires de config.') }}</p>
             </div>
 
             <!-- Step 2 -->
@@ -498,25 +503,14 @@
                     <span class="melodi-step-num">2</span>
                 </div>
                 <h3 class="melodi-step-title">{{ t('base.base_de_donnees', 'Base de Données') }}</h3>
+                {% if config is defined and config and config.SERVER_MODE == 'local' %}
+                <p class="melodi-step-desc">{{ t('base.desc_sqlite_local', 'Base SQLite embarquée (offline-first) et appairage sécurisé avec le Serveur Central.') }}</p>
+                {% else %}
                 <p class="melodi-step-desc">{{ t('base.desc_postgresql', 'Connexion PostgreSQL asyncpg, schémas relationnels et tables de base.') }}</p>
+                {% endif %}
             </div>
 
             <!-- Step 3 -->
-            <div class="melodi-step-card">
-                <div class="melodi-step-header">
-                    <div class="melodi-step-icon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-                        </svg>
-                    </div>
-                    <span class="melodi-step-num">3</span>
-                </div>
-                <h3 class="melodi-step-title">{{ t('base.organisation', 'Organisation') }}</h3>
-                <p class="melodi-step-desc">{{ t('base.desc_organisation', 'Raison sociale, agence siège, devise de référence et fuseau horaire.') }}</p>
-            </div>
-
-            <!-- Step 4 -->
             <div class="melodi-step-card">
                 <div class="melodi-step-header">
                     <div class="melodi-step-icon">
@@ -525,10 +519,10 @@
                             <circle cx="12" cy="7" r="4"></circle>
                         </svg>
                     </div>
-                    <span class="melodi-step-num">4</span>
+                    <span class="melodi-step-num">3</span>
                 </div>
-                <h3 class="melodi-step-title">{{ t('base.administrateur', 'Administrateur') }}</h3>
-                <p class="melodi-step-desc">{{ t('base.desc_admin', 'Compte super-admin racine avec privilèges complets et sécurisation.') }}</p>
+                <h3 class="melodi-step-title">{{ t('base.administrateur_et_installation', 'Administrateur & Installation') }}</h3>
+                <p class="melodi-step-desc">{{ t('base.desc_admin_install', 'Compte super-admin racine, initialisation et lancement de l\'installation.') }}</p>
             </div>
         </div>
 
@@ -564,7 +558,7 @@
 
         <!-- Call to Action -->
         <div class="melodi-cta-actions">
-            <a href="/install/step1" class="melodi-btn-primary" id="btn-start-install">
+            <a href="/install" class="melodi-btn-primary" id="btn-start-install">
                 <span>{{ t('base.commencer_l_installation', 'Commencer l\'installation') }}</span>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -619,22 +613,16 @@
             state.db_config.host = defaultDbHost;
         }
 
-        // Language Buttons Management
+        // Language Buttons Management: sync sessionStorage with active server language
+        const serverLang = "{{ current_lang|default('fr') }}";
+        state.app_config = state.app_config || {};
+        state.app_config.lang = serverLang;
+        sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
+
         const langBtns = document.querySelectorAll('.melodi-lang-btn');
-        const activeLang = state.app_config.lang || 'fr';
-
         langBtns.forEach(btn => {
-            if (btn.dataset.lang === activeLang) {
-                langBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-            }
-
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
+            btn.addEventListener('click', () => {
                 const selectedLang = btn.dataset.lang;
-                langBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-
                 state.app_config.lang = selectedLang;
                 sessionStorage.setItem('melodi_install_state', JSON.stringify(state));
             });

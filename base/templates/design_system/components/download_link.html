@@ -1,7 +1,7 @@
 {# Design System Component: Download Link #}
 <a href="{{ url|default('#') }}" download class="ds-download-link d-inline-flex align-items-center gap-2 text-decoration-none {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
   <span class="p-1 rounded bg-light border">
-    <img src="/static_base_icons?name=file_download" alt="" style="width: 16px; height: 16px;">
+    <img src="{{ _url('icons', {'name': 'file_download'}) }}" alt="" style="width: 16px; height: 16px;">
   </span>
   <span class="small fw-medium">{{ label|default('Télécharger') }}</span>
   {% if size %}

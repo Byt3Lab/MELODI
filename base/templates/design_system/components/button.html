@@ -10,7 +10,7 @@
    {% if is_disabled %}aria-disabled="true" tabindex="-1"{% endif %}
    {{ extra_attrs|default('') }}>
   {% if icon %}
-    <img src="/static_base_icons?name={{ icon }}" style="width: 16px; height: 16px; vertical-align: middle;" alt="">
+    <img src="{{ _url('icons', {'name': icon}) }}" style="width: 16px; height: 16px; vertical-align: middle;" alt="">
   {% endif %}
   <span>{{ label|default('Bouton') }}</span>
 </a>
@@ -20,7 +20,7 @@
         {% if is_disabled %}disabled{% endif %}
         {{ extra_attrs|default('') }}>
   {% if icon %}
-    <img src="/static_base_icons?name={{ icon }}" style="width: 16px; height: 16px; vertical-align: middle;" alt="">
+    <img src="{{ _url('icons', {'name': icon}) }}" style="width: 16px; height: 16px; vertical-align: middle;" alt="">
   {% endif %}
   <span>{{ label|default('Bouton') }}</span>
 </button>

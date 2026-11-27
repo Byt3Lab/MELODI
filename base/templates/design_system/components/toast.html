@@ -3,13 +3,13 @@
 <div class="ds-toast ds-toast-{{ variant }} {{ css_class|default('') }}" role="alert" {{ extra_attrs|default('') }}>
   <div class="ds-toast-icon">
     {% if variant == 'success' %}
-      <img src="/static_base_icons?name=check_circle&fill=green" alt="" style="width: 18px; height: 18px;">
+      <img src="{{ _url('icons', {'name': 'check_circle', 'fill': 'green'}) }}" alt="" style="width: 18px; height: 18px;">
     {% elif variant == 'danger' %}
-      <img src="/static_base_icons?name=error&fill=red" alt="" style="width: 18px; height: 18px;">
+      <img src="{{ _url('icons', {'name': 'error', 'fill': 'red'}) }}" alt="" style="width: 18px; height: 18px;">
     {% elif variant == 'warning' %}
-      <img src="/static_base_icons?name=warning&fill=orange" alt="" style="width: 18px; height: 18px;">
+      <img src="{{ _url('icons', {'name': 'warning', 'fill': 'orange'}) }}" alt="" style="width: 18px; height: 18px;">
     {% else %}
-      <img src="/static_base_icons?name=info&fill=blue" alt="" style="width: 18px; height: 18px;">
+      <img src="{{ _url('icons', {'name': 'info', 'fill': 'blue'}) }}" alt="" style="width: 18px; height: 18px;">
     {% endif %}
   </div>
   <div class="ds-toast-content">

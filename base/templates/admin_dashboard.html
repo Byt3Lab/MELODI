@@ -1,13 +1,13 @@
-<div class="container-fluid py-4 ds-page-content">
-  <!-- Dashboard Header with Design System classes -->
-  <div class="ds-page-header d-flex justify-content-between align-items-center mb-4">
+<div class="container-fluid py-3 ds-page-content">
+  <!-- Dashboard Header with Design System classes (Mobile-First) -->
+  <div class="ds-page-header mb-4">
     <div class="ds-page-header-title-box">
       <h1 class="ds-page-header-title h4 mb-1">{{ t('dashboard.title', 'Tableau de Bord') }}</h1>
       <p class="ds-page-header-subtitle mb-0">{{ t('dashboard.subtitle', 'Aperçu général de votre application') }}</p>
     </div>
     <div class="ds-page-header-actions">
-      <a href="/admin/base/settings/widgets" class="ds-btn ds-btn-secondary ds-btn-sm">
-        <img src="/static_base_icons?name=tune" alt="" style="width: 14px; height: 14px;">
+      <a href="/admin/base/settings/widgets" class="ds-btn ds-btn-secondary ds-btn-sm d-inline-flex align-items-center gap-1 text-decoration-none">
+        <img src="{{ _url('icons', {'name': 'tune'}) }}" alt="" aria-hidden="true" style="width: 14px; height: 14px;">
         <span>{{ t('dashboard.customize', 'Personnaliser') }}</span>
       </a>
     </div>
@@ -15,7 +15,7 @@
 
   <!-- Widgets Grid -->
   <div id="dashboard-widgets-container" class="row g-4">
-    {% for item in registry.get_zone('dashboard') %}
+    {% for item in registry.get_zone('dashboard', stats=(stats if stats is defined else {})) %}
     {% if not item.get('required_role') or user.get('role') == item.get('required_role') %}
     {% set w = item.get('dimensions', {}).get('w', 4) %}
     {% set md_col = w * 3 %} <!-- Convert grid units (1-4) to bootstrap cols (3-12) as approximation -->
@@ -25,7 +25,7 @@
       style="display: none;">
       <div class="h-100 position-relative ds-card">
         {% if item.component is callable %}
-        {{ item.component() | safe }}
+        {{ item.component(stats=stats) | safe }}
         {% else %}
         {{ item.component | safe }}
         {% endif %}

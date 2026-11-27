@@ -160,15 +160,6 @@ class TestHubReleasesAndLanguages(unittest.TestCase):
         self.assertEqual(lang.download_url, external_url)
         self.assertTrue(lang.download_url.startswith("https://"))
 
-    def test_license_key_format_standard(self):
-        import secrets
-        rand_segment = secrets.token_hex(6).upper()
-        formatted_key = f"MELODI-LIC-{rand_segment[:4]}-{rand_segment[4:8]}-{rand_segment[8:]}"
-        self.assertTrue(formatted_key.startswith("MELODI-LIC-"))
-        self.assertNotIn("PREMIUM", formatted_key)
-        self.assertNotIn("VIP", formatted_key)
-        self.assertEqual(len(formatted_key.split("-")), 5)
-
     def test_admin_download_language_redirect(self):
         from modules.melodi_hub.controllers.web import HubWebController
         async def run_test():

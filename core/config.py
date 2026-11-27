@@ -21,6 +21,8 @@ def _get_base_app_version():
 class Config:
     APP_VERSION = _get_base_app_version()
     PATH_DIR_RACINE = PATH_DIR_RACINE
+    PATH_DIR_BASE = PATH_DIR_RACINE
+    PATH_DIR_VENDOR = join_paths(PATH_DIR_RACINE, "vendor")
     PATH_DIR_CONFIG = PATH_DIR_CONFIG
     PATH_DIR_CORE = PATH_DIR_CORE
     PATH_DIR_BASE_MODULE = PATH_DIR_BASE_MODULE
@@ -50,6 +52,12 @@ class Config:
     jwt_secret_key = "default_secret_key"
     PORT = 5000
     ENV = "dev"
+    SERVER_MODE = "central"  # "central" ou "local"
+    CENTRAL_SERVER_URL = ""
+    LOCAL_API_KEY = ""
+    LOCAL_JWT_TOKEN = ""
+    LOCAL_NODE_ID = ""
+    LOCAL_NODE_NAME = ""
 
     def load_app_version(self):
         infos_path = join_paths(self.PATH_DIR_BASE_MODULE, "infos.json")
@@ -61,23 +69,36 @@ class Config:
             except Exception:
                 pass
 
+    def load_server_mode(self):
+        val = os.environ.get("MELODI_SERVER_MODE") or get_config("server_mode")
+        if val is not None and str(val).strip():
+            self.SERVER_MODE = str(val).strip().lower()
+        else:
+            self.SERVER_MODE = "central"
+
+    def load_local_server_config(self):
+        self.CENTRAL_SERVER_URL = str(get_config("central_server_url") or "").strip().rstrip("/")
+        self.LOCAL_API_KEY = str(get_config("local_api_key") or "").strip()
+        self.LOCAL_JWT_TOKEN = str(get_config("local_jwt_token") or "").strip()
+        self.LOCAL_NODE_ID = str(get_config("local_node_id") or "").strip()
+        self.LOCAL_NODE_NAME = str(get_config("local_node_name") or "").strip()
+
     def load_env(self):
-        val = get_config("env")
+        val = os.environ.get("MELODI_ENV") or get_config("env")
         if val is not None and str(val).strip():
             self.ENV = str(val).strip()
         else:
             self.ENV = "dev"
 
     def load_port(self):
-        val = get_config("port")
+        val = os.environ.get("MELODI_PORT") or get_config("port")
         if val is not None and str(val).strip():
             try:
                 self.PORT = int(str(val).strip())
                 return
             except ValueError:
                 pass
-        self.PORT = 5000
-        save_config("port", str(self.PORT))
+        self.PORT = 3000
 
     def load_task_backend(self):
         val = get_config("task_backend")
@@ -85,27 +106,28 @@ class Config:
             self.TASK_BACKEND = str(val).strip()
             return
         self.TASK_BACKEND = os.environ.get("TASK_BACKEND", "internal").strip()
-        save_config("task_backend", self.TASK_BACKEND)
 
     def __init__(self):
         self.ensure_storage_directories()
         self.ensure_config_directories()
         self.ensure_modules_directories()
+        self.load_server_mode()
+        self.load_local_server_config()
         self.load_app_version()
-        self.load_db_config()  
-        self.load_time_zone()
-        self.load_infos_org()
+        self.load_db_config()
         self.load_secret_key()
         self.load_jwt_secret_key()
         self.load_prefix_table()
+        self.load_env()
+        self.load_port()
         self.load_currency()
         self.load_lang()
         self.load_time_zone()
-        self.load_port()
+        self.load_infos_org()
         self.load_task_backend()
-        self.generate_requirements_hash()
+        self.REQUIREMENTS_HASH = self.compute_requirements_hash()
 
-    def generate_requirements_hash(self):
+    def compute_requirements_hash(self) -> str:
         try:
             req_path = join_paths(self.PATH_DIR_RACINE, "requirements.txt")
             if path_exist(req_path):
@@ -114,10 +136,10 @@ class Config:
                 with open(req_path, 'rb') as f:
                     for chunk in iter(lambda: f.read(8192), b''):
                         sha256.update(chunk)
-                current_hash = sha256.hexdigest().strip()
-                save_config("requirements_hash", current_hash)
+                return sha256.hexdigest().strip()
         except Exception as e:
-            print(f"[Melodi] Warning: Could not generate requirements_hash: {e}")
+            print(f"[Melodi] Warning: Could not compute requirements_hash: {e}")
+        return ""
 
     def load_prefix_table(self):
         val = get_config("prefix_table")
@@ -133,7 +155,6 @@ class Config:
             self.CURRENCY = str(val).strip()
             return
         self.CURRENCY = "XAF"
-        save_config("currency", self.CURRENCY)
 
     def load_lang(self):
         val = get_config("lang")
@@ -141,7 +162,6 @@ class Config:
             self.LANG = str(val).strip()
             return
         self.LANG = "fr"
-        save_config("lang", self.LANG)
 
     def load_time_zone(self):
         val = get_config("time_zone")
@@ -149,7 +169,6 @@ class Config:
             self.TIME_ZONE = str(val).strip()
             return
         self.TIME_ZONE = "UTC"
-        save_config("time_zone", self.TIME_ZONE)
 
     def load_secret_key(self):
         val = get_config("secret_key")
@@ -215,15 +234,21 @@ class Config:
         return bool(val and str(val).strip() in ("installing", "finish_install"))
 
     def save_infos_org(self, data):
-        content = json.dumps(data, indent=4)
-        save_config("infos_org", content)
+        from core.utils import save_config_db, run_background
         self.infos_org = data
+        try:
+            run_background(save_config_db("infos_org", data))
+        except Exception:
+            pass
 
     def get_db_url(self):
-        # Seul PostgreSQL est supporté
+        # En mode serveur local ou si le provider configuré est sqlite
+        if getattr(self, "SERVER_MODE", "central") == "local" or getattr(self, "DB_PROVIDER", "") == "sqlite":
+            db_path = join_paths(self.PATH_DIR_STORAGE, "melodi_local.db")
+            return f"sqlite+aiosqlite:///{db_path}"
+
         provider = "postgresql"
         lib = "+asyncpg"
-
         return f"{provider}{lib}://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
 
     def ensure_config_directories(self):
