@@ -42,8 +42,10 @@ graph TD
 ```
 
 Dans ce paradigme :
-- Le **`core/`** est strictement minimaliste et agnostique au métier. Il ne sait ni ce qu'est une facture, ni ce qu'est un client. Il fournit uniquement le moteur : le routage HTTP, la connexion à PostgreSQL, la gestion du cycle de vie, les tâches de fond et le bus d'événements.
-- Le **`base/`** est le premier module système. Il apporte les fondations fonctionnelles communes : la gestion des utilisateurs, les droits d'accès, la disposition graphique générale et l'accès au marché d'applications (Hub).
+- Le **`core/`** est strictement minimaliste et agnostique au métier. Il ne sait ni ce qu'est une facture, ni ce qu'est un client. Il fournit uniquement le moteur : le routage HTTP, la connexion à PostgreSQL, la gestion du cycle de vie, les tâches de fond, le bus d'événements et le gestionnaire central de dépendances `vendor/`.
+- Le **`base/`** est le premier module système. Il apporte les fondations fonctionnelles communes : la gestion des utilisateurs, les rôles, les permissions, la disposition graphique générale et l'accès au marché d'applications (Hub).
+- Les **domaines spécifiques** (WebSockets, Process Manager, Contacts, Agences, Devises, Fiscalité, Géographie) ont été rigoureusement découplés de `base/` et `core/` dans leurs propres modules indépendants (`melodi_ws`, `melodi_pm`, `melodi_contacts`, `melodi_branches`, `melodi_currency`, `melodi_taxation`, `melodi_geo`).
+- Le répertoire **`vendor/`** (à la racine) centralise de façon isolée et partagée les dépendances Python requises par chaque module (`depends_python` dans `infos.json`).
 - Les **`modules/`** sont des briques métiers étanches et indépendantes qui s'enfichent dans le noyau via des interfaces déclarées et des hooks.
 
 ---
@@ -106,14 +108,14 @@ stateDiagram-v2
     state Phase5_BeforeServing {
         RunMigrations: Migrations de développement
         RegisterRoutes: Compilation des routes Quart
-        StartBackground: Démarrage WebSockets & Sidecar
+        StartBackground: Démarrage des tâches de fond et services de modules
     }
 ```
 
 ### Détail des 6 Phases :
 
 #### Phase 1 : Configuration et Environnement
-Lors de l'appel `app = Application()`, le noyau charge `core.config.Config` et résout les variables d'environnement (`.env`), le mode d'exécution (`dev` ou `prod`), et les clés secrètes.
+Lors de l'appel `app = Application()`, le noyau charge `core.config.Config`, initialise l'environnement des dépendances vendorisées via `CentralVendorManager`, et résout les variables d'environnement (`.env`), le mode d'exécution (`dev` ou `prod`), et les clés secrètes.
 
 #### Phase 2 : Initialisation des Composants et Managers Noyau
 Dans `app._init_components()`, le Core instancie les sous-systèmes techniques :
@@ -123,13 +125,13 @@ Dans `app._init_components()`, le Core instancie les sous-systèmes techniques :
 - Les gestionnaires transverses : `self.storage`, `self.task_manager`, `self.mail_service`, `self.registry`.
 
 #### Phase 3 & 4 : Découverte et Ordonnancement des Modules
-Le `ModuleManager` scanne le dossier `modules/` et analyse chaque fichier `infos.json`. Il résout le graphe de dépendances (ex: si le module *Vente* dépend de *Devise* et de *Base*, *Base* et *Devise* sont initialisés en premier).
+Le `ModuleManager` scanne le dossier `modules/` et analyse chaque fichier `infos.json`. Il résout le graphe de dépendances (ex: si le module *Vente* dépend de *Devise* et de *Base*, *Base* et *Devise* sont initialisés en premier) et prépare l'importation de leurs dépendances Python.
 
 #### Phase 5 : Phase de Préparation au Service (`before_serving`)
 Avant que le premier octet réseau ne soit accepté sur le port HTTP :
 - Les méthodes `run_dev_migrations()` des modules actifs créent les tables manquantes.
 - Les routeurs compilent leurs règles et injectent les contrôleurs dans le moteur HTTP Quart.
-- Les workers de tâches et les écouteurs de WebSockets sont démarrés en arrière-plan.
+- Les workers de tâches en arrière-plan sont démarrés.
 
 #### Phase 6 : Exécution et Prise en Charge des Requêtes
 Le serveur démarre son écoute non-bloquante. Chaque requête entrante est traitée sous forme de coroutine indépendante.
@@ -144,9 +146,17 @@ Pour maintenir la propreté du système, respectez strictement l'architecture de
 MELODI/
 ├── core/                  # Moteur interne du framework (NE PAS TOUCHER)
 ├── base/                  # Socle applicatif (Auth, Layout admin, Services communs)
+├── vendor/                # Dépendances Python centralisées (gérées par CentralVendorManager, ignoré par Git)
 ├── modules/               # C'est ici que vivent tous vos modules métiers !
+│   ├── melodi_contacts/   # Répertoire de contacts, annuaire CRM
+│   ├── melodi_branches/   # Multi-agences, filiales, sièges
+│   ├── melodi_currency/   # Devises, taux de change
+│   ├── melodi_taxation/   # Taxes, zones et règles fiscales
+│   ├── melodi_geo/        # Données géographiques (pays, régions, villes)
+│   ├── melodi_ws/         # Service temps réel WebSockets
+│   ├── melodi_pm/         # Gestionnaire de processus système (supervision)
 │   ├── mon_module/        # Votre module personnalisé
-│   │   ├── infos.json     # Manifeste et dépendances
+│   │   ├── infos.json     # Manifeste et dépendances ("depends_python": [...])
 │   │   ├── config.py      # Définition des tables et préfixes
 │   │   ├── module.py      # Point d'entrée et cycle de vie
 │   │   ├── controllers/   # Contrôleurs Web et API REST

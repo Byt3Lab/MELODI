@@ -4,7 +4,7 @@
    {% if target %}target="{{ target }}"{% endif %}
    {{ extra_attrs|default('') }}>
   {% if icon %}
-  <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 14px; height: 14px; vertical-align: middle;">
+  <img src="{{ _url('icons', {'name': icon}) }}" alt="" style="width: 14px; height: 14px; vertical-align: middle;">
   {% endif %}
   <span>{{ label|default('') }}</span>
   <!-- MELODI_CHILDREN -->

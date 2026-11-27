@@ -1,0 +1,26 @@
+{# Design System Component: ERP Stepper / Pipeline Bar #}
+<div class="ds-stepper {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  {% for step in steps|default([]) %}
+  {% set status = step.status|default('completed' if loop.index0 < current_step else ('active' if loop.index0 == current_step else 'pending')) %}
+  <div class="ds-step-item ds-step-{{ status }} is-{{ status }}">
+    <div class="ds-step-indicator">
+      {% if status == 'completed' %}
+      <img src="{{ _url('icons', {'name': 'check', 'fill': 'white'}) }}" alt="" style="width: 14px; height: 14px;">
+      {% elif step.icon %}
+      <img src="{{ _url('icons', {'name': step.icon}) }}" alt="" style="width: 14px; height: 14px;">
+      {% else %}
+      <span>{{ loop.index }}</span>
+      {% endif %}
+    </div>
+    <div class="ds-step-text">
+      <div class="ds-step-label">{{ step.label }}</div>
+      {% if step.subtitle %}
+      <div class="ds-step-subtitle">{{ step.subtitle }}</div>
+      {% endif %}
+    </div>
+    {% if not loop.last %}
+    <div class="ds-step-connector"></div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>

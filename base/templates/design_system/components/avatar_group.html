@@ -1,0 +1,13 @@
+{# Design System Component: Avatar Group #}
+{% set visible = (avatars|default([]))[:max_visible|default(4)] %}
+{% set extra = (avatars|default([])|length) - (max_visible|default(4)) %}
+<div class="ds-avatar-group {{ css_class|default('') }}">
+  {% for av in visible %}
+  <div class="ds-avatar ds-avatar-{{ size|default('sm') }}" title="{{ av.label|default('') }}">
+    {{ av.initials|default((av.label|default('U'))[0]|upper) }}
+  </div>
+  {% endfor %}
+  {% if extra > 0 %}
+  <div class="ds-avatar ds-avatar-{{ size|default('sm') }} ds-avatar-more">+{{ extra }}</div>
+  {% endif %}
+</div>

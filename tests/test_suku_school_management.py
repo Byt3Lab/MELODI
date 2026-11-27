@@ -3,8 +3,8 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import date, datetime
 
-from modules.suku.config import EducationCycles, EvaluationTypes, AttendanceStatus
-from modules.suku.models.models import (
+from modules.byt3lab_suku.config import EducationCycles, EvaluationTypes, AttendanceStatus
+from modules.byt3lab_suku.models.models import (
     EducationCycleModel,
     AcademicYearModel,
     AcademicPeriodModel,
@@ -22,14 +22,14 @@ from modules.suku.models.models import (
     SchoolFeeItemModel,
     StudentPaymentPlanModel,
 )
-from modules.suku.repositories.suku_repository import SukuRepository
-from modules.suku.services.suku_academic_service import SukuAcademicService
-from modules.suku.services.suku_attendance_service import SukuAttendanceService
-from modules.suku.services.suku_billing_service import SukuBillingService
-from modules.suku.services.suku_access_service import SukuAccessService
-from modules.suku.controllers.api import SukuAPIController
-from modules.suku.controllers.web import SukuWebController
-from modules.suku.module import Suku
+from modules.byt3lab_suku.repositories.suku_repository import SukuRepository
+from modules.byt3lab_suku.services.suku_academic_service import SukuAcademicService
+from modules.byt3lab_suku.services.suku_attendance_service import SukuAttendanceService
+from modules.byt3lab_suku.services.suku_billing_service import SukuBillingService
+from modules.byt3lab_suku.services.suku_access_service import SukuAccessService
+from modules.byt3lab_suku.controllers.api import SukuAPIController
+from modules.byt3lab_suku.controllers.web import SukuWebController
+from modules.byt3lab_suku.module import Suku
 
 
 class TestSukuSchoolManagement(unittest.TestCase):
@@ -291,7 +291,7 @@ class TestSukuSchoolManagement(unittest.TestCase):
             resp.render_json = lambda data, status_code=200: (data, status_code)
 
             # Mock Repository
-            with patch("modules.suku.controllers.api.SukuRepository") as MockRepoCls:
+            with patch("modules.byt3lab_suku.controllers.api.SukuRepository") as MockRepoCls:
                 mock_repo = MockRepoCls.return_value
                 mock_repo.seed_default_cycles_if_empty = AsyncMock()
                 mock_cycle = MagicMock(to_dict=lambda: {"code": "nursery", "name": "Maternelle"})
@@ -355,7 +355,7 @@ class TestSukuSchoolManagement(unittest.TestCase):
     def test_08_module_lifecycle_and_navigation(self):
         """Vérifie le chargement du module, ses permissions et sa navigation."""
         async def run_test():
-            mod = Suku(name="suku", router_name="suku")
+            mod = Suku(name="byt3lab_suku", router_name="suku")
             mod.app = self.mock_app
             mod.admin_router = MagicMock()
             mod.api_admin_router = MagicMock()

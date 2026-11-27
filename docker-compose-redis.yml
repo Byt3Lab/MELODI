@@ -1,7 +1,7 @@
 services:
   melodi_redis:
     image: redis:7-alpine
-    container_name: melodi_redis
+    container_name: ${REDIS_CONTAINER_NAME:-melodi_redis}
     restart: unless-stopped
 
     environment:
@@ -26,5 +26,13 @@ services:
       timeout: 3s
       retries: 10
 
+    networks:
+      - melodi_net
+
 volumes:
   melodi_redis_data:
+    name: ${REDIS_CONTAINER_NAME:-melodi_redis}_data
+
+networks:
+  melodi_net:
+    name: ${MELODI_NETWORK:-${MELODI_CONTAINER_NAME:-melodi}_net}

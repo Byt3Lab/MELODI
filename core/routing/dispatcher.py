@@ -40,7 +40,7 @@ class Dispatcher:
         if not controller:
             if self.type_dispatcher == "web":
                 return await self.app.render_404_page(request, response)
-            elif self.type_dispatcher == "api":
+            elif self.type_dispatcher in ("api", "api_admin"):
                 return response.send_json({"error": f"Le endpoint api '{request.method} {path}' n'existe pas."}), 404
             else:
                 raise ValueError(f"Type d'administration invalide : {self.type_dispatcher}")
@@ -70,11 +70,13 @@ class Dispatcher:
                 result = await controller.handler(request, response)
             else:
                 result = await controller(request, response)
-            return result
+            if result is not None:
+                return result
+            return await response.send_response("Error"), 500
         except Exception as e:
             import traceback
             traceback.print_exc()
             print(f"Error dispatching {path}: {e}")
-            if self.type_dispatcher == "api":
-                return response.send_json({"message": f"Internal Server Error: {e}"}), 500
+            if self.type_dispatcher in ("api", "api_admin"):
+                return response.send_json({"error": f"Internal Server Error: {e}"}), 500
             return await response.send_response(f"Internal Server Error: {e}"), 500

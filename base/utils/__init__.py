@@ -1,0 +1,1 @@
+from .i18n_resolver import resolve_entity_translation

@@ -135,7 +135,7 @@ async def test_switch_session_language_controller():
 
 def test_set_language_route_registration():
     from base.module import Base
-    from core.routing import Router, AdminRouter
+    from core.routing import Router
 
     # Mock module and app
     class MockApp:
@@ -148,10 +148,10 @@ def test_set_language_route_registration():
             def get(self, module_name):
                 return "base_"
         prefix_table = MockPrefixTable()
-        admin_router = AdminRouter(id="admin")
+        admin_router = Router(id="admin")
         public_router = Router(id="public")
         api_router = Router(id="api")
-        api_admin_router = AdminRouter(id="api_admin", type_router="api")
+        api_admin_router = Router(id="api_admin", type_router="api")
 
     app = MockApp()
     mod = Base(name="base", router_name="base")
@@ -165,7 +165,7 @@ def test_set_language_route_registration():
     assert matched_handler is not None
 
     # Verify /set-language is in admin_router
-    matched_admin_handler, _, _, _ = app.admin_router.match("set-language", "GET")
+    matched_admin_handler, _, _, _, _ = app.admin_router.match("set-language", "GET")
     assert matched_admin_handler is not None
 
 

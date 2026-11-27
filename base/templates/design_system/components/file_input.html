@@ -12,7 +12,7 @@
            style="display: none;"
            onchange="updateDsFileName(this)">
     <div class="ds-file-dropzone-content">
-      <img src="/static_base_icons?name=cloud_upload" alt="" style="width: 36px; height: 36px;" class="mb-2 opacity-75">
+      <img src="{{ _url('icons', {'name': 'cloud_upload'}) }}" alt="" style="width: 36px; height: 36px;" class="mb-2 opacity-75">
       <div class="fw-semibold small">{{ hint|default('Glissez-déposez vos fichiers ici, ou cliquez pour parcourir') }}</div>
       <span class="text-muted" style="font-size: 11px;">{{ formats_hint|default('Tous formats acceptés') }}</span>
       <div class="ds-file-selected-name mt-2 text-primary fw-medium small" style="display: none;"></div>

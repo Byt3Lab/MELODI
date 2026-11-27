@@ -12,7 +12,7 @@ class Router:
         self.module :Module|None = module
         self.type_router = type_router
         self.app :Application|None = module.app if module else None
-        self.routes: dict[str, dict] = {
+        self.routes: dict[str, list[dict]] = {
             "GET": [],
             "POST": [],
             "PUT": [],
@@ -23,12 +23,24 @@ class Router:
             "TRACE": [],
             "CONNECT": []
         }
+        self.static_routes: dict[str, dict[str, dict]] = {
+            "GET": {},
+            "POST": {},
+            "PUT": {},
+            "DELETE": {},
+            "PATCH": {},
+            "OPTIONS": {},
+            "HEAD": {},
+            "TRACE": {},
+            "CONNECT": {}
+        }
         self.children: list[dict] = []  # Stocke {"router": Router, "prefix": str}
         self.middlewares: list[Callable] = []
 
     def add_route(self, path: str, controller: Callable | None = None, methods: list[str] = ["GET"], middlewares: list[Callable] = [], options: dict | None = None):
         """
         Ajoute une route au routeur actuel.
+        Supporte les routes statiques exactes et les routes dynamiques (<name>, <int:id>, <path:filepath>).
         Peut s'utiliser de deux manières :
         1. router.add_route("/home", controller=mon_controller_func)
         2. @router.add_route("/home")
@@ -37,6 +49,7 @@ class Router:
         def decorator(c):
             # Normalisation du chemin
             cleaned_path = "/" + path.strip("/") if path != "/" else "/"
+            has_params = "<" in cleaned_path and ">" in cleaned_path
             
             # Convert Werkzeug-style <type:name> or <name> to named regex groups.
             def _to_regex(m):
@@ -45,6 +58,8 @@ class Router:
                     converter, name = raw.split(":", 1)
                     if converter == "path":
                         return f"(?P<{name}>.+)"
+                    elif converter == "int":
+                        return f"(?P<{name}>[0-9]+)"
                     else:
                         return f"(?P<{name}>[^/]+)"
                 return f"(?P<{raw}>[^/]+)"
@@ -58,14 +73,17 @@ class Router:
                 if method not in self.routes:
                     raise ValueError(f"Méthode HTTP invalide : {method}")
             
-                self.routes[method].append({
+                route_data = {
                     "path": cleaned_path,
                     "controller": c,
                     "methods": [m.upper() for m in methods],
                     "regex": regex,
                     "middlewares": middlewares or [],
                     "options": options or {}
-                })
+                }
+                self.routes[method].append(route_data)
+                if not has_params:
+                    self.static_routes[method][cleaned_path] = route_data
             return c  # Retourne l'objet décoré d'origine
 
         # Si le contrôleur est passé directement en argument
@@ -103,15 +121,20 @@ class Router:
         if method not in self.routes:
             raise ValueError(f"Méthode HTTP '{method}' invalide")
 
-        # 1. Analyse des routes du routeur actuel
-        # 1. Analyse séquentielle des Regex pour la méthode demandée
+        # 1. Analyse instantanée O(1) des routes statiques
+        if cleaned_path in self.static_routes[method]:
+            route = self.static_routes[method][cleaned_path]
+            total_middlewares = list(self.middlewares) + route["middlewares"]
+            return route["controller"], {}, total_middlewares, route["options"], getattr(self, 'module', None)
+
+        # 2. Analyse séquentielle des Regex pour la méthode demandée
         for route in self.routes[method]:
             match = route["regex"].match(cleaned_path)
             if match:
                 total_middlewares = list(self.middlewares) + route["middlewares"]
                 return route["controller"], match.groupdict(), total_middlewares, route["options"], getattr(self, 'module', None)
             
-        # 2. Analyse récursive des routeurs enfants (sous-groupes)
+        # 3. Analyse récursive des routeurs enfants (sous-groupes)
         for child_info in self.children:
             child: 'Router' = child_info["router"]
             prefix = child_info["prefix"]

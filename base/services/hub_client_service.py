@@ -3,7 +3,7 @@ import uuid
 import shutil
 import httpx
 from core.service import Service
-from core.utils import join_paths, create_dir_if_not_exist, is_docker
+from core.utils import join_paths, create_dir_if_not_exist, is_docker, is_core_update_blocked
 from base.repositories.setting_repository import SettingRepository
 from base.services.module_service import ModuleService
 
@@ -360,7 +360,7 @@ class HubClientService(Service):
         """
         Downloads a core update ZIP from the Hub and updates the application core.
         """
-        if is_docker(self.app):
+        if is_core_update_blocked(self.app):
             return False, self.module.t(
                 "base.docker_core_update_blocked",
                 "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker."
@@ -404,247 +404,19 @@ class HubClientService(Service):
             if os.path.exists(temp_dir):
                 shutil.rmtree(temp_dir, ignore_errors=True)
 
-    async def check_hub_license(self, instance_uuid: str = None, license_key: str = None) -> dict:
-        """
-        Connects to the Hub API endpoint /api/melodi_hub/v1/license/check
-        to verify if a license is linked to the instance UUID or license key.
-        Updates the local settings repository with synced license parameters.
-        """
-        repo = SettingRepository(self.module)
-        if not instance_uuid:
-            instance_uuid = await repo.get_setting("instance_uuid")
-        if not license_key:
-            license_key = await repo.get_setting("license_key")
-
-        hub_url = await self.get_hub_url()
-        endpoint = f"{hub_url}/api/melodi_hub/v1/license/check"
-        headers = await self.get_auth_headers()
-
-        params = {}
-        if instance_uuid:
-            params["instance_uuid"] = instance_uuid.strip()
-        if license_key:
-            params["license_key"] = license_key.strip()
-
-        try:
-            async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-                res = await client.get(endpoint, params=params, headers=headers)
-                if res.status_code == 200:
-                    data = res.json()
-                    if data.get("has_license") and data.get("status") == "found":
-                        lic_key = data.get("license_key")
-                        lic_status = data.get("license_status", "active")
-                        lic_category = (data.get("category") or data.get("plan_type") or "premium").lower()
-                        max_modules = str(data.get("max_modules", 5))
-                        client_name = data.get("client_name")
-
-                        await repo.set_setting("license_key", lic_key)
-                        await repo.set_setting("license_status", lic_status)
-                        await repo.set_setting("license_category", lic_category)
-                        await repo.set_setting("license_plan", lic_category.upper())
-                        await repo.set_setting("license_max_modules", max_modules)
-                        if client_name:
-                            await repo.set_setting("license_client_name", client_name)
-
-                        # Offline token & authorized modules persistence
-                        private_token = data.get("private_token") or ""
-                        token_expires_at = data.get("token_expires_at") or ""
-                        authorized_modules = data.get("authorized_modules") or []
-                        subscriptions = data.get("subscriptions") or []
-
-                        import json
-                        await repo.set_setting("license_private_token", private_token)
-                        await repo.set_setting("license_token_expires_at", str(token_expires_at))
-                        await repo.set_setting("license_authorized_modules", json.dumps(authorized_modules))
-                        await repo.set_setting("license_subscriptions", json.dumps(subscriptions))
-
-                        import datetime
-                        now_str = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-                        await repo.set_setting("license_last_synced_at", now_str)
-
-                        return {
-                            "status": "success",
-                            "has_license": True,
-                            "license": data,
-                            "authorized_modules": authorized_modules,
-                            "private_token": private_token,
-                            "token_expires_at": token_expires_at,
-                            "message": f"Licence '{lic_key}' validée. Jeton hors-ligne généré ({len(authorized_modules)} modules autorisés) !",
-                            "last_synced_at": now_str
-                        }
-                    else:
-                        import datetime
-                        now_str = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
-                        await repo.set_setting("license_last_synced_at", now_str)
-
-                        if data.get("license_status") == "suspended":
-                            await repo.set_setting("license_status", "suspended")
-
-                        err_msg = data.get("error") or data.get("message") or f"Aucune licence valide liée à cet UUID ({instance_uuid}) sur le Hub."
-                        ret_status = "error" if data.get("status") == "error" else "warning"
-
-                        return {
-                            "status": ret_status,
-                            "has_license": False,
-                            "error": err_msg,
-                            "message": err_msg,
-                            "last_synced_at": now_str
-                        }
-                else:
-                    return {
-                        "status": "error",
-                        "has_license": False,
-                        "error": f"Le serveur Hub a répondu avec le code HTTP {res.status_code}."
-                    }
-        except Exception as e:
-            return {
-                "status": "error",
-                "has_license": False,
-                "error": f"Impossible de contacter le serveur Hub à l'adresse {hub_url} : {str(e)}"
-            }
-
-    async def fetch_available_licenses(self, search_query: str = None) -> dict:
-        """
-        Queries the Hub endpoint /api/melodi_hub/v1/license/available
-        to retrieve unlinked active licenses that can be bound to an instance.
-        """
-        hub_url = await self.get_hub_url()
-        endpoint = f"{hub_url}/api/melodi_hub/v1/license/available"
-        headers = await self.get_auth_headers()
-
-        params = {}
-        if search_query:
-            params["email"] = search_query.strip()
-
-        try:
-            async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-                res = await client.get(endpoint, params=params, headers=headers)
-                if res.status_code == 200:
-                    data = res.json()
-                    return {
-                        "status": "success",
-                        "licenses": data.get("licenses", []),
-                        "count": data.get("count", 0)
-                    }
-                else:
-                    return {
-                        "status": "error",
-                        "licenses": [],
-                        "error": f"Statut HTTP {res.status_code} renvoyé par le Hub."
-                    }
-        except Exception as e:
-            return {
-                "status": "error",
-                "licenses": [],
-                "error": f"Impossible de contacter le Hub ({hub_url}) : {str(e)}"
-            }
-
-    async def get_offline_license_status(self) -> dict:
-        """
-        Inspects stored offline license token and cached authorization status without calling Hub.
-        Used at startup and runtime to verify module authorization locally.
-        """
-        import json
-        import time
-        import base64
-
-        repo = SettingRepository(self.module)
-        token = await repo.get_setting("license_private_token", "")
-        expires_at_str = await repo.get_setting("license_token_expires_at", "")
-        raw_modules = await repo.get_setting("license_authorized_modules", "[]")
-        license_key = await repo.get_setting("license_key", "")
-        license_status = await repo.get_setting("license_status", "inactive")
-
-        try:
-            stored_modules = json.loads(raw_modules) if raw_modules else []
-        except Exception:
-            stored_modules = []
-
-        if not token:
-            return {
-                "has_token": False,
-                "is_valid": False,
-                "license_key": license_key,
-                "authorized_modules": stored_modules or ["base"],
-                "reason": "Aucun jeton hors-ligne enregistré."
-            }
-
-        try:
-            parts = token.split(".")
-            if len(parts) != 3:
-                return {
-                    "has_token": True,
-                    "is_valid": False,
-                    "license_key": license_key,
-                    "authorized_modules": stored_modules or ["base"],
-                    "reason": "Format de jeton JWT invalide."
-                }
-
-            payload_b64 = parts[1]
-            rem = len(payload_b64) % 4
-            if rem > 0:
-                payload_b64 += "=" * (4 - rem)
-            payload_json = base64.urlsafe_b64decode(payload_b64.encode()).decode("utf-8")
-            payload = json.loads(payload_json)
-
-            exp = payload.get("exp")
-            now = int(time.time())
-            if exp and now > exp:
-                return {
-                    "has_token": True,
-                    "is_valid": False,
-                    "license_key": license_key,
-                    "authorized_modules": stored_modules or ["base"],
-                    "reason": "Le jeton hors-ligne a expiré."
-                }
-
-            modules = payload.get("modules") or stored_modules
-            if "base" not in modules:
-                modules.append("base")
-
-            return {
-                "has_token": True,
-                "is_valid": True,
-                "license_key": payload.get("license_key") or license_key,
-                "instance_uuid": payload.get("instance_uuid"),
-                "authorized_modules": modules,
-                "expires_at": expires_at_str or exp,
-                "exp": exp,
-                "payload": payload
-            }
-        except Exception as e:
-            return {
-                "has_token": True,
-                "is_valid": False,
-                "license_key": license_key,
-                "authorized_modules": stored_modules or ["base"],
-                "reason": f"Erreur de décodage du jeton: {str(e)}"
-            }
-
-    async def get_offline_authorized_modules(self) -> list[str]:
-        """
-        Returns list of authorized module slugs locally without HTTP call.
-        """
-        status = await self.get_offline_license_status()
-        modules = status.get("authorized_modules", [])
-        if "base" not in modules:
-            modules.append("base")
-        return modules
-
     async def is_module_authorized(self, module_slug: str) -> bool:
         """
-        Checks whether a module is authorized based on local offline license status.
-        Core/base system modules are always authorized.
+        Dans l'architecture ouverte de MELODI, MELODI Core et Base n'imposent
+        aucune licence centralisée pour bloquer l'utilisation d'un module.
+        Chaque module gère souverainement ses propres droits commerciaux via ModuleEntitlementProvider.
+        Cette méthode retourne donc toujours True.
         """
-        if module_slug in ["base", "core", "auth", "admin"]:
-            return True
-        authorized = await self.get_offline_authorized_modules()
-        return module_slug in authorized
+        return True
 
-
-    async def search_languages(self, module_slug: str | None = None, lang_code: str | None = None) -> list[dict]:
+    async def search_languages_catalog(self, module_slug: str | None = None, lang_code: str | None = None) -> dict:
         """
-        Interroge l'API du Hub pour trouver des langues publiées pour un module ou langue donnée.
+        Interroge l'API du Hub pour trouver des langues publiées pour un module ou langue donnée,
+        en retournant le statut de connexion et l'URL du Hub.
         """
         hub_url = await self.get_hub_url()
         endpoint = f"{hub_url}/api/melodi_hub/v1/languages/store"
@@ -660,10 +432,31 @@ class HubClientService(Service):
                 res = await client.get(endpoint, params=params)
                 if res.status_code == 200:
                     data = res.json()
-                    return data.get("languages", [])
+                    return {
+                        "status": "success",
+                        "hub_url": hub_url,
+                        "languages": data.get("languages", [])
+                    }
+                return {
+                    "status": "error",
+                    "hub_url": hub_url,
+                    "languages": [],
+                    "error": f"Le Hub a renvoyé le statut HTTP {res.status_code}."
+                }
         except Exception as e:
-            print(f"Error querying languages from Hub: {e}")
-        return []
+            return {
+                "status": "error",
+                "hub_url": hub_url,
+                "languages": [],
+                "error": f"Impossible de contacter le Hub ({hub_url}) : {str(e)}"
+            }
+
+    async def search_languages(self, module_slug: str | None = None, lang_code: str | None = None) -> list[dict]:
+        """
+        Interroge l'API du Hub pour trouver des langues publiées pour un module ou langue donnée.
+        """
+        res = await self.search_languages_catalog(module_slug=module_slug, lang_code=lang_code)
+        return res.get("languages", [])
 
     async def download_and_install_language(self, download_url: str, target_module: str, signature_hash: str | None = None) -> tuple[bool, str]:
         """

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, TYPE_CHECKING
+from core.utils.url import _url
 
 if TYPE_CHECKING:
     from core import Application
@@ -37,11 +38,11 @@ def resolve_email_icon(icon: str | None) -> str:
     - Nom d'icône système (ex: 'email', 'dns', 'cloud') -> converti en /static_base_icons?name=<icon>.
     """
     if not icon:
-        return "/static_base_icons?name=email&fill=%2364748b"
+        return _url("icons", {"name": "email", "fill": "#64748b"})
     icon = icon.strip()
     if icon.startswith("http://") or icon.startswith("https://") or icon.startswith("/"):
         return icon
-    return f"/static_base_icons?name={icon}"
+    return _url("icons", {"name": icon})
 
 
 @dataclass

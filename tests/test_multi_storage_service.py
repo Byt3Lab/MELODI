@@ -149,7 +149,7 @@ class TestMultiStorageService(unittest.IsolatedAsyncioTestCase):
         mock_custom_backend.delete.assert_called_once_with('custom_uploaded.jpg', '')
 
     async def test_media_service_multi_storage_upload_and_resolve(self):
-        from base.services.media_service import MediaService
+        from modules.melodi_media.services.media_service import MediaService
 
         # Setup mock DB and storage
         storage = Storage(self.mock_app)
@@ -292,7 +292,7 @@ class TestMultiStorageService(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('custom_ftp', storage._backends)
 
     async def test_list_storage_services_api(self):
-        from base.controllers.api.media import MediaAPIController
+        from modules.melodi_media.controllers.api import MediaAPIController
         from core.routing import Request, Response
 
         req = MagicMock()

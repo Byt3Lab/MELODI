@@ -26,43 +26,87 @@ Conçu autour d'une architecture découplée et réactive, MELODI permet aux org
 - **Double Authentification Compatible** : Prise en charge simultanée de l'authentification par session (navigateur) et par jeton Bearer JWT (clients mobiles et headless).
 - **Contrats JSON Standardisés** : Réponses structurées avec enveloppes cohérentes (`success`, `data`, `meta`, `error`).
 
-### 2. Design System Centralisé & Moteur UI Natif (Zero-Bootstrap)
-- **Tokens CSS Sémantiques** (`base/static/design_system/tokens.css`) : Pilotage des couleurs, typographies, espacements, ombres et rayons de courbure via variables CSS `--ds-*`.
-- **Moteur de Composants Réutilisables** (`core/page_builder/` & `base/components/`) : Plus de 80 composants prêts à l'emploi (Boutons, Modales, Tables de données, Onglets, Tiroirs Offcanvas, Accordéons, Cartes KPI, Alertes, etc.).
-- **JavaScript Vanille Dédié** (`base/static/base.js`) : Implémentation native et légère sans dépendance externe pour les fenêtres modales, collapse/accordéons, onglets, menus déroulants et alertes, avec couche de compatibilité `window.bootstrap`.
+### 2. Design System Centralisé Style Flutter (`95+ composants ds_*`) & Cache RAM (`@lru_cache`)
+- **Architecture Hybride « Bootstrap Grid + MELODI Design System »** : Mise en page responsive rapide avec la grille Bootstrap 12 colonnes (`row`, `col-*`, `d-flex`, `gap-*`) et identité visuelle 100 % pilotée par le Design System MELODI (`.ds-*`, `var(--ds-*)`).
+- **Composition Déclarative Façon Flutter (`95+ composants ds_*`)** : Plus de 95 composants prêts à l'emploi (`ds_page_header`, `ds_stat_card`, `ds_segmented_control`, `ds_list_tile`, `ds_info_tile`, `ds_sticky_action_bar`, `ds_stepper`, `ds_kanban_card`, `ds_status_ribbon`, `ds_quick_action_card`, `ds_avatar_group`, `ds_callout`, `ds_secret_field`, `ds_card`, `ds_data_table`, `ds_modal`, `ds_empty_state`, etc.) utilisables :
+  - **Directement dans les templates Jinja2** : `{{ ds_page_header(..., actions=[ds_button(...)]) }}` grâce au protocole `Component.__html__()`.
+  - **En arbre Python déclaratif** : via `children=[...]`, `actions=[...]`, `footer=[...]`, `trailing=[...]`.
+- **Haute Performance par Cache RAM (`@lru_cache`)** : Lecture disque unique et compilation AST/bytecode Jinja2 mise en cache en mémoire vive (`0 I/O disque`), tout en évaluant dynamiquement la langue `t()` à chaque requête HTTP.
+- **Unification & Déduplication Automatique des Assets (`AssetManager` & `ContextVar`)** : Même lorsque des composants `ds_*` sont appelés 50 fois à l'intérieur d'un template Jinja2, leurs fichiers CSS et JS sont collectés, triés par priorité et émis **une seule et unique fois** dans la page finale.
+- **Catalogue Central de 2 100+ Icônes Vectorielles (`/static_base_icons`)** : Recoloration dynamique (`fill`), redimensionnement à la volée et mise en cache navigateur longue durée (`immutable`).
 - **Thématisation Dynamique** : Support multi-thèmes natif (`default`, `light`, `dark`) et cascade de personnalisation.
-- **Gestionnaire d'Assets Intelligent (`AssetManager`)** : Déclaration modulaire des feuilles de style et scripts avec déduplication stricte des balises `<link>` et `<script>`.
 
-### 3. Framework Frontend Réactif Natif (MelodiJS) & Micro-Routage SPA
-- **Réactivité Fine & Options API (type Vue.js)** : Composants déclaratifs (`createApp`, `Component`), gestion de l'état (`data`), propriétés calculées (`computed`), écouteurs (`watch`), méthodes et hooks de cycle de vie (`mounted`, `updated`, etc.).
-- **Directives Complètes** : `v-if`, `v-else-if`, `v-else`, `v-for`, `v-model` (two-way binding sur inputs/selects/checkboxes), `v-show`, `:attribut`, et gestionnaires d'événements `@click` avec modificateurs natifs (`.stop`, `.prevent`).
-- **Isolation des Délimiteurs (`[['[[', ']]']]`)** : Élimination totale des conflits avec la syntaxe de templating Jinja2 `{{ ... }}`.
-- **Zéro Étape de Build Côté ERP** : Chargement direct via les modules ES natifs du navigateur, garantissant une architecture 100% hot-pluggable et légère.
-- **Micro-Routage SPA & Mode PWA (`MelodiRouter`)** : Navigation fluide sans rechargement de page en mode hash (`mode: 'hash'`) avec support des transitions animées et des guards de navigation (`beforeEach`).
-- **Gestionnaire d'État Global (`MelodiStore`)** : Partage d'état réactif transverse accessible nativement dans tous les composants via `$store`.
+### 3. Les 4 Architectures de Création de Pages (MPA, MPA + Réactivité, SPA & Hybride Multi-SPA)
+MELODI ERP s'adapte à la complexité exacte de chaque écran sans imposer un modèle unique rigide :
+1. **Mode MPA pur (Server-Side Rendering)** : Idéal pour l'authentification (`/login`), l'installation, les pages d'erreurs ou les états imprimables, assemblés en arbre Python `ds_*` ou en Jinja2.
+2. **Mode MPA + Réactivité locale (Îlots MelodiJS)** : Page serveur enrichie d'un îlot réactif `createApp` ou de composants partagés (`page.require_component`) pour des calculateurs ou filtres en direct sans routeur client.
+3. **Mode SPA complet (*Module-as-SPA — Standard par défaut*)** : 1 seule route serveur ultra-rapide (`0 requête SQL`) servant la coquille HTML + navigation instantanée à 60 FPS via `MelodiRouter` (`mode: 'hash'`) + état centralisé `MelodiStore` + appels REST via `melodi.api`.
+4. **Mode Hybride MPA + Multi-SPA** : Découpage des très grands modules (ex. le socle `base` ou un module `restaurant` avec Back-Office Manager, Terminal Serveur Mobile et Écran Cuisine KDS) en plusieurs SPAs spécialisées par rôle partageant toutes la même API REST (`/api/<module>/...`).
 
-### 4. Internationalisation (i18n) & Packs de Langues Modulaires
+### 4. Chaîne de Compilation Industrielle TypeScript (`.ts`) & SCSS (`.scss`)
+- **100 % TypeScript (`.ts`) obligatoire** pour tous les développements frontend (stores, routeurs, vues SPA, composants MelodiJS) avec vérification de typage stricte (`npm run type-check`).
+- **100 % SCSS (`.scss`) obligatoire** pour toutes les feuilles de style.
+- **Compilation co-localisée et minifiée (`npm run build`)** : chaque fichier `.ts` et `.scss` est compilé et compressé sur place en `.js` et `.css` standards directement exécutables par le navigateur sans bundler runtime lourd.
+
+### 5. Internationalisation (i18n) Scopée & Packs de Langues Modulaires
 - **Architecture de packs par module** (`<module>/langs/<code>/infos.json` et `messages.json`).
-- **Helpers de traduction universels** `t('clé')` et `_('clé')` disponibles dans tous les templates Jinja2 et contrôleurs Python avec cascade de repli (Langue active $\rightarrow$ Fichier dédié $\rightarrow$ `messages.json` $\rightarrow$ Module de base $\rightarrow$ Valeur par défaut).
-- **Sélecteur de langue global** (`/set-language`) et persistance transparente en session.
+- **Helpers de traduction universels et scopés** `t('module.clé', 'Texte par défaut')` et `_('clé')` disponibles dans tous les templates Jinja2 et contrôleurs Python avec support des variables contextuelles (`[variable]`).
+- **Sélecteur de langue global** (`/set-language`) et persistance transparente en session sans jamais invalider le cache RAM des composants.
 - **Support bilingue complet de référence** : Français (`fr`) et Anglais (`en`).
 
-### 5. Architecture d'Événements & Communication Inter-Modules
-- **Actions** (Request/Response synchrone inter-modules via `HookManager`).
-- **Filtres** (Transformation pipeline d'objets ou de valeurs).
+### 6. Architecture d'Événements, Hooks Transactionnels & Communication Inter-Modules
+- **Intégration Inter-Modules Sécurisée (`integration_with_module`)** : Un module ne branche ses écouteurs sur un autre module que si celui-ci est installé, actif et compatible en version.
+- **Actions** (Request/Response inter-modules via `HookManager`).
+- **Filtres Transactionnels & Intégrité Relationnelle (`before_delete`)** : Simulation programmée des contraintes `RESTRICT`, `CASCADE` et `SET NULL` dans la **même transaction PostgreSQL** sans créer de couplage par clé étrangère physique inter-modules.
 - **Événements Persistants** (`core_events`) : Publication asynchrone avec historique, garantissant qu'aucun événement métier n'est perdu lors d'opérations critiques.
 
-### 6. Couche ORM & Accès Données Asynchrone
-- Moteur PostgreSQL asynchrone ultra-performant.
-- Préfixage strict et automatique des tables par module (`BaseModuleTables`).
+### 7. Couche ORM & Accès Données Asynchrone
+- Moteur PostgreSQL asynchrone ultra-performant (`asyncpg` + `SQLAlchemy async`).
+- Préfixage strict et dynamique des tables, contraintes et index par module (`BaseModuleTables`).
 - Migrations automatiques et versionnées à chaud (`run_dev_migrations()`).
 
-### 7. Services Multi-Backends
+### 8. Socle d'Entreprise (« Enterprise-Ready ») & Services Multi-Backends
+- **Sécurité & RBAC Granulaire** : Permissions hiérarchiques vérifiées côté serveur (`@require_permission`) et côté client (`window.melodi.user_permission.has_permission()` avec support des wildcards `module.*` et bypass `is_sudo`).
+- **Multi-Succursales (`branches`), Multi-Devises & Fiscalité Géographique** : Nativement pris en charge par le module `base`.
 - **Stockage de fichiers modulaire** : Backend Local, Amazon S3, Google Cloud Storage.
 - **Messagerie Email multi-fournisseurs** : Serveurs SMTP configurables par agence ou globaux.
 - **Passerelle de Paiement unifiée** : Gestion multi-devises et multiples processeurs de règlement.
-- **Gestionnaire de Tâches en arrière-plan** : Backend de tâches internes asynchrones avec support Redis.
-- **WebSockets Temps Réel** : Suivi des événements d'administration et statuts système en direct.
+- **WebSockets Temps Réel** : Notifications instantanées et synchronisation multi-terminaux en direct.
+
+### 9. Gestion Centralisée & Hybride des Dépendances Python (`CentralVendorManager`)
+- **Isolation Hermétique sans Pollution Système** : Toutes les bibliothèques tierces déclarées par les modules (`depends_python` dans `infos.json`) sont hébergées dans `/vendor/`, laissant l'environnement hôte intact.
+- **Stratégie Hybride « Mutualisation par Défaut & Isolation sur Conflit »** : Les versions compatibles sont dédupliquées dans `/vendor/` pour économiser disque et RAM. En cas d'incompatibilité de version entre deux modules, la version conflictuelle est automatiquement isolée dans `/vendor/isolated/<module>/`.
+- **Exécution Multi-Versions Simultanée (`ScopedVendorImporter`)** : Deux versions incompatibles d'une même bibliothèque (ex: Pillow 13.0.0 et Pillow 10.4.0) peuvent s'exécuter côte à côte dans le **même processus Python**, grâce à l'interception contextuelle des imports et au swap de namespace dans `sys.modules`.
+- **Résolution Transitive Intelligente & Zéro Faux Orphelin** : Construction automatique du graphe de dépendances par analyse des métadonnées PEP-566 (`Requires-Dist`), protégeant les sous-dépendances requises par des bibliothèques parentes.
+- **Supervision Complète** : Interface d'administration SPA dédiée (`#vendor`), API REST de statut (`/api/base/modules/vendor/status`) et outil CLI (`scripts/install_module_dependencies.py`).
+
+---
+
+## 🏆 Pourquoi MELODI ERP est un Framework Mature pour les Applications Complexes & Son Écosystème
+
+MELODI ERP ne se limite pas à un simple back-office CRUD : il offre les fondations d'un **véritable système d'exploitation d'entreprise** capable de propulser des applications critiques à grande échelle.
+
+### 1. Les 6 Avantages Clés pour le Développement d'Applications Complexes
+1. **Zéro dette de couplage entre domaines métiers** : Grâce aux identifiants logiques, au filtre transactionnel `before_delete` et à `integration_with_module`, une équipe peut développer, mettre à jour ou désinstaller un module complexe (Comptabilité, Paie, Logistique) sans jamais risquer de corrompre les autres modules.
+2. **Productivité UI/UX « façon Flutter » sans compromis de vitesse** : Les **95+ composants `ds_*`** permettent d'assembler des interfaces riches (KPIs, Kanban, Steppers, Segmented Controls, ListTiles, Fiches 360°) en quelques lignes Python ou Jinja2, avec compilation mise en cache en RAM (`@lru_cache`) et déduplication automatique des fichiers CSS/JS.
+3. **Souplesse des 4 paradigmes de pages (MPA $\leftrightarrow$ SPA)** : Vous combinez librement la légèreté du rendu serveur (**MPA** pour l'authentification ou les états imprimables), la souplesse des **îlots réactifs MelodiJS**, et la fluidité 60 FPS des **SPAs / Multi-SPAs** (`MelodiRouter` + `MelodiStore`) pour les postes de travail intensifs (CRM, Caisse POS, KDS).
+4. **Fiabilité industrielle TypeScript & SCSS** : Le typage statique obligatoire (`.ts` $\rightarrow$ `.js` minifié) et les feuilles de style structurées (`.scss` $\rightarrow$ `.css` minifié avec tokens `var(--ds-*)`) éliminent les erreurs de runtime et garantissent un support natif du **Dark Mode** et des thèmes d'organisation.
+5. **Omnicanalité native (Web, Mobile, IoT & IA)** : Chaque service métier étant exposé via `APIRouter` (`/api/<module>/...`) avec authentification hybride Session/JWT, vos modules sont immédiatement exploitables par des applications mobiles Flutter/iOS/Android, des terminaux de paiement ou des agents IA.
+6. **Écosystème IA natif (`melodi_mcp`)** : MELODI intègre nativement le protocole **Model Context Protocol (MCP)** avec clés d'API dédiées et journaux d'audit, permettant aux assistants IA d'interagir de manière sécurisée et contrôlée avec les outils et données de l'ERP.
+7. **Résilience Absolue des Dépendances & Zéro Conflit** : Deux modules métiers peuvent requérir des versions incompatibles d'un même paquet Python sans risque de panne. Le système résout les dépendances transitives, isole les versions divergentes à chaud et permet leur cohabitation simultanée dans le même processus Python.
+
+### 2. Un Écosystème Riche et Interconnecté de Modules Métiers
+
+L'architecture de MELODI propulse déjà un écosystème complet de modules spécialisés collaborant par événements et hooks :
+
+| Domaine | Modules de l'Écosystème MELODI | Capacités Clés |
+| :--- | :--- | :--- |
+| **Socle & Gouvernance** | `base`, `melodi_hub` | Authentification, RBAC, Multi-Agences, Annuaire CRM 360°, Devises, Taxes, Médias, Thèmes, Gestionnaire de Licences & Releases Hub. |
+| **Finance, Trésorerie & Comptabilité** | `melodi_accounting`, `melodi_treasury`, `melodi_wallet`, `melodi_payment`, `melodi_eco` | Plan comptable multi-zones, écritures automatisées par événements, journaux de trésorerie, portefeuilles numériques, transferts et passerelles de paiement. |
+| **Commerce, Catalogue & Facturation** | `melodi_product`, `melodi_invoicing`, `bobo_distribution` | Produits multi-variantes, unités de mesure, grilles tarifaires et promotions, devis/factures, distribution B2B/B2C avec commandes assistées. |
+| **Point de Vente & Restauration Temps Réel** | `melodi_pos`, `melodi_restaurant`, `melodi_fastfood` | Terminaux de caisse rapides (SPA), prise de commande mobile par table (Waiter SPA), écrans cuisine temps réel (KDS). |
+| **Opérations, Projets & Éducation** | `melodi_project`, `suku` | Tableaux Kanban, sprints, epics, dépendances de tâches, checklists ; gestion scolaire complète (cycles, classes, inscriptions, notes, bulletins et scolarité). |
+| **Communication, Web & Automatisation IA** | `melodi_website`, `melodi_communication`, `melodi_chat`, `melodi_automation`, `melodi_mcp` | CMS multi-sites avec révisions, campagnes multicanales et audiences, messagerie instantanée interne, moteur de workflows automatisés et serveur MCP pour agents IA. |
 
 ---
 
@@ -174,14 +218,17 @@ MELODI/
 ├── modules/                     # Répertoire d'accueil des modules métiers indépendants
 │   ├── melodi_accounting/       # Comptabilité
 │   ├── melodi_automation/       # Automatisation de flux et workflows
+│   ├── melodi_barcode/          # Codes-barres (exemple d'isolation d'incompatibilité Python)
 │   ├── melodi_hub/              # Synchronisation et gestion de licences Hub
 │   ├── melodi_invoicing/        # Facturation et devis
 │   ├── melodi_payment/          # Passerelle de paiement
+│   ├── melodi_pdf/              # Moteur PDF (exemple de dépendances vendor mutualisées)
 │   ├── melodi_product/          # Gestion de catalogue et stocks
 │   ├── melodi_retail/           # Point de vente / Vente au détail
 │   ├── melodi_treasury/         # Trésorerie d'entreprise
 │   ├── melodi_wallet/           # Portefeuilles électroniques
 │   └── melodi_website/          # CMS et sites web publics
+├── vendor/                      # Magasin centralisé des paquets Python (mutualisés et isolés, hors Git)
 ├── config/                      # Configurations d'environnement et activation des modules
 ├── docs/                        # Documentation détaillée pour développeurs
 └── tests/                       # Suite de tests automatisés (Pytest / AnyIO)
@@ -194,14 +241,17 @@ MELODI/
 Pour créer un nouveau module métier dans le respect des standards de MELODI :
 
 1. Créez le dossier `modules/mon_module/`.
-2. Ajoutez `infos.json` avec métadonnées et dépendances :
+2. Ajoutez `infos.json` avec métadonnées, dépendances inter-modules et bibliothèques Python tierces :
 ```json
 {
   "version": "1.0.0",
   "name": "mon_module",
   "title": "Mon Module Métier",
   "description": "Description du module.",
-  "depends": ["base"]
+  "depends": ["base"],
+  "depends_python": [
+    "qrcode>=7.4.2"
+  ]
 }
 ```
 3. Créez vos packs de langue dans `modules/mon_module/langs/` :
@@ -214,16 +264,28 @@ Consultez [AGENTS.md](AGENTS.md) pour les règles architecturales détaillées e
 
 ---
 
+## 🔄 Redémarrage à chaud, Rechargement doux & Supervision Multi-Instances
+
+- **Mini-Superviseur intégré (`scripts/start.py`)** : relance automatiquement le serveur (`main.py` ou `hypercorn`) sur `schedule_restart()` (exit code `42` ou `storage/.restart_requested`) avec génération d'un `boot_ts`/`boot_id` strictement croissant partagé entre tous les workers (Linux, macOS, Windows, Docker).
+- **Soft Reload multi-workers (`app.soft_reload()`)** : synchronisation sans coupure des paramètres, thèmes, backends et cache RBAC via `system_config_version` en base de données (`before_request` throttlé hors `/static/`).
+- **Orchestration multi-serveurs (`melodi_supervisor_center` & `melodi_supervisor_instance`)** : gestion centralisée sécurisée (OTP usage unique, HMAC-SHA256 + timestamp ±60s + nonces anti-replay, chiffrement Fernet, SHA-256 + anti-Zip-Slip, Rolling Update + Circuit Breaker) des instances MELODI centrales. Une fois pairé, `melodi_supervisor_instance` passe automatiquement `app.supervision_mode = "managed"` et applique les mises à jour via les Action Hooks `base.supervisor_*`.
+
+---
+
 ## ✅ Exécution des Tests
 
 ```bash
 PYTHONPATH=. venv/bin/pytest tests/test_design_system.py tests/test_language_system.py
+# Tests E2E Installation (Central & Local), Migrations BD v1->v2, Backups & Core Update :
+PYTHONPATH=. venv/bin/pytest tests/test_e2e_central_install_and_migrations.py tests/test_e2e_local_mode_and_core_update.py -v
 ```
 
 ---
 
 ## 📚 Documentation Complémentaire
 
+- 🚀 [Déploiement (Central & Local), Migrations BD, Backups & Mises à Jour Core](docs/10_deployment_local_mode_and_updates.md)
+- 📦 [Gestion Centralisée & Hybride des Dépendances Vendor](docs/08_dependency_and_vendor_management.md)
 - 🔌 [Guide Technique de l'Architecture API-First & Multi-Clients](docs/api_first_architecture.md)
 - 🎨 [Documentation Technique du Design System](docs/design_system.md)
 - 🌍 [Guide Technique de l'Internationalisation (i18n)](docs/internationalization.md)

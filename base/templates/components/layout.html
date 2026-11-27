@@ -22,15 +22,29 @@
 
   <title> {{ title }} </title>
 
-  <link rel="shortcut icon" href="{{ org_favicon_url|default(org_logo_path|default('/static/base/icon.png')) }}" type="image/x-icon">
-  <link rel="icon" href="{{ org_favicon_url|default(org_logo_path|default('/static/base/icon.png')) }}">
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('melodi_theme');
+        if (savedTheme) {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (e) {}
+    })();
+  </script>
 
-  <script src="/static/base/htmx/htmx.min.js?v={{ app_version }}" defer></script>
+  <link rel="shortcut icon" href="{{ org_favicon_url|default(org_logo_path|default(_url('static', {'module': 'base', 'path': 'icon.png'}))) }}" type="image/x-icon">
+  <link rel="icon" href="{{ org_favicon_url|default(org_logo_path|default(_url('static', {'module': 'base', 'path': 'icon.png'}))) }}">
 
-  <link rel="stylesheet" href="/static/base/fonts.css?v={{ app_version }}">
-  <link rel="stylesheet" href="/static/base/base.css?v={{ app_version }}">
-  <script src="/static/base/base.js?v={{ app_version }}" defer></script>
-  <script src="/static/base/utils/api.js?v={{ app_version }}" defer></script>
+  <script src="{{ _url('static', {'module': 'base', 'path': ['libs', 'htmx', 'htmx.min.js']}) }}" defer></script>
+
+  <link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': 'fonts.css'}) }}">
+  <link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': 'base.css'}) }}">
+  <link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': ['components', 'melodi-filters.css']}) }}">
+  <script src="{{ _url('static', {'module': 'base', 'path': 'base.js'}) }}" defer></script>
+  <script type="module" src="{{ _url('static', {'module': 'base', 'path': ['utils', 'url.js']}) }}"></script>
+  <script type="module" src="{{ _url('static', {'module': 'base', 'path': ['utils', 'api.js']}) }}"></script>
+  <script type="module" src="{{ _url('static', {'module': 'base', 'path': ['utils', 'user_permission.js']}) }}"></script>
 
   {# ── Design System & Dynamic Assets gérés par AssetManager (déduplication automatique) ── #}
   <!-- MELODI_HEAD_STYLES -->
@@ -54,6 +68,8 @@
 </head>
 
 <body class="preload">
+  <a href="#main-content" class="ds-skip-link">{{ t('base.aller_au_contenu', 'Aller au contenu principal') }}</a>
+  <div id="ds-live-region" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
   <script>
     if (localStorage.getItem('sidebar-collapsed') === 'true') {
       document.body.classList.add('sidebar-collapsed');
@@ -70,8 +86,9 @@
 
   <script>
     window.melodi = window.melodi || {};
-    window.melodi.components = {};
+    window.melodi.components = window.melodi.components || {};
   </script>
+  <script type="module" src="{{ _url('static', {'module': 'base', 'path': ['components', 'index.js']}) }}"></script>
   <!-- MELODI_COMPONENT_TEMPLATES -->
   <!-- MELODI_BODY_SCRIPTS -->
 </body>

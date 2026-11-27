@@ -4,6 +4,6 @@
         onclick="this.classList.add('spinning'); if('{{ onclick|default('') }}') { eval('{{ onclick|default('') }}'); } else { window.location.reload(); }"
         title="Actualiser"
         {{ extra_attrs|default('') }}>
-  <img src="/static_base_icons?name=refresh" alt="" class="ds-refresh-icon" style="width: 16px; height: 16px;">
+  <img src="{{ _url('icons', {'name': 'refresh'}) }}" alt="" class="ds-refresh-icon" style="width: 16px; height: 16px;">
   {% if label %}<span>{{ label }}</span>{% endif %}
 </button>

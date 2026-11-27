@@ -23,7 +23,10 @@ class AuthAPIController:
     @staticmethod
     async def jwt_login_api(request: Request, response: Response):
         if request.method == "POST":
-            user_service = UserService(request.module)
+            target_module = request.module
+            if target_module is None and getattr(request, "app", None) and hasattr(request.app, "module_manager"):
+                target_module = request.app.module_manager.modules.get("base")
+            user_service = UserService(target_module)
             data = request.json or {}
             username = data.get("username")
             password = data.get("password")

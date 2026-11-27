@@ -22,16 +22,16 @@
       <div class="text-muted small">{{ user_email|default('') }}</div>
     </div>
     <a href="/admin/base/profile" class="ds-dropdown-item">
-      <img src="/static_base_icons?name=person" alt="" style="width: 14px; height: 14px;">
+      <img src="{{ _url('icons', {'name': 'person'}) }}" alt="" style="width: 14px; height: 14px;">
       <span>{{ t('base.mon_profil', 'Mon profil') }}</span>
     </a>
     <a href="/admin/base/settings" class="ds-dropdown-item">
-      <img src="/static_base_icons?name=settings" alt="" style="width: 14px; height: 14px;">
+      <img src="{{ _url('icons', {'name': 'settings'}) }}" alt="" style="width: 14px; height: 14px;">
       <span>{{ t('base.parametres', 'Paramètres') }}</span>
     </a>
     <div class="ds-dropdown-divider"></div>
     <a href="/logout" class="ds-dropdown-item ds-dropdown-item-danger">
-      <img src="/static_base_icons?name=logout&fill=red" alt="" style="width: 14px; height: 14px;">
+      <img src="{{ _url('icons', {'name': 'logout', 'fill': 'red'}) }}" alt="" style="width: 14px; height: 14px;">
       <span>{{ t('base.deconnexion', 'Déconnexion') }}</span>
     </a>
   </div>

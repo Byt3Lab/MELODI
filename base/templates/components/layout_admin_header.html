@@ -15,29 +15,47 @@ Inclus depuis layout_admin.html uniquement.
 <header class="admin-header">
 
     {# ── Bouton menu mobile ── #}
-    <button class="ds-icon-btn ds-icon-btn-ghost d-lg-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"
-        aria-label="Ouvrir le menu">
-        <img src="/static_base_icons?name=menu" style="width:20px;height:20px;">
+    <button class="ds-icon-btn ds-icon-btn-ghost d-lg-none me-1 me-sm-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"
+        aria-label="{{ t('base.ouvrir_le_menu', 'Ouvrir le menu') }}" aria-controls="mobileSidebar" aria-expanded="false">
+        <img src="{{ _url('icons', {'name': 'menu'}) }}" alt="" aria-hidden="true" class="admin-header-icon">
     </button>
 
     {# ── Toggle sidebar desktop ── #}
-    <button id="sidebarToggle" class="ds-sidebar-toggle d-none d-lg-flex me-2" title="Basculer le menu" aria-label="Toggle sidebar">
-        {# Icône : sidebar ouverte → cliquer pour fermer #}
-        <img class="icon-open" src="/static_base_icons?name=menu_open" style="width:20px;height:20px;">
-        {# Icône : sidebar fermée → cliquer pour ouvrir #}
-        <img class="icon-closed" src="/static_base_icons?name=menu" style="width:20px;height:20px;">
+    <button id="sidebarToggle" class="ds-sidebar-toggle d-none d-lg-flex me-2" type="button" title="{{ t('base.basculer_le_menu', 'Basculer le menu') }}" aria-label="{{ t('base.basculer_le_menu', 'Basculer le menu') }}" aria-expanded="true">
+        <img class="icon-open admin-header-icon" src="{{ _url('icons', {'name': 'menu_open'}) }}" alt="" aria-hidden="true">
+        <img class="icon-closed admin-header-icon" src="{{ _url('icons', {'name': 'menu'}) }}" alt="" aria-hidden="true">
     </button>
 
+    {# ── Badge Mode Serveur Local & Statut Synchro ── #}
+    {% if config is defined and config and config.SERVER_MODE == "local" %}
+    <div class="d-flex align-items-center gap-2 ms-1 me-auto flex-shrink-0">
+        <span class="ds-badge ds-badge-success ds-badge-dot d-inline-flex align-items-center gap-1 text-nowrap flex-shrink-0">
+            {{ t('base.local_server_pos', 'Serveur Local (POS)') }}
+        </span>
+        <button id="local-sync-btn" type="button" class="ds-badge ds-badge-neutral d-none d-md-inline-flex align-items-center gap-1 border-0 text-nowrap flex-shrink-0"
+            style="cursor: pointer;"
+            title="{{ t('base.sync_now_title', 'Cliquer pour synchroniser maintenant') }}"
+            data-label-synced="{{ t('base.sync_online', 'En ligne (Synchronisé)') }}"
+            data-label-pending="{{ t('base.sync_pending', 'en attente') }}"
+            data-label-offline="{{ t('base.sync_offline', 'Hors-ligne') }}"
+            data-label-syncing="{{ t('base.sync_in_progress', 'Synchronisation...') }}"
+            data-label-error="{{ t('base.sync_error', 'Erreur de synchro') }}">
+            <span id="sync-dot" aria-hidden="true" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--ds-color-text-muted);"></span>
+            <span id="sync-text">{{ t('base.sync_checking', 'Vérification...') }}</span>
+        </button>
+    </div>
+    {% endif %}
+
     {# ── Actions header (droite) ── #}
-    <div class="ms-auto d-flex align-items-center gap-3 header-actions">
+    <div class="ms-auto d-flex align-items-center gap-1 gap-sm-2 gap-md-3 header-actions">
 
         {# Sélecteur d'agence active (Bouton déclencheur de Modal) #}
         {% if user and user.branches %}
         <div>
-            <button class="btn btn-light btn-sm rounded-pill d-flex align-items-center gap-2 px-3 py-1 border shadow-sm" type="button"
-                data-bs-toggle="modal" data-bs-target="#switchBranchModal" aria-label="Changer d'agence active">
-                <img src="/static_base_icons?name=corporate_fare&fill=%23198754" style="width:18px;height:18px;">
-                <span class="small fw-semibold text-success">
+            <button class="ds-btn ds-btn-outline-secondary ds-btn-sm rounded-pill d-flex align-items-center gap-1 gap-sm-2 px-2 px-sm-3" type="button"
+                data-bs-toggle="modal" data-bs-target="#switchBranchModal" aria-label="{{ t('base.changer_d_agence', 'Changer d\'agence active') }}">
+                <img src="/static_base_icons?name=corporate_fare&fill=%23059669" alt="" style="width:16px;height:16px;flex-shrink:0;">
+                <span class="small fw-semibold text-truncate branch-selector-label" style="color: var(--ds-color-success, #059669); max-width: 115px;">
                     {% set ns = namespace(name=t('base.selectionner_l_agence', "Sélectionner l'agence")) %}
                     {% if user.active_branch == "all" %}
                         {% set ns.name = t('base.toutes_les_agences', "Toutes les agences") %}
@@ -50,35 +68,28 @@ Inclus depuis layout_admin.html uniquement.
                     {% endif %}
                     {{ ns.name }}
                 </span>
-                <span class="badge bg-secondary-subtle text-secondary border px-2 py-0.5 rounded-pill" style="font-size: 0.65rem;">{{ t('base.changer', 'Changer') }}</span>
+                <span class="ds-badge ds-badge-neutral ds-badge-pill d-none d-md-inline-flex" style="font-size: 0.65rem;">{{ t('base.changer', 'Changer') }}</span>
             </button>
         </div>
         {% endif %}
 
         {# Contributions dynamiques (StatusBar) #}
         {% for item in registry.get_zone('statusbar') %}
+        {% if item.component %}
         {% if item.component is callable %}
-        {{ item.component() | safe }}
+        {% set rendered_item = item.component() %}
+        {% if rendered_item %}{{ rendered_item | safe }}{% endif %}
         {% else %}
         {{ item.component | safe }}
         {% endif %}
+        {% endif %}
         {% endfor %}
-
-        {# Cloche de notifications #}
-        <button class="btn btn-icon position-relative" aria-label="Notifications">
-            <img src="/static_base_icons?name=notifications_none" style="width:22px;height:22px;">
-            <span class="position-absolute top-0 start-100 translate-middle
-                         badge rounded-pill bg-danger border border-white"
-                style="font-size:0.6rem;padding:0.25em 0.4em;">
-                3
-            </span>
-        </button>
 
         {# Language switcher #}
         <div class="dropdown ms-1">
-            <button class="btn btn-icon d-flex align-items-center justify-content-center gap-1" type="button" data-bs-toggle="dropdown" aria-label="Changer de langue" title="Langue d'interface ({{ current_lang|upper }})" style="min-width: 44px;">
-                <img src="/static_base_icons?name=language" style="width:18px;height:18px;">
-                <span class="small fw-bold text-uppercase" style="font-size:0.75rem;">{{ current_lang|default('fr')|upper }}</span>
+            <button class="ds-btn ds-btn-ghost ds-btn-sm d-flex align-items-center justify-content-center gap-1 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="{{ t('base.changer_de_langue', 'Changer de langue') }}" title="Langue d'interface ({{ current_lang|upper }})">
+                <img src="/static_base_icons?name=language" alt="" style="width:18px;height:18px;">
+                <span class="small fw-bold text-uppercase d-none d-sm-inline" style="font-size:0.75rem;">{{ current_lang|default('fr')|upper }}</span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2" style="min-width: 150px;">
                 {% if available_languages and available_languages|length > 0 %}
@@ -86,7 +97,7 @@ Inclus depuis layout_admin.html uniquement.
                     <li>
                         <a class="dropdown-item py-2 small d-flex align-items-center justify-content-between {% if l.code == current_lang %}active fw-bold{% endif %}" href="/set-language?lang={{ l.code }}&redirect={{ request.path if request else '/admin/base' }}">
                             <span><span class="me-2">{{ l.flag or '🌐' }}</span>{{ l.name }}</span>
-                            {% if l.code == current_lang %}<span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.65rem;">{{ t('base.actif', 'Actif') }}</span>{% endif %}
+                            {% if l.code == current_lang %}<span class="ds-badge ds-badge-info ds-badge-pill" style="font-size:0.65rem;">{{ t('base.actif', 'Actif') }}</span>{% endif %}
                         </a>
                     </li>
                     {% endfor %}
@@ -95,14 +106,14 @@ Inclus depuis layout_admin.html uniquement.
                     <li><a class="dropdown-item py-2 small" href="/set-language?lang=en&redirect={{ request.path if request else '/admin/base' }}">{{ t('base.english', '🇬🇧 English') }}</a></li>
                 {% endif %}
                 <li><hr class="dropdown-divider my-1"></li>
-                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/languages"><img src="/static_base_icons?name=tune" class="me-2" style="width:14px;height:14px;"> {{ t('base.gerer_les_langues', 'Gérer les langues') }}</a></li>
+                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/appearance#/languages"><img src="{{ _url('icons', {'name': 'tune'}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;"> {{ t('base.gerer_les_langues', 'Gérer les langues') }}</a></li>
             </ul>
         </div>
 
         {# Theme switcher #}
         <div class="dropdown ms-1">
-            <button class="btn btn-icon" type="button" data-bs-toggle="dropdown" aria-label="Changer de thème" title="Thème d'interface ({{ active_theme|default(theme)|default('melodi')|capitalize }})">
-                <img src="/static_base_icons?name=palette" style="width:20px;height:20px;">
+            <button class="ds-icon-btn ds-icon-btn-ghost" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="{{ t('base.changer_de_theme', 'Changer de thème') }}" title="Thème d'interface ({{ active_theme|default(theme)|default('melodi')|capitalize }})">
+                <img src="{{ _url('icons', {'name': 'palette'}) }}" alt="" aria-hidden="true" style="width:20px;height:20px;">
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2" style="min-width: 160px;">
                 {% if available_themes and available_themes|length > 0 %}
@@ -110,35 +121,34 @@ Inclus depuis layout_admin.html uniquement.
                     <li>
                         <button type="button" class="dropdown-item py-2 small d-flex align-items-center justify-content-between {% if th.name == (active_theme or theme) %}active fw-bold{% endif %}" onclick="setDsTheme('{{ th.name }}')">
                             <span>
-                                <img src="/static_base_icons?name={% if th.is_dark %}dark_mode{% elif th.name == 'light' %}light_mode{% else %}palette{% endif %}" class="me-2" style="width:14px;height:14px;">
+                                <img src="{{ _url('icons', {'name': 'dark_mode' if th.is_dark else ('light_mode' if th.name == 'light' else 'palette')}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;">
                                 {{ th.title }}
                             </span>
                             {% if th.name == (active_theme or theme) %}
-                            <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size:0.65rem;">{{ t('base.actif', 'Actif') }}</span>
+                            <span class="ds-badge ds-badge-info ds-badge-pill" style="font-size:0.65rem;">{{ t('base.actif', 'Actif') }}</span>
                             {% endif %}
                         </button>
                     </li>
                     {% endfor %}
                 {% else %}
-                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('melodi')"><img src="/static_base_icons?name=brightness_auto" class="me-2" style="width:14px;height:14px;"> {{ t('base.par_defaut', 'Par défaut') }}</button></li>
-                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('light')"><img src="/static_base_icons?name=light_mode" class="me-2" style="width:14px;height:14px;"> {{ t('base.clair', 'Clair') }}</button></li>
-                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('dark')"><img src="/static_base_icons?name=dark_mode" class="me-2" style="width:14px;height:14px;"> {{ t('base.sombre', 'Sombre') }}</button></li>
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('melodi')"><img src="{{ _url('icons', {'name': 'brightness_auto'}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;"> {{ t('base.par_defaut', 'Par défaut') }}</button></li>
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('light')"><img src="{{ _url('icons', {'name': 'light_mode'}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;"> {{ t('base.clair', 'Clair') }}</button></li>
+                    <li><button type="button" class="dropdown-item py-2 small" onclick="setDsTheme('dark')"><img src="{{ _url('icons', {'name': 'dark_mode'}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;"> {{ t('base.sombre', 'Sombre') }}</button></li>
                 {% endif %}
                 <li><hr class="dropdown-divider my-1"></li>
-                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/themes"><img src="/static_base_icons?name=tune" class="me-2" style="width:14px;height:14px;"> {{ t('base.gerer_les_themes', 'Gérer les thèmes') }}</a></li>
+                <li><a class="dropdown-item py-1.5 small text-muted" href="/admin/base/appearance#/themes"><img src="{{ _url('icons', {'name': 'tune'}) }}" class="me-2" alt="" aria-hidden="true" style="width:14px;height:14px;"> {{ t('base.gerer_les_themes', 'Gérer les thèmes') }}</a></li>
             </ul>
         </div>
 
         {# Dropdown profil utilisateur #}
-        <div class="dropdown ms-2">
-            <button class="btn btn-light rounded-pill d-flex align-items-center gap-2 px-3 py-1 border" type="button"
-                data-bs-toggle="dropdown" aria-label="Menu utilisateur">
-                <div class="avatar bg-secondary rounded-circle d-flex align-items-center
-                            justify-content-center text-white" style="width:28px;height:28px;font-size:0.8rem;">
+        <div class="dropdown ms-1 ms-sm-2">
+            <button class="ds-btn ds-btn-outline-secondary ds-btn-sm rounded-pill d-flex align-items-center gap-1 gap-sm-2 px-2 py-1" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="{{ t('base.menu_utilisateur', 'Menu utilisateur') }}">
+                <div class="ds-avatar ds-avatar-sm" style="width:26px;height:26px;font-size:0.75rem;">
                     {{ user.username[0]|upper if user.username else 'A' }}
                 </div>
                 <span class="d-none d-sm-block small fw-medium">{{ user.username }}</span>
-                <img src="/static_base_icons?name=expand_more" style="width:16px;height:16px;opacity:0.6;">
+                <img src="/static_base_icons?name=expand_more" alt="" style="width:16px;height:16px;opacity:0.6;">
             </button>
 
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2">

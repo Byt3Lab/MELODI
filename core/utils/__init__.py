@@ -27,6 +27,10 @@ def write_file(path_file: str, content: str, mode="w") -> None:
     if not (mode in ["w", "a", "wb", "ab"]):
         mode = "w"
 
+    parent = os.path.dirname(path_file)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
     with open(path_file, mode=mode) as file:
         file.write(content)
 
@@ -122,6 +126,12 @@ def is_docker(app=None) -> bool:
     if os.path.exists("/.dockerenv"):
         return True
     return False
+
+def is_core_update_blocked(app=None) -> bool:
+    """Retourne True si la mise à jour du Core in-place est bloquée (conteneur Docker sans dérogation de test)."""
+    if os.environ.get("MELODI_ALLOW_DOCKER_CORE_UPDATE", "").strip() == "1":
+        return False
+    return is_docker(app)
 
 def get_os_type(app=None) -> str:
     if is_docker(app):
@@ -426,8 +436,10 @@ from .calculateSHA256 import calculateSHA256
 from .hook_manager import HookManager
 from .background_task import run_background
 from .web_site_manager import WebSiteManager
+from .auth_manager import AuthManager
 from .permissions import check_user_permission
 from .geo import load_countries, get_country, load_timezones, get_timezones_by_country, load_currencies, get_currency, load_languages, get_language
+from .url import _url, UrlRegistry, url_registry, register_scope
 
 __all__ = [
     "read_file",
@@ -455,6 +467,7 @@ __all__ = [
     "get_datetime",
     "get_os_type",
     "is_docker",
+    "is_core_update_blocked",
     "get_restart_command",
     "get_restart_instructions",
     "get_port",
@@ -468,6 +481,7 @@ __all__ = [
     "calculateSHA256",
     "run_background",
     "WebSiteManager",
+    "AuthManager",
     "check_user_permission",
     "load_countries",
     "get_country",
@@ -476,5 +490,9 @@ __all__ = [
     "load_currencies",
     "get_currency",
     "load_languages",
-    "get_language"
+    "get_language",
+    "_url",
+    "UrlRegistry",
+    "url_registry",
+    "register_scope"
 ]

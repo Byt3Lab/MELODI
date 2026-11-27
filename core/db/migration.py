@@ -5,7 +5,6 @@ import os
 import re
 import importlib.util
 from core.utils import join_paths, path_exist
-from base.config import BaseTables
 
 if TYPE_CHECKING:
     from core.application import Application
@@ -23,6 +22,8 @@ class Migration:
     def __init__(self, app: Application):
         self.app = app
         self.current_session = None
+        prefix = getattr(getattr(self.app, 'config', None), 'PREFIX_TABLE', 'ml_') or 'ml_'
+        self.schema_migrations_table = f"{prefix}schema_migrations"
 
     async def execute_safe_query(self, sql_query: str, params: dict = None, query_type: str = "read") -> Any:
         """
@@ -52,6 +53,7 @@ class Migration:
         if len(parsed_files) == 0:
             return
         
+        await self._create_tracking_table()
         current_db_version = await self._get_current_module_version(module_name)
         files_to_run = [f for f in parsed_files if f[0] > current_db_version]
         
@@ -72,7 +74,7 @@ class Migration:
     async def _create_tracking_table(self):
         """Crée la table de suivi globale des migrations si elle n'existe pas."""
         query = f"""
-        CREATE TABLE IF NOT EXISTS {BaseTables.SCHEMA_MIGRATIONS} (
+        CREATE TABLE IF NOT EXISTS {self.schema_migrations_table} (
             module_name VARCHAR(255) PRIMARY KEY,
             current_version INT NOT NULL DEFAULT 0,
             last_update TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -82,24 +84,21 @@ class Migration:
 
     async def _update_tracking_version(self, session, module_name: str, version: int):
         """Met à jour ou insère la nouvelle version atteinte par le module dans la base."""
-        query = f"SELECT 1 FROM {BaseTables.SCHEMA_MIGRATIONS} WHERE module_name = :m"
-        check_res = await self.app.db.execute(query = query, params = {"m": module_name})
+        query = f"SELECT 1 FROM {self.schema_migrations_table} WHERE module_name = :m"
+        check_res = await self.app.db.execute(query=query, params={"m": module_name}, session=session)
 
-        if len(check_res) == 1:
-            exists = True
-        else:
-            exists = False
+        exists = len(check_res) == 1
 
         if exists:
-            query = f"UPDATE {BaseTables.SCHEMA_MIGRATIONS} SET current_version = :v, last_update = CURRENT_TIMESTAMP WHERE module_name = :m"
-            await self.app.db.execute(query = query, params = {"v": version, "m": module_name}, query_type="write")
+            query = f"UPDATE {self.schema_migrations_table} SET current_version = :v, last_update = CURRENT_TIMESTAMP WHERE module_name = :m"
+            await self.app.db.execute(query=query, params={"v": version, "m": module_name}, session=session, query_type="write")
         else:
-            query = f"INSERT INTO {BaseTables.SCHEMA_MIGRATIONS} (module_name, current_version) VALUES (:m, :v)"
-            await self.app.db.execute(query = query, params = {"m": module_name, "v": version}, query_type="write")
+            query = f"INSERT INTO {self.schema_migrations_table} (module_name, current_version) VALUES (:m, :v)"
+            await self.app.db.execute(query=query, params={"m": module_name, "v": version}, session=session, query_type="write")
 
     async def _get_current_module_version(self, module_name: str) -> int:
         """Récupère la version actuelle du module depuis la base de données."""
-        query = f"SELECT current_version FROM {BaseTables.SCHEMA_MIGRATIONS} WHERE module_name = :module_name"
+        query = f"SELECT current_version FROM {self.schema_migrations_table} WHERE module_name = :module_name"
         res = await self.app.db.execute(query = query, params = {"module_name": module_name})
         if len(res) == 0:
             return 0
@@ -132,8 +131,9 @@ class Migration:
                 continue
             
             infos = self.app.module_manager.get_module_infos(m)
-            if infos and "depends" in infos and "modules" in infos["depends"]:
-                for dep in infos["depends"]["modules"]:
+            if infos:
+                raw_deps = self.app.module_manager.get_module_dependencies(infos)
+                for dep in raw_deps:
                     try:
                         dep_name = self.app.module_manager.parse_module_name(dep).get("name")
                         if dep_name in modules_paths and dep_name != m:
@@ -270,10 +270,25 @@ class Migration:
         sql_content = self._format_sql_query(sql_content, migrations_dir, version)
 
         if sql_content.strip():
-            await self.app.db.execute(query=sql_content, session=session, query_type="write")
+            # SQLite n'accepte qu'une seule instruction par appel execute()
+            db_provider = str(getattr(getattr(self.app, "config", None), "DB_PROVIDER", "postgresql") or "postgresql").lower()
+            if db_provider == "sqlite":
+                statements = [s.strip() for s in sql_content.split(";") if s.strip()]
+                for stmt in statements:
+                    await self.app.db.execute(query=stmt, session=session, query_type="write")
+            else:
+                await self.app.db.execute(query=sql_content, session=session, query_type="write")
 
-    async def remove_tracking_migration_for_module(self):
-        pass
+    async def remove_tracking_migration_for_module(self, module_name: str):
+        """Supprime l'entrée de suivi de migration pour un module désinstallé."""
+        if not module_name:
+            return
+        try:
+            await self._create_tracking_table()
+            query = f"DELETE FROM {self.schema_migrations_table} WHERE module_name = :m"
+            await self.app.db.execute(query=query, params={"m": module_name}, query_type="write")
+        except Exception as e:
+            print(f"Notice: Impossible de supprimer le suivi de migration pour {module_name}: {e}")
 
     async def remove_all_tracking_migrations(self):
         pass

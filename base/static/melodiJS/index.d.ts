@@ -1,5 +1,19 @@
 import { createApp as baseCreateApp, Component, MelodiJS, MelodiOptions, ComponentDef, nextTick } from './melodijs.js';
-import { MelodiRouter, RouterOptions, RouteDef } from './router.js';
+import {
+    MelodiRouter,
+    NavigationProgress,
+    RouterOptions,
+    RouteDef,
+    ProgressOptions,
+    ScrollPosition,
+    ScrollBehaviorHandler,
+    NavigationEventName,
+    NavigationEventPayload,
+    NavigationEventHandler,
+    NavigationBeforeGuard,
+    NavigationAfterHook,
+    AsyncComponentLoader
+} from './router.js';
 import { MelodiStore, StoreOptions } from './store.js';
 export declare const DEFAULT_DELIMITERS: [string, string];
 /**
@@ -17,8 +31,23 @@ export declare function createApp(options?: MelodiOptions): MelodiJS;
  * @returns Définition avec délimiteurs configurés
  */
 export declare function defineComponent(def?: ComponentDef): ComponentDef;
-export { baseCreateApp, Component, MelodiJS, MelodiRouter, MelodiStore, nextTick };
-export type { MelodiOptions, ComponentDef, RouterOptions, RouteDef, StoreOptions };
+export { baseCreateApp, Component, MelodiJS, MelodiRouter, NavigationProgress, MelodiStore, nextTick };
+export type {
+    MelodiOptions,
+    ComponentDef,
+    RouterOptions,
+    RouteDef,
+    ProgressOptions,
+    ScrollPosition,
+    ScrollBehaviorHandler,
+    NavigationEventName,
+    NavigationEventPayload,
+    NavigationEventHandler,
+    NavigationBeforeGuard,
+    NavigationAfterHook,
+    AsyncComponentLoader,
+    StoreOptions
+};
 declare const MelodiBundle: {
     createApp: typeof createApp;
     defineComponent: typeof defineComponent;
@@ -26,6 +55,7 @@ declare const MelodiBundle: {
     Component: typeof Component;
     MelodiJS: typeof MelodiJS;
     MelodiRouter: typeof MelodiRouter;
+    NavigationProgress: typeof NavigationProgress;
     MelodiStore: typeof MelodiStore;
     nextTick: typeof nextTick;
     DEFAULT_DELIMITERS: [string, string];

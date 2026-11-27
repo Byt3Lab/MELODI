@@ -1,380 +1,59 @@
-<style>
-  :root {
-    --lp-primary: var(--ds-color-primary, #002a4e);
-    --lp-blue: var(--ds-color-primary-hover, #0b5ed7);
-    --lp-accent: var(--ds-color-accent, #FFD580);
-    --lp-surface: var(--ds-color-bg, #f4f7fb);
-    --lp-border: var(--ds-color-border, rgba(11, 94, 215, .12));
-    --lp-muted: var(--ds-color-text-muted, #5a6a7e);
-    --lp-radius: var(--ds-radius-xl, 1.25rem);
-  }
+<link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': 'auth.css'}) }}">
 
-  .auth-page {
-    min-height: 100vh;
-    display: flex;
-    align-items: stretch;
-    background: var(--lp-surface);
-  }
+<main id="main-content" tabindex="-1" class="auth-page">
 
-  /* ── LEFT BRAND PANEL ── */
-  .auth-left {
-    flex: 0 0 42%;
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(160deg, var(--lp-primary) 0%, #0d2f5c 55%, var(--lp-blue) 100%);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 3rem 3rem;
-    color: #fff;
-  }
-
-  .auth-left__orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(70px);
-    opacity: .3;
-    pointer-events: none;
-  }
-
-  .auth-left__orb--1 {
-    width: 380px;
-    height: 380px;
-    background: radial-gradient(circle, #0b5ed7, transparent 70%);
-    top: -120px;
-    right: -80px;
-    animation: lp-float 8s ease-in-out infinite;
-  }
-
-  .auth-left__orb--2 {
-    width: 260px;
-    height: 260px;
-    background: radial-gradient(circle, #FFD580, transparent 70%);
-    bottom: -70px;
-    left: -60px;
-    animation: lp-float 10s ease-in-out infinite reverse;
-  }
-
-  @keyframes lp-float {
-
-    0%,
-    100% {
-      transform: translateY(0)
-    }
-
-    50% {
-      transform: translateY(-20px)
-    }
-  }
-
-  .auth-left__inner {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2.5rem;
-    height: 100%;
-    justify-content: center;
-  }
-
-  .auth-brand {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    text-decoration: none;
-    color: #fff;
-  }
-
-  .auth-brand img {
-    border-radius: 10px;
-    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .3));
-  }
-
-  .auth-brand__text strong {
-    display: block;
-    font-size: 1rem;
-    letter-spacing: .08em;
-  }
-
-  .auth-brand__text span {
-    display: block;
-    font-size: .75rem;
-    color: rgba(255, 255, 255, .6);
-    letter-spacing: .04em;
-    margin-top: .1rem;
-  }
-
-  .auth-left__quote h3 {
-    font-size: clamp(1.2rem, 2vw, 1.6rem);
-    color: #fff;
-    letter-spacing: -.02em;
-    line-height: 1.25;
-    margin-bottom: .85rem;
-  }
-
-  .auth-left__quote p {
-    color: rgba(255, 255, 255, .65);
-    font-size: .9rem;
-    line-height: 1.65;
-    max-width: 320px;
-  }
-
-  .auth-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    margin-top: auto;
-  }
-
-  .auth-pill {
-    background: rgba(255, 255, 255, .1);
-    border: 1px solid rgba(255, 255, 255, .18);
-    color: rgba(255, 255, 255, .85);
-    border-radius: 999px;
-    padding: .28rem .85rem;
-    font-size: .73rem;
-    font-weight: 700;
-    letter-spacing: .06em;
-  }
-
-  .auth-pill--security {
-    background: rgba(255, 213, 128, .12);
-    border-color: rgba(255, 213, 128, .3);
-    color: var(--lp-accent);
-  }
-
-  /* ── RIGHT FORM PANEL ── */
-  .auth-right {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #fff;
-    padding: 2.5rem;
-  }
-
-  .auth-right__inner {
-    width: 100%;
-    max-width: 400px;
-  }
-
-  .auth-right__title {
-    font-size: 1.9rem;
-    color: var(--lp-primary);
-    letter-spacing: -.02em;
-    margin-bottom: .35rem;
-  }
-
-  .auth-right__sub {
-    font-size: .9rem;
-    color: var(--lp-muted);
-    margin-bottom: 2rem;
-  }
-
-  /* ── FIELD ── */
-  .lp-field__label {
-    display: block;
-    font-size: .79rem;
-    font-weight: 700;
-    color: var(--lp-primary);
-    margin-bottom: .42rem;
-    letter-spacing: .03em;
-  }
-
-  .lp-field__control {
-    display: flex;
-    align-items: center;
-    gap: .7rem;
-    background: var(--lp-surface);
-    border: 1.5px solid var(--lp-border);
-    border-radius: .875rem;
-    padding: .72rem 1rem;
-    transition: border-color .2s, box-shadow .2s;
-  }
-
-  .lp-field__control:focus-within {
-    border-color: var(--lp-blue);
-    box-shadow: 0 0 0 3px rgba(11, 94, 215, .11);
-  }
-
-  .lp-field__icon {
-    color: var(--lp-muted);
-    flex-shrink: 0;
-  }
-
-  .lp-field__input {
-    flex: 1;
-    border: none;
-    background: transparent;
-    font-size: .92rem;
-    color: #1a2233;
-    outline: none;
-    min-width: 0;
-  }
-
-  .lp-field__input::placeholder {
-    color: rgba(90, 106, 126, .45);
-  }
-
-  /* ── REMEMBER / FORGOT ── */
-  .auth-meta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .lp-remember {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    font-size: .81rem;
-    color: var(--lp-muted);
-    cursor: pointer;
-  }
-
-  .lp-remember input {
-    width: 15px;
-    height: 15px;
-    accent-color: var(--lp-blue);
-    cursor: pointer;
-  }
-
-  .lp-forgot {
-    font-size: .77rem;
-    font-weight: 700;
-    letter-spacing: .04em;
-    color: var(--lp-blue);
-    text-decoration: none;
-    transition: opacity .2s;
-  }
-
-  .lp-forgot:hover {
-    opacity: .7;
-  }
-
-  /* ── SUBMIT ── */
-  .auth-submit {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: .55rem;
-    width: 100%;
-    padding: 1rem;
-    background: linear-gradient(135deg, var(--lp-primary), var(--lp-blue));
-    color: #fff;
-    border: none;
-    border-radius: .875rem;
-    font-size: .9rem;
-    font-weight: 700;
-    letter-spacing: .06em;
-    cursor: pointer;
-    transition: transform .2s, box-shadow .2s;
-    box-shadow: 0 4px 18px rgba(11, 94, 215, .28);
-  }
-
-  .auth-submit:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 28px rgba(11, 94, 215, .38);
-  }
-
-  /* ── ALERT ── */
-  .lp-alert-danger {
-    background: rgba(239, 68, 68, .08);
-    border: 1.5px solid rgba(239, 68, 68, .2);
-    color: #b91c1c;
-    border-radius: .75rem;
-    padding: .75rem 1rem;
-    font-size: .85rem;
-    font-weight: 500;
-    margin-bottom: 1.25rem;
-  }
-
-  /* ── FOOTER LINK ── */
-  .auth-footer-link {
-    font-size: .82rem;
-    color: var(--lp-muted);
-    text-align: center;
-  }
-
-  .auth-footer-link a {
-    color: var(--lp-blue);
-    font-weight: 700;
-    font-size: .77rem;
-    letter-spacing: .04em;
-    text-decoration: none;
-    transition: opacity .2s;
-  }
-
-  .auth-footer-link a:hover {
-    opacity: .7;
-  }
-
-  @media(max-width:767px) {
-    .auth-page {
-      flex-direction: column;
-    }
-
-    .auth-left {
-      display: none;
-    }
-
-    .auth-right {
-      padding: 2rem 1.25rem;
-    }
-  }
-</style>
-
-
-
-<div class="auth-page">
-
-  <!-- ── LEFT BRAND PANEL ── -->
-  <div class="auth-left d-none d-md-flex">
+  <!-- ── LEFT BRAND PANEL (Tablette & Desktop >= 768px) ── -->
+  <aside class="auth-left" aria-label="{{ t('base.presentation_melodi', 'Présentation de votre espace') }}">
     <div class="auth-left__inner">
 
       <a href="/" class="auth-brand">
-        <img src="{{ org_logo_path }}" width="44" height="44" alt="{{ org_name }}"
-          style="border-radius:10px; object-fit: contain;" class="bg-white p-1">
+        <img src="{{ org_logo_path }}" width="44" height="44" alt="{{ org_name }}">
         <div class="auth-brand__text">
           <strong class="f-beyonders">{{ org_name }}</strong>
           <span>{{ t('base.business_management', 'Business Management') }}</span>
         </div>
       </a>
 
-      <div class="pt-5">
-        <h3 class="f-nasalization" style="opacity: 80%;">{{ t('base.bienvenue_dans_votre', 'Bienvenue dans votre') }}<br>{{ t('base.espace_de_travail', 'espace de travail.') }}</h3>
-        <p style="opacity: 70%;">{{ t('base.connectez_vous_pour_acceder', 'Connectez-vous pour accéder à votre tableau de bord et gérer vos opérations en temps
-          réel.') }}</p>
+      <div class="auth-left__quote pt-4">
+        <h2 class="f-nasalization">{{ t('base.bienvenue_dans_votre', 'Bienvenue dans votre') }}<br>{{ t('base.espace_de_travail', 'espace de travail.') }}</h2>
+        <p>{{ t('base.connectez_vous_pour_acceder', 'Connectez-vous pour accéder à votre tableau de bord et gérer vos opérations en temps réel.') }}</p>
       </div>
 
       <div class="auth-pills">
         <span class="auth-pill">{{ t('base.async', 'Async') }}</span>
         <span class="auth-pill">{{ t('base.modulaire', 'Modulaire') }}</span>
-        <span class="auth-pill auth-pill--security f-nasalization">{{ t('base.securise', '🔒 Sécurisé') }}</span>
+        <span class="auth-pill f-nasalization">{{ t('base.securise', 'Sécurisé') }}</span>
       </div>
 
     </div>
-  </div>
+  </aside>
 
-  <!-- ── RIGHT FORM PANEL ── -->
-  <div class="auth-right">
+  <!-- ── RIGHT FORM PANEL (Mobile-First) ── -->
+  <section class="auth-right" aria-labelledby="login-heading">
     <div class="auth-right__inner">
 
-      <!-- Mobile logo -->
-      <div class="d-flex d-md-none align-items-center gap-2 mb-4">
-        <img src="{{ org_logo_path }}" width="30" height="30" alt="{{ org_name }}"
-          style="border-radius:8px; object-fit: contain;" class="bg-white p-0.5">
-        <strong class="f-beyonders" style="color:var(--lp-primary);font-size:1rem;">{{ org_name }}</strong>
+      <!-- Mobile logo & Home link -->
+      <div class="d-flex d-md-none align-items-center justify-content-between gap-2 mb-4">
+        <a href="/" class="d-flex align-items-center gap-2 text-decoration-none">
+          <img src="{{ org_logo_path }}" width="34" height="34" alt="{{ org_name }}"
+            style="border-radius:8px; object-fit: contain;" class="bg-white p-1">
+          <strong class="f-beyonders" style="color:var(--ds-color-text); font-size:1rem;">{{ org_name }}</strong>
+        </a>
+        <a href="/" class="ds-btn ds-btn-ghost ds-btn-sm">{{ t('base.accueil', 'Accueil') }}</a>
       </div>
 
-      <h1 class="f-beyonders auth-right__title">{{ t('auth.login_title', 'Connexion') }}</h1>
+      <h1 id="login-heading" class="f-beyonders auth-right__title">{{ t('auth.login_title', 'Connexion') }}</h1>
       <p class="auth-right__sub">{{ t('auth.login_subtitle', 'Entrez vos identifiants pour accéder à votre espace.') }}</p>
 
       {% if error %}
-      <div class="lp-alert-danger">⚠ {{ error }}</div>
+      <div class="ds-alert ds-alert-danger mb-4" role="alert">
+        <img src="{{ _url('icons', {'name': 'warning', 'fill': '#e11d48'}) }}" alt="" aria-hidden="true" style="width:18px;height:18px;flex-shrink:0;">
+        <span>{{ error }}</span>
+      </div>
       {% endif %}
 
       <form method="post" action="/admin/login">
+        <!-- MELODI_CHILDREN:form_top -->
         {% if csrf_token %}
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         {% endif %}
@@ -383,17 +62,11 @@
         {% endif %}
 
         {% if choose_account %}
-        <div class="lp-field mb-3">
-          <label class="lp-field__label" for="account_choice">Choisissez votre compte (Email : {{ selected_email
-            }})</label>
+        <div class="mb-3">
+          <label class="lp-field__label" for="account_choice">{{ t('auth.choose_account_email', 'Choisissez votre compte') }} ({{ selected_email }})</label>
           <div class="lp-field__control">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="lp-field__icon"
-              viewBox="0 0 16 16">
-              <path
-                d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4Zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10Z" />
-            </svg>
-            <select id="account_choice" name="account_choice" class="lp-field__input"
-              style="background: transparent; border: none; outline: none; width: 100%; color: #1a2233;" required>
+            <img src="{{ _url('icons', {'name': 'person'}) }}" alt="" aria-hidden="true" style="width:18px;height:18px;opacity:0.65;">
+            <select id="account_choice" name="account_choice" class="lp-field__input" required>
               <option value="" disabled selected>{{ t('base.selectionnez_un_compte', 'Sélectionnez un compte...') }}</option>
               {% for u in users_list %}
               <option value="{{ u }}">{{ u }}</option>
@@ -403,56 +76,54 @@
           <input type="hidden" name="username" value="{{ selected_email }}">
         </div>
         {% else %}
-        <div class="lp-field mb-3">
+        <div class="mb-3">
           <label class="lp-field__label" for="username">{{ t('auth.identifier', 'Email ou identifiant') }}</label>
           <div class="lp-field__control">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="lp-field__icon"
-              viewBox="0 0 16 16">
-              <path
-                d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383-4.708 2.825L15 11.105V5.383zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741zM1 11.105l4.708-2.897L1 5.383v5.722z" />
-            </svg>
-            <input type="text" id="username" name="username" class="lp-field__input" placeholder="admin@entreprise.com"
-              required>
+            <img src="{{ _url('icons', {'name': 'mail'}) }}" alt="" aria-hidden="true" style="width:18px;height:18px;opacity:0.65;">
+            <input type="text" id="username" name="username" class="lp-field__input"
+              autocomplete="username" placeholder="{{ t('auth.identifier_placeholder', 'admin@entreprise.com') }}" required>
           </div>
         </div>
         {% endif %}
 
-        <div class="lp-field mb-3">
+        <div class="mb-3">
           <label class="lp-field__label" for="password">{{ t('auth.password', 'Mot de passe') }}</label>
           <div class="lp-field__control">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="lp-field__icon"
-              viewBox="0 0 16 16">
-              <path
-                d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z" />
-            </svg>
-            <input type="password" id="password" name="password" class="lp-field__input" placeholder="••••••••"
-              required>
+            <img src="{{ _url('icons', {'name': 'lock'}) }}" alt="" aria-hidden="true" style="width:18px;height:18px;opacity:0.65;">
+            <input type="password" id="password" name="password" class="lp-field__input"
+              autocomplete="current-password" placeholder="••••••••" required>
+            <button type="button" class="btn-password-toggle"
+              aria-label="{{ t('auth.toggle_password', 'Afficher ou masquer le mot de passe') }}"
+              aria-pressed="false"
+              onclick="var p=document.getElementById('password');var show=p.type==='password';p.type=show?'text':'password';this.setAttribute('aria-pressed',String(show));">
+              <img src="{{ _url('icons', {'name': 'visibility'}) }}" alt="" aria-hidden="true" style="width:18px;height:18px;opacity:0.65;">
+            </button>
           </div>
         </div>
 
         <div class="auth-meta mb-4">
-          <label class="lp-remember">
+          <label class="lp-remember" for="remember">
             <input type="checkbox" id="remember" name="remember">
-            {{ t('auth.remember_me', 'Se souvenir de moi') }}
+            <span>{{ t('auth.remember_me', 'Se souvenir de moi') }}</span>
           </label>
           <a href="/admin/forget-password" class="lp-forgot f-nasalization">{{ t('auth.forgot_password', 'Mot de passe oublié ?') }}</a>
         </div>
 
+        <!-- MELODI_CHILDREN:before_submit -->
         <button type="submit" class="auth-submit f-nasalization mb-4">
-          {{ t('auth.submit', 'Se connecter') }}
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-            <path fill-rule="evenodd"
-              d="M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8zm15 0A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM4.5 7.5a.5.5 0 0 0 0 1h5.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H4.5z" />
-          </svg>
+          <span>{{ t('auth.submit', 'Se connecter') }}</span>
+          <img src="{{ _url('icons', {'name': 'arrow_forward', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width:18px;height:18px;">
         </button>
+        <!-- MELODI_CHILDREN:after_submit -->
 
         <p class="auth-footer-link">
           {{ t('auth.no_account', 'Pas de compte ?') }}
           <a href="/admin/register" class="f-nasalization">{{ t('auth.request_access', 'Demander un accès') }}</a>
         </p>
+        <!-- MELODI_CHILDREN:footer -->
       </form>
 
     </div>
-  </div>
+  </section>
 
-</div>
+</main>

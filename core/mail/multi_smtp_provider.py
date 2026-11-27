@@ -12,7 +12,6 @@ from core.mail.exceptions import SendException, ConnectionException
 
 if TYPE_CHECKING:
     from core import Application
-    from base.models.smtp_model import SmtpAccountModel
 
 
 class MultiSmtpMailProvider(MailProvider):
@@ -31,7 +30,10 @@ class MultiSmtpMailProvider(MailProvider):
         pass
 
     async def get_available_account(self) -> Any:
-        from base.models.smtp_model import SmtpAccountModel
+        try:
+            from modules.melodi_mail.models.smtp_model import SmtpAccountModel
+        except ImportError:
+            return None
         from sqlalchemy import select
 
         current_month = datetime.now().strftime("%Y-%m")
@@ -82,7 +84,10 @@ class MultiSmtpMailProvider(MailProvider):
         if not acc:
             raise SendException("Aucun compte SMTP actif n'est disponible (limite d'envoi atteinte ou aucun compte configuré).")
 
-        from base.models.smtp_model import SmtpAccountModel
+        try:
+            from modules.melodi_mail.models.smtp_model import SmtpAccountModel
+        except ImportError:
+            SmtpAccountModel = None
         from sqlalchemy import select
 
         msg = EmailMessage()

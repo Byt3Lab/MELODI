@@ -8,7 +8,7 @@
   {% endif %}
   <div class="ds-input-icon-wrapper">
     <span class="ds-input-icon">
-      <img src="/static_base_icons?name=calendar_today" alt="" style="width: 16px; height: 16px;">
+      <img src="{{ _url('icons', {'name': 'calendar_today'}) }}" alt="" style="width: 16px; height: 16px;">
     </span>
     <input type="date"
            name="{{ name|default('') }}"

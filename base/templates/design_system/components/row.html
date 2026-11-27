@@ -1,5 +1,5 @@
 {# Design System Component: Row #}
-<div class="ds-row {{ css_class|default('') }}"
+<div class="row {% if gap %}g-{{ gap }}{% endif %} ds-row {{ css_class|default('') }}"
      {% if gap %}style="--ds-row-gap: var(--ds-space-{{ gap }});"{% endif %}
      {{ extra_attrs|default('') }}>
   <!-- MELODI_CHILDREN -->

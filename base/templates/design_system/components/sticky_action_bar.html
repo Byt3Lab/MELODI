@@ -1,0 +1,12 @@
+{# Design System Component: Sticky Action Bar #}
+<div class="ds-sticky-action-bar {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="ds-sticky-action-info">
+    {% if message %}
+    <img src="{{ _url('icons', {'name': icon|default('info')}) }}" alt="" style="width: 18px; height: 18px; opacity: 0.75;">
+    <span>{{ message }}</span>
+    {% endif %}
+  </div>
+  <div class="ds-sticky-action-buttons">
+    <!-- MELODI_CHILDREN:actions -->
+  </div>
+</div>

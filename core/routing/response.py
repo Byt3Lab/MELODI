@@ -19,7 +19,7 @@ class Response:
     def set_module(self, module:Module):
         self.module = module
 
-    async def render_page(self, page:Page):
+    async def render_page(self, page:Page, inject_permissions: bool | list[str] | str | None = None):
         if self.module and self.module.app:
             self.global_template_context.update(getattr(self.module.app, "default_global_template_context", {}))
             if getattr(self.module.app, "running_config", None):
@@ -28,6 +28,9 @@ class Response:
             if ws_port:
                 self.global_template_context["websocket_port"] = ws_port
         if self.module:
+            page.module_name = page.module_name or getattr(self.module, "name", None)
+            self.global_template_context.setdefault("current_module", getattr(self.module, "name", None))
+            self.global_template_context.setdefault("module_name", getattr(self.module, "name", None))
             self.global_template_context.update(getattr(self.module, "module_template_context", {}))
 
         # Inject theme preference from session if set
@@ -123,6 +126,9 @@ class Response:
         self.global_template_context["t"] = t_helper
         self.global_template_context["_"] = gettext_helper
 
+        from core.utils.url import _url
+        self.global_template_context["_url"] = _url
+
         # Inject base user context dynamically
         if self.module and self.module.app:
             base_mod = self.module.app.module_manager.modules.get("base")
@@ -130,13 +136,19 @@ class Response:
                 user_context = await base_mod.inject_user_context()
                 self.global_template_context.update(user_context)
                 
+        if inject_permissions is not None:
+            page.inject_permissions(inject_permissions)
+
         page.update_context(self.global_template_context)
-        return await page.render()
+        return await page.render(inject_permissions=inject_permissions)
 
     def render_json(self, data: dict, status_code: int | None = None):
+        res = jsonify(data)
         if status_code is not None:
             self.status = status_code
-        return jsonify(data)
+            if hasattr(res, "status_code"):
+                res.status_code = status_code
+        return res
 
     def redirect(self, location: str):
         return redirect(location)
@@ -174,8 +186,17 @@ class Response:
     def send_data(self, data: str):
         return data
 
-    def send_json(self, data: dict):
-        return jsonify(data)
+    def send_json(self, data: dict, status: int = None):
+        if status is not None:
+            self.status = status
+        try:
+            res = jsonify(data)
+            if status is not None and hasattr(res, "status_code"):
+                res.status_code = status
+            return res
+        except RuntimeError:
+            import json
+            return json.dumps(data)
 
     def set_session(self, key: str, value):
         session[key] = value

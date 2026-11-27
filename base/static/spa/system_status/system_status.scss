@@ -1,0 +1,61 @@
+.melodi-system-status {
+  .status-kpi-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .status-kpi-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--ds-color-text, #0f172a);
+    line-height: 1.2;
+  }
+
+  .status-progress {
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--ds-color-surface-alt, #e2e8f0);
+    overflow: hidden;
+
+    .status-progress-bar {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.3s ease;
+
+      &.level-ok {
+        background: #10b981;
+      }
+      &.level-warn {
+        background: #f59e0b;
+      }
+      &.level-crit {
+        background: #ef4444;
+      }
+    }
+  }
+
+  .status-kv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--ds-color-border, #e2e8f0);
+    font-size: 0.9rem;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    .kv-label {
+      color: var(--ds-color-text-muted, #64748b);
+    }
+
+    .kv-val {
+      font-weight: 600;
+      color: var(--ds-color-text, #0f172a);
+      text-align: right;
+    }
+  }
+}

@@ -3,12 +3,11 @@ import asyncio
 from unittest.mock import MagicMock, AsyncMock
 from modules.melodi_hub.models.models import (
     HubToolModel, HubReleaseModel, HubModuleModel, HubModuleReleaseModel,
-    HubLicenseModel, HubLanguagePackageModel, HubBugReportModel, HubTestimonialModel
+    HubLanguagePackageModel, HubBugReportModel, HubTestimonialModel
 )
 from modules.melodi_hub.services.tool_service import HubToolService
 from modules.melodi_hub.services.release_service import HubReleaseService
 from modules.melodi_hub.services.module_service import HubModuleService
-from modules.melodi_hub.services.license_service import HubLicenseService
 from modules.melodi_hub.services.language_service import HubLanguageService
 from modules.melodi_hub.services.bug_testimonial_service import HubBugTestimonialService
 from modules.melodi_hub.controllers.api import HubAPIController
@@ -70,12 +69,6 @@ class TestHubServicesAndAPI(unittest.TestCase):
         self.assertEqual(d["module_id"], "mod-123")
         self.assertEqual(d["slug"], "melodi_invoicing")
         self.assertEqual(d["price"], 29.99)
-
-    def test_license_service_key_generation(self):
-        key = HubLicenseService.generate_license_key()
-        self.assertTrue(key.startswith("MELODI-LIC-"))
-        parts = key.split("-")
-        self.assertEqual(len(parts), 5)
 
     def test_language_service_to_dict(self):
         mock_app = MagicMock()

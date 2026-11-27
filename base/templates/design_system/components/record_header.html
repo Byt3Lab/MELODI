@@ -4,7 +4,7 @@
     <div class="d-flex align-items-center gap-3" style="min-width: 0;">
       {% if icon %}
       <div class="p-3 rounded-circle bg-light border flex-shrink-0">
-        <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 28px; height: 28px;">
+        <img src="{{ _url('icons', {'name': icon}) }}" alt="" style="width: 28px; height: 28px;">
       </div>
       {% endif %}
       <div style="min-width: 0;">

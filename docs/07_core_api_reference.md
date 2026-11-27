@@ -17,7 +17,7 @@
 9. [Service de Messagerie Courriel (`core.mail.MailService`)](#9-service-de-messagerie-courriel-coremailmailservice)
 10. [Moteur d'Internationalisation (`core.utils.translation`)](#10-moteur-dinternationalisation-coreutilstranslation)
 11. [PageBuilder (`core.page_builder`)](#11-pagebuilder-corepage_builder)
-12. [Gestionnaire WebSockets (`core.websocket.WebSocketManager`)](#12-gestionnaire-websockets-corewebsocketwebsocketmanager)
+12. [Gestionnaire Vendor & Dépendances (`core.module.vendor_manager.CentralVendorManager`)](#12-gestionnaire-vendor--dépendances-coremodulevendor_managercentralvendormanager)
 
 ---
 
@@ -39,7 +39,6 @@ L'orchestrateur central de l'application (singleton système). Il détient l'ens
 | `app.task_manager` | `TaskManager` | Gestionnaire d'exécution des tâches en arrière-plan. |
 | `app.storage` | `Storage` | Couche d'abstraction de stockage de fichiers. |
 | `app.mail_service` | `MailService` | Service d'expédition de courriels multi-fournisseurs. |
-| `app.websocket_manager` | `WebSocketManager` | Gestionnaire de diffusion temps réel WebSocket. |
 
 ### Méthodes Clés
 - `app.init()` : Initialise les sous-systèmes techniques.
@@ -279,13 +278,14 @@ Moteur déclaratif d'assemblage d'interface utilisateur côté serveur.
 
 ---
 
-## 12. Gestionnaire WebSockets (`core.websocket.WebSocketManager`)
+## 12. Gestionnaire Vendor & Dépendances (`core.module.vendor_manager.CentralVendorManager`)
 
-Serveur temps réel pour le push de notifications et d'événements graphiques.
+Gestionnaire centralisé des paquets Python externes déclarés par les modules dans `infos.json` sous `"depends_python"`.
 
 #### Méthodes Clés
-- `await broadcast(channel: str, data: dict)` : Envoie un message JSON à tous les clients connectés au canal spécifié.
-- `await send_to(client_id: str, data: dict)` : Envoie un message ciblé à une session spécifique.
+- `init_environment()` : Active le répertoire `/vendor/` dans `sys.path` et enregistre le chargeur dynamique `ScopedVendorImporter` sur `sys.meta_path`.
+- `install_module_dependencies(module_name: str, depends: list[str])` : Résout et installe les paquets soit dans le dossier partagé `/vendor/`, soit dans un isolat `/vendor/isolated/<module_name>/` en cas de conflit de version.
+- `get_manifest()` : Retourne la cartographie complète des paquets installés, versions actives et modules consommateurs.
 
 ---
 

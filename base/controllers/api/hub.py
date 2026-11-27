@@ -1,6 +1,7 @@
+from urllib.parse import urlparse
 from core.routing import Request, Response
-from base.services.hub_client_service import HubClientService
-from core.utils import is_docker
+from base.services.hub_client_service import HubClientService, DEFAULT_HUB_URL
+from core.utils import is_core_update_blocked
 
 class BaseHubAPIController:
 
@@ -8,31 +9,54 @@ class BaseHubAPIController:
     async def get_hub_config_api(request: Request, response: Response):
         service = HubClientService(request.module)
         hub_url = await service.get_hub_url()
-        return response.render_json({"hub_url": hub_url})
+        return response.render_json({
+            "success": True,
+            "hub_url": hub_url,
+            "default_hub_url": DEFAULT_HUB_URL,
+        })
 
     @staticmethod
     async def save_hub_config_api(request: Request, response: Response):
         json_body = request.json or {}
         form = request.form or {}
-        hub_url = json_body.get("hub_url") or form.get("hub_url")
-        
-        if not hub_url:
-            return response.render_json({"error": "L'URL du serveur Hub est obligatoire."}, status_code=400)
+        raw_hub_url = (json_body.get("hub_url") or form.get("hub_url") or "").strip()
+
+        if not raw_hub_url:
+            return response.render_json(
+                {"success": False, "error": "L'URL du serveur Hub est obligatoire."},
+                status_code=400,
+            )
+
+        candidate = raw_hub_url
+        if "://" not in candidate:
+            candidate = "https://" + candidate
+        parsed = urlparse(candidate)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return response.render_json(
+                {"success": False, "error": "Format d'URL du serveur Hub invalide (ex: https://melodi.byt3lab.com)."},
+                status_code=400,
+            )
 
         service = HubClientService(request.module)
-        updated_url = await service.set_hub_url(hub_url)
-        
+        updated_url = await service.set_hub_url(candidate)
+
         check_result = await service.check_updates()
         if check_result.get("status") == "error":
             return response.render_json({
+                "success": True,
+                "connected": False,
                 "message": f"URL du Hub enregistrée ({updated_url}), mais la connexion a échoué.",
                 "hub_url": updated_url,
-                "connection_error": check_result.get("error")
+                "default_hub_url": DEFAULT_HUB_URL,
+                "connection_error": check_result.get("error"),
             }, status_code=200)
 
         return response.render_json({
-            "message": f"Serveur Hub mis à jour avec succès : {updated_url}",
-            "hub_url": updated_url
+            "success": True,
+            "connected": True,
+            "message": f"Serveur Hub mis à jour et connecté avec succès : {updated_url}",
+            "hub_url": updated_url,
+            "default_hub_url": DEFAULT_HUB_URL,
         })
 
     @staticmethod
@@ -88,16 +112,27 @@ class BaseHubAPIController:
 
     @staticmethod
     async def install_remote_module_api(request: Request, response: Response):
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "L'installation de module depuis le Hub")
+
         json_body = request.json or {}
         form = request.form or {}
         download_url = json_body.get("download_url") or form.get("download_url")
-        module_hash = json_body.get("module_hash") or form.get("module_hash")
+        module_hash = (
+            json_body.get("module_hash")
+            or json_body.get("hash")
+            or json_body.get("signature_hash")
+            or form.get("module_hash")
+            or form.get("hash")
+            or form.get("signature_hash")
+        )
         allow_update = str(json_body.get("allow_update", form.get("allow_update", "true"))).lower() == "true"
         allow_upgrade = str(json_body.get("allow_upgrade", form.get("allow_upgrade", "true"))).lower() == "true"
         allow_backup = str(json_body.get("allow_backup", form.get("allow_backup", "true"))).lower() == "true"
 
         if not download_url:
-            return response.render_json({"error": "URL de téléchargement du module manquante."}, status_code=400)
+            return response.render_json({"success": False, "error": "URL de téléchargement du module manquante."}, status_code=400)
 
         service = HubClientService(request.module)
         success, message = await service.download_and_install_module(
@@ -108,27 +143,38 @@ class BaseHubAPIController:
 
         if success:
             request.app.reload()
-            return response.render_json({"message": message}, status_code=200)
-        return response.render_json({"error": message}, status_code=400)
+            return response.render_json({"success": True, "message": message}, status_code=200)
+        return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
     async def update_remote_core_api(request: Request, response: Response):
-        if is_docker(request.app):
+        from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        if is_supervision_managed(request.app):
+            return managed_mode_blocked_response(response, "La mise à jour du Core depuis le Hub")
+
+        if is_core_update_blocked(request.app):
             error_msg = request.module.t(
                 "base.docker_core_update_blocked",
                 "La mise à jour du Core est désactivée dans un conteneur Docker. Veuillez passer par MELODI Launcher pour mettre à jour MELODI et relancer Docker."
             )
-            return response.render_json({"error": error_msg}, status_code=403)
+            return response.render_json({"success": False, "error": error_msg}, status_code=403)
 
         json_body = request.json or {}
         form = request.form or {}
         download_url = json_body.get("download_url") or form.get("download_url")
-        module_hash = json_body.get("module_hash") or form.get("module_hash")
+        module_hash = (
+            json_body.get("module_hash")
+            or json_body.get("hash")
+            or json_body.get("signature_hash")
+            or form.get("module_hash")
+            or form.get("hash")
+            or form.get("signature_hash")
+        )
         allow_upgrade = str(json_body.get("allow_upgrade", form.get("allow_upgrade", "false"))).lower() == "true"
         allow_backup = str(json_body.get("allow_backup", form.get("allow_backup", "true"))).lower() == "true"
 
         if not download_url:
-            return response.render_json({"error": "URL de téléchargement du Core manquante."}, status_code=400)
+            return response.render_json({"success": False, "error": "URL de téléchargement du Core manquante."}, status_code=400)
 
         service = HubClientService(request.module)
         success, message = await service.download_and_update_core(
@@ -139,8 +185,8 @@ class BaseHubAPIController:
 
         if success:
             request.app.reload()
-            return response.render_json({"message": message}, status_code=200)
-        return response.render_json({"error": message}, status_code=400)
+            return response.render_json({"success": True, "message": message}, status_code=200)
+        return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
     async def generate_token_api(request: Request, response: Response):

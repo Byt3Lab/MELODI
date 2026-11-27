@@ -185,19 +185,31 @@ import { MelodiRouter } from '/static/base/melodiJS/router.js';
 
 const router = new MelodiRouter({
   mode: 'hash', // Mode obligatoire pour les SPAs intégrées à l'ERP
+  progress: {
+    enabled: true,       // Activé nativement par défaut
+    color: '#0d6efd',    // Personnalisable aux couleurs du thème MELODI
+    height: '2.5px',
+    showSpinner: false
+  },
+  scrollBehavior: 'top', // Défilement fluide synchronisé après montage DOM ('top' | false | fn)
   routes: [
     { path: '/', component: TablesView },
     { path: '/tables', component: TablesView },
-    { path: '/catalog', component: CatalogView },
+    { path: '/catalog', component: () => import('./views/CatalogView.js') }, // Support async natif
     { path: '/cart', component: CartView },
     { path: '/order/:orderId', component: OrderDetailView }
   ]
 });
 
-// Guard de navigation optionnel
-router.beforeEach((to, from, next) => {
+// Guard de navigation optionnel (synchrone ou asynchrone)
+router.beforeEach(async (to, from, next) => {
   console.log(`[Router] Navigation de ${from} vers ${to}`);
   next();
+});
+
+// Événements de cycle de vie de navigation (navigation:start, navigation:complete, navigation:cancelled, navigation:error)
+router.on('navigation:complete', ({ to, from, navigationId }) => {
+  console.log(`[Router] Navigation #${navigationId} terminée vers ${to}`);
 });
 
 const app = createApp({

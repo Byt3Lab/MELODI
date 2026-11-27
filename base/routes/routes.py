@@ -1,4 +1,4 @@
-from core.routing import AdminRouter
+from core.routing import Router
 from base.controllers.web import (
     HomeController, HomeWelcomeController,
     LoginController, RegisterController, LogoutController, InstallController,
@@ -12,7 +12,7 @@ from base.controllers.web import (
 )
 
 
-class BaseRoutes(AdminRouter):
+class BaseRoutes(Router):
     async def load(self):
         # from base.services import HomePageService, WidgetService, InstallService
 

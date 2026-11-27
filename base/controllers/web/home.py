@@ -6,7 +6,7 @@ class HomeWebController:
     @staticmethod
     async def home(request: Request, response: Response):
         component = layout_comp().add(home_page_comp())
-        component.add(header_comp(), "header").add(footer_comp(), "footer")
+        component.add(header_comp(), "header")
         page = Page("melodi erp", component)
         return await response.render_page(page)
 
@@ -20,7 +20,7 @@ class HomeWebController:
         if is_installed and booted_mode != "normal":
             from ...components import restart_required_page_comp
             from core.utils import get_restart_instructions
-            lang = getattr(request.app.config, "LANG", "fr")
+            lang = request.get_session("lang") or getattr(request.app.config, "LANG", "fr")
             context = get_restart_instructions(request.app, target_mode="normal", lang=lang)
             context["boot_id"] = getattr(request.app, "boot_id", "")
             component = layout_comp().add(restart_required_page_comp(context=context))
@@ -31,7 +31,7 @@ class HomeWebController:
         if is_finish_install and booted_mode != "finish_install":
             from ...components import restart_required_page_comp
             from core.utils import get_restart_instructions
-            lang = getattr(request.app.config, "LANG", "fr")
+            lang = request.get_session("lang") or getattr(request.app.config, "LANG", "fr")
             context = get_restart_instructions(request.app, target_mode="finish_install", lang=lang)
             context["boot_id"] = getattr(request.app, "boot_id", "")
             component = layout_comp().add(restart_required_page_comp(context=context))
@@ -61,7 +61,7 @@ class HomeWebController:
         if is_installed and booted_mode != "normal":
             from ...components import restart_required_page_comp
             from core.utils import get_restart_instructions
-            lang = getattr(request.app.config, "LANG", "fr")
+            lang = request.get_session("lang") or getattr(request.app.config, "LANG", "fr")
             context = get_restart_instructions(request.app, target_mode="normal", lang=lang)
             context["boot_id"] = getattr(request.app, "boot_id", "")
             component = layout_comp().add(restart_required_page_comp(context=context))

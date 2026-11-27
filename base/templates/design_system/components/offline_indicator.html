@@ -1,7 +1,7 @@
 {# Design System Component: Offline Indicator #}
 <div id="ds-offline-banner" class="ds-offline-indicator {{ css_class|default('') }}" style="display: none;" role="status" {{ extra_attrs|default('') }}>
   <div class="d-flex align-items-center justify-content-center gap-2 py-2 px-3">
-    <img src="/static_base_icons?name=wifi_off&fill=white" alt="" style="width: 16px; height: 16px;">
+    <img src="{{ _url('icons', {'name': 'wifi_off', 'fill': 'white'}) }}" alt="" style="width: 16px; height: 16px;">
     <span class="small fw-medium">{{ message|default('Connexion perdue. Tentative de reconnexion en cours...') }}</span>
   </div>
 </div>

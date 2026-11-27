@@ -1,0 +1,21 @@
+{# Design System Component: Info Tile (360° Key-Value Tile) #}
+<div class="ds-info-tile {{ css_class|default('') }}" {{ extra_attrs|default('') }}>
+  <div class="ds-info-tile-icon ds-info-tile-icon-{{ variant|default('primary') }}">
+    <img src="{{ _url('icons', {'name': icon|default('info')}) }}" alt="" style="width: 18px; height: 18px;">
+  </div>
+  <div class="ds-info-tile-body">
+    <div class="ds-info-tile-label">{{ label }}</div>
+    <div class="ds-info-tile-value d-flex align-items-center gap-2">
+      {% if href %}
+      <a href="{{ href }}" class="ds-link">{{ value if value else empty_text|default('—') }}</a>
+      {% else %}
+      <span>{{ value if value else empty_text|default('—') }}</span>
+      {% endif %}
+      {% if copyable and value %}
+      <button type="button" class="ds-info-tile-copy ds-btn ds-btn-xs ds-btn-ghost p-1" onclick="navigator.clipboard && navigator.clipboard.writeText('{{ value }}')" title="Copier">
+        <img src="{{ _url('icons', {'name': 'content_copy', 'fill': '#64748b'}) }}" alt="" style="width: 13px; height: 13px;">
+      </button>
+      {% endif %}
+    </div>
+  </div>
+</div>

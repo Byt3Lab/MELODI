@@ -31,6 +31,7 @@ learn.py
 todo.md
 static/
 !base/static/
+!base/static/spa/modules/
 models.txt
 
 # Distribution / packaging
@@ -232,3 +233,47 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Node & TypeScript
+node_modules/
+.npm/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.tsbuildinfo
+*.js.map
+*.css.map
+
+# -----------------------------------------------------------------------------
+# MELODI ERP Compiled Assets (TypeScript -> .js, SCSS -> .css)
+# -----------------------------------------------------------------------------
+# Ignore compiled assets in base and modules
+base/static/*.js
+base/static/*.css
+base/static/components/**/*.js
+base/static/components/**/*.css
+base/static/design_system/**/*.css
+base/static/design_system/**/*.js
+base/static/melodiUI/**/*.css
+base/static/melodiUI/**/*.js
+base/static/spa/**/*.js
+base/static/spa/**/*.css
+base/static/themes/**/*.css
+base/static/utils/**/*.js
+base/static/websocket/**/*.js
+modules/**/static/**/*.js
+modules/**/static/**/*.css
+
+# Whitelist external vendor libraries in any 'libs' or 'lib' directory (NEVER ignore)
+!**/static/libs/**
+!**/static/lib/**
+
+# Whitelist MelodiJS reactive core & build tool scripts
+!base/static/melodiJS/**
+!scripts/*.js
+
+# Centralized vendor directory for python dependencies
+vendor/
+
+

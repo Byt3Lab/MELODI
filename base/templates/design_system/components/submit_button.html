@@ -6,7 +6,7 @@
         {% if disabled %}disabled{% endif %}
         {{ extra_attrs|default('') }}>
   {% if icon %}
-  <img src="/static_base_icons?name={{ icon }}" alt="" style="width: 16px; height: 16px;">
+  <img src="{{ _url('icons', {'name': icon}) }}" alt="" style="width: 16px; height: 16px;">
   {% endif %}
   <span>{{ label|default(t('common.save', 'Enregistrer')) }}</span>
 </button>

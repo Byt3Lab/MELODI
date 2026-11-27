@@ -1,11 +1,11 @@
 services:
-  melodi_app:
+  melodi:
     image: byt3lab/melodi:1.0.0
     build:
       context: .
       dockerfile: Dockerfile
 
-    container_name: melodi_app
+    container_name: ${MELODI_CONTAINER_NAME:-melodi}
     restart: unless-stopped
 
     extra_hosts:
@@ -18,8 +18,21 @@ services:
       - melodi_storage:/app/storage
       - melodi_modules:/app/modules
       - melodi_config:/app/config
+      - melodi_vendor:/app/vendor
+
+    networks:
+      - melodi_net
 
 volumes:
   melodi_storage:
+    name: ${MELODI_CONTAINER_NAME:-melodi}_storage
   melodi_modules:
+    name: ${MELODI_CONTAINER_NAME:-melodi}_modules
   melodi_config:
+    name: ${MELODI_CONTAINER_NAME:-melodi}_config
+  melodi_vendor:
+    name: ${MELODI_CONTAINER_NAME:-melodi}_vendor
+
+networks:
+  melodi_net:
+    name: ${MELODI_NETWORK:-${MELODI_CONTAINER_NAME:-melodi}_net}
