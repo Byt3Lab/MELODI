@@ -320,6 +320,8 @@ def build_core(root_dir: Path, dist_dir: Path, skip_obfuscate: bool = False):
         "requirements.txt",
         "Dockerfile",
         "docker-compose.yml",
+        "docker-compose-postgres.yml",
+        "docker-compose-redis.yml",
         "start.sh",
         "start.ps1",
         "stop.sh",

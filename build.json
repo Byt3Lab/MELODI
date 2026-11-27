@@ -9,6 +9,8 @@
         "requirements.txt",
         "Dockerfile",
         "docker-compose.yml",
+        "docker-compose-postgres.yml",
+        "docker-compose-redis.yml",
         "start.sh",
         "start.ps1",
         "stop.sh",
