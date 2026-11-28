@@ -63,6 +63,7 @@ class InstallService(Service):
         pairing = data.get("pairing") or {}
         admin_user = data.get("admin_user") or {}
         org_config = data.get("org_config") or {}
+        app_config = data.get("app_config") or {}
 
         central_url = str(pairing.get("central_url") or "").strip().rstrip("/")
         api_key = str(pairing.get("api_key") or "").strip()
@@ -84,13 +85,14 @@ class InstallService(Service):
             return self.response(data={"message": "Identifiant et mot de passe de l'administrateur local requis."}, status_code=400)
 
         self.currency = org_config.get("currency") or "XAF"
-        self.lang = org_config.get("lang") or "fr"
-        self.time_zone = org_config.get("time_zone") or "UTC"
+        self.lang = app_config.get("lang") or org_config.get("lang") or "fr"
+        self.time_zone = app_config.get("time_zone") or org_config.get("time_zone") or "UTC"
         self.country = org_config.get("country") or "CM"
         org_name = org_config.get("org_name") or node_name
 
         # 1. Sauvegarde des configurations locales
         try:
+            import secrets
             save_config("server_mode", "local")
             save_config("central_server_url", central_url)
             save_config("local_api_key", api_key)
@@ -100,6 +102,8 @@ class InstallService(Service):
             save_config("local_node_code", node_code)
             save_config("db_conf", json.dumps({"db_provider": "sqlite"}, indent=4))
             save_config("prefix_table", "ml_")
+            save_config("secret_key", secrets.token_hex(24))
+            save_config("jwt_secret_key", secrets.token_hex(24))
 
             self.app.config.SERVER_MODE = "local"
             self.app.config.DB_PROVIDER = "sqlite"
@@ -500,6 +504,8 @@ class InstallService(Service):
         self.app.config.infos_org = org_data
 
         import secrets
+        save_config("server_mode", "central")
+        self.app.config.SERVER_MODE = "central"
         new_secret_key = secrets.token_hex(24)
         new_jwt_key = secrets.token_hex(24)
         save_config("secret_key", new_secret_key)

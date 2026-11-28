@@ -397,10 +397,6 @@ class AuthWebController:
         if is_finish_install and booted_mode == "finish_install":
             return response.redirect("/install/finish")
 
-        # Si le lanceur local a été explicitement utilisé, rediriger vers l'installation locale
-        if getattr(request.app.config, "SERVER_MODE", "central") == "local":
-            return response.redirect("/install/local")
-
         response.set_session("install_progress", 0)
         page = Page("melodi installation", layout_comp().add(install_page_comp()))
         return await response.render_page(page)
@@ -408,9 +404,20 @@ class AuthWebController:
     @staticmethod
     async def install_local(request: Request, response: Response):
         is_installed = request.app.config.is_installed() and getattr(request.app, "app_is_installed", True)
+        booted_mode = getattr(request.app, "booted_mode", "installer")
+        if is_installed and booted_mode != "normal":
+            return await response.render_page(AuthWebController._render_restart_required(request, "normal"))
         if is_installed:
             return response.redirect("/")
-        page = Page("melodi installation - serveur local", layout_comp().add(install_local_page_comp()))
+        from core.utils import get_restart_instructions
+        lang = request.get_session("lang") or getattr(request.app.config, "LANG", "fr")
+        restart_info = get_restart_instructions(request.app, target_mode="normal", lang=lang)
+        context = {
+            "boot_id": getattr(request.app, "boot_id", ""),
+            "restart_command": restart_info.get("command", "python3 main.py"),
+            "restart_subtitle": restart_info.get("subtitle", ""),
+        }
+        page = Page("melodi installation - serveur local", layout_comp().add(install_local_page_comp(**context)))
         return await response.render_page(page)
 
     @staticmethod

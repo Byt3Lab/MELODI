@@ -1172,9 +1172,9 @@ L'administrateur sélectionne le moteur via l'interface `/admin/settings/tasks` 
 
 ## Déploiement (Serveur Central & Serveur Local), Migrations BD & Backups
 
-- **Modes d'exécution** :
-  - **Central** (`base/launchers/launch_central.py`, `MELODI_SERVER_MODE=central`) : PostgreSQL via `asyncpg`.
-  - **Local** (`base/launchers/launch_local.py`, `MELODI_SERVER_MODE=local`) : SQLite embarqué (`storage/melodi_local.db`), appairage au Central (`/api/base/local-servers/pair`) et distribution de modules depuis le Central (`SyncClientService` / `#/install`).
+- **Modes d'exécution** (choisis lors de l'installation `/install` et persistés dans `config/core_server_mode.config`) :
+  - **Central** (`server_mode=central`) : PostgreSQL via `asyncpg`.
+  - **Local** (`server_mode=local`) : SQLite embarqué (`storage/melodi_local.db`), appairage au Central (`/api/base/local-servers/pair`) et distribution de modules depuis le Central (`SyncClientService` / `#/install`).
 - **Migrations BD versionnées (`core/db/migration.py`)** :
   - Scripts `migrations/v{N}_*.sql` (+ compagnons `v{N}_*.py` et `v{N}_data.json`) exécutés de manière transactionnelle et ordonnés topologiquement selon `"depends"` (`list` ou `dict`).
   - Suivi dans `{PREFIX_TABLE}schema_migrations` avec support PostgreSQL et SQLite.

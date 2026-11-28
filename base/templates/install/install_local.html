@@ -366,7 +366,7 @@
                 </div>
 
                 <div class="actions">
-                    <a href="/" class="btn-custom btn-secondary">{{ t('base.retour_a_l_accueil', 'Retour à l\'accueil') }}</a>
+                    <a href="/install" class="btn-custom btn-secondary">{{ t('base.retour', 'Retour') }}</a>
                     <button type="button" class="btn-custom btn-primary-green" id="btn-pair">
                         <span>{{ t('base.local_associer_au_central', 'Associer au Central') }}</span>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
@@ -429,9 +429,12 @@
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
                     </div>
                     <h2 style="font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; color: #fff;">{{ t('base.local_install_terminee', 'Installation Locale Terminée !') }}</h2>
-                    <p style="font-size: 0.88rem; color: var(--mw-text-muted); max-width: 480px; margin: 0 auto 1rem;">
+                    <p id="local-restart-desc" style="font-size: 0.88rem; color: var(--mw-text-muted); max-width: 480px; margin: 0 auto 1rem;">
                         {{ t('base.local_sqlite_generee_redemarrer', 'La base de données SQLite locale a été générée. Veuillez redémarrer le serveur local pour activer l\'interface d\'administration.') }}
                     </p>
+                    <div id="local-restart-cmd-box" style="display: none; max-width: 460px; margin: 0 auto 1rem; padding: 0.75rem 1rem; border-radius: 10px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--mw-border); font-family: monospace; font-size: 0.85rem; color: #93c5fd;">
+                        {{ restart_command|default('python3 main.py') }}
+                    </div>
                     <p id="local-restart-status" style="font-size: 0.82rem; color: #fbbf24; margin: 0 auto 1.5rem;">
                         {{ t('base.local_attente_redemarrage', 'En attente du redémarrage du serveur local...') }}
                     </p>
@@ -543,6 +546,14 @@
         btn.disabled = true;
         btn.innerHTML = '<span>{{ t("base.local_generation_sqlite", "Génération base SQLite & tables...") }}</span>';
 
+        let savedInstallState = {};
+        try {
+            savedInstallState = JSON.parse(sessionStorage.getItem('melodi_install_state') || '{}') || {};
+        } catch (_) {
+            savedInstallState = {};
+        }
+        const savedAppConfig = savedInstallState.app_config || {};
+
         try {
             const res = await fetch('/api/base/install/local/finish', {
                 method: 'POST',
@@ -555,7 +566,11 @@
                         first_name: firstName,
                         last_name: lastName
                     },
-                    org_config: pairingData ? pairingData.org_config : {}
+                    org_config: pairingData ? pairingData.org_config : {},
+                    app_config: {
+                        lang: savedAppConfig.lang || "{{ current_lang|default('fr') }}",
+                        time_zone: savedAppConfig.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+                    }
                 })
             });
 
@@ -568,7 +583,17 @@
 
                 const initialBootId = "{{ boot_id|default('') }}";
                 const statusEl = document.getElementById('local-restart-status');
+                const descEl = document.getElementById('local-restart-desc');
+                const cmdBoxEl = document.getElementById('local-restart-cmd-box');
                 const gotoBtn = document.getElementById('btn-goto-local-admin');
+
+                if (data.auto_restarting) {
+                    if (descEl) {
+                        descEl.textContent = "{{ t('base.local_redemarrage_auto', 'La base de données SQLite locale a été générée. Redémarrage automatique du serveur en cours...') }}";
+                    }
+                } else if (cmdBoxEl) {
+                    cmdBoxEl.style.display = 'block';
+                }
                 const pollRestart = setInterval(async () => {
                     try {
                         const pingRes = await fetch('/api/base/ping', { cache: 'no-store' });

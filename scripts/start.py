@@ -22,7 +22,7 @@ def generate_boot_identity(last_boot_ts: int = 0) -> tuple[int, str]:
     return boot_ts, boot_id
 
 
-def start_server(host, port, env, plateform, service_name, mode="central"):
+def start_server(host, port, env, plateform, service_name):
     from core import PATH_DIR_RACINE
 
     base_dir = PATH_DIR_RACINE
@@ -35,7 +35,7 @@ def start_server(host, port, env, plateform, service_name, mode="central"):
     child_env["MELODI_PORT"] = str(port)
     child_env["MELODI_SERVICE_NAME"] = str(service_name)
     child_env["MELODI_HOST"] = str(host)
-    child_env["MELODI_SERVER_MODE"] = str(mode)
+    child_env.pop("MELODI_SERVER_MODE", None)
     child_env["MELODI_SUPERVISED_BY_STARTER"] = "1"
 
     if plateform == "auto":
@@ -197,7 +197,6 @@ if __name__ == "__main__":
     parser.add_argument("--env", type=str, default="dev", help="Melodi server environment")
     parser.add_argument("--plateform", type=str, default="auto", help="Melodi server platform")
     parser.add_argument("--service_name", type=str, default=get_service_name(), help="Melodi service name")
-    parser.add_argument("--mode", type=str, default=os.environ.get("MELODI_SERVER_MODE") or get_config("server_mode", default="central"), help="Melodi server mode (central|local)")
     args, unknown = parser.parse_known_args()
     
-    start_server(args.host, args.port, args.env, args.plateform, args.service_name, mode=args.mode)
+    start_server(args.host, args.port, args.env, args.plateform, args.service_name)

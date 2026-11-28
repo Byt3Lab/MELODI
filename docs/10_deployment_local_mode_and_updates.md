@@ -6,12 +6,11 @@ Ce chapitre détaille l'architecture multi-nœuds de **MELODI ERP** (Serveur Cen
 
 ## 1. Modes d'Exécution : Serveur Central vs Serveur Local
 
-MELODI ERP supporte deux modes d'exécution pilotés par la variable d'environnement `MELODI_SERVER_MODE` (ou le fichier `config/core_server_mode.config`) :
+MELODI ERP supporte deux modes d'exécution choisis directement lors de l'installation (`/install`) et persistés dans `config/core_server_mode.config` :
 
 | Caractéristique | Serveur Central (`central`) | Serveur Local (`local`) |
 | :--- | :--- | :--- |
-| **Lanceur dédié** | [`base/launchers/launch_central.py`](../base/launchers/launch_central.py) | [`base/launchers/launch_local.py`](../base/launchers/launch_local.py) |
-| **Port par défaut** | `3000` (`MELODI_PORT`) | `3001` (`MELODI_PORT`) |
+| **Démarrage** | Standard (`./start.sh`, `python3 main.py`, Docker) | Standard (`./start.sh`, `python3 main.py`, Docker) |
 | **Base de données** | PostgreSQL (`postgresql+asyncpg://`) | SQLite embarqué (`sqlite+aiosqlite:///storage/melodi_local.db`) |
 | **Modules autorisés** | `core`, `central`, `cloud`, `universal` | `core`, `local`, `universal` |
 | **Rôle** | Master / Cloud, administration centrale, distribution des modules locaux | Terminal Edge / POS / Offline-First, synchronisation vers le Central |
@@ -23,25 +22,26 @@ MELODI ERP supporte deux modes d'exécution pilotés par la variable d'environne
 
 ## 2. Installation Interactive (Central & Local)
 
+Le démarrage est identique pour les deux modes (`./start.sh`, `python3 main.py`, ou conteneur Docker). Le choix entre **Serveur Central** et **Serveur Local** s'effectue directement sur l'écran `/install`.
+
 ### 2.1 Installation du Serveur Central
-1. Démarrer le serveur avec `python3 base/launchers/launch_central.py` (ou `python3 main.py --mode central`).
-2. Ouvrir `http://localhost:3000/` et suivre le wizard en 3 étapes :
-   - **Langue & Fuseau horaire** (`/install`)
+1. Démarrer le serveur normalement (`./start.sh`, `python3 main.py`, ou Docker) et ouvrir `/install`.
+2. Choisir la langue, le fuseau horaire, sélectionner **Serveur Central (Master ERP)** puis cliquer sur **Continuer** :
    - **Étape 1 — Diagnostics** (`/install/step1`) : vérification Python 3.10+, permissions `config/`, `storage/`, `modules/`.
    - **Étape 2 — Base de Données PostgreSQL** (`/install/step2`) : validation de connexion (`asyncpg`) et création éventuelle de la base.
    - **Étape 3 — Administrateur & Initialisation** (`/install/step3`) : création du compte super-administrateur et des tables de `base`.
-3. Redémarrer le processus serveur : l'écran d'attente interroge `/api/base/ping` et redirige automatiquement vers `/admin/login`.
+3. Redémarrer le processus serveur (automatique sous `scripts/start.py` / Docker) : l'écran d'attente interroge `/api/base/ping` et redirige automatiquement vers `/install/finish` puis `/admin/login`.
 
 ### 2.2 Installation du Serveur Local & Appairage Central
-1. Démarrer le nœud local avec `python3 base/launchers/launch_local.py` (ou `python3 main.py --mode local`).
-2. Ouvrir `http://localhost:3001/` : le wizard redirige vers `/install/local`.
+1. Démarrer le serveur normalement (`./start.sh`, `python3 main.py`, ou Docker) et ouvrir `/install`.
+2. Choisir la langue, le fuseau horaire, sélectionner **Serveur Local (Caisse / POS / Offline)** puis cliquer sur **Continuer** (redirection vers `/install/local`).
 3. **Étape 1 — Appairage avec le Serveur Central** :
    - Renseigner l'URL du Serveur Central (ex. `http://localhost:3000`), les identifiants d'un administrateur du Central, le nom et le code du nœud (ex. `POS-01`).
    - Le Central génère une clé API (`ml_sec_*`) et un jeton JWT dédiés via `POST /api/base/local-servers/pair`.
 4. **Étape 2 — Administrateur Local & Base SQLite** :
-   - Créer le compte administrateur local. L'endpoint `POST /api/base/install/local/finish` génère `storage/melodi_local.db` et enregistre la configuration d'appairage.
+   - Créer le compte administrateur local. L'endpoint `POST /api/base/install/local/finish` génère `storage/melodi_local.db`, enregistre `server_mode = local` et la configuration d'appairage.
 5. **Étape 3 — Redémarrage** :
-   - Redémarrer le serveur local : l'interface interroge `/api/base/ping` puis redirige vers `/admin`.
+   - Le serveur redémarre automatiquement sous `scripts/start.py` / Docker (ou manuellement si lancé via `python3 main.py`) : l'interface interroge `/api/base/ping` puis redirige vers `/admin`.
    - La barre supérieure affiche le badge `Serveur Local (POS)` et le statut de synchronisation temps réel (`GET /api/admin/base/local/sync/status`, déclenchement manuel via `POST /api/admin/base/local/sync/trigger`).
 
 ---

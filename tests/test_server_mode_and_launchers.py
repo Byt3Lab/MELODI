@@ -144,6 +144,15 @@ class TestServerModeAndLaunchers(unittest.TestCase):
         self.assertEqual(headers["Authorization"], "Bearer jwt_token_test_abc")
         self.assertEqual(service.get_central_url(), "https://erp.byt3lab.com")
 
+    def test_start_script_does_not_force_server_mode(self):
+        """Vérifie que scripts/start.py n'écrase pas le mode choisi durant l'installation."""
+        import inspect
+        from scripts.start import start_server
+        sig = inspect.signature(start_server)
+        self.assertNotIn("mode", sig.parameters)
+        src = inspect.getsource(start_server)
+        self.assertIn('child_env.pop("MELODI_SERVER_MODE", None)', src)
+
 
 if __name__ == "__main__":
     unittest.main()
