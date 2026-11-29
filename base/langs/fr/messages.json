@@ -1776,5 +1776,6 @@
   "system_status.restart_overlay": "Redémarrage des instances MELODI en cours, veuillez patienter...",
   "base.redemarrage_automatique_en_cours": "Redémarrage automatique du serveur en cours pour initialiser vos paramètres...",
   "base.redemarrage_automatique_erp_en_cours": "Redémarrage automatique en cours pour activer l'ensemble des modules...",
-  "base.polling_redemarrage_auto": "Redémarrage automatique en cours (tentative [attempts])..."
+  "base.polling_redemarrage_auto": "Redémarrage automatique en cours (tentative [attempts])...",
+  "base.local_redemarrage_auto": "La base de données SQLite locale a été générée. Redémarrage automatique du serveur en cours..."
 }

@@ -1271,14 +1271,14 @@
   "base.bienvenue_sur_melodi_erp": "Welcome to MELODI ERP",
   "base.initialisation_de_votre_erp": "Initializing your ERP",
   "base.votre_environnement_est_pret": "Votre environnement est pret",
-  "base.base_de_donnees": "Database of data",
+  "base.base_de_donnees": "Database",
   "base.postgresql_connexion": "PostgreSQL / connexion",
   "base.organisation": "Organisation",
   "base.nom_identite_visuelle": "Name identite visuelle",
   "base.administrateur": "Administrator",
   "base.creation_du_compte": "Creation of compte",
   "base.commencer_l_installation": "Start Installation",
-  "base.auto_hebergeable": "Auto hebergeable",
+  "base.auto_hebergeable": "Self-hosted",
   "base.moteur_async_python": "High-Performance Async Engine",
   "base.moteur_interne": "Moteur Interne",
   "base.configuration_du_moteur_interne": "Configuration of moteur interne",
@@ -1424,7 +1424,7 @@
   "base.code_unique_de_la": "Code unique of the",
   "base.adresse": "Address",
   "base.terminer_l_installation": "Complete Installation",
-  "base.verification_systeme": "Verification system",
+  "base.verification_systeme": "System Verification",
   "base.etape_1_compatibilite_de": "Etape 1 compatibility of",
   "base.analyse_de_la_configuration": "Analyse of the configuration",
   "base.attention": "Warning!",
@@ -1776,5 +1776,6 @@
   "system_status.restart_overlay": "Restarting MELODI instances, please wait...",
   "base.redemarrage_automatique_en_cours": "Automatically restarting the server to apply your configuration...",
   "base.redemarrage_automatique_erp_en_cours": "Automatically restarting to activate all modules...",
-  "base.polling_redemarrage_auto": "Automatic restart in progress (attempt [attempts])..."
+  "base.polling_redemarrage_auto": "Automatic restart in progress (attempt [attempts])...",
+  "base.local_redemarrage_auto": "The local SQLite database has been generated. Automatically restarting the server..."
 }
