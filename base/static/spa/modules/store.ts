@@ -203,6 +203,34 @@ export const store = new MelodiStore({
       }
     },
 
+    async bulkAction({ commit }, { action, modules }) {
+      try {
+        const bootInfo = await getCurrentBootInfo();
+        const res = await window.melodi.api.post('/api/base/modules/bulk-action', {
+          action,
+          modules,
+        });
+        if (res && res.success) {
+          const actionLabel = action === 'enable' ? 'Activation' : (action === 'disable' ? 'Désactivation' : 'Désinstallation');
+          commit('SET_SUCCESS_MESSAGE', `${actionLabel} groupée terminée. Redémarrage du serveur...`);
+          if (res.restarting !== false) {
+            await waitForRestartAndReload(
+              bootInfo,
+              `${actionLabel} de ${modules.length} module(s). Redémarrage de Melodi, veuillez patienter...`
+            );
+          }
+          return { success: true, ...res };
+        }
+        const errMsg = (res && res.error) || 'Erreur lors du traitement groupé';
+        commit('SET_ERROR', errMsg);
+        return { success: false, error: errMsg, data: res };
+      } catch (e) {
+        const errMsg = (e.data && e.data.error) || e.message || 'Erreur réseau lors de l\'action groupée';
+        commit('SET_ERROR', errMsg);
+        return { success: false, error: errMsg, data: e.data };
+      }
+    },
+
     async fetchVendorStatus({ commit }) {
       try {
         const res = await window.melodi.api.get('/api/base/modules/vendor/status');

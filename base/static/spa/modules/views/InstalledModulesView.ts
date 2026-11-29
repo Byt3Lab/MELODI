@@ -487,16 +487,18 @@ export const InstalledModulesView = {
       this.activeActions = busyMap;
 
       try {
-        const res = await window.melodi.api.post('/api/base/modules/bulk-action', {
+        const res = await this.$store.dispatch('bulkAction', {
           action: action,
-          modules: this.selectedModules,
+          modules: [...this.selectedModules],
         });
 
-        if (res && (res.success || (res.data && res.data.success))) {
+        if (res && res.success) {
           this.notify(`Action groupée terminée : ${count} module(s) traité(s) avec succès.`, 'success', 'Traitement groupé terminé');
           this.selectedModules = [];
           this.allSelected = false;
-          await this.$store.dispatch('fetchModules');
+          if (!res.restarting) {
+            await this.$store.dispatch('fetchModules');
+          }
         } else {
           const err = (res && (res.error || (res.data && res.data.error))) || 'Erreur lors du traitement groupé';
           this.notify(err, 'danger', 'Échec de l\'action groupée');

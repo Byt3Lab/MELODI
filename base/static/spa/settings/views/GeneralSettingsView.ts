@@ -31,19 +31,26 @@ export const GeneralSettingsView = {
     settings: {
       immediate: true,
       handler(val) {
-        if (val) {
-          this.form.org_name = val.org_name || val.app_name || 'MELODI ERP';
-          this.form.system_email = val.system_email || val.org_email || '';
-          this.form.timezone = val.timezone || 'Africa/Douala';
-          this.form.date_format = val.date_format || 'DD/MM/YYYY';
-          this.form.maintenance_mode = val.maintenance_mode === 'true' || val.maintenance_mode === true;
-          this.form.org_logo_url = val.org_logo_url || val.org_logo_path || '/static/base/melodi.png';
-          this.form.org_favicon_url = val.org_favicon_url || '/static/base/icon.png';
-        }
+        this.applySettings(val);
       },
     },
   },
   methods: {
+    applySettings(val) {
+      if (!val || typeof val !== 'object') return;
+      const maintRaw = val.maintenance_mode;
+      const isMaint = maintRaw === true || maintRaw === 1 || String(maintRaw).trim().toLowerCase() === 'true' || String(maintRaw).trim() === '1';
+      this.form = {
+        ...this.form,
+        org_name: val.org_name || val.app_name || 'MELODI ERP',
+        system_email: val.system_email || val.org_email || '',
+        timezone: val.timezone || 'Africa/Douala',
+        date_format: val.date_format || 'DD/MM/YYYY',
+        maintenance_mode: isMaint,
+        org_logo_url: val.org_logo_url || val.org_logo_path || '/static/base/melodi.png',
+        org_favicon_url: val.org_favicon_url || '/static/base/icon.png',
+      };
+    },
     async loadGeoData() {
       try {
         let res;
@@ -123,8 +130,14 @@ export const GeneralSettingsView = {
       }
     },
   },
-  mounted() {
-    this.$store.dispatch('fetchSettings');
+  async mounted() {
+    if (this.$store.state.settings && Object.keys(this.$store.state.settings).length > 0) {
+      this.applySettings(this.$store.state.settings);
+    }
+    const data = await this.$store.dispatch('fetchSettings');
+    if (data) {
+      this.applySettings(data);
+    }
     this.$store.dispatch('fetchServices');
     this.loadGeoData();
   },

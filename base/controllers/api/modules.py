@@ -430,23 +430,46 @@ class ModulesAPIController:
             return response.render_json({"success": False, "error": "Action et liste de modules requis"}, status_code=400)
 
         results = []
+        any_changed = False
         for mod in module_names:
             try:
                 if action == "enable":
-                    await request.app.module_manager.on_module(mod)
-                    results.append({"module": mod, "status": "enabled"})
+                    ok = await request.app.module_manager.on_module(mod)
+                    if ok:
+                        any_changed = True
+                        results.append({"module": mod, "status": "enabled"})
+                    else:
+                        readiness = request.app.module_manager.check_module_readiness(mod)
+                        blockers = readiness.get("blockers", [])
+                        err_msg = "; ".join(blockers) if blockers else f"Impossible d'activer le module '{mod}'."
+                        results.append({"module": mod, "status": "error", "error": err_msg})
                 elif action == "disable":
-                    await request.app.module_manager.off_module(mod)
-                    results.append({"module": mod, "status": "disabled"})
+                    ok = bool(await request.app.module_manager.off_module(mod))
+                    if ok:
+                        any_changed = True
+                        results.append({"module": mod, "status": "disabled"})
+                    else:
+                        results.append({"module": mod, "status": "error", "error": f"Impossible de désactiver le module '{mod}' (inactif ou requis par un autre module)."})
                 elif action == "remove":
                     svc = ModuleService(module=request.module)
                     ok, msg = await svc.remove_module(mod)
+                    if ok:
+                        any_changed = True
                     results.append({"module": mod, "status": "removed" if ok else "error", "message": msg})
+                else:
+                    results.append({"module": mod, "status": "error", "error": f"Action inconnue : {action}"})
             except Exception as e:
                 results.append({"module": mod, "status": "error", "error": str(e)})
 
-        request.app.reload()
-        return response.render_json({"success": True, "results": results})
+        if any_changed:
+            request.app.reload()
+            return response.render_json({"success": True, "restarting": True, "results": results})
+
+        first_err = next((r.get("error") or r.get("message") for r in results if r.get("status") == "error"), None)
+        return response.render_json(
+            {"success": False, "restarting": False, "error": first_err or "Aucun module n'a pu être modifié.", "results": results},
+            status_code=400,
+        )
 
     @staticmethod
     async def get_hub_catalog_api(request: Request, response: Response):
