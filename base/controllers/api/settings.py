@@ -246,6 +246,8 @@ class SettingsAPIController:
                 await request.app.soft_reload()
             if hasattr(request.app, "bump_config_version"):
                 await request.app.bump_config_version()
+            if "maintenance_mode" in body and hasattr(request.app, "config"):
+                request.app.config._maintenance_config_version = getattr(request.app, "_local_config_version", None)
 
             return response.send_json({"success": True, "message": "Paramètres enregistrés avec succès"})
         except Exception as e:

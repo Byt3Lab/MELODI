@@ -106,33 +106,24 @@ class HubClientService(Service):
                             "api_key": api_key,
                             "message": "Jeton JWT généré et enregistré avec succès auprès du Hub !"
                         }
-        except Exception:
-            pass
+                    return {
+                        "status": "error",
+                        "error": "Le serveur Hub n'a pas renvoyé de jeton JWT valide."
+                    }
 
-        # Fallback / Simulated JWT generation for local/testing environment
-        import base64
-        import json
-        import time
-        header = base64.urlsafe_b64encode(json.dumps({"alg": "HS256", "typ": "JWT"}).encode()).decode().rstrip("=")
-        payload_data = {
-            "iss": "MELODI_HUB_AUTH",
-            "sub": api_key[:12] if len(api_key) >= 12 else api_key,
-            "api_key": api_key,
-            "iat": int(time.time()),
-            "exp": int(time.time()) + 30 * 86400,
-            "scope": "hub:read hub:write"
-        }
-        payload = base64.urlsafe_b64encode(json.dumps(payload_data).encode()).decode().rstrip("=")
-        signature = base64.urlsafe_b64encode(f"sig_{api_key}".encode()).decode().rstrip("=")
-        simulated_jwt = f"{header}.{payload}.{signature}"
-
-        await self.set_api_key_and_token(api_key, simulated_jwt)
-        return {
-            "status": "success",
-            "jwt_token": simulated_jwt,
-            "api_key": api_key,
-            "message": "Jeton JWT généré et enregistré dans la base de données !"
-        }
+                err_msg = f"Le serveur Hub a refusé la clé API (HTTP {res.status_code})."
+                try:
+                    err_data = res.json()
+                    if isinstance(err_data, dict):
+                        err_msg = err_data.get("error") or err_data.get("message") or err_msg
+                except Exception:
+                    pass
+                return {"status": "error", "error": err_msg}
+        except Exception as e:
+            return {
+                "status": "error",
+                "error": f"Impossible de contacter le serveur Hub : {str(e)}"
+            }
 
     def resolve_url(self, hub_url: str, target_url: str) -> str:
         """

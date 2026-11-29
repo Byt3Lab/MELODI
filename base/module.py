@@ -1491,14 +1491,18 @@ class Base(ApplicationModule):
 
         @self.app.server.before_request()
         async def check_maintenance_mode():
-            from quart import request as quart_request, render_template, jsonify, session
+            import os
+            import jinja2
+            from quart import request as quart_request, jsonify, session
             path = quart_request.path or "/"
             referer = quart_request.headers.get("Referer", "")
             if self._is_maintenance_exempt_path(path, referer=referer):
                 return None
 
+            current_cfg_ver = getattr(self.app, "_local_config_version", None)
+            cached_cfg_ver = getattr(self.app.config, "_maintenance_config_version", "__unset__")
             is_maintenance = getattr(self.app.config, "MAINTENANCE_MODE", None)
-            if is_maintenance is None:
+            if is_maintenance is None or (current_cfg_ver is not None and current_cfg_ver != cached_cfg_ver):
                 try:
                     from base.repositories.setting_repository import SettingRepository
                     repo = SettingRepository(self)
@@ -1507,6 +1511,7 @@ class Base(ApplicationModule):
                 except Exception:
                     is_maintenance = False
                 self.app.config.MAINTENANCE_MODE = is_maintenance
+                self.app.config._maintenance_config_version = current_cfg_ver
 
             if not is_maintenance:
                 return None
@@ -1525,8 +1530,13 @@ class Base(ApplicationModule):
             org_logo_url = ctx.get("org_logo_path") or "/static/base/melodi.png"
             org_favicon_url = ctx.get("org_favicon_url") or "/static/base/icon.png"
 
-            html = await render_template(
-                "maintenance.html",
+            templates_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
+            env = jinja2.Environment(
+                loader=jinja2.FileSystemLoader(templates_dir),
+                autoescape=jinja2.select_autoescape(["html", "xml"]),
+            )
+            template = env.get_template("maintenance.html")
+            html = template.render(
                 t=lambda key, default=None: self.t(key, default=default, lang=lang),
                 lang=lang,
                 org_name=org_name,

@@ -56,10 +56,7 @@ class TestMaintenanceMode(unittest.IsolatedAsyncioTestCase):
     async def test_maintenance_hook_responses(self):
         from base.module import Base
 
-        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        template_dir = os.path.join(root, "base", "templates")
-
-        quart_app = Quart(__name__, template_folder=template_dir)
+        quart_app = Quart(__name__)
         quart_app.secret_key = "test-secret"
 
         @quart_app.route("/")
