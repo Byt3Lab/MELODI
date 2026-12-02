@@ -424,3 +424,71 @@
     word-break: break-word;
   }
 }
+
+/* Mobile-First Marketplace View (Tabs, Advanced Filters, Rich Details & Release Notes) */
+.modules-marketplace-view {
+  .marketplace-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+
+    .ds-nav-link {
+      white-space: nowrap;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+  }
+
+  .marketplace-advanced-filters {
+    background: var(--ds-color-surface-subtle, #f8fafc);
+  }
+
+  .marketplace-release-notes-box {
+    max-height: 42dvh;
+    overflow-y: auto;
+  }
+
+  .marketplace-rich-content {
+    line-height: 1.6;
+    color: var(--ds-color-text, #1e293b);
+    word-break: break-word;
+
+    p:last-child,
+    ul:last-child,
+    ol:last-child {
+      margin-bottom: 0;
+    }
+
+    h2,
+    h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 0.75rem;
+      margin-bottom: 0.35rem;
+    }
+
+    ul,
+    ol {
+      padding-left: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    blockquote {
+      border-left: 3px solid var(--ds-color-primary, #4f46e5);
+      padding-left: 0.75rem;
+      color: var(--ds-color-text-subtle, #64748b);
+      margin: 0.5rem 0;
+    }
+
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 0.75rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+    }
+  }
+}

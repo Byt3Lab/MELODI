@@ -92,8 +92,10 @@
         const targetEl = document.querySelector(selector);
         if (targetEl) {
           const inst = Collapse.getOrCreateInstance(targetEl);
+          const willExpand = !targetEl.classList.contains('show');
           inst.toggle();
-          trigger.classList.toggle('collapsed');
+          trigger.classList.toggle('collapsed', !willExpand);
+          trigger.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
         }
       }
     }

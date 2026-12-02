@@ -356,6 +356,7 @@ class Base(ApplicationModule):
         self.api_router.add_route("/modules/bulk-action", require_permission("base.modules:write")(ModulesAPIController.bulk_action_api), methods=["POST"])
         self.api_router.add_route("/modules/updates", ModulesAPIController.get_updates_api, methods=["GET"])
         self.api_router.add_route("/modules/dependencies", ModulesAPIController.get_module_dependencies_api, methods=["GET"])
+        self.api_router.add_route("/modules/activation-plan", require_permission("base.modules:read")(ModulesAPIController.get_activation_plan_api), methods=["GET"])
         self.api_router.add_route("/modules/virtual-fks", ModulesAPIController.get_virtual_fks_api, methods=["GET"])
         self.api_router.add_route("/modules/activate-cascade", require_permission("base.modules:write")(ModulesAPIController.activate_cascade_api), methods=["POST", "GET"])
         self.api_router.add_route("/modules/vendor/status", ModulesAPIController.vendor_status_api, methods=["GET"])
@@ -436,6 +437,7 @@ class Base(ApplicationModule):
 
         self.api_admin_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
         self.api_admin_router.add_route("/modules/dependencies", ModulesAPIController.get_module_dependencies_api, methods=["GET"])
+        self.api_admin_router.add_route("/modules/activation-plan", ModulesAPIController.get_activation_plan_api, methods=["GET"])
         self.api_admin_router.add_route("/modules/virtual-fks", ModulesAPIController.get_virtual_fks_api, methods=["GET"])
         self.api_admin_router.add_route("/modules/activate-cascade", ModulesAPIController.activate_cascade_api, methods=["POST", "GET"])
         self.api_admin_router.add_route("/modules/vendor/status", ModulesAPIController.vendor_status_api, methods=["GET"])

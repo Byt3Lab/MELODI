@@ -4142,3 +4142,126 @@ body.sidebar-collapsed #admin-main {
 [data-theme="night"] .ds-callout-success {
   background: var(--ds-color-success-bg);
 }
+
+/* ============================================================================
+ * Modern Web Guidance — Accessibilité (WCAG 2.1 AA) & Ergonomie Mobile-First
+ * ============================================================================ */
+
+/* 1. Focus Visible cohérent sur tous les composants interactifs .ds-* */
+.ds-btn:focus-visible,
+.ds-input:focus-visible,
+.ds-select:focus-visible,
+.ds-textarea:focus-visible,
+.ds-close-btn:focus-visible,
+.ds-toast-close:focus-visible,
+.ds-dropdown-item:focus-visible,
+.ds-nav-link:focus-visible,
+.ds-pagination-link:focus-visible,
+.ds-carousel-control-prev:focus-visible,
+.ds-carousel-control-next:focus-visible,
+.ds-carousel-indicators button:focus-visible {
+  outline: 2px solid var(--ds-color-primary, #2563eb);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--ds-color-focus-ring, rgba(37, 99, 235, 0.25));
+}
+
+/* 2. Respect de prefers-reduced-motion (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  .ds-btn,
+  .ds-card,
+  .ds-modal,
+  .ds-drawer,
+  .ds-offcanvas,
+  .ds-toast,
+  .ds-tooltip,
+  .ds-popover,
+  .ds-carousel-item,
+  .ds-progress-bar-animated,
+  .ds-skeleton,
+  .ds-skeleton-line,
+  .ds-skeleton-card {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 3. Cibles tactiles Mobile-First (>= 44px sur écrans tactiles) */
+@media (pointer: coarse) {
+  .ds-btn:not(.ds-btn-xs),
+  .ds-input,
+  .ds-select,
+  .ds-close-btn,
+  .ds-toast-close,
+  .ds-dropdown-item,
+  .ds-nav-link,
+  .ds-pagination-link {
+    min-height: var(--ds-touch-target-min, 44px);
+    min-width: var(--ds-touch-target-min, 44px);
+  }
+}
+
+/* 4. Modales & Drawers Mobile-First (dvh + overscroll-behavior + bottom-sheet < 576px) */
+.ds-modal,
+.modal,
+.ds-drawer,
+.ds-offcanvas,
+.offcanvas {
+  overscroll-behavior: contain;
+}
+
+.ds-drawer,
+.ds-offcanvas,
+.offcanvas {
+  height: 100dvh;
+  max-width: min(92vw, 420px);
+}
+
+@media (max-width: 575.98px) {
+  .ds-modal .ds-modal-dialog,
+  .modal .modal-dialog {
+    margin: 0;
+    min-height: 100dvh;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .ds-modal .ds-modal-content,
+  .modal .modal-content {
+    max-height: 92dvh;
+    border-radius: var(--ds-radius-xl, 16px) var(--ds-radius-xl, 16px) 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .ds-toast-container {
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: calc(100vw - 24px);
+  }
+
+  .ds-toast {
+    width: 100%;
+  }
+
+  .ds-pagination-list {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+}
+
+/* 5. Container Queries opt-in pour cartes et widgets adaptatifs */
+.ds-card-container {
+  container-type: inline-size;
+}
+
+@container (max-width: 360px) {
+  .ds-card-container .ds-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--ds-space-2, 0.5rem);
+  }
+}

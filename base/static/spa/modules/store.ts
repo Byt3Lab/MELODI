@@ -243,11 +243,12 @@ export const store = new MelodiStore({
       }
     },
 
-    async isolatePackage({ commit, dispatch }, { moduleName, packageSpec }) {
+    async isolatePackage({ commit, dispatch }, { moduleName, packageSpec, skipReload = false }) {
       try {
         const res = await window.melodi.api.post('/api/base/modules/vendor/isolate', {
           module_name: moduleName,
           package_spec: packageSpec,
+          skip_reload: !!skipReload,
         });
         commit('SET_SUCCESS_MESSAGE', res.message || `Bibliothèque isolée pour ${moduleName}`);
         await dispatch('fetchModules');
@@ -306,18 +307,60 @@ export const store = new MelodiStore({
       }
     },
 
-    async installPythonPackage({ commit, dispatch }, { packageSpec, mode, moduleName }) {
+    async installPythonPackage({ commit, dispatch }, { packageSpec, mode, moduleName, skipReload = false }) {
       try {
         const res = await window.melodi.api.post('/api/base/modules/vendor/install', {
           package_spec: packageSpec,
           mode: mode || 'shared',
           module_name: moduleName || null,
+          skip_reload: !!skipReload,
         });
         await dispatch('fetchModules');
         await dispatch('fetchVendorStatus');
         return { success: true, message: res.message, version: res.version };
       } catch (e) {
         const errMsg = (e.data && e.data.error) || e.message || `Échec de l'installation du paquet`;
+        commit('SET_ERROR', errMsg);
+        return { success: false, error: errMsg };
+      }
+    },
+
+    async fetchActivationPlan(_, moduleName) {
+      try {
+        const res = await window.melodi.api.get(`/api/base/modules/activation-plan?mod=${encodeURIComponent(moduleName)}`, {
+          cache: { strategy: 'network-only' },
+        });
+        if (res && res.success) {
+          return { success: true, data: res.data };
+        }
+        return { success: false, error: (res && res.error) || 'Impossible de calculer le plan d\'activation' };
+      } catch (e) {
+        const errMsg = (e.data && e.data.error) || e.message || 'Impossible de calculer le plan d\'activation';
+        return { success: false, error: errMsg };
+      }
+    },
+
+    async installDependencyFromHub({ commit, dispatch }, { moduleSlug, downloadUrl, signatureHash }) {
+      try {
+        const res = await window.melodi.api.post('/api/base/hub/install-remote-module', {
+          module_slug: moduleSlug || '',
+          download_url: downloadUrl || '',
+          signature_hash: signatureHash || '',
+          allow_update: true,
+          allow_upgrade: true,
+          allow_backup: true,
+          skip_reload: true,
+        });
+        if (res && res.success) {
+          commit('SET_SUCCESS_MESSAGE', res.message || `Module ${moduleSlug} installé avec succès.`);
+          await dispatch('fetchModules');
+          return { success: true, message: res.message };
+        }
+        const errMsg = (res && res.error) || `Échec de l'installation de ${moduleSlug}`;
+        commit('SET_ERROR', errMsg);
+        return { success: false, error: errMsg };
+      } catch (e) {
+        const errMsg = (e.data && e.data.error) || e.message || `Échec de l'installation de ${moduleSlug}`;
         commit('SET_ERROR', errMsg);
         return { success: false, error: errMsg };
       }

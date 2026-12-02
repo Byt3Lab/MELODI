@@ -79,7 +79,7 @@
 
       .nav-icon {
         opacity: 1;
-        filter: invert(28%) sepia(85%) saturate(2256%) hue-rotate(205deg) brightness(95%) contrast(98%);
+        transform: scale(1.05);
       }
     }
   }

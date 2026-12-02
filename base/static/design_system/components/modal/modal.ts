@@ -1,12 +1,21 @@
 // @ts-nocheck
 /**
  * Design System Component: Modal JavaScript
- * Moteur natif complet de gestion des modales avec focus trap, animations et événements.
+ * Moteur natif accessible (focus trap, restauration focus, touche Échap, aria-modal).
  */
 (function (global) {
   'use strict';
 
   const modalInstances = new WeakMap();
+  const openModalStack = [];
+  const FOCUSABLE_SELECTOR = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled]):not([type="hidden"])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])'
+  ].join(', ');
 
   function getElement(elementOrSelector) {
     if (!elementOrSelector) return null;
@@ -18,6 +27,12 @@
       }
     }
     return elementOrSelector instanceof Element ? elementOrSelector : null;
+  }
+
+  function getFocusable(container) {
+    return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+      (el) => el.offsetParent !== null || el === document.activeElement
+    );
   }
 
   class Modal {
@@ -39,6 +54,7 @@
 
       this.isShown = false;
       this.backdropEl = null;
+      this.previouslyFocusedEl = null;
 
       modalInstances.set(this.el, this);
       this.el._melodi_modal = this;
@@ -64,7 +80,9 @@
       this.el.dispatchEvent(new CustomEvent('show.bs.modal', { bubbles: true }));
       this.el.dispatchEvent(new CustomEvent('show.ds.modal', { bubbles: true }));
 
+      this.previouslyFocusedEl = document.activeElement;
       this.isShown = true;
+      openModalStack.push(this);
       document.body.classList.add('modal-open');
 
       if (this.options.backdrop !== false) {
@@ -79,8 +97,19 @@
       this.el.removeAttribute('aria-hidden');
       this.el.setAttribute('aria-modal', 'true');
       this.el.setAttribute('role', 'dialog');
+      if (!this.el.hasAttribute('tabindex')) {
+        this.el.setAttribute('tabindex', '-1');
+      }
       void this.el.offsetWidth;
       this.el.classList.add('show');
+
+      // Déplacer le focus dans la modale
+      const focusables = getFocusable(this.el);
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        this.el.focus();
+      }
 
       this.el.dispatchEvent(new CustomEvent('shown.bs.modal', { bubbles: true }));
       this.el.dispatchEvent(new CustomEvent('shown.ds.modal', { bubbles: true }));
@@ -92,6 +121,9 @@
       this.el.dispatchEvent(new CustomEvent('hide.ds.modal', { bubbles: true }));
 
       this.isShown = false;
+      const idx = openModalStack.lastIndexOf(this);
+      if (idx !== -1) openModalStack.splice(idx, 1);
+
       this.el.classList.remove('show');
       this.el.setAttribute('aria-hidden', 'true');
       this.el.removeAttribute('aria-modal');
@@ -99,6 +131,9 @@
       if (this.backdropEl) {
         this.backdropEl.classList.remove('show');
       }
+
+      const prevFocus = this.previouslyFocusedEl;
+      this.previouslyFocusedEl = null;
 
       setTimeout(() => {
         if (!this.isShown) {
@@ -109,6 +144,9 @@
           }
           if (!document.querySelector('.modal.show, .ds-modal.show')) {
             document.body.classList.remove('modal-open');
+          }
+          if (prevFocus && typeof prevFocus.focus === 'function' && document.contains(prevFocus)) {
+            prevFocus.focus();
           }
           this.el.dispatchEvent(new CustomEvent('hidden.bs.modal', { bubbles: true }));
           this.el.dispatchEvent(new CustomEvent('hidden.ds.modal', { bubbles: true }));
@@ -121,6 +159,37 @@
       else this.show();
     }
   }
+
+  // Gestion clavier globale : Escape + Focus Trap (Tab / Shift+Tab)
+  document.addEventListener('keydown', function (e) {
+    if (openModalStack.length === 0) return;
+    const topModal = openModalStack[openModalStack.length - 1];
+    if (!topModal || !topModal.isShown || !topModal.el) return;
+
+    if (e.key === 'Escape' && topModal.options.keyboard !== false) {
+      e.preventDefault();
+      topModal.hide();
+      return;
+    }
+
+    if (e.key === 'Tab') {
+      const focusables = getFocusable(topModal.el);
+      if (focusables.length === 0) {
+        e.preventDefault();
+        topModal.el.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !topModal.el.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !topModal.el.contains(document.activeElement))) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
 
   // Gestion des clics délégués pour ouvrir/fermer les modales
   document.addEventListener('click', function (e) {
@@ -149,7 +218,6 @@
       return;
     }
 
-    // Fermeture par clic sur le backdrop
     if (e.target.classList.contains('modal') || e.target.classList.contains('ds-modal')) {
       const inst = Modal.getInstance(e.target);
       if (inst && inst.options.backdrop !== 'static') {

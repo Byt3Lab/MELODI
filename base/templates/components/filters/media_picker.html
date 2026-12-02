@@ -335,7 +335,7 @@ if (typeof MelodiMediaPicker === 'undefined') {
     async loadItems() {
       if (!this.modalGrid) return;
       this.spinner.classList.remove('d-none');
-      this.modalGrid.innerHTML = '';
+      this.modalGrid.replaceChildren();
       this.emptyState.classList.add('d-none');
 
       const search = this.searchInput ? this.searchInput.value.trim() : '';

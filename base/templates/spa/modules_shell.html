@@ -815,9 +815,21 @@
                     </td>
                     <td class="text-end">
                       <div class="d-flex align-items-center justify-content-end gap-1">
+                        <!-- Si manquante -> bouton pour installer dans /vendor/ via Vendor Manager -->
+                        <button
+                          v-if="pdep.location === 'missing'"
+                          type="button"
+                          class="ds-btn ds-btn-sm ds-btn-primary py-0 px-2"
+                          :disabled="installingPackage === pdep.package_name"
+                          @click="installPythonDepInDetails(pdep)"
+                          title="{{ t('modules.pydep_install_btn', 'Installer dans le vendor') }}"
+                        >
+                          <span v-if="installingPackage === pdep.package_name" class="spinner-border spinner-border-sm"></span>
+                          <span v-else>{{ t('modules.pydep_install_btn', 'Installer dans le vendor') }}</span>
+                        </button>
                         <!-- Si isolée -> possibilité de révoquer l'isolation -->
                         <button
-                          v-if="pdep.is_isolated"
+                          v-else-if="pdep.is_isolated"
                           type="button"
                           class="ds-btn ds-btn-sm ds-btn-outline-warning py-0 px-2"
                           :disabled="unisolatingPackage === pdep.package_name"
@@ -886,6 +898,294 @@
         </div>
       </div>
     </div>
+
+    <!-- MODALE ASSISTANT GUIDÉ D'ACTIVATION & RÉSOLUTION DES DÉPENDANCES -->
+    <div v-if="showActivationModal && activationTarget" class="modal-backdrop fade show" style="z-index: 1060;" @click="closeActivationWizard"></div>
+    <div v-if="showActivationModal && activationTarget" class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" style="z-index: 1065;" @click.self="closeActivationWizard">
+      <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content ds-card p-3 p-md-4 border shadow-lg">
+          <!-- En-tête -->
+          <div class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-3 mb-3">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+              <img :src="getModuleIcon(activationTarget)" alt="" class="module-icon-img border bg-light p-1 flex-shrink-0" style="width: 44px; height: 44px; border-radius: 10px; object-fit: contain;" />
+              <div class="min-w-0">
+                <h5 class="fw-bold mb-0 text-truncate">
+                  {{ t('modules.activation_wizard_title', 'Prérequis d\'activation') }} — [[ activationTarget.display_name || activationTarget.name ]]
+                </h5>
+                <div class="small text-muted">
+                  {{ t('modules.activation_wizard_subtitle', 'Installez les dépendances manquantes ci-dessous avant d\'activer ce module.') }}
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn-close" aria-label="{{ t('common.close', 'Fermer') }}" @click="closeActivationWizard" :disabled="!!installingDepModule || !!installingDepPython"></button>
+          </div>
+
+          <!-- État de chargement (Squelette) -->
+          <div v-if="loadingActivationPlan" class="py-2">
+            <div class="ds-skeleton-line mb-2" style="width: 60%; height: 18px;"></div>
+            <div class="ds-skeleton-card mb-3" style="height: 84px;"></div>
+            <div class="ds-skeleton-card" style="height: 84px;"></div>
+          </div>
+
+          <!-- Erreur de chargement -->
+          <div v-else-if="activationPlanError" class="ds-alert ds-alert-danger mb-3">
+            <div class="fw-semibold mb-1">{{ t('modules.activation_plan_error', 'Impossible de charger le plan d\'activation') }}</div>
+            <div class="small">[[ activationPlanError ]]</div>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger mt-2" @click="refreshActivationPlan">
+              {{ t('modules.refresh', 'Rafraîchir') }}
+            </button>
+          </div>
+
+          <!-- Contenu du plan d'activation -->
+          <div v-else-if="activationPlan" class="d-flex flex-column gap-3">
+            <!-- Autres blocages non auto-résolvables -->
+            <div v-if="activationOtherBlockers.length > 0" class="ds-alert ds-alert-danger mb-0">
+              <div class="fw-bold small mb-1">{{ t('modules.activation_other_blockers', 'Blocages détectés') }}</div>
+              <ul class="mb-0 ps-3 small">
+                <li v-for="b in activationOtherBlockers" :key="b">[[ b ]]</li>
+              </ul>
+            </div>
+
+            <!-- ÉTAPE 1 : MODULES MELODI MANQUANTS -->
+            <div class="p-3 rounded border" :class="activationMissingModules.length > 0 ? 'border-danger-subtle bg-light' : 'border-success-subtle bg-success-subtle'">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <img
+                    v-if="activationMissingModules.length > 0"
+                    src="{{ _url('icons', {'name': 'extension', 'fill': '#dc2626'}) }}"
+                    alt=""
+                    style="width: 18px; height: 18px;"
+                  />
+                  <img
+                    v-else
+                    src="{{ _url('icons', {'name': 'check_circle', 'fill': '#059669'}) }}"
+                    alt=""
+                    style="width: 18px; height: 18px;"
+                  />
+                  <span class="fw-bold small">
+                    {{ t('modules.activation_step_missing_modules', '1. Modules MELODI requis') }}
+                  </span>
+                </div>
+                <span v-if="activationMissingModules.length > 0" class="ds-badge ds-badge-danger">
+                  [[ activationMissingModules.length ]] {{ t('modules.activation_missing_badge', 'manquant(s)') }}
+                </span>
+                <span v-else class="ds-badge ds-badge-success">
+                  {{ t('modules.activation_all_installed_badge', 'Tous installés') }}
+                </span>
+              </div>
+
+              <div v-if="activationMissingModules.length > 0" class="d-flex flex-column gap-2 mt-2">
+                <div v-if="activationPlan.hub_reachable === false" class="small text-warning-emphasis mb-1">
+                  {{ t('modules.activation_hub_unreachable_hint', 'Melodi Hub est actuellement inaccessible. Vous pouvez installer ces modules manuellement via une archive ZIP.') }}
+                </div>
+                <div
+                  v-for="dep in activationMissingModules"
+                  :key="dep.name"
+                  class="p-2 p-md-3 rounded border bg-white d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2"
+                >
+                  <div class="min-w-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                      <strong class="small">[[ (dep.hub_module && dep.hub_module.name) || dep.title || dep.name ]]</strong>
+                      <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.72rem;">@[[ dep.name ]]</span>
+                      <span v-if="dep.hub_module && dep.hub_module.version" class="badge bg-primary-subtle text-primary" style="font-size: 0.7rem;">
+                        v[[ dep.hub_module.version ]]
+                      </span>
+                    </div>
+                    <div v-if="dep.hub_module && dep.hub_module.title" class="small text-muted mt-1">
+                      [[ dep.hub_module.title ]]
+                    </div>
+                    <div class="small text-muted mt-1" style="font-size: 0.76rem;">
+                      {{ t('modules.activation_required_by', 'Requis par') }} : <span class="font-monospace">[[ (dep.required_by || []).join(', ') ]]</span>
+                    </div>
+                  </div>
+                  <div class="flex-shrink-0">
+                    <button
+                      v-if="dep.hub_available"
+                      type="button"
+                      class="ds-btn ds-btn-sm ds-btn-primary d-inline-flex align-items-center gap-1 w-100 w-sm-auto"
+                      :disabled="!!installingDepModule || !!installingDepPython"
+                      @click="installMissingModuleDep(dep)"
+                    >
+                      <span v-if="installingDepModule === dep.name" class="spinner-border spinner-border-sm"></span>
+                      <img v-else src="{{ _url('icons', {'name': 'download', 'fill': 'white'}) }}" alt="" style="width: 14px; height: 14px;" />
+                      <span>
+                        [[ installingDepModule === dep.name ? '{{ t('modules.activation_installing', 'Installation...') }}' : '{{ t('modules.activation_install_from_hub', 'Installer depuis le Hub') }}' ]]
+                      </span>
+                    </button>
+                    <button
+                      v-else
+                      type="button"
+                      class="ds-btn ds-btn-sm ds-btn-outline-secondary d-inline-flex align-items-center gap-1 w-100 w-sm-auto"
+                      @click="goToInstallManual"
+                    >
+                      <img src="{{ _url('icons', {'name': 'upload_file'}) }}" alt="" style="width: 14px; height: 14px;" />
+                      <span>{{ t('modules.activation_install_via_zip', 'Installer via ZIP') }}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ÉTAPE 2 : BIBLIOTHÈQUES PYTHON (VENDOR MANAGER) -->
+            <div class="p-3 rounded border" :class="activationMissingPython.length > 0 ? 'border-warning-subtle bg-light' : 'border-success-subtle bg-success-subtle'">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <img
+                    v-if="activationMissingPython.length > 0"
+                    src="{{ _url('icons', {'name': 'inventory_2', 'fill': '#d97706'}) }}"
+                    alt=""
+                    style="width: 18px; height: 18px;"
+                  />
+                  <img
+                    v-else
+                    src="{{ _url('icons', {'name': 'check_circle', 'fill': '#059669'}) }}"
+                    alt=""
+                    style="width: 18px; height: 18px;"
+                  />
+                  <span class="fw-bold small">
+                    {{ t('modules.activation_step_missing_python', '2. Bibliothèques Python (Vendor Manager)') }}
+                  </span>
+                </div>
+                <span v-if="activationMissingPython.length > 0" class="ds-badge ds-badge-warning">
+                  [[ activationMissingPython.length ]] {{ t('modules.activation_action_required_badge', 'action(s) requise(s)') }}
+                </span>
+                <span v-else class="ds-badge ds-badge-success">
+                  {{ t('modules.activation_python_ready_badge', 'Toutes prêtes') }}
+                </span>
+              </div>
+
+              <div v-if="activationMissingPython.length > 0" class="d-flex flex-column gap-2 mt-2">
+                <div
+                  v-for="pdep in activationMissingPython"
+                  :key="pdep.module_name + ':' + pdep.package_name"
+                  class="p-2 p-md-3 rounded border bg-white d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2"
+                >
+                  <div class="min-w-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                      <strong class="small font-monospace">[[ pdep.raw || pdep.display_name ]]</strong>
+                      <span v-if="pdep.conflict" class="badge bg-danger">{{ t('modules.pydep_conflict_detected', 'Conflit détecté') }}</span>
+                      <span v-else class="badge bg-warning text-dark">{{ t('modules.pydep_mode_missing', 'Non Installée') }}</span>
+                    </div>
+                    <div v-if="pdep.conflict_details" class="small text-danger mt-1">
+                      [[ pdep.conflict_details ]]
+                    </div>
+                    <div class="small text-muted mt-1" style="font-size: 0.76rem;">
+                      {{ t('modules.activation_required_by', 'Requis par') }} : <span class="font-monospace">@[[ pdep.module_name ]]</span>
+                    </div>
+                  </div>
+                  <div class="flex-shrink-0">
+                    <button
+                      type="button"
+                      class="ds-btn ds-btn-sm d-inline-flex align-items-center gap-1 w-100 w-sm-auto"
+                      :class="pdep.conflict ? 'ds-btn-warning' : 'ds-btn-primary'"
+                      :disabled="!!installingDepModule || !!installingDepPython"
+                      @click="installMissingPythonDep(pdep)"
+                    >
+                      <span v-if="installingDepPython === (pdep.module_name + ':' + pdep.package_name)" class="spinner-border spinner-border-sm"></span>
+                      <img v-else src="{{ _url('icons', {'name': 'download', 'fill': 'white'}) }}" alt="" style="width: 14px; height: 14px;" />
+                      <span v-if="installingDepPython === (pdep.module_name + ':' + pdep.package_name)">
+                        {{ t('modules.activation_installing', 'Installation...') }}
+                      </span>
+                      <span v-else-if="pdep.conflict">
+                        {{ t('modules.activation_isolate_in_vendor', 'Isoler dans /vendor/') }}
+                      </span>
+                      <span v-else>
+                        {{ t('modules.activation_install_in_vendor', 'Installer dans /vendor/') }}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ÉTAPE 3 : ACTIVATION AUTOMATIQUE DES MODULES DÉPENDANTS INACTIFS -->
+            <div v-if="activationInactiveModules.length > 0" class="p-3 rounded border border-info-subtle bg-light">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <img src="{{ _url('icons', {'name': 'account_tree', 'fill': '#0284c7'}) }}" alt="" style="width: 18px; height: 18px;" />
+                  <span class="fw-bold small">
+                    {{ t('modules.activation_step_inactive_deps', '3. Modules dépendants à activer') }}
+                  </span>
+                </div>
+                <span class="ds-badge ds-badge-info">
+                  [[ activationInactiveModules.length ]] {{ t('modules.activation_to_activate_badge', 'à activer') }}
+                </span>
+              </div>
+
+              <p class="small text-muted mb-2">
+                {{ t('modules.activation_inactive_deps_desc', 'Les modules suivants sont installés mais encore inactifs. Ils doivent être activés automatiquement pour démarrer ce module :') }}
+              </p>
+
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <span
+                  v-for="im in activationInactiveModules"
+                  :key="im.name"
+                  class="badge bg-white text-dark border px-2 py-1 d-inline-flex align-items-center gap-1"
+                >
+                  <span class="fw-semibold">[[ im.display_name || im.name ]]</span>
+                  <span class="text-muted font-monospace" style="font-size: 0.72rem;">(@[[ im.name ]])</span>
+                </span>
+              </div>
+
+              <label
+                class="d-flex align-items-start gap-2 p-2 rounded border bg-white"
+                :style="activationAllDepsInstalled ? 'cursor: pointer;' : 'opacity: 0.65; cursor: not-allowed;'"
+              >
+                <input
+                  type="checkbox"
+                  class="ds-checkbox mt-1 flex-shrink-0"
+                  v-model="confirmAutoActivateDeps"
+                  :disabled="!activationAllDepsInstalled"
+                />
+                <span class="small fw-semibold">
+                  {{ t('modules.activation_confirm_cascade_checkbox', 'Je valide l\'activation automatique des modules dépendants listés ci-dessus en même temps que ce module.') }}
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Pied de modale -->
+          <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mt-4 pt-3 border-top">
+            <div class="small text-muted">
+              <span v-if="!loadingActivationPlan && activationPlan && !activationAllDepsInstalled">
+                {{ t('modules.activation_hint_install_first', 'Installez toutes les dépendances manquantes pour débloquer l\'activation.') }}
+              </span>
+              <span v-else-if="!loadingActivationPlan && activationPlan && activationNeedsCascadeCheckbox && !confirmAutoActivateDeps">
+                {{ t('modules.activation_hint_check_box', 'Cochez la case ci-dessus pour autoriser l\'activation automatique des dépendances.') }}
+              </span>
+              <span v-else-if="!loadingActivationPlan && activationPlan && canConfirmWizardActivation" class="text-success fw-semibold">
+                {{ t('modules.activation_hint_ready', 'Tous les prérequis sont remplis. Vous pouvez activer le module.') }}
+              </span>
+            </div>
+            <div class="d-flex justify-content-end gap-2 flex-shrink-0">
+              <button
+                type="button"
+                class="ds-btn ds-btn-sm ds-btn-outline-secondary"
+                @click="closeActivationWizard"
+                :disabled="!!installingDepModule || !!installingDepPython || (activationTarget && isBusy(activationTarget.name))"
+              >
+                {{ t('common.cancel', 'Annuler') }}
+              </button>
+              <button
+                type="button"
+                class="ds-btn ds-btn-sm ds-btn-primary d-inline-flex align-items-center gap-1"
+                :disabled="!canConfirmWizardActivation"
+                @click="confirmActivationFromWizard"
+              >
+                <span v-if="activationTarget && isBusy(activationTarget.name)" class="spinner-border spinner-border-sm"></span>
+                <img v-else src="{{ _url('icons', {'name': 'power_settings_new', 'fill': 'white'}) }}" alt="" style="width: 15px; height: 15px;" />
+                <span v-if="activationNeedsCascadeCheckbox">
+                  {{ t('modules.activation_btn_with_deps', 'Activer le module et ses dépendances') }}
+                </span>
+                <span v-else>
+                  {{ t('modules.activation_btn_now', 'Activer le module') }}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -927,21 +1227,45 @@
       </div>
     </div>
 
-    <!-- Navigation Onglets : Serveur Central (si local) / Magasin Hub / Upload ZIP -->
-    <ul class="nav nav-pills gap-2 mb-4">
-      <li class="nav-item" v-if="isLocalMode">
-        <button class="nav-link" :class="activeTab === 'central' ? 'active' : 'text-body bg-body-secondary'" type="button" @click="setTab('central')">
-          🏢 Modules du Serveur Central
+    <!-- Navigation Onglets Design System (.ds-nav-tabs) -->
+    <ul class="ds-nav ds-nav-tabs marketplace-tabs mb-4" role="tablist">
+      <li v-if="isLocalMode" role="presentation">
+        <button
+          class="ds-nav-link d-inline-flex align-items-center gap-2"
+          :class="{ active: activeTab === 'central' }"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'central' ? 'true' : 'false'"
+          @click="setTab('central')"
+        >
+          <img src="{{ _url('icons', {'name': 'dns'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;" />
+          <span>{{ t('modules.tab_central', 'Serveur Central') }}</span>
         </button>
       </li>
-      <li class="nav-item">
-        <button class="nav-link" :class="activeTab === 'hub' ? 'active' : 'text-body bg-body-secondary'" type="button" @click="setTab('hub')">
-          🌐 Magasin Melodi Hub en ligne
+      <li role="presentation">
+        <button
+          class="ds-nav-link d-inline-flex align-items-center gap-2"
+          :class="{ active: activeTab === 'hub' }"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'hub' ? 'true' : 'false'"
+          @click="setTab('hub')"
+        >
+          <img src="{{ _url('icons', {'name': 'hub'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;" />
+          <span>{{ t('modules.tab_hub_store', 'Magasin Melodi Hub en ligne') }}</span>
         </button>
       </li>
-      <li class="nav-item">
-        <button class="nav-link" :class="activeTab === 'upload' ? 'active' : 'text-body bg-body-secondary'" type="button" @click="setTab('upload')">
-          📦 Téléverser une Archive ZIP
+      <li role="presentation">
+        <button
+          class="ds-nav-link d-inline-flex align-items-center gap-2"
+          :class="{ active: activeTab === 'upload' }"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'upload' ? 'true' : 'false'"
+          @click="setTab('upload')"
+        >
+          <img src="{{ _url('icons', {'name': 'upload_file'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;" />
+          <span>{{ t('modules.tab_upload_zip', 'Téléverser une Archive ZIP') }}</span>
         </button>
       </li>
     </ul>
@@ -999,26 +1323,89 @@
 
     <!-- 2.A : MAGASIN MELODI HUB EN LIGNE -->
     <div v-else-if="activeTab === 'hub'">
-      <!-- Barre de recherche et catégories -->
+      <!-- Barre de recherche, catégories et filtres avancés -->
       <div class="ds-card p-3 mb-4 shadow-sm">
-        <div class="row g-3 align-items-center mb-3">
-          <div class="col-md-8">
-            <input type="search" class="ds-input w-100" placeholder="Rechercher une extension dans le catalogue Hub..." v-model="searchQuery" />
+        <div class="row g-2 align-items-center mb-3">
+          <div class="col-12 col-md-7">
+            <input
+              type="search"
+              class="ds-input w-100"
+              placeholder="{{ t('modules.search_hub_placeholder', 'Rechercher une extension (nom, slug, éditeur)...') }}"
+              v-model="searchQuery"
+            />
           </div>
-          <div class="col-md-4 text-end">
+          <div class="col-12 col-md-5 d-flex flex-wrap align-items-center justify-content-md-end gap-2">
+            <button
+              type="button"
+              class="ds-btn ds-btn-sm d-inline-flex align-items-center gap-1"
+              :class="showAdvancedFilters || activeAdvancedFiltersCount > 0 ? 'ds-btn-primary' : 'ds-btn-outline-secondary'"
+              @click="showAdvancedFilters = !showAdvancedFilters"
+            >
+              <img src="{{ _url('icons', {'name': 'tune'}) }}" alt="" aria-hidden="true" style="width: 15px; height: 15px;" :style="showAdvancedFilters || activeAdvancedFiltersCount > 0 ? 'filter: brightness(0) invert(1);' : ''" />
+              <span>{{ t('modules.advanced_filters', 'Filtres avancés') }}</span>
+              <span v-if="activeAdvancedFiltersCount > 0" class="badge bg-light text-primary rounded-pill ms-1">[[ activeAdvancedFiltersCount ]]</span>
+            </button>
+            <button
+              v-if="hasAnyFilter"
+              type="button"
+              class="ds-btn ds-btn-sm ds-btn-outline-secondary"
+              @click="resetFilters"
+            >
+              {{ t('modules.reset_filters', 'Réinitialiser') }}
+            </button>
             <span class="badge bg-primary">[[ filteredCatalog.length ]] module(s) disponible(s)</span>
           </div>
         </div>
+
+        <!-- Panneau Filtres Avancés -->
+        <div v-if="showAdvancedFilters" class="marketplace-advanced-filters p-3 rounded border mb-3">
+          <div class="row g-2">
+            <div class="col-12 col-sm-6 col-lg-3">
+              <label class="ds-label small mb-1">{{ t('modules.filter_publisher', 'Éditeur') }}</label>
+              <select class="ds-select w-100" v-model="selectedAuthor">
+                <option value="all">{{ t('modules.all_publishers', 'Tous les éditeurs') }}</option>
+                <option v-for="auth in availableAuthors" :key="auth" :value="auth">[[ auth ]]</option>
+              </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+              <label class="ds-label small mb-1">{{ t('modules.filter_distribution', 'Distribution') }}</label>
+              <select class="ds-select w-100" v-model="selectedDistribution">
+                <option value="all">{{ t('modules.all_distributions', 'Toutes') }}</option>
+                <option value="central">Central</option>
+                <option value="local">Local</option>
+              </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+              <label class="ds-label small mb-1">{{ t('modules.filter_install_status', 'Statut') }}</label>
+              <select class="ds-select w-100" v-model="selectedInstallStatus">
+                <option value="all">{{ t('modules.status_all', 'Tous') }}</option>
+                <option value="not_installed">{{ t('modules.status_not_installed', 'Non installés') }}</option>
+                <option value="installed">{{ t('modules.status_installed', 'Déjà installés') }}</option>
+              </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+              <label class="ds-label small mb-1">{{ t('modules.sort_by', 'Trier par') }}</label>
+              <select class="ds-select w-100" v-model="sortBy">
+                <option value="name_asc">{{ t('modules.sort_name_asc', 'Nom (A → Z)') }}</option>
+                <option value="name_desc">{{ t('modules.sort_name_desc', 'Nom (Z → A)') }}</option>
+                <option value="version_desc">{{ t('modules.sort_version_desc', 'Version (plus récente)') }}</option>
+                <option value="author_asc">{{ t('modules.sort_author_asc', 'Éditeur (A → Z)') }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <!-- Catégories de filtres -->
         <div class="d-flex flex-wrap gap-2">
           <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'all' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'all'">Toutes</button>
-          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'commerce' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'commerce'">Commerce & Facturation</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'commerce' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'commerce'">Commerce &amp; Facturation</button>
           <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'crm' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'crm'">CRM</button>
-          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'stock' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'stock'">Stocks & Dépôts</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'stock' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'stock'">Stocks &amp; Dépôts</button>
           <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'pos' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'pos'">Point de Vente (POS)</button>
           <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'restaurant' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'restaurant'">Restauration</button>
-          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'accounting' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'accounting'">Comptabilité OHADA</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'accounting' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'accounting'">Comptabilité</button>
           <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'hr' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'hr'">Ressources Humaines</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'utility' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'utility'">Utilitaire</button>
         </div>
       </div>
 
@@ -1027,41 +1414,211 @@
         <div class="spinner-border text-primary me-2"></div>
         <div class="text-muted small mt-2">Chargement du catalogue Melodi Hub...</div>
       </div>
+      <div v-else-if="filteredCatalog.length === 0" class="ds-card p-4 text-center text-muted">
+        <div class="fw-semibold mb-1">{{ t('modules.no_hub_match', 'Aucun module ne correspond à vos filtres.') }}</div>
+        <button v-if="hasAnyFilter" type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary mt-2" @click="resetFilters">
+          {{ t('modules.reset_filters', 'Réinitialiser les filtres') }}
+        </button>
+      </div>
       <div v-else class="row g-3">
-        <div v-for="m in filteredCatalog" :key="m.slug" class="col-md-6 col-lg-4">
+        <div v-for="m in filteredCatalog" :key="m.slug" class="col-12 col-md-6 col-lg-4">
           <div class="ds-card p-3 h-100 d-flex flex-column justify-content-between shadow-sm">
             <div>
               <div class="d-flex align-items-start gap-3 mb-2">
-                <img :src="m.icon" alt="" style="width: 38px; height: 38px; border-radius: 8px; object-fit: contain;" class="p-1 border bg-light">
-                <div class="flex-grow-1">
-                  <h6 class="fw-bold mb-0">[[ m.name ]]</h6>
-                  <div class="small text-muted">Par [[ m.author ]]</div>
+                <img :src="m.icon" alt="" style="width: 42px; height: 42px; border-radius: 10px; object-fit: contain; flex-shrink: 0;" class="p-1 border bg-light">
+                <div class="flex-grow-1 min-w-0">
+                  <h6 class="fw-bold mb-0 text-truncate" :title="m.name">[[ m.name ]]</h6>
+                  <div class="small text-muted font-monospace text-truncate">@[[ m.slug ]]</div>
+                  <div class="small text-muted mt-1">Par <strong>[[ m.author ]]</strong></div>
                 </div>
-                <span class="badge bg-light text-dark border">v[[ m.version ]]</span>
+                <span class="badge bg-light text-dark border flex-shrink-0">v[[ m.version ]]</span>
               </div>
-              <p class="text-muted small mb-2" style="min-height: 48px;">[[ m.description ]]</p>
-              <div v-if="m.commercial && (m.commercial.terms || m.commercial.pricing_url)" class="small text-muted mb-3 p-2 rounded bg-light border">
-                <div v-if="m.commercial.terms" class="mb-1">[[ m.commercial.terms ]]</div>
-                <a v-if="m.commercial.pricing_url" :href="m.commercial.pricing_url" target="_blank" rel="noopener noreferrer" class="text-primary fw-semibold text-decoration-none">
-                  Infos éditeur &rarr;
-                </a>
+              <p
+                v-if="m.title"
+                class="text-muted small mb-2"
+                style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;"
+              >[[ m.title ]]</p>
+              <div class="d-flex flex-wrap gap-1 mt-2 mb-3">
+                <span class="badge bg-secondary-subtle text-secondary-emphasis">[[ m.category_label ]]</span>
+                <span class="badge bg-info-subtle text-info-emphasis">[[ distributionLabel(m.type_distribution) ]]</span>
+                <span v-if="m.releases && m.releases.length > 1" class="badge bg-light text-muted border">
+                  [[ m.releases.length ]] versions
+                </span>
               </div>
             </div>
-            <div class="pt-3 border-top d-flex justify-content-between align-items-center">
-              <span class="badge bg-secondary-subtle text-secondary-emphasis">[[ m.category_label ]]</span>
+            <div class="pt-3 border-top d-flex justify-content-between align-items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                class="ds-btn ds-btn-sm ds-btn-outline-secondary d-inline-flex align-items-center gap-1"
+                @click="openDetailModal(m)"
+              >
+                <img src="{{ _url('icons', {'name': 'info'}) }}" alt="" aria-hidden="true" style="width: 14px; height: 14px;" />
+                <span>{{ t('modules.details_btn', 'Détails') }}</span>
+              </button>
               <button
                 v-if="!m.installed"
                 type="button"
-                class="ds-btn ds-btn-sm ds-btn-primary"
+                class="ds-btn ds-btn-sm ds-btn-primary d-inline-flex align-items-center gap-1"
                 :disabled="installingSlug === m.slug"
-                @click="installRemote(m)"
+                @click="openInstallModal(m)"
               >
                 <span v-if="installingSlug === m.slug">
                   <span class="spinner-border spinner-border-sm me-1"></span> Installation...
                 </span>
-                <span v-else>1-Clic Installer</span>
+                <span v-else>{{ t('modules.install_btn', 'Installer') }}</span>
               </button>
-              <span v-else class="badge bg-success">Déjà installé</span>
+              <span v-else class="badge bg-success">{{ t('modules.already_installed', 'Déjà installé') }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Détails du Module (Description riche & métadonnées) -->
+      <div v-if="showDetailModal && detailModule" class="modal-backdrop fade show" style="z-index: 1050;" @click="closeDetailModal"></div>
+      <div v-if="showDetailModal && detailModule" class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" style="z-index: 1055;" @click.self="closeDetailModal">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+          <div class="modal-content ds-card p-3 p-md-4 border shadow-lg">
+            <div class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-3 mb-3">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <img :src="detailModule.icon" alt="" style="width: 44px; height: 44px; border-radius: 10px; object-fit: contain; flex-shrink: 0;" class="p-1 border bg-light" />
+                <div class="min-w-0">
+                  <h5 class="fw-bold mb-0 text-truncate">[[ detailModule.name ]]</h5>
+                  <div class="small text-muted">
+                    <span class="font-monospace">@[[ detailModule.slug ]]</span> · Par <strong>[[ detailModule.author ]]</strong>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn-close" aria-label="{{ t('common.close', 'Fermer') }}" @click="closeDetailModal"></button>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle">v[[ detailModule.version ]]</span>
+              <span class="badge bg-secondary-subtle text-secondary-emphasis">[[ detailModule.category_label ]]</span>
+              <span class="badge bg-info-subtle text-info-emphasis">[[ distributionLabel(detailModule.type_distribution) ]]</span>
+              <span v-if="detailModule.min_melodi_version" class="badge bg-light text-dark border">MELODI ≥ [[ detailModule.min_melodi_version ]]</span>
+            </div>
+
+            <p v-if="detailModule.title" class="fw-semibold mb-3">[[ detailModule.title ]]</p>
+
+            <div class="mb-3">
+              <div class="small fw-bold text-uppercase text-muted mb-2">{{ t('modules.description_label', 'Description du module') }}</div>
+              <div class="marketplace-rich-content p-3 rounded border bg-light" v-html="detailModule.description || 'Aucune description détaillée disponible pour ce module.'"></div>
+            </div>
+
+            <div v-if="detailModule.commercial && (detailModule.commercial.terms || detailModule.commercial.pricing_url)" class="small text-muted mb-3 p-3 rounded bg-light border">
+              <div v-if="detailModule.commercial.terms" class="mb-1">[[ detailModule.commercial.terms ]]</div>
+              <a v-if="detailModule.commercial.pricing_url" :href="detailModule.commercial.pricing_url" target="_blank" rel="noopener noreferrer" class="text-primary fw-semibold text-decoration-none">
+                Infos éditeur &rarr;
+              </a>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top">
+              <div class="d-flex gap-2">
+                <a v-if="detailModule.documentation_url" :href="detailModule.documentation_url" target="_blank" rel="noopener noreferrer" class="ds-btn ds-btn-sm ds-btn-outline-secondary text-decoration-none">
+                  Documentation
+                </a>
+                <a v-if="detailModule.support_url" :href="detailModule.support_url" target="_blank" rel="noopener noreferrer" class="ds-btn ds-btn-sm ds-btn-outline-secondary text-decoration-none">
+                  Support
+                </a>
+              </div>
+              <div class="d-flex gap-2">
+                <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="closeDetailModal">{{ t('common.close', 'Fermer') }}</button>
+                <button
+                  v-if="!detailModule.installed"
+                  type="button"
+                  class="ds-btn ds-btn-sm ds-btn-primary"
+                  @click="openInstallModal(detailModule)"
+                >
+                  {{ t('modules.choose_version_install', 'Choisir la version et installer') }}
+                </button>
+                <span v-else class="badge bg-success align-self-center">{{ t('modules.already_installed', 'Déjà installé') }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Installation : Choix de la version + Lecture des notes de version -->
+      <div v-if="showInstallModal && installModule" class="modal-backdrop fade show" style="z-index: 1050;" @click="closeInstallModal"></div>
+      <div v-if="showInstallModal && installModule" class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" style="z-index: 1055;" @click.self="closeInstallModal">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+          <div class="modal-content ds-card p-3 p-md-4 border shadow-lg">
+            <div class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-3 mb-3">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <img :src="installModule.icon" alt="" style="width: 40px; height: 40px; border-radius: 10px; object-fit: contain; flex-shrink: 0;" class="p-1 border bg-light" />
+                <div class="min-w-0">
+                  <h5 class="fw-bold mb-0 text-truncate">{{ t('modules.install_modal_title', 'Installer') }} : [[ installModule.name ]]</h5>
+                  <div class="small text-muted">
+                    {{ t('modules.install_modal_subtitle', 'Sélectionnez la version à installer et consultez ses notes de version avant de valider.') }}
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn-close" aria-label="{{ t('common.close', 'Fermer') }}" :disabled="!!installingSlug" @click="closeInstallModal"></button>
+            </div>
+
+            <!-- Sélecteur de version (par défaut : dernière version) -->
+            <div class="mb-3">
+              <label for="marketplaceVersionSelect" class="ds-label fw-bold small mb-1">
+                {{ t('modules.select_version_label', 'Version à installer') }}
+              </label>
+              <select
+                id="marketplaceVersionSelect"
+                class="ds-select w-100"
+                v-model="selectedReleaseVersion"
+                :disabled="!!installingSlug"
+              >
+                <option v-for="(rel, idx) in installModuleReleases" :key="rel.release_id || rel.version" :value="rel.version">
+                  v[[ rel.version ]][[ idx === 0 ? ' (Dernière version)' : '' ]][[ rel.title ? ' — ' + rel.title : '' ]]
+                </option>
+              </select>
+            </div>
+
+            <!-- Notes de version de la release sélectionnée -->
+            <div v-if="selectedRelease" class="marketplace-release-notes-box p-3 rounded border bg-light mb-3">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <span class="fw-bold">v[[ selectedRelease.version ]]</span>
+                  <span v-if="selectedRelease.version === (installModuleReleases[0] && installModuleReleases[0].version)" class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                    {{ t('modules.latest_version_badge', 'Dernière version') }}
+                  </span>
+                  <span v-if="selectedRelease.min_melodi_version" class="badge bg-white text-dark border">
+                    MELODI ≥ [[ selectedRelease.min_melodi_version ]]
+                  </span>
+                </div>
+                <span v-if="selectedRelease.created_at" class="small text-muted">
+                  [[ formatDate(selectedRelease.created_at) ]]
+                </span>
+              </div>
+
+              <div v-if="selectedRelease.title" class="fw-semibold small mb-2">[[ selectedRelease.title ]]</div>
+              <div class="small fw-bold text-uppercase text-muted mb-1">{{ t('modules.release_notes_label', 'Notes de version') }}</div>
+              <div
+                class="marketplace-rich-content small"
+                v-html="selectedRelease.description || 'Aucune note de version renseignée pour cette release.'"
+              ></div>
+
+              <div v-if="selectedRelease.signature_hash" class="mt-2 pt-2 border-top">
+                <code class="small text-muted" style="word-break: break-all;">SHA-256: [[ selectedRelease.signature_hash ]]</code>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-end gap-2 pt-3 border-top">
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" :disabled="!!installingSlug" @click="closeInstallModal">
+                {{ t('common.cancel', 'Annuler') }}
+              </button>
+              <button
+                type="button"
+                class="ds-btn ds-btn-sm ds-btn-primary d-inline-flex align-items-center gap-2"
+                :disabled="!!installingSlug || !selectedRelease"
+                @click="confirmInstallSelectedRelease"
+              >
+                <span v-if="installingSlug === installModule.slug">
+                  <span class="spinner-border spinner-border-sm me-1"></span> Installation en cours...
+                </span>
+                <span v-else>
+                  {{ t('modules.confirm_install_version', 'Valider et installer') }} v[[ selectedReleaseVersion ]]
+                </span>
+              </button>
             </div>
           </div>
         </div>

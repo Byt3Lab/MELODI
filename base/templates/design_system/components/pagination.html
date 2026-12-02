@@ -36,7 +36,7 @@
          class="ds-pagination-link"
          aria-label="Suivant"
          {% if current >= total %}tabindex="-1" aria-disabled="true"{% endif %}>
-        Suivant ›
+        {{ t('base.suivant_chevron', 'Suivant ›') }}
       </a>
     </li>
   </ul>

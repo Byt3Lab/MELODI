@@ -271,3 +271,125 @@ Cette page permet de :
 - Tester le basculement dynamique de thème en temps réel.
 - Visualiser tous les composants (boutons, badges, alertes, cartes, KPIs, tableaux, formulaires).
 - Vérifier le rendu des tokens de couleurs et d'espacements.
+
+---
+
+## 8. Guide Conception Mobile-First
+
+Toutes les interfaces MELODI ERP doivent être conçues **mobile d'abord** (`< 576px`), puis enrichies progressivement pour tablette (`>= 768px`) et desktop (`>= 992px`).
+
+### 8.1 Règles d'ergonomie intégrées au Design System
+- **Cibles tactiles (`--ds-touch-target-min: 44px`)** : sur les écrans tactiles (`@media (pointer: coarse)`), `.ds-btn`, `.ds-input`, `.ds-select`, `.ds-close-btn`, `.ds-dropdown-item`, `.ds-nav-link` et `.ds-pagination-link` garantissent automatiquement une zone tactile minimale de `44 × 44px`.
+- **Unités de hauteur dynamiques (`dvh`)** : les drawers (`.ds-drawer`, `.ds-offcanvas`) utilisent `height: 100dvh` et `max-width: min(92vw, 420px)` afin de ne jamais être tronqués par la barre d'adresse mobile.
+- **Modales en Bottom-Sheet sur mobile** : en dessous de `576px`, `.ds-modal` / `.modal` s'ancrent automatiquement en bas d'écran (`max-height: 92dvh`, coins supérieurs arrondis, `overscroll-behavior: contain`).
+- **Toasts pleine largeur sur mobile** : en dessous de `576px`, `.ds-toast-container` s'adapte à `calc(100vw - 24px)`.
+- **Carrousel tactile (`ds_carousel`)** : glissement tactile gauche/droite natif (`touchstart`/`touchend`, seuil `40px`).
+- **Container Queries opt-in (`.ds-card-container`)** : ajoutez la classe `.ds-card-container` sur un conteneur pour activer `container-type: inline-size` et empiler automatiquement `.ds-card-header` lorsque le conteneur passe sous `360px` (idéal pour les widgets dashboard ou sidebars).
+
+### 8.2 Pattern Grille & Actions Mobile-First
+```html
+<!-- Empilement mobile par défaut (col-12) -> grille desktop (col-md-6 / col-lg-3) -->
+<div class="row g-3">
+  <div class="col-12 col-md-6 col-lg-3">
+    <div class="ds-card ds-card-container p-3">...</div>
+  </div>
+</div>
+
+<!-- Boutons pleine largeur sur mobile, largeur auto dès sm -->
+<div class="d-flex flex-column flex-sm-row gap-2">
+  <button type="button" class="ds-btn ds-btn-primary w-100 w-sm-auto">Enregistrer</button>
+  <button type="button" class="ds-btn ds-btn-outline w-100 w-sm-auto">Annuler</button>
+</div>
+```
+
+---
+
+## 9. Sécurité Frontend des Composants
+
+- **Zéro `innerHTML` sur données dynamiques** : `Toast.notify`, `Tooltip` et `Popover` construisent leur DOM exclusivement via `document.createElement` + `textContent`. Tout texte provenant d'une API ou d'un utilisateur est systématiquement neutralisé contre les injections XSS.
+- **Nettoyage DOM sécurisé** : privilégiez `element.replaceChildren()` au lieu de `element.innerHTML = ''`.
+- **Intégrité des scripts externes (SRI)** : toute dépendance tierce chargée depuis un CDN (lorsqu'elle n'est pas hébergée dans `base/static/libs/`) doit impérativement inclure `integrity="sha384-..."`, `crossorigin="anonymous"` et `referrerpolicy="no-referrer"`.
+- **Contrôles natifs & Mode sombre (`color-scheme`)** : `:root` déclare `color-scheme: light` et `[data-theme="dark"]` déclare `color-scheme: dark`, assurant un rendu sécurisé et cohérent des `<select>`, `<input type="date">` et scrollbars natifs.
+
+---
+
+## 10. Accessibilité (WCAG 2.1 AA) — Matrice Clavier & ARIA
+
+Le Design System intègre un anneau `:focus-visible` global cohérent (`var(--ds-color-focus-ring)`) et respecte automatiquement `@media (prefers-reduced-motion: reduce)` (désactivation des transitions/animations non essentielles et de l'auto-rotation du carrousel).
+
+| Composant | Rôles & Attributs ARIA gérés | Raccourcis Clavier supportés |
+| :--- | :--- | :--- |
+| **Modal** (`MelodiUI.Modal`) | `role="dialog"`, `aria-modal="true"`, `aria-hidden` | `Escape` (fermer), `Tab` / `Shift+Tab` (focus trap), restauration du focus au déclencheur |
+| **Drawer / Offcanvas** (`MelodiUI.Drawer`) | `role="dialog"`, `aria-modal="true"`, `aria-hidden` | `Escape` (fermer), `Tab` / `Shift+Tab` (focus trap), restauration du focus |
+| **Dropdown** (`MelodiUI.Dropdown`) | `aria-haspopup="true"`, `aria-expanded` | `ArrowDown` / `ArrowUp` / `Home` / `End`, `Escape` (fermer + focus déclencheur) |
+| **Tabs** (`MelodiUI.Tab`) | `aria-selected`, roving `tabindex="0"/"-1"` | `ArrowLeft` / `ArrowRight` / `Home` / `End` |
+| **Tooltip** (`MelodiUI.Tooltip`) | `role="tooltip"`, `aria-describedby` | `Focus` (afficher), `Blur` / `Escape` (masquer) |
+| **Popover** (`MelodiUI.Popover`) | `role="dialog"`, `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls` | `Escape` (fermer + focus déclencheur), clic extérieur |
+| **Toast** (`Toast.notify`) | `aria-live="polite"` sur conteneur, `role="alert"` (`danger`/`warning`) ou `role="status"` (`info`/`success`) | Bouton fermer accessible (`aria-label="Fermer"`) |
+| **Collapse** (`MelodiUI.Collapse`) | `aria-expanded="true"/"false"` synchronisé sur le déclencheur | `Enter` / `Space` (bouton natif) |
+| **Carousel** (`MelodiUI.Carousel`) | `role="region"`, `aria-roledescription="carousel"`, `aria-current` sur indicateurs | `ArrowLeft` / `ArrowRight`, pause auto sur `focusin` et `prefers-reduced-motion` |
+| **Formulaires & Switchs** | `autocomplete="new-password"` / `"postal-code"`, `<input type="checkbox" role="switch" switch>` | Navigation `Tab` + `Space` |
+
+---
+
+## 11. Référence Rapide — API JavaScript (`MelodiUI.*`)
+
+Tous les composants interactifs sont automatiquement enregistrés sur `window.MelodiUI` (et alias `window.melodi`).
+
+### 11.1 Notifications Toast (XSS-safe)
+```ts
+window.melodi.Toast.notify({
+  title: 'Enregistré',
+  message: 'La configuration a été mise à jour.',
+  variant: 'success', // 'info' | 'success' | 'warning' | 'danger'
+  delay: 4000,
+  container: 'top-end',
+});
+```
+
+### 11.2 Modale & Drawer (avec Focus Trap & Échap)
+```ts
+// Modale
+const modal = window.MelodiUI.Modal.getOrCreateInstance('#myModal');
+modal?.show();
+modal?.hide();
+
+// Drawer / Offcanvas
+const drawer = window.MelodiUI.Drawer.getOrCreateInstance('#myDrawer');
+drawer?.toggle();
+```
+
+### 11.3 Tooltip & Popover (clampés dans le viewport mobile)
+```html
+<!-- Tooltip -->
+<button type="button" class="ds-btn ds-btn-outline" data-ds-tooltip="Information contextuelle">
+  Aide
+</button>
+
+<!-- Popover -->
+<button
+  type="button"
+  class="ds-btn ds-btn-outline"
+  data-ds-toggle="popover"
+  data-ds-title="Détails"
+  data-ds-content="Texte affiché de façon sécurisée (textContent)."
+>
+  Infos
+</button>
+```
+
+### 11.4 Pagination & Carrousel (Jinja2 / Python `ds_*`)
+```jinja2
+{# Pagination multilingue #}
+{{ ds_pagination(current_page=page, total_pages=total_pages, base_url='/admin/items?') }}
+
+{# Carrousel accessible + swipe tactile #}
+{{ ds_carousel(
+  carousel_id='promoCarousel',
+  interval=5000,
+  slides=[
+    {'image': '/static/demo/slide1.jpg', 'title': 'Slide 1', 'description': 'Description 1'},
+    {'image': '/static/demo/slide2.jpg', 'title': 'Slide 2', 'description': 'Description 2'}
+  ]
+) }}
+```

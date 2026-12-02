@@ -529,7 +529,7 @@
             allTzs.add(activeTz);
 
             const sorted = Array.from(allTzs).sort();
-            tzSelect.innerHTML = '';
+            tzSelect.replaceChildren();
             sorted.forEach(tz => {
                 const opt = document.createElement('option');
                 opt.value = tz;
@@ -596,7 +596,7 @@
                     populateTimezones(data.timezones);
                 }
                 if (data.languages && data.languages.length > 0) {
-                    container.innerHTML = '';
+                    container.replaceChildren();
                     data.languages.forEach(l => {
                         const card = document.createElement('div');
                         card.className = `lang-card ${l.code === selectedLangInput.value ? 'active' : ''}`;

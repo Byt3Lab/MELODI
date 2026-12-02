@@ -1,12 +1,13 @@
 // @ts-nocheck
 /**
  * Design System Component: Tooltip JavaScript
- * Positionnement dynamique au survol et au focus, compatible Bootstrap [data-bs-toggle="tooltip"]
+ * Sécurisé (textContent), accessible (role="tooltip", aria-describedby, Escape) et clampé Mobile-First.
  */
 (function (global) {
   'use strict';
 
   const tooltipInstances = new WeakMap();
+  let tooltipIdCounter = 0;
 
   class Tooltip {
     constructor(elementOrSelector, options = {}) {
@@ -16,22 +17,30 @@
       this.title = this.el.getAttribute('data-ds-tooltip') ||
                    this.el.getAttribute('data-bs-title') ||
                    this.el.getAttribute('title') ||
+                   options.title ||
                    '';
 
       if (this.el.hasAttribute('title')) {
-        this.el.removeAttribute('title'); // Empêche le tooltip natif du navigateur
+        this.el.removeAttribute('title');
       }
 
+      this.tooltipId = `ds-tooltip-${++tooltipIdCounter}`;
       this.tooltipEl = null;
       this.isShown = false;
 
       this._onMouseEnter = () => this.show();
       this._onMouseLeave = () => this.hide();
+      this._onKeyDown = (e) => {
+        if (e.key === 'Escape' && this.isShown) {
+          this.hide();
+        }
+      };
 
       this.el.addEventListener('mouseenter', this._onMouseEnter);
       this.el.addEventListener('mouseleave', this._onMouseLeave);
       this.el.addEventListener('focus', this._onMouseEnter);
       this.el.addEventListener('blur', this._onMouseLeave);
+      this.el.addEventListener('keydown', this._onKeyDown);
 
       tooltipInstances.set(this.el, this);
     }
@@ -53,16 +62,33 @@
       if (!this.title || this.isShown) return;
 
       this.tooltipEl = document.createElement('div');
+      this.tooltipEl.id = this.tooltipId;
       this.tooltipEl.className = 'ds-tooltip fade';
-      this.tooltipEl.innerHTML = `<div class="ds-tooltip-inner">${this.title}</div>`;
+      this.tooltipEl.setAttribute('role', 'tooltip');
+
+      const innerEl = document.createElement('div');
+      innerEl.className = 'ds-tooltip-inner';
+      innerEl.textContent = String(this.title);
+      this.tooltipEl.appendChild(innerEl);
+
       document.body.appendChild(this.tooltipEl);
+      this.el.setAttribute('aria-describedby', this.tooltipId);
 
       const rect = this.el.getBoundingClientRect();
-      const top = rect.top + window.scrollY - this.tooltipEl.offsetHeight - 6;
-      const left = rect.left + window.scrollX + (rect.width / 2) - (this.tooltipEl.offsetWidth / 2);
+      const tipW = this.tooltipEl.offsetWidth;
+      const tipH = this.tooltipEl.offsetHeight;
+      const margin = 8;
 
-      this.tooltipEl.style.top = `${Math.max(0, top)}px`;
-      this.tooltipEl.style.left = `${Math.max(0, left)}px`;
+      let top = rect.top + window.scrollY - tipH - 6;
+      if (rect.top - tipH - 6 < margin) {
+        top = rect.bottom + window.scrollY + 6;
+      }
+      const rawLeft = rect.left + window.scrollX + (rect.width / 2) - (tipW / 2);
+      const maxLeft = window.scrollX + document.documentElement.clientWidth - tipW - margin;
+      const left = Math.max(window.scrollX + margin, Math.min(rawLeft, maxLeft));
+
+      this.tooltipEl.style.top = `${Math.max(margin, top)}px`;
+      this.tooltipEl.style.left = `${left}px`;
 
       void this.tooltipEl.offsetWidth;
       this.tooltipEl.classList.add('show');
@@ -73,10 +99,14 @@
       if (!this.isShown || !this.tooltipEl) return;
       this.tooltipEl.classList.remove('show');
       this.isShown = false;
+      if (this.el && this.el.getAttribute('aria-describedby') === this.tooltipId) {
+        this.el.removeAttribute('aria-describedby');
+      }
+      const ref = this.tooltipEl;
+      this.tooltipEl = null;
       setTimeout(() => {
-        if (this.tooltipEl && this.tooltipEl.parentNode) {
-          this.tooltipEl.parentNode.removeChild(this.tooltipEl);
-          this.tooltipEl = null;
+        if (ref && ref.parentNode) {
+          ref.parentNode.removeChild(ref);
         }
       }, 150);
     }
@@ -88,6 +118,7 @@
         this.el.removeEventListener('mouseleave', this._onMouseLeave);
         this.el.removeEventListener('focus', this._onMouseEnter);
         this.el.removeEventListener('blur', this._onMouseLeave);
+        this.el.removeEventListener('keydown', this._onKeyDown);
         tooltipInstances.delete(this.el);
       }
       this.el = null;

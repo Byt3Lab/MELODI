@@ -70,6 +70,16 @@ export const InstalledModulesView = {
       refreshing: false,
       isolatingPackage: null,
       unisolatingPackage: null,
+      installingPackage: null,
+      // Assistant guidé d'activation
+      showActivationModal: false,
+      activationTarget: null,
+      activationPlan: null,
+      loadingActivationPlan: false,
+      activationPlanError: null,
+      confirmAutoActivateDeps: false,
+      installingDepModule: null,
+      installingDepPython: null,
     };
   },
 
@@ -150,6 +160,33 @@ export const InstalledModulesView = {
     activeDetail() {
       if (!this.selectedModuleDetail) return null;
       return this.modules.find((m) => m.name === this.selectedModuleDetail.name) || this.selectedModuleDetail;
+    },
+    activationMissingModules() {
+      return (this.activationPlan && this.activationPlan.missing_modules) || [];
+    },
+    activationMissingPython() {
+      return (this.activationPlan && this.activationPlan.missing_python) || [];
+    },
+    activationInactiveModules() {
+      return (this.activationPlan && this.activationPlan.inactive_modules) || [];
+    },
+    activationOtherBlockers() {
+      return (this.activationPlan && this.activationPlan.other_blockers) || [];
+    },
+    activationAllDepsInstalled() {
+      if (!this.activationPlan || !this.activationPlan.summary) return false;
+      return !!this.activationPlan.summary.all_dependencies_installed;
+    },
+    activationNeedsCascadeCheckbox() {
+      return this.activationInactiveModules.length > 0;
+    },
+    canConfirmWizardActivation() {
+      if (this.loadingActivationPlan || !this.activationPlan || !this.activationTarget) return false;
+      if (this.installingDepModule || this.installingDepPython) return false;
+      if (this.isBusy(this.activationTarget.name)) return false;
+      if (!this.activationAllDepsInstalled) return false;
+      if (this.activationNeedsCascadeCheckbox && !this.confirmAutoActivateDeps) return false;
+      return true;
     },
   },
 
@@ -274,43 +311,157 @@ export const InstalledModulesView = {
     async handleToggle(m) {
       if (this.isBusy(m.name)) return;
 
-      // Si on veut ACTIVER un module inactif, vérifier la readiness
+      // Si on veut ACTIVER un module inactif et qu'il a des prérequis non prêts,
+      // ouvrir l'assistant guidé d'activation (modules manquants, libs Python vendor, cascade).
       if (!m.is_active && m.readiness && !m.readiness.is_ready) {
-        // Cas 1 : Dépendances modules inactives mais installées -> Proposer cascade
-        if (m.readiness.can_auto_activate && m.readiness.inactive_dependencies && m.readiness.inactive_dependencies.length > 0) {
-          const deps = m.readiness.inactive_dependencies.join(', ');
-          const confirmMsg = `Le module "${m.display_name || m.name}" nécessite l'activation préalable des modules suivants : [${deps}].\n\nVoulez-vous activer automatiquement toutes ces dépendances maintenant ?`;
-          if (confirm(confirmMsg)) {
-            return this.executeCascadeActivate(m);
-          } else {
-            return;
-          }
-        }
-
-        // Cas 2 : Dépendances modules manquantes (non installées)
-        if (m.readiness.missing_dependencies && m.readiness.missing_dependencies.length > 0) {
-          const missing = m.readiness.missing_dependencies.join(', ');
-          this.notify(`Impossible d'activer "${m.display_name || m.name}" : les modules requis suivants ne sont pas installés : [${missing}].`, 'danger', 'Dépendances Manquantes');
-          return;
-        }
-
-        // Cas 3 : Conflit Python
-        if (m.readiness.status === 'python_conflict') {
-          this.notify(`Conflit de bibliothèque Python détecté pour "${m.display_name || m.name}". Ouvrez la Fiche Technique pour isoler la dépendance.`, 'warning', 'Conflit Python');
-          this.openDetails(m, 'python');
-          return;
-        }
-
-        // Cas 4 : Bibliothèque Python manquante
-        if (m.readiness.status === 'python_missing') {
-          this.notify(`Bibliothèque Python requise non installée pour "${m.display_name || m.name}". Ouvrez la Fiche Technique pour l'installer.`, 'warning', 'Dépendance Python Manquante');
-          this.openDetails(m, 'python');
-          return;
-        }
+        await this.openActivationWizard(m);
+        return;
       }
 
       // Si prêt ou désactivation normale
       await this.toggleModule(m);
+    },
+
+    async openActivationWizard(m) {
+      this.activationTarget = m;
+      this.activationPlan = null;
+      this.activationPlanError = null;
+      this.confirmAutoActivateDeps = false;
+      this.installingDepModule = null;
+      this.installingDepPython = null;
+      this.showActivationModal = true;
+      setTimeout(drainEffects, 0);
+      await this.refreshActivationPlan();
+    },
+
+    async refreshActivationPlan() {
+      if (!this.activationTarget) return;
+      this.loadingActivationPlan = true;
+      this.activationPlanError = null;
+      this.confirmAutoActivateDeps = false;
+      try {
+        const res = await this.$store.dispatch('fetchActivationPlan', this.activationTarget.name);
+        if (res && res.success) {
+          this.activationPlan = res.data;
+        } else {
+          this.activationPlanError = (res && res.error) || 'Impossible de vérifier les dépendances du module.';
+        }
+      } catch (e) {
+        this.activationPlanError = e.message || 'Erreur réseau lors de l\'analyse des dépendances.';
+      } finally {
+        this.loadingActivationPlan = false;
+        setTimeout(drainEffects, 0);
+        setTimeout(drainEffects, 50);
+      }
+    },
+
+    closeActivationWizard() {
+      if (this.installingDepModule || this.installingDepPython) return;
+      if (this.activationTarget && this.isBusy(this.activationTarget.name)) return;
+      this.showActivationModal = false;
+      this.activationTarget = null;
+      this.activationPlan = null;
+      this.activationPlanError = null;
+      this.confirmAutoActivateDeps = false;
+      setTimeout(drainEffects, 0);
+    },
+
+    async installMissingModuleDep(dep) {
+      if (!dep || this.installingDepModule || this.installingDepPython) return;
+      const hubMod = dep.hub_module || {};
+      this.installingDepModule = dep.name;
+      try {
+        const res = await this.$store.dispatch('installDependencyFromHub', {
+          moduleSlug: hubMod.slug || dep.name,
+          downloadUrl: hubMod.download_url || '',
+          signatureHash: hubMod.signature_hash || '',
+        });
+        if (res && res.success) {
+          this.notify(res.message || `Module "${dep.name}" installé avec succès.`, 'success', 'Module installé');
+          await this.refreshActivationPlan();
+        } else {
+          this.notify((res && res.error) || `Impossible d'installer le module "${dep.name}".`, 'danger', 'Échec d\'installation');
+        }
+      } catch (e) {
+        this.notify(e.message || 'Erreur réseau', 'danger', 'Erreur');
+      } finally {
+        this.installingDepModule = null;
+        setTimeout(drainEffects, 50);
+      }
+    },
+
+    async installMissingPythonDep(pdep) {
+      if (!pdep || this.installingDepPython || this.installingDepModule) return;
+      const key = `${pdep.module_name}:${pdep.package_name}`;
+      this.installingDepPython = key;
+      try {
+        let res;
+        if (pdep.conflict || pdep.recommended_mode === 'isolated') {
+          res = await this.$store.dispatch('isolatePackage', {
+            moduleName: pdep.module_name,
+            packageSpec: pdep.raw || pdep.package_name,
+            skipReload: true,
+          });
+        } else {
+          res = await this.$store.dispatch('installPythonPackage', {
+            packageSpec: pdep.raw || pdep.package_name,
+            mode: 'shared',
+            moduleName: pdep.module_name,
+            skipReload: true,
+          });
+        }
+        if (res && res.success) {
+          this.notify(res.message || `Bibliothèque "${pdep.display_name || pdep.package_name}" installée dans le vendor.`, 'success', 'Dépendance Python prête');
+          await this.refreshActivationPlan();
+        } else {
+          this.notify((res && res.error) || `Échec de l'installation de "${pdep.display_name || pdep.package_name}".`, 'danger', 'Échec Vendor');
+        }
+      } catch (e) {
+        this.notify(e.message || 'Erreur réseau', 'danger', 'Erreur');
+      } finally {
+        this.installingDepPython = null;
+        setTimeout(drainEffects, 50);
+      }
+    },
+
+    async confirmActivationFromWizard() {
+      if (!this.canConfirmWizardActivation || !this.activationTarget) return;
+      const target = this.activationTarget;
+      const needsCascade = this.activationNeedsCascadeCheckbox;
+      if (needsCascade) {
+        await this.executeCascadeActivate(target);
+      } else {
+        await this.toggleModule(target);
+      }
+    },
+
+    goToInstallManual() {
+      this.showActivationModal = false;
+      this.$router.push('/install');
+    },
+
+    async installPythonDepInDetails(pdep) {
+      if (!this.selectedModuleDetail || !pdep || this.installingPackage) return;
+      const modName = this.selectedModuleDetail.name;
+      this.installingPackage = pdep.package_name;
+      try {
+        const res = await this.$store.dispatch('installPythonPackage', {
+          packageSpec: pdep.raw || pdep.package_name,
+          mode: 'shared',
+          moduleName: modName,
+          skipReload: true,
+        });
+        if (res && res.success) {
+          this.notify(res.message || `Bibliothèque "${pdep.display_name || pdep.package_name}" installée dans /vendor/.`, 'success', 'Vendor mis à jour');
+        } else {
+          this.notify((res && res.error) || `Échec de l'installation de "${pdep.package_name}".`, 'danger', 'Échec Vendor');
+        }
+      } catch (e) {
+        this.notify(e.message || 'Erreur réseau', 'danger', 'Erreur');
+      } finally {
+        this.installingPackage = null;
+        setTimeout(drainEffects, 50);
+      }
     },
 
     async executeCascadeActivate(m) {

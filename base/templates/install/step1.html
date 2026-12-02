@@ -214,7 +214,7 @@
             .then(res => res.json())
             .then(resData => {
                 const data = resData.data || resData;
-                checkList.innerHTML = ''; // Clear spinner
+                checkList.replaceChildren(); // Clear spinner
 
                 // Python Version Item
                 const pyItem = document.createElement('div');

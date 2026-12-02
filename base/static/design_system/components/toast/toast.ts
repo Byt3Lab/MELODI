@@ -1,7 +1,7 @@
 // @ts-nocheck
 /**
  * Design System Component: Toast JavaScript
- * API Toast moderne inspirée de Bootstrap 5 avec auto-hide et empilement
+ * API Toast moderne, sécurisée (zéro innerHTML) et accessible (aria-live / role)
  */
 (function (global) {
   'use strict';
@@ -40,6 +40,7 @@
       if (!this.el) return;
       this.el.classList.add('show');
       this.el.dispatchEvent(new CustomEvent('shown.bs.toast', { bubbles: true }));
+      this.el.dispatchEvent(new CustomEvent('shown.ds.toast', { bubbles: true }));
 
       if (this.options.autohide) {
         clearTimeout(this.timeoutId);
@@ -53,6 +54,7 @@
       if (!this.el) return;
       this.el.classList.remove('show');
       this.el.dispatchEvent(new CustomEvent('hidden.bs.toast', { bubbles: true }));
+      this.el.dispatchEvent(new CustomEvent('hidden.ds.toast', { bubbles: true }));
       clearTimeout(this.timeoutId);
     }
 
@@ -63,29 +65,53 @@
     }
   }
 
-  // Helper d'affichage programmatique rapide
-  Toast.notify = function ({ title = '', message = '', variant = 'info', delay = 4000, container = 'top-end' }) {
-    let containerEl = document.querySelector(`.ds-toast-container.${container}`);
+  // Helper d'affichage programmatique rapide (construction DOM sécurisée via textContent)
+  Toast.notify = function ({ title = '', message = '', variant = 'info', delay = 4000, container = 'top-end' } = {}) {
+    const safeContainer = String(container || 'top-end').replace(/[^a-zA-Z0-9_-]/g, '');
+    const safeVariant = String(variant || 'info').replace(/[^a-zA-Z0-9_-]/g, '');
+
+    let containerEl = document.querySelector(`.ds-toast-container.${safeContainer}`);
     if (!containerEl) {
       containerEl = document.createElement('div');
-      containerEl.className = `ds-toast-container ${container}`;
+      containerEl.className = `ds-toast-container ${safeContainer}`;
+      containerEl.setAttribute('aria-live', 'polite');
+      containerEl.setAttribute('aria-atomic', 'false');
       document.body.appendChild(containerEl);
     }
 
     const toastEl = document.createElement('div');
-    toastEl.className = `ds-toast ds-toast-${variant}`;
-    toastEl.setAttribute('role', 'alert');
-    toastEl.innerHTML = `
-      <div class="ds-toast-content">
-        ${title ? `<div class="ds-toast-title fw-semibold small">${title}</div>` : ''}
-        <div class="ds-toast-message small">${message}</div>
-      </div>
-      <button type="button" class="ds-toast-close" aria-label="Fermer">✕</button>
-    `;
+    toastEl.className = `ds-toast ds-toast-${safeVariant}`;
+    const isUrgent = safeVariant === 'danger' || safeVariant === 'error' || safeVariant === 'warning';
+    toastEl.setAttribute('role', isUrgent ? 'alert' : 'status');
+    toastEl.setAttribute('aria-live', isUrgent ? 'assertive' : 'polite');
+    toastEl.setAttribute('aria-atomic', 'true');
 
-    toastEl.querySelector('.ds-toast-close').addEventListener('click', () => {
+    const contentEl = document.createElement('div');
+    contentEl.className = 'ds-toast-content';
+
+    if (title) {
+      const titleEl = document.createElement('div');
+      titleEl.className = 'ds-toast-title fw-semibold small';
+      titleEl.textContent = String(title);
+      contentEl.appendChild(titleEl);
+    }
+
+    const msgEl = document.createElement('div');
+    msgEl.className = 'ds-toast-message small';
+    msgEl.textContent = String(message ?? '');
+    contentEl.appendChild(msgEl);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'ds-toast-close';
+    closeBtn.setAttribute('aria-label', 'Fermer');
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', () => {
       toastEl.remove();
     });
+
+    toastEl.appendChild(contentEl);
+    toastEl.appendChild(closeBtn);
 
     containerEl.appendChild(toastEl);
     const inst = new Toast(toastEl, { autohide: true, delay });

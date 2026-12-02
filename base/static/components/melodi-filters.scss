@@ -110,17 +110,21 @@
     margin: 0;
     padding: 0;
     list-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ds-color-border, #cbd5e1) var(--ds-color-bg-subtle, #f1f5f9);
 
-    &::-webkit-scrollbar {
-      width: 6px;
-    }
-    &::-webkit-scrollbar-track {
-      background: var(--ds-color-bg-subtle, #f1f5f9);
-      border-radius: 3px;
-    }
-    &::-webkit-scrollbar-thumb {
-      background: var(--ds-color-border, #cbd5e1);
-      border-radius: 3px;
+    @supports not (scrollbar-color: auto) {
+      &::-webkit-scrollbar {
+        width: 6px;
+      }
+      &::-webkit-scrollbar-track {
+        background: var(--ds-color-bg-subtle, #f1f5f9);
+        border-radius: 3px;
+      }
+      &::-webkit-scrollbar-thumb {
+        background: var(--ds-color-border, #cbd5e1);
+        border-radius: 3px;
+      }
     }
   }
 

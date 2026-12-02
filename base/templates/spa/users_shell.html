@@ -230,7 +230,7 @@
         </div>
         <div class="col-md-6">
           <label class="form-label fw-bold">[[ isEdit ? '{{ t('users.field_new_password', 'Nouveau mot de passe (optionnel)') }}' : '{{ t('users.field_password', 'Mot de passe initial *') }}' ]]</label>
-          <input type="password" class="ds-input w-100" v-model="form.password" :required="!isEdit" />
+          <input type="password" class="ds-input w-100" v-model="form.password" autocomplete="new-password" :required="!isEdit" />
         </div>
 
         <div class="col-md-6">

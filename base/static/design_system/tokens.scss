@@ -4,6 +4,9 @@
  */
 
 :root {
+  color-scheme: light;
+  --ds-touch-target-min: 44px;
+
   /* ── 1. Primitives : Couleurs fondamentales ────────────────────────────── */
   --ds-primitive-blue-50:  #eff6ff;
   --ds-primitive-blue-100: #dbeafe;
@@ -274,10 +277,12 @@ html[data-theme="night"] {
   --ds-sidebar-hover-bg: rgba(148, 163, 184, 0.14);
   --ds-sidebar-active-bg: #2563eb;
   --ds-sidebar-active-text: #ffffff;
+  color-scheme: dark;
 }
 
 /* ── 10. Support du Thème Clair (Light Mode) dans Tokens ─────────────────── */
 html[data-theme="light"] {
+  color-scheme: light;
   --ds-color-primary:        #1d4ed8;
   --ds-color-primary-hover:  #1e40af;
   --ds-color-primary-active: #172554;

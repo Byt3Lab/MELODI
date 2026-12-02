@@ -273,6 +273,192 @@ class ModulesAPIController:
         return response.render_json({"success": True, "data": readiness})
 
     @staticmethod
+    async def get_activation_plan_api(request: Request, response: Response):
+        """
+        GET /api/base/modules/activation-plan?mod=<name>
+        Calcule le plan complet (transitif) requis avant l'activation d'un module :
+        - modules MELODI manquants (enrichis avec leur disponibilité sur Melodi Hub),
+        - bibliothèques Python manquantes ou en conflit (via CentralVendorManager),
+        - modules dépendants déjà installés mais inactifs (à activer en cascade après validation),
+        - autres blocages éventuels (incompatibilité de version ou de distribution).
+        """
+        from base.services.hub_client_service import HubClientService
+
+        mod = (request.params.get("mod") or request.query.get("mod") or "").strip()
+        if not mod:
+            return response.render_json({"success": False, "error": "Nom du module requis"}, status_code=400)
+
+        mm = request.app.module_manager
+        if mod != "base" and not mm.isInstall(mod):
+            return response.render_json({"success": False, "error": f"Module '{mod}' non installé."}, status_code=404)
+
+        visited: set[str] = set()
+        missing_modules_map: dict[str, dict] = {}
+        inactive_modules_map: dict[str, dict] = {}
+        inactive_order: list[str] = []
+        python_issues: list[dict] = []
+        seen_python_keys: set[tuple[str, str]] = set()
+        other_blockers: list[str] = []
+
+        def walk(current_mod: str, is_root: bool = False):
+            if current_mod in visited:
+                return
+            visited.add(current_mod)
+
+            readiness = mm.check_module_readiness(current_mod)
+
+            # 1. Dépendances Python du module courant (via CentralVendorManager)
+            for pdep in readiness.get("python_dependencies", []):
+                loc = pdep.get("location")
+                is_conflict = bool(pdep.get("conflict"))
+                is_compat = bool(pdep.get("is_compatible", True))
+                if loc == "missing" or is_conflict or not is_compat:
+                    pkg_key = (current_mod, pdep.get("package_name") or pdep.get("raw") or "")
+                    if pkg_key not in seen_python_keys:
+                        seen_python_keys.add(pkg_key)
+                        python_issues.append({
+                            "module_name": current_mod,
+                            "package_name": pdep.get("package_name"),
+                            "display_name": pdep.get("display_name") or pdep.get("package_name"),
+                            "raw": pdep.get("raw") or pdep.get("package_name"),
+                            "specifier": pdep.get("specifier") or "*",
+                            "installed_version": pdep.get("installed_version"),
+                            "location": loc,
+                            "conflict": is_conflict,
+                            "conflict_details": pdep.get("conflict_details"),
+                            "is_compatible": is_compat,
+                            "recommended_mode": "isolated" if is_conflict else "shared",
+                        })
+
+            # 2. Dépendances modules MELODI (obligatoires uniquement)
+            for dep in readiness.get("module_dependencies", []):
+                if dep.get("is_optional"):
+                    continue
+                dep_name = dep.get("name")
+                if not dep_name or dep_name == "base":
+                    if dep.get("status") == "incompatible":
+                        msg = f"Module 'base' (v{dep.get('installed_version')}) incompatible avec les contraintes de '{current_mod}'."
+                        if msg not in other_blockers:
+                            other_blockers.append(msg)
+                    continue
+
+                status = dep.get("status")
+                if status == "missing":
+                    entry = missing_modules_map.get(dep_name)
+                    if not entry:
+                        missing_modules_map[dep_name] = {
+                            "name": dep_name,
+                            "title": dep.get("title") or dep_name,
+                            "raw": dep.get("raw") or dep_name,
+                            "constraints": dep.get("constraints") or [],
+                            "required_by": [current_mod],
+                            "hub_available": False,
+                            "hub_module": None,
+                        }
+                    elif current_mod not in entry["required_by"]:
+                        entry["required_by"].append(current_mod)
+                elif status == "inactive":
+                    # Explorer d'abord les sous-dépendances de ce module inactif (ordre topologique)
+                    walk(dep_name, is_root=False)
+                    dep_infos = mm.get_module_infos(dep_name) or {}
+                    if dep_name not in inactive_modules_map:
+                        inactive_modules_map[dep_name] = {
+                            "name": dep_name,
+                            "display_name": dep_infos.get("title") or dep_infos.get("name") or dep.get("title") or dep_name,
+                            "version": dep.get("installed_version") or dep_infos.get("version") or "1.0.0",
+                            "required_by": [current_mod],
+                        }
+                        inactive_order.append(dep_name)
+                    elif current_mod not in inactive_modules_map[dep_name]["required_by"]:
+                        inactive_modules_map[dep_name]["required_by"].append(current_mod)
+                elif status == "incompatible":
+                    msg = f"Module '{dep_name}' (v{dep.get('installed_version')}) incompatible avec les contraintes requises par '{current_mod}'."
+                    if msg not in other_blockers:
+                        other_blockers.append(msg)
+
+            # 3. Compatibilité de distribution (central vs local)
+            if not mm.check_module_distribution_compatibility(current_mod):
+                infos = mm.get_module_infos(current_mod) or {}
+                server_mode = getattr(request.app.config, "SERVER_MODE", "central") if hasattr(request.app, "config") else "central"
+                type_dist = str(infos.get("type_distribution", "central")).lower().strip()
+                if server_mode == "central" and type_dist == "local":
+                    msg = f"Le module '{current_mod}' est de type 'local' et ne peut s'exécuter que sur un Serveur Local."
+                else:
+                    msg = f"Le module '{current_mod}' est de type '{type_dist}' et nécessite un Serveur Central."
+                if msg not in other_blockers:
+                    other_blockers.append(msg)
+
+        walk(mod, is_root=True)
+
+        # Enrichissement des modules manquants avec le catalogue Melodi Hub (si au moins 1 manquant)
+        hub_reachable = True
+        hub_error = None
+        if missing_modules_map:
+            try:
+                hub_service = HubClientService(request.module)
+                store_data = await hub_service.fetch_store()
+                if store_data.get("status") == "error":
+                    hub_reachable = False
+                    hub_error = store_data.get("error")
+                else:
+                    hub_by_slug = {}
+                    for hm in (store_data.get("modules") or []):
+                        s = (hm.get("slug") or "").strip().lower()
+                        if s:
+                            hub_by_slug[s] = hm
+                    for dep_name, entry in missing_modules_map.items():
+                        hm = hub_by_slug.get(dep_name.lower())
+                        if hm and hm.get("download_url"):
+                            entry["hub_available"] = True
+                            entry["hub_module"] = {
+                                "slug": hm.get("slug"),
+                                "name": hm.get("name") or dep_name,
+                                "title": (hm.get("title") or "").strip(),
+                                "version": hm.get("latest_version") or "1.0.0",
+                                "download_url": hm.get("download_url") or "",
+                                "signature_hash": hm.get("signature_hash") or "",
+                                "author": (hm.get("publisher") or {}).get("name") or hm.get("author") or "",
+                            }
+            except Exception as e:
+                hub_reachable = False
+                hub_error = str(e)
+
+        missing_modules = list(missing_modules_map.values())
+        inactive_modules = [inactive_modules_map[name] for name in inactive_order]
+
+        all_dependencies_installed = (
+            len(missing_modules) == 0
+            and len(python_issues) == 0
+            and len(other_blockers) == 0
+        )
+        requires_cascade_confirmation = len(inactive_modules) > 0
+        target_infos = mm.get_module_infos(mod) or {}
+
+        return response.render_json({
+            "success": True,
+            "data": {
+                "module_name": mod,
+                "display_name": target_infos.get("title") or target_infos.get("name") or mod,
+                "version": target_infos.get("version") or "1.0.0",
+                "missing_modules": missing_modules,
+                "missing_python": python_issues,
+                "inactive_modules": inactive_modules,
+                "other_blockers": other_blockers,
+                "hub_reachable": hub_reachable,
+                "hub_error": hub_error,
+                "summary": {
+                    "missing_modules_count": len(missing_modules),
+                    "missing_python_count": len(python_issues),
+                    "inactive_modules_count": len(inactive_modules),
+                    "other_blockers_count": len(other_blockers),
+                    "all_dependencies_installed": all_dependencies_installed,
+                    "requires_cascade_confirmation": requires_cascade_confirmation,
+                    "can_activate": all_dependencies_installed,
+                },
+            },
+        })
+
+    @staticmethod
     async def vendor_status_api(request: Request, response: Response):
         """Retourne le statut global du CentralVendorManager."""
         vm = getattr(request.app, "vendor_manager", None)
@@ -286,6 +472,7 @@ class ModulesAPIController:
         body = request.json or {}
         module_name = body.get("module_name")
         package_spec = body.get("package_spec")
+        skip_reload = bool(body.get("skip_reload", False))
         if not module_name or not package_spec:
             return response.render_json({"success": False, "error": "module_name et package_spec requis"}, status_code=400)
         vm = getattr(request.app, "vendor_manager", None)
@@ -293,8 +480,9 @@ class ModulesAPIController:
             return response.render_json({"success": False, "error": "Vendor manager indisponible"}, status_code=500)
         success, message, ver = vm.isolate_package(module_name, package_spec)
         if success:
-            request.app.reload()
-            return response.render_json({"success": True, "message": message, "version": ver})
+            if not skip_reload:
+                request.app.reload()
+            return response.render_json({"success": True, "message": message, "version": ver, "restarting": not skip_reload})
         return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
@@ -375,6 +563,7 @@ class ModulesAPIController:
         package_spec = body.get("package_spec")
         mode = body.get("mode", "shared")
         module_name = body.get("module_name")
+        skip_reload = bool(body.get("skip_reload", False))
         if not package_spec:
             return response.render_json({"success": False, "error": "package_spec requis"}, status_code=400)
         vm = getattr(request.app, "vendor_manager", None)
@@ -382,8 +571,9 @@ class ModulesAPIController:
             return response.render_json({"success": False, "error": "Vendor manager indisponible"}, status_code=500)
         success, message, ver = vm.install_package_for_module(package_spec, mode=mode, module_name=module_name)
         if success:
-            request.app.reload()
-            return response.render_json({"success": True, "message": message, "version": ver})
+            if not skip_reload:
+                request.app.reload()
+            return response.render_json({"success": True, "message": message, "version": ver, "restarting": not skip_reload})
         return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
@@ -489,15 +679,29 @@ class ModulesAPIController:
             }, status_code=200)
 
         raw_modules = store_data.get("modules") or []
+        category_labels = {
+            "commerce": "Commerce & Facturation",
+            "crm": "CRM",
+            "stock": "Stocks & Dépôts",
+            "pos": "Point de Vente (POS)",
+            "restaurant": "Restauration",
+            "accounting": "Comptabilité",
+            "hr": "Ressources Humaines",
+            "industry": "Industrie",
+            "utility": "Utilitaire",
+            "other": "Autre",
+        }
         catalog = []
         for mod in raw_modules:
             slug = mod.get("slug") or ""
             name = mod.get("name") or slug
+            title = (mod.get("title") or "").strip()
             description = mod.get("description") or ""
-            mod_category = mod.get("category") or mod.get("type_distribution") or "standard"
+            mod_category = mod.get("category") or "utility"
+            type_distribution = mod.get("type_distribution") or "central"
             if category and category != "all" and mod_category != category:
                 continue
-            if search and search not in name.lower() and search not in slug.lower() and search not in description.lower():
+            if search and search not in name.lower() and search not in title.lower() and search not in slug.lower() and search not in description.lower():
                 continue
 
             publisher = mod.get("publisher") or {}
@@ -506,8 +710,11 @@ class ModulesAPIController:
                 "module_id": mod.get("module_id"),
                 "slug": slug,
                 "name": name,
+                "title": title,
                 "category": mod_category,
-                "category_label": mod.get("type_distribution", "central").capitalize(),
+                "category_label": category_labels.get(mod_category, mod_category.capitalize()),
+                "type_distribution": type_distribution,
+                "min_melodi_version": mod.get("min_melodi_version") or "1.0.0",
                 "version": mod.get("latest_version") or "1.0.0",
                 "author": publisher.get("name") or mod.get("author") or "Éditeur tiers",
                 "publisher": publisher,

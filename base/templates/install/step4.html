@@ -306,7 +306,7 @@
 
                             <div class="form-group">
                                 <label class="form-label" for="hq_zip_code">{{ t('base.code_postal', 'Code postal') }}</label>
-                                <input type="text" id="hq_zip_code" class="form-control" placeholder="Ex : 1234">
+                                <input type="text" id="hq_zip_code" class="form-control" autocomplete="postal-code" placeholder="Ex : 1234">
                             </div>
 
                         </div>
@@ -440,7 +440,7 @@
             if (!country) return;
 
             // Populate timezones for selected country
-            hqTimezone.innerHTML = '';
+            hqTimezone.replaceChildren();
             const tzs = timezones[country] || ['UTC'];
             tzs.forEach(tz => {
                 const opt = document.createElement('option');

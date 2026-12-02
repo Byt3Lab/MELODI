@@ -187,10 +187,11 @@ class ModuleService(Service):
                 # Installation / Move to target folder
                 shutil.move(module_source_dir, target_dir)
 
-                # Résolution automatique des dépendances vendorisées (CentralVendorManager)
+                # Inspection uniquement (sans auto-installation) : les bibliothèques Python
+                # manquantes doivent être installées manuellement via le Vendor Manager lors de l'activation.
                 if hasattr(self.app, "vendor_manager") and self.app.vendor_manager:
                     try:
-                        self.app.vendor_manager.resolve_module_dependencies(module_name, Path(target_dir), auto_install=True)
+                        self.app.vendor_manager.resolve_module_dependencies(module_name, Path(target_dir), auto_install=False)
                     except Exception as ve:
                         print(f"Notice: Erreur résolution vendor pour {module_name}: {ve}")
 

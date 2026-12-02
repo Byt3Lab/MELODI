@@ -130,11 +130,21 @@ class BaseHubAPIController:
         allow_update = str(json_body.get("allow_update", form.get("allow_update", "true"))).lower() == "true"
         allow_upgrade = str(json_body.get("allow_upgrade", form.get("allow_upgrade", "true"))).lower() == "true"
         allow_backup = str(json_body.get("allow_backup", form.get("allow_backup", "true"))).lower() == "true"
+        skip_reload = str(json_body.get("skip_reload", form.get("skip_reload", "false"))).lower() == "true"
+        module_slug = (json_body.get("module_slug") or form.get("module_slug") or "").strip()
+
+        service = HubClientService(request.module)
+        if not download_url and module_slug:
+            details = await service.fetch_module_details(module_slug)
+            mod_info = (details or {}).get("module") if isinstance(details, dict) else None
+            if mod_info and mod_info.get("download_url"):
+                download_url = mod_info.get("download_url")
+                if not module_hash:
+                    module_hash = mod_info.get("signature_hash")
 
         if not download_url:
             return response.render_json({"success": False, "error": "URL de téléchargement du module manquante."}, status_code=400)
 
-        service = HubClientService(request.module)
         success, message = await service.download_and_install_module(
             download_url=download_url,
             module_hash=module_hash,
@@ -142,8 +152,9 @@ class BaseHubAPIController:
         )
 
         if success:
-            request.app.reload()
-            return response.render_json({"success": True, "message": message}, status_code=200)
+            if not skip_reload:
+                request.app.reload()
+            return response.render_json({"success": True, "message": message, "restarting": not skip_reload}, status_code=200)
         return response.render_json({"success": False, "error": message}, status_code=400)
 
     @staticmethod
