@@ -114,6 +114,7 @@ class Base(ApplicationModule):
         self._register_public_routes()
         self._register_admin_routes()
         self._register_api_routes()
+        self._register_telemetry_scheduler()
         
         self.register_special_routes()
         self._register_maintenance_hook()
@@ -154,6 +155,50 @@ class Base(ApplicationModule):
             module="base",
             backend_type="file"
         )
+
+    def _register_telemetry_scheduler(self):
+        """
+        Démarre une tâche de fond asynchrone idempotente pour l'envoi de télémétrie
+        anonymisée vers MELODI Hub (après démarrage + intervalle aléatoire 2-7 jours).
+        """
+        import asyncio
+        import os
+
+        if os.environ.get("MELODI_DISABLE_TELEMETRY_SCHEDULER", "").lower() in ("1", "true", "yes"):
+            return
+
+        if getattr(self.app, "_telemetry_scheduler_registered", False):
+            return
+        self.app._telemetry_scheduler_registered = True
+
+        async def _start_telemetry_task():
+            if not getattr(self.app, "app_is_finish_install", False):
+                return
+            existing = getattr(self.app, "_telemetry_task", None)
+            if existing is not None and not existing.done():
+                return
+            from base.services.telemetry_service import TelemetryService
+            svc = TelemetryService(self)
+            if svc.get_block_reason() is not None:
+                return
+            self.app._telemetry_task = asyncio.create_task(svc.run_scheduler_loop())
+
+        async def _stop_telemetry_task():
+            task = getattr(self.app, "_telemetry_task", None)
+            if task is not None and not task.done():
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+                except Exception:
+                    pass
+
+        try:
+            self.app.server.before_serving(_start_telemetry_task)
+            self.app.server.after_serving(_stop_telemetry_task)
+        except Exception as e:
+            print(f"[MELODI Base] Telemetry scheduler registration warning: {e}")
 
     def _register_default_task_services(self):
         """Enregistre les moteurs de tâches natifs du système MELODI."""
@@ -288,6 +333,9 @@ class Base(ApplicationModule):
         self.api_router.add_route("/hub/config", require_permission("base.modules:write")(BaseHubAPIController.save_hub_config_api), methods=["POST"])
         self.api_router.add_route("/hub/generate-token", require_permission("base.modules:write")(BaseHubAPIController.generate_token_api), methods=["POST"])
         self.api_router.add_route("/hub/check-updates", require_permission("base.modules:read")(BaseHubAPIController.check_updates_api), methods=["GET", "POST"])
+        self.api_router.add_route("/hub/telemetry", require_permission("base.settings:read")(BaseHubAPIController.get_telemetry_status_api), methods=["GET"])
+        self.api_router.add_route("/hub/telemetry/toggle", require_permission("base.settings:write")(BaseHubAPIController.toggle_telemetry_api), methods=["POST"])
+        self.api_router.add_route("/hub/telemetry/send-now", require_permission("base.settings:write")(BaseHubAPIController.send_telemetry_now_api), methods=["POST"])
         self.api_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
         self.api_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
         self.api_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])

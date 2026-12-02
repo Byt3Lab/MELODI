@@ -1777,5 +1777,20 @@
   "base.redemarrage_automatique_en_cours": "Redémarrage automatique du serveur en cours pour initialiser vos paramètres...",
   "base.redemarrage_automatique_erp_en_cours": "Redémarrage automatique en cours pour activer l'ensemble des modules...",
   "base.polling_redemarrage_auto": "Redémarrage automatique en cours (tentative [attempts])...",
-  "base.local_redemarrage_auto": "La base de données SQLite locale a été générée. Redémarrage automatique du serveur en cours..."
+  "base.local_redemarrage_auto": "La base de données SQLite locale a été générée. Redémarrage automatique du serveur en cours...",
+  "base.telemetry_title": "Télémétrie anonymisée & Amélioration de MELODI",
+  "base.telemetry_status_on": "Activée",
+  "base.telemetry_status_off": "Désactivée",
+  "base.telemetry_desc": "Aidez-nous à améliorer MELODI ERP en partageant périodiquement (tous les 2 à 7 jours de façon aléatoire) des statistiques techniques strictement anonymisées : version du Core, modules installés/actifs, OS, Python et PostgreSQL. Aucune donnée métier ou personnelle n'est transmise.",
+  "base.telemetry_toggle_label": "Partager des statistiques techniques anonymisées avec MELODI Hub",
+  "base.telemetry_toggle_hint": "Désactivable à tout moment sans impact sur le fonctionnement de votre ERP.",
+  "base.telemetry_instance_id": "Identifiant anonyme de l'instance",
+  "base.telemetry_last_sent": "Dernier envoi",
+  "base.telemetry_next_send": "Prochain envoi planifié (2-7j)",
+  "base.telemetry_last_error": "Dernière erreur :",
+  "base.telemetry_sending": "Envoi en cours...",
+  "base.telemetry_send_cooldown": "Déjà envoyé (en attente)",
+  "base.telemetry_send_now": "Envoyer les statistiques maintenant",
+  "base.telemetry_hide_preview": "Masquer les données (JSON)",
+  "base.telemetry_show_preview": "Voir les données envoyées (JSON)"
 }

@@ -1,130 +1,193 @@
-<div class="container-fluid px-2 px-md-4 py-3">
-    <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
-        <div>
-            <h1 class="h4 fw-bold mb-1">{{ t('base.config_melodi_hub', 'Configuration MELODI Hub') }}</h1>
-            <p class="text-muted small mb-0">{{ t('base.config_melodi_hub_desc', 'Configurez l\'URL du serveur Hub et votre clé API pour synchroniser les modules et mises à jour.') }}</p>
-        </div>
-        <a href="/admin/base/update" class="ds-btn ds-btn-secondary w-100 w-sm-auto text-center">
-            ← {{ t('base.retour', 'Retour') }}
-        </a>
-    </div>
-
-    <div class="row g-3">
-        <!-- URL du Serveur Hub -->
-        <div class="col-12 col-lg-6">
-            <div class="ds-card h-100">
-                <div class="ds-card-header">
-                    <h2 class="h6 fw-bold mb-0">🌐 {{ t('base.serveur_hub', 'Serveur Hub') }}</h2>
-                </div>
-                <div class="ds-card-body">
-                    <form id="hub-url-form" class="d-flex flex-column gap-3">
-                        <div>
-                            <label for="hub_url" class="form-label fw-semibold small">{{ t('base.url_serveur_hub', 'URL du serveur Hub') }}</label>
-                            <input type="url" id="hub_url" name="hub_url" class="ds-input w-100" value="{{ hub_url|default('https://melodi.byt3lab.com') }}" placeholder="https://melodi.byt3lab.com" required>
-                        </div>
-                        <div id="hub-url-feedback" class="small" style="display:none;"></div>
-                        <button type="submit" id="btn-save-hub-url" class="ds-btn ds-btn-primary w-100 w-sm-auto">
-                            {{ t('base.enregistrer_tester_hub', 'Enregistrer & Tester la connexion') }}
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <!-- Clé API & Jeton JWT -->
-        <div class="col-12 col-lg-6">
-            <div class="ds-card h-100">
-                <div class="ds-card-header d-flex justify-content-between align-items-center">
-                    <h2 class="h6 fw-bold mb-0">🔑 {{ t('base.authentification_hub', 'Authentification Hub (API Key / JWT)') }}</h2>
-                    <span id="jwt-status-badge" class="badge {{ 'bg-success-subtle text-success-emphasis' if has_jwt else 'bg-secondary-subtle text-secondary-emphasis' }}">
-                        {{ t('base.jwt_actif', 'JWT Actif') if has_jwt else t('base.jwt_non_configure', 'Non configuré') }}
-                    </span>
-                </div>
-                <div class="ds-card-body">
-                    <form id="hub-token-form" class="d-flex flex-column gap-3">
-                        <div>
-                            <label for="hub_api_key" class="form-label fw-semibold small">{{ t('base.cle_api_hub', 'Clé API Hub') }}</label>
-                            <input type="text" id="hub_api_key" name="api_key" class="ds-input w-100" value="{{ api_key|default('') }}" placeholder="hub_api_sec_..." required>
-                        </div>
-                        <div id="hub-token-feedback" class="small" style="display:none;"></div>
-                        <button type="submit" id="btn-gen-jwt" class="ds-btn ds-btn-primary w-100 w-sm-auto">
-                            {{ t('base.generer_jeton_jwt', 'Générer le jeton JWT') }}
-                        </button>
-                    </form>
-                </div>
-            </div>
+<div
+    id="hub-settings-app"
+    class="container-fluid px-2 px-md-4 py-3"
+    data-hub-url="{{ hub_url|default('https://melodi.byt3lab.com') }}"
+    data-api-key="{{ api_key|default('') }}"
+    data-has-jwt="{{ 'true' if has_jwt else 'false' }}"
+>
+    <!-- Skeleton loader initial (Mobile-First, Zero FOUC) -->
+    <div class="ds-card p-3 p-md-4 mb-3">
+        <div class="ds-skeleton-line mb-3" style="width: 220px; height: 26px;"></div>
+        <div class="row g-3">
+            <div class="col-12 col-lg-6"><div class="ds-skeleton-card" style="height: 170px;"></div></div>
+            <div class="col-12 col-lg-6"><div class="ds-skeleton-card" style="height: 170px;"></div></div>
+            <div class="col-12"><div class="ds-skeleton-card" style="height: 210px;"></div></div>
         </div>
     </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const showFeedback = (el, msg, isSuccess) => {
-        if (!el) return;
-        el.textContent = msg;
-        el.className = 'small p-2 rounded ' + (isSuccess ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis');
-        el.style.display = 'block';
-    };
+<template id="tpl-hub-settings">
+    <div class="container-fluid px-0">
+        <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
+            <div>
+                <h1 class="h4 fw-bold mb-1">{{ t('base.config_melodi_hub', 'Configuration MELODI Hub') }}</h1>
+                <p class="text-muted small mb-0">{{ t('base.config_melodi_hub_desc', "Configurez l'URL du serveur Hub, votre clé API et la télémétrie anonymisée.") }}</p>
+            </div>
+            <a href="/admin/base/update" class="ds-btn ds-btn-secondary w-100 w-sm-auto text-center">
+                ← {{ t('base.retour', 'Retour') }}
+            </a>
+        </div>
 
-    const urlForm = document.getElementById('hub-url-form');
-    const urlFeedback = document.getElementById('hub-url-feedback');
-    if (urlForm) {
-        urlForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const hubUrl = document.getElementById('hub_url').value.trim();
-            const btn = document.getElementById('btn-save-hub-url');
-            btn.disabled = true;
-            try {
-                const res = await fetch('/api/admin/base/hub/config', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ hub_url: hubUrl })
-                });
-                const data = await res.json();
-                if (res.ok && !data.connection_error) {
-                    showFeedback(urlFeedback, data.message || 'Serveur Hub enregistré.', true);
-                } else {
-                    showFeedback(urlFeedback, (data.message || data.error || 'Erreur') + (data.connection_error ? ' (' + data.connection_error + ')' : ''), false);
-                }
-            } catch (err) {
-                showFeedback(urlFeedback, 'Erreur réseau lors de l\'enregistrement.', false);
-            } finally {
-                btn.disabled = false;
-            }
-        });
-    }
+        <div class="row g-3">
+            <!-- URL du Serveur Hub -->
+            <div class="col-12 col-lg-6">
+                <div class="ds-card h-100">
+                    <div class="ds-card-header d-flex align-items-center gap-2">
+                        <img src="{{ _url('icons', {'name': 'public', 'fill': '#4f46e5'}) }}" alt="" style="width: 18px; height: 18px;" />
+                        <h2 class="h6 fw-bold mb-0">{{ t('base.serveur_hub', 'Serveur Hub') }}</h2>
+                    </div>
+                    <div class="ds-card-body">
+                        <form class="d-flex flex-column gap-3" @submit.prevent="saveHubUrl">
+                            <div>
+                                <label for="hub_url" class="form-label fw-semibold small">{{ t('base.url_serveur_hub', 'URL du serveur Hub') }}</label>
+                                <input type="url" id="hub_url" v-model="hubUrl" class="ds-input w-100" placeholder="https://melodi.byt3lab.com" required />
+                            </div>
+                            <div v-if="urlFeedback" class="small p-2 rounded" :class="urlFeedbackOk ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis'">
+                                [[ urlFeedback ]]
+                            </div>
+                            <button type="submit" class="ds-btn ds-btn-primary w-100 w-sm-auto" :disabled="savingUrl">
+                                {{ t('base.enregistrer_tester_hub', 'Enregistrer & Tester la connexion') }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
 
-    const tokenForm = document.getElementById('hub-token-form');
-    const tokenFeedback = document.getElementById('hub-token-feedback');
-    const badge = document.getElementById('jwt-status-badge');
-    if (tokenForm) {
-        tokenForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const apiKey = document.getElementById('hub_api_key').value.trim();
-            const btn = document.getElementById('btn-gen-jwt');
-            btn.disabled = true;
-            try {
-                const res = await fetch('/api/admin/base/hub/generate-token', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ api_key: apiKey })
-                });
-                const data = await res.json();
-                if (res.ok && data.status === 'success') {
-                    showFeedback(tokenFeedback, data.message || 'Jeton JWT généré avec succès.', true);
-                    if (badge) {
-                        badge.className = 'badge bg-success-subtle text-success-emphasis';
-                        badge.textContent = 'JWT Actif';
-                    }
-                } else {
-                    showFeedback(tokenFeedback, data.error || 'Échec de la génération du jeton JWT.', false);
-                }
-            } catch (err) {
-                showFeedback(tokenFeedback, 'Erreur réseau lors de la génération du jeton.', false);
-            } finally {
-                btn.disabled = false;
-            }
-        });
-    }
-});
-</script>
+            <!-- Clé API & Jeton JWT -->
+            <div class="col-12 col-lg-6">
+                <div class="ds-card h-100">
+                    <div class="ds-card-header d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="{{ _url('icons', {'name': 'key', 'fill': '#4f46e5'}) }}" alt="" style="width: 18px; height: 18px;" />
+                            <h2 class="h6 fw-bold mb-0">{{ t('base.authentification_hub', 'Authentification Hub (API Key / JWT)') }}</h2>
+                        </div>
+                        <span class="ds-badge" :class="hasJwt ? 'ds-badge-success' : 'ds-badge-secondary'">
+                            [[ hasJwt ? "{{ t('base.jwt_actif', 'JWT Actif') }}" : "{{ t('base.jwt_non_configure', 'Non configuré') }}" ]]
+                        </span>
+                    </div>
+                    <div class="ds-card-body">
+                        <form class="d-flex flex-column gap-3" @submit.prevent="generateJwtToken">
+                            <div>
+                                <label for="hub_api_key" class="form-label fw-semibold small">{{ t('base.cle_api_hub', 'Clé API Hub') }}</label>
+                                <input type="text" id="hub_api_key" v-model="apiKey" class="ds-input w-100" placeholder="hub_api_sec_..." required />
+                            </div>
+                            <div v-if="tokenFeedback" class="small p-2 rounded" :class="tokenFeedbackOk ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis'">
+                                [[ tokenFeedback ]]
+                            </div>
+                            <button type="submit" class="ds-btn ds-btn-primary w-100 w-sm-auto" :disabled="generatingJwt">
+                                {{ t('base.generer_jeton_jwt', 'Générer le jeton JWT') }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Télémétrie & Amélioration de MELODI ERP -->
+            <div class="col-12">
+                <div class="ds-card">
+                    <div class="ds-card-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="{{ _url('icons', {'name': 'analytics', 'fill': '#0ea5e9'}) }}" alt="" style="width: 18px; height: 18px;" />
+                            <h2 class="h6 fw-bold mb-0">{{ t('base.telemetry_title', 'Télémétrie anonymisée & Amélioration de MELODI') }}</h2>
+                        </div>
+                        <span class="ds-badge" :class="telemetryStatus.enabled ? 'ds-badge-success' : 'ds-badge-secondary'">
+                            [[ telemetryStatus.enabled ? "{{ t('base.telemetry_status_on', 'Activée') }}" : "{{ t('base.telemetry_status_off', 'Désactivée') }}" ]]
+                        </span>
+                    </div>
+
+                    <div class="ds-card-body">
+                        <div v-if="telemetryLoading" class="d-flex flex-column gap-2">
+                            <div class="ds-skeleton-line" style="height: 20px; width: 70%;"></div>
+                            <div class="ds-skeleton-line" style="height: 40px; width: 100%;"></div>
+                        </div>
+
+                        <div v-else class="d-flex flex-column gap-3">
+                            <p class="small text-muted mb-0">
+                                {{ t('base.telemetry_desc', "Aidez-nous à améliorer MELODI ERP en partageant périodiquement (tous les 2 à 7 jours de façon aléatoire) des statistiques techniques strictement anonymisées : version du Core, modules installés/actifs, OS, Python et PostgreSQL. Aucune donnée métier ou personnelle n'est transmise.") }}
+                            </p>
+
+                            <!-- Opt-out Switch -->
+                            <div class="d-flex align-items-center justify-content-between p-3 rounded" style="background: var(--ds-color-bg-subtle, #f8fafc); border: 1px solid var(--ds-color-border, #e2e8f0);">
+                                <div>
+                                    <div class="fw-semibold small">{{ t('base.telemetry_toggle_label', 'Partager des statistiques techniques anonymisées avec MELODI Hub') }}</div>
+                                    <div class="small text-muted">{{ t('base.telemetry_toggle_hint', 'Désactivable à tout moment sans impact sur le fonctionnement de votre ERP.') }}</div>
+                                </div>
+                                <div class="form-check form-switch m-0 ms-3">
+                                    <input
+                                        class="form-check-input"
+                                        type="checkbox"
+                                        role="switch"
+                                        id="telemetry-switch"
+                                        :checked="telemetryStatus.enabled"
+                                        :disabled="telemetrySaving"
+                                        @change="toggleTelemetry"
+                                        style="width: 2.75rem; height: 1.4rem; cursor: pointer;"
+                                    />
+                                </div>
+                            </div>
+
+                            <!-- Metadata Summary -->
+                            <div class="row g-2 small">
+                                <div class="col-12 col-md-4">
+                                    <div class="p-2 rounded" style="border: 1px solid var(--ds-color-border, #e2e8f0);">
+                                        <div class="text-muted">{{ t('base.telemetry_instance_id', "Identifiant anonyme de l'instance") }}</div>
+                                        <code class="d-block text-truncate mt-1">[[ telemetryStatus.instance_uuid || '—' ]]</code>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <div class="p-2 rounded" style="border: 1px solid var(--ds-color-border, #e2e8f0);">
+                                        <div class="text-muted">{{ t('base.telemetry_last_sent', 'Dernier envoi') }}</div>
+                                        <div class="fw-semibold mt-1">[[ formatDate(telemetryStatus.last_sent_at) ]]</div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <div class="p-2 rounded" style="border: 1px solid var(--ds-color-border, #e2e8f0);">
+                                        <div class="text-muted">{{ t('base.telemetry_next_send', 'Prochain envoi planifié (2-7j)') }}</div>
+                                        <div class="fw-semibold mt-1">[[ telemetryStatus.enabled ? formatDate(telemetryStatus.next_send_at) : '—' ]]</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div v-if="telemetryStatus.blocked_reason" class="small p-2 rounded bg-info-subtle text-info-emphasis">
+                                [[ telemetryStatus.blocked_reason ]]
+                            </div>
+
+                            <div v-if="telemetryStatus.last_status === 'error' && telemetryStatus.last_error" class="small p-2 rounded bg-warning-subtle text-warning-emphasis">
+                                {{ t('base.telemetry_last_error', 'Dernière erreur :') }} [[ telemetryStatus.last_error ]]
+                            </div>
+
+                            <div v-if="telemetryFeedback" class="small p-2 rounded" :class="telemetryFeedbackOk ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis'">
+                                [[ telemetryFeedback ]]
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="d-flex flex-column flex-sm-row gap-2">
+                                <button
+                                    type="button"
+                                    class="ds-btn ds-btn-primary w-100 w-sm-auto"
+                                    :disabled="telemetrySending || !telemetryStatus.can_send_now"
+                                    :title="telemetryStatus.cooldown_reason || ''"
+                                    @click="sendTelemetryNow"
+                                >
+                                    <img src="{{ _url('icons', {'name': 'send', 'fill': 'white'}) }}" alt="" style="width: 16px; height: 16px;" />
+                                    <span>[[ telemetrySending ? "{{ t('base.telemetry_sending', 'Envoi en cours...') }}" : (!telemetryStatus.can_send_now ? "{{ t('base.telemetry_send_cooldown', 'Déjà envoyé (en attente)') }}" : "{{ t('base.telemetry_send_now', 'Envoyer les statistiques maintenant') }}") ]]</span>
+                                </button>
+                                <button type="button" class="ds-btn ds-btn-outline w-100 w-sm-auto" @click="togglePreview">
+                                    <img src="{{ _url('icons', {'name': 'visibility'}) }}" alt="" style="width: 16px; height: 16px;" />
+                                    <span>[[ telemetryShowPreview ? "{{ t('base.telemetry_hide_preview', 'Masquer les données (JSON)') }}" : "{{ t('base.telemetry_show_preview', 'Voir les données envoyées (JSON)') }}" ]]</span>
+                                </button>
+                            </div>
+
+                            <!-- Transparent JSON Payload Preview -->
+                            <div v-if="telemetryShowPreview" class="mt-2">
+                                <pre class="p-3 rounded small mb-0" style="background: var(--ds-color-bg-inverse, #0f172a); color: var(--ds-color-text-inverse, #e2e8f0); max-height: 320px; overflow: auto;">[[ formattedPreview ]]</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<script type="module" src="{{ _url('static', {'module': 'base', 'path': ['js', 'hub_settings.js']}) }}"></script>

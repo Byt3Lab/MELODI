@@ -1777,5 +1777,20 @@
   "base.redemarrage_automatique_en_cours": "Automatically restarting the server to apply your configuration...",
   "base.redemarrage_automatique_erp_en_cours": "Automatically restarting to activate all modules...",
   "base.polling_redemarrage_auto": "Automatic restart in progress (attempt [attempts])...",
-  "base.local_redemarrage_auto": "The local SQLite database has been generated. Automatically restarting the server..."
+  "base.local_redemarrage_auto": "The local SQLite database has been generated. Automatically restarting the server...",
+  "base.telemetry_title": "Anonymized Telemetry & MELODI Improvement",
+  "base.telemetry_status_on": "Enabled",
+  "base.telemetry_status_off": "Disabled",
+  "base.telemetry_desc": "Help us improve MELODI ERP by periodically sharing (randomly every 2 to 7 days) strictly anonymized technical statistics: Core version, installed/active modules, OS, Python and PostgreSQL. No business or personal data is ever transmitted.",
+  "base.telemetry_toggle_label": "Share anonymized technical statistics with MELODI Hub",
+  "base.telemetry_toggle_hint": "Can be disabled at any time without affecting your ERP.",
+  "base.telemetry_instance_id": "Anonymous instance identifier",
+  "base.telemetry_last_sent": "Last sent",
+  "base.telemetry_next_send": "Next scheduled report (2-7d)",
+  "base.telemetry_last_error": "Last error:",
+  "base.telemetry_sending": "Sending...",
+  "base.telemetry_send_cooldown": "Already sent (waiting)",
+  "base.telemetry_send_now": "Send statistics now",
+  "base.telemetry_hide_preview": "Hide data (JSON)",
+  "base.telemetry_show_preview": "Preview sent data (JSON)"
 }

@@ -204,4 +204,62 @@ class BaseHubAPIController:
             return response.render_json(result, status_code=200)
         return response.render_json(result, status_code=400)
 
+    @staticmethod
+    async def get_telemetry_status_api(request: Request, response: Response):
+        from base.services.telemetry_service import TelemetryService
+        service = TelemetryService(request.module)
+        status = await service.get_status()
+        preview = await service.collect_payload()
+        return response.render_json({
+            "success": True,
+            "data": {
+                "status": status,
+                "preview": preview,
+            },
+        })
+
+    @staticmethod
+    async def toggle_telemetry_api(request: Request, response: Response):
+        from base.services.telemetry_service import TelemetryService
+        body = request.json or {}
+        form = request.form or {}
+        raw_enabled = body.get("enabled") if "enabled" in body else form.get("enabled")
+        if isinstance(raw_enabled, bool):
+            enabled = raw_enabled
+        else:
+            enabled = str(raw_enabled).strip().lower() in ("true", "1", "yes", "on")
+
+        service = TelemetryService(request.module)
+        await service.set_enabled(enabled)
+        status = await service.get_status()
+        return response.render_json({
+            "success": True,
+            "message": (
+                "Télémétrie anonymisée activée."
+                if enabled
+                else "Télémétrie anonymisée désactivée."
+            ),
+            "data": status,
+        })
+
+    @staticmethod
+    async def send_telemetry_now_api(request: Request, response: Response):
+        from base.services.telemetry_service import TelemetryService
+        service = TelemetryService(request.module)
+        result = await service.send_report(force=True)
+        status = await service.get_status()
+        if result.get("status") == "success":
+            return response.render_json({
+                "success": True,
+                "message": result.get("message"),
+                "data": status,
+            }, status_code=200)
+        st = result.get("status")
+        code = 403 if st == "blocked" else (429 if st == "cooldown" else 400)
+        return response.render_json({
+            "success": False,
+            "error": result.get("error") or result.get("message") or "Échec de l'envoi télémétrique.",
+            "data": status,
+        }, status_code=code)
+
 __all__ = ["BaseHubAPIController"]

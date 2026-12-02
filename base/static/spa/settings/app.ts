@@ -124,6 +124,10 @@ function startSettingsApp() {
                   <img :src="icon('schedule', '#475569')" class="nav-icon" alt="" />
                   <span>Tâches Asynchrones</span>
                 </a>
+                <a href="/admin/base/settings/hub" class="ds-sidebar-item">
+                  <img :src="icon('hub', '#475569')" class="nav-icon" alt="" />
+                  <span>MELODI Hub & Télémétrie</span>
+                </a>
               </div>
 
             </div>
