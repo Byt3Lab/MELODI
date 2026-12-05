@@ -14,7 +14,7 @@ from base.controllers.web import (
 )
 
 from base.controllers.api import (
-    AuthAPIController, ModulesAPIController, SystemAPIController, BaseEntitiesAPIController, LanguagesAPIController, UsersAPIController, SettingsAPIController, ThemesAPIController
+    AuthAPIController, ModulesAPIController, SystemAPIController, BaseEntitiesAPIController, LanguagesAPIController, UsersAPIController, SettingsAPIController, ThemesAPIController, SpotlightAPIController
 )
 from base.controllers.api.hub import BaseHubAPIController
 
@@ -111,6 +111,7 @@ class Base(ApplicationModule):
         self._register_actions()
         self._register_default_cache_services()
         self._register_default_task_services()
+        self._register_default_spotlight_items()
         self._register_public_routes()
         self._register_admin_routes()
         self._register_api_routes()
@@ -223,6 +224,342 @@ class Base(ApplicationModule):
             backend_type="taskiq"
         )
 
+    def _register_default_spotlight_items(self):
+        """Enregistre les commandes et providers Spotlight natifs du module base."""
+        from base.services.spotlight_registry import SpotlightRegistry
+        registry = SpotlightRegistry.get_instance(self.app)
+
+        registry.register_commands(
+            [
+                {
+                    "id": "base:clear_cache",
+                    "title": "Vider le cache système",
+                    "title_key": "base.cmdk_clear_cache_title",
+                    "subtitle": "Invalide le cache actif (RAM / Redis)",
+                    "subtitle_key": "base.cmdk_clear_cache_subtitle",
+                    "icon": "cleaning_services",
+                    "mode": ">",
+                    "category": "Système",
+                    "category_key": "base.cmdk_cat_system",
+                    "keywords": ["cache", "vider", "clear", "flush", "memoire", "redis"],
+                    "action_type": "api_post",
+                    "url": "/api/base/settings/cache/clear",
+                    "confirm_message": "Voulez-vous vraiment vider le cache système ?",
+                    "confirm_message_key": "base.cmdk_clear_cache_confirm",
+                    "required_permission": "base.settings:write",
+                    "priority": 75,
+                },
+                {
+                    "id": "base:go_dashboard",
+                    "title": "Tableau de bord",
+                    "title_key": "base.cmdk_go_dashboard_title",
+                    "subtitle": "Vue d'ensemble de l'administration",
+                    "subtitle_key": "base.cmdk_go_dashboard_subtitle",
+                    "icon": "dashboard",
+                    "mode": "/",
+                    "category": "Navigation",
+                    "category_key": "base.cmdk_group_nav",
+                    "keywords": ["accueil", "dashboard", "home", "admin"],
+                    "action_type": "navigate",
+                    "url": "/admin",
+                    "shortcut": "G D",
+                    "priority": 95,
+                },
+                {
+                    "id": "base:go_modules",
+                    "title": "Gestion des modules",
+                    "title_key": "base.cmdk_go_modules_title",
+                    "subtitle": "Activer, désactiver ou installer des modules",
+                    "subtitle_key": "base.cmdk_go_modules_subtitle",
+                    "icon": "extension",
+                    "mode": "/",
+                    "category": "Navigation",
+                    "category_key": "base.cmdk_group_nav",
+                    "keywords": ["modules", "plugins", "extensions", "hub", "store"],
+                    "action_type": "navigate",
+                    "url": "/admin/base/modules",
+                    "required_permission": "base.modules:read",
+                    "shortcut": "G M",
+                    "priority": 90,
+                },
+                {
+                    "id": "base:go_users",
+                    "title": "Utilisateurs & Rôles",
+                    "title_key": "base.cmdk_go_users_title",
+                    "subtitle": "Gérer les comptes, rôles et permissions RBAC",
+                    "subtitle_key": "base.cmdk_go_users_subtitle",
+                    "icon": "group",
+                    "mode": "/",
+                    "category": "Navigation",
+                    "category_key": "base.cmdk_group_nav",
+                    "keywords": ["utilisateurs", "users", "roles", "permissions", "rbac"],
+                    "action_type": "navigate",
+                    "url": "/admin/base/users",
+                    "required_permission": "base.users:read",
+                    "shortcut": "G U",
+                    "priority": 88,
+                },
+                {
+                    "id": "base:go_settings",
+                    "title": "Paramètres généraux",
+                    "title_key": "base.cmdk_go_settings_title",
+                    "subtitle": "Configuration de l'instance et de l'organisation",
+                    "subtitle_key": "base.cmdk_go_settings_subtitle",
+                    "icon": "settings",
+                    "mode": "/",
+                    "category": "Navigation",
+                    "category_key": "base.cmdk_group_nav",
+                    "keywords": ["parametres", "settings", "config", "configuration"],
+                    "action_type": "navigate",
+                    "url": "/admin/base/settings",
+                    "required_permission": "base.settings:read",
+                    "shortcut": "G S",
+                    "priority": 85,
+                },
+                {
+                    "id": "base:go_appearance",
+                    "title": "Apparence, Thèmes & Langues",
+                    "title_key": "base.cmdk_go_appearance_title",
+                    "subtitle": "Personnaliser le thème et la langue de l'ERP",
+                    "subtitle_key": "base.cmdk_go_appearance_subtitle",
+                    "icon": "palette",
+                    "mode": "/",
+                    "category": "Navigation",
+                    "category_key": "base.cmdk_group_nav",
+                    "keywords": ["apparence", "appearance", "themes", "langues", "design"],
+                    "action_type": "navigate",
+                    "url": "/admin/base/appearance",
+                    "required_permission": "base.settings:read",
+                    "priority": 80,
+                },
+                {
+                    "id": "base:subpage_themes",
+                    "title": "Changer de thème",
+                    "title_key": "base.changer_de_theme",
+                    "subtitle": "MELODI, Clair ou Sombre",
+                    "subtitle_key": "base.cmdk_subpage_themes_subtitle",
+                    "icon": "palette",
+                    "mode": ">",
+                    "category": "Apparence",
+                    "category_key": "base.cmdk_cat_appearance",
+                    "keywords": ["theme", "dark", "sombre", "clair", "light", "melodi", "apparence"],
+                    "action_type": "subpage",
+                    "priority": 92,
+                    "children": [
+                        {
+                            "id": "base:theme_melodi",
+                            "title": "Thème MELODI (Par défaut)",
+                            "title_key": "base.cmdk_theme_melodi",
+                            "subtitle": "Identité officielle bleu marine",
+                            "subtitle_key": "base.cmdk_theme_melodi_desc",
+                            "icon": "palette",
+                            "mode": ">",
+                            "action_type": "js_event",
+                            "event_name": "melodi:set-theme",
+                            "event_detail": {"theme": "melodi"},
+                            "priority": 90,
+                        },
+                        {
+                            "id": "base:theme_light",
+                            "title": "Thème Clair",
+                            "title_key": "base.cmdk_theme_light",
+                            "subtitle": "Surface lumineuse haute lisibilité",
+                            "subtitle_key": "base.cmdk_theme_light_desc",
+                            "icon": "light_mode",
+                            "mode": ">",
+                            "action_type": "js_event",
+                            "event_name": "melodi:set-theme",
+                            "event_detail": {"theme": "light"},
+                            "priority": 80,
+                        },
+                        {
+                            "id": "base:theme_dark",
+                            "title": "Thème Sombre",
+                            "title_key": "base.cmdk_theme_dark",
+                            "subtitle": "Ardoise sombre avec élévation douce",
+                            "subtitle_key": "base.cmdk_theme_dark_desc",
+                            "icon": "dark_mode",
+                            "mode": ">",
+                            "action_type": "js_event",
+                            "event_name": "melodi:set-theme",
+                            "event_detail": {"theme": "dark"},
+                            "priority": 85,
+                        },
+                    ],
+                },
+                {
+                    "id": "base:subpage_languages",
+                    "title": "Changer de langue",
+                    "title_key": "base.changer_de_langue",
+                    "subtitle": "Basculer l'interface en Français ou Anglais",
+                    "subtitle_key": "base.cmdk_subpage_langs_subtitle",
+                    "icon": "language",
+                    "mode": ">",
+                    "category": "Apparence",
+                    "category_key": "base.cmdk_cat_appearance",
+                    "keywords": ["langue", "language", "francais", "english", "fr", "en", "i18n"],
+                    "action_type": "subpage",
+                    "priority": 82,
+                    "children": [
+                        {
+                            "id": "base:lang_fr",
+                            "title": "Français (FR)",
+                            "subtitle": "Passer l'interface en français",
+                            "icon": "language",
+                            "mode": ">",
+                            "action_type": "navigate",
+                            "url": "/set-language?lang=fr&redirect=/admin",
+                            "priority": 90,
+                        },
+                        {
+                            "id": "base:lang_en",
+                            "title": "English (EN)",
+                            "subtitle": "Switch interface to English",
+                            "icon": "language",
+                            "mode": ">",
+                            "action_type": "navigate",
+                            "url": "/set-language?lang=en&redirect=/admin",
+                            "priority": 85,
+                        },
+                    ],
+                },
+            ],
+            module_name="base",
+        )
+
+        registry.register_provider(
+            {
+                "id": "base:query_user",
+                "module": "base",
+                "filter_name": "user",
+                "label": "Utilisateurs",
+                "label_key": "base.cmdk_prov_users_label",
+                "description": "Rechercher un compte utilisateur par nom ou email",
+                "description_key": "base.cmdk_prov_users_desc",
+                "icon": "person",
+                "placeholder": "Nom d'utilisateur ou email...",
+                "placeholder_key": "base.cmdk_prov_users_placeholder",
+                "required_permission": "base.users:read",
+                "see_all_url_template": "/admin/base/users",
+                "see_all_label": "Ouvrir la gestion des utilisateurs",
+                "see_all_label_key": "base.cmdk_prov_users_see_all",
+                "handler": self._spotlight_query_users,
+                "priority": 90,
+            },
+            module_name="base",
+        )
+        registry.register_provider(
+            {
+                "id": "base:query_module",
+                "module": "base",
+                "filter_name": "module",
+                "label": "Modules",
+                "label_key": "base.cmdk_prov_modules_label",
+                "description": "Rechercher un module installé dans l'ERP",
+                "description_key": "base.cmdk_prov_modules_desc",
+                "icon": "extension",
+                "placeholder": "Nom ou description du module...",
+                "placeholder_key": "base.cmdk_prov_modules_placeholder",
+                "required_permission": "base.modules:read",
+                "see_all_url_template": "/admin/base/modules",
+                "see_all_label": "Ouvrir la gestion des modules",
+                "see_all_label_key": "base.cmdk_prov_modules_see_all",
+                "handler": self._spotlight_query_modules,
+                "priority": 85,
+            },
+            module_name="base",
+        )
+
+    async def _spotlight_query_users(self, query: str, user: dict, context: dict) -> list[dict]:
+        """Handler Spotlight `query:base.user <terme>`."""
+        from base.repositories.user_repository import UserRepository
+        repo = UserRepository(self)
+        q = (query or "").strip()
+        lang = context.get("lang")
+        users = await (repo.search_users(q, limit=8) if q else repo.get_all_users(limit=6))
+        results: list[dict] = []
+        active_lbl = self.t("base.actif", "Actif", lang=lang)
+        inactive_lbl = self.t("base.inactif", "Inactif", lang=lang)
+        for u in users or []:
+            full_name = f"{getattr(u, 'first_name', '') or ''} {getattr(u, 'last_name', '') or ''}".strip()
+            email = getattr(u, "email", None) or ""
+            subtitle_parts = [p for p in (full_name, email) if p]
+            results.append({
+                "id": f"base:user:{u.user_id}",
+                "title": u.username,
+                "subtitle": " · ".join(subtitle_parts) or (active_lbl if getattr(u, "is_active", True) else inactive_lbl),
+                "badge": "base.user",
+                "icon": "person",
+                "action_type": "navigate",
+                "url": f"/admin/base/users#/detail/{u.user_id}",
+                "priority": 90,
+            })
+        return results
+
+    async def _spotlight_query_modules(self, query: str, user: dict, context: dict) -> list[dict]:
+        """Handler Spotlight `query:base.module <terme>` (en mémoire, 0 requête SQL)."""
+        q = (query or "").strip().lower()
+        modules_map = getattr(getattr(self.app, "module_manager", None), "modules", None) or {}
+        results: list[dict] = []
+        for mod_name, mod_obj in modules_map.items():
+            infos = getattr(mod_obj, "infos", None) or {}
+            title = str(infos.get("title") or infos.get("name") or mod_name)
+            desc = str(infos.get("description") or "")
+            hay = f"{mod_name} {title} {desc}".lower()
+            if q and q not in hay:
+                continue
+            results.append({
+                "id": f"base:module:{mod_name}",
+                "title": title,
+                "subtitle": desc or mod_name,
+                "badge": mod_name,
+                "icon": "extension",
+                "action_type": "navigate",
+                "url": f"/admin/base/modules#/detail/{mod_name}",
+                "priority": 85 if mod_name.lower().startswith(q) else 75,
+            })
+            if len(results) >= 10:
+                break
+        return results
+
+    async def action_register_spotlight_command(self, payload: dict) -> dict:
+        """Action hook : enregistre une commande Spotlight pour un module tiers."""
+        from base.services.spotlight_registry import SpotlightRegistry
+        if not isinstance(payload, dict):
+            return {"success": False, "error": "Payload dictionnaire requis"}
+        registry = SpotlightRegistry.get_instance(self.app)
+        cmd = registry.register_command(payload, module_name=payload.get("module") or "external")
+        return {"success": True, "id": cmd.id}
+
+    async def action_register_spotlight_commands(self, payload: dict) -> dict:
+        """Action hook : enregistre plusieurs commandes Spotlight pour un module tiers."""
+        from base.services.spotlight_registry import SpotlightRegistry
+        if not isinstance(payload, dict):
+            return {"success": False, "error": "Payload dictionnaire requis"}
+        registry = SpotlightRegistry.get_instance(self.app)
+        count = registry.register_commands(
+            payload.get("commands") or [],
+            module_name=payload.get("module") or "external",
+        )
+        return {"success": True, "count": count}
+
+    async def action_register_spotlight_provider(self, payload: dict) -> dict:
+        """Action hook : enregistre un fournisseur de recherche dynamique Spotlight."""
+        from base.services.spotlight_registry import SpotlightRegistry
+        if not isinstance(payload, dict):
+            return {"success": False, "error": "Payload dictionnaire requis"}
+        registry = SpotlightRegistry.get_instance(self.app)
+        prov = registry.register_provider(payload, module_name=payload.get("module") or "external")
+        return {"success": True, "id": prov.id}
+
+    async def action_unregister_spotlight_module(self, payload: dict) -> dict:
+        """Action hook : retire toutes les commandes et providers d'un module."""
+        from base.services.spotlight_registry import SpotlightRegistry
+        module_name = payload.get("module") if isinstance(payload, dict) else str(payload or "")
+        registry = SpotlightRegistry.get_instance(self.app)
+        removed = registry.unregister_module(module_name)
+        return {"success": True, "removed": removed}
+
     def _register_actions(self):
         """Fonction interne d'initialisation : enregistrement des hooks et actions."""
         self.add_action("sync_permissions", self.action_sync_permissions)
@@ -254,6 +591,10 @@ class Base(ApplicationModule):
         self.add_action("supervisor_toggle_module", self.action_supervisor_toggle_module)
         self.add_action("supervisor_update_core", self.action_supervisor_update_core)
         self.add_action("supervisor_install_language", self.action_supervisor_install_language)
+        self.add_action("register_spotlight_command", self.action_register_spotlight_command)
+        self.add_action("register_spotlight_commands", self.action_register_spotlight_commands)
+        self.add_action("register_spotlight_provider", self.action_register_spotlight_provider)
+        self.add_action("unregister_spotlight_module", self.action_unregister_spotlight_module)
         self.add_action("supervisor_delete_language", self.action_supervisor_delete_language)
         self.add_action("supervisor_restart", self.action_supervisor_restart)
         self.add_action("supervisor_soft_reload", self.action_supervisor_soft_reload)
@@ -322,6 +663,8 @@ class Base(ApplicationModule):
         self.api_router.add_route("/settings/upload-favicon", SettingsAPIController.upload_favicon, methods=["POST"])
         self.api_router.add_route("/settings/services", SettingsAPIController.get_services_status, methods=["GET"])
         self.api_router.add_route("/settings/cache/clear", SettingsAPIController.clear_cache, methods=["POST"])
+        self.api_router.add_route("/spotlight/catalog", SpotlightAPIController.get_catalog, methods=["GET"])
+        self.api_router.add_route("/spotlight/query", SpotlightAPIController.query, methods=["GET"])
         self.api_router.add_route("/settings/cache/stats", SettingsAPIController.get_cache_stats, methods=["GET"])
         self.api_router.add_route("/settings/web-sites", SettingsAPIController.get_web_sites, methods=["GET"])
         self.api_router.add_route("/settings/web-sites/set-active", SettingsAPIController.set_active_web_site, methods=["POST"])
@@ -1427,7 +1770,8 @@ class Base(ApplicationModule):
             title="Aperçu général du système",
             component=self.render_widget_template("dashboard"),
             dimensions={"w": 4, "h": 2},
-            priority=100
+            priority=100,
+            required_permission=["base.users:read", "base.roles:read", "base.modules:read"]
         )
         self.register_statusbar_item(component=self.render_widget_template("ws_status"), priority=100)
 
@@ -1442,9 +1786,10 @@ class Base(ApplicationModule):
                 label="Applications Locales",
                 icon="name=apps&fill=white",
                 priority=90,
+                required_permission="base.modules:read",
                 children=[
-                    {"label": "Modules locaux", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin"},
-                    {"label": "Installer depuis le Central", "icon": "name=cloud_download&fill=white", "url": "/admin/base/modules#/install", "required_role": "admin"},
+                    {"label": "Modules locaux", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_permission": "base.modules:read"},
+                    {"label": "Installer depuis le Central", "icon": "name=cloud_download&fill=white", "url": "/admin/base/modules#/install", "required_permission": "base.modules:write"},
                 ]
             )
 
@@ -1454,8 +1799,8 @@ class Base(ApplicationModule):
                 priority=80,
                 children=[
                     {"label": "Utilisateurs du terminal", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read"},
-                    {"label": "Paramètres locaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
-                    {"label": "Apparence & Thèmes", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:write"},
+                    {"label": "Paramètres locaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:read"},
+                    {"label": "Apparence & Thèmes", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:read"},
                 ]
             )
             return
@@ -1473,27 +1818,27 @@ class Base(ApplicationModule):
                 {"label": "Serveurs Locaux (POS)", "icon": "name=devices&fill=white", "url": "/admin/base/local-servers", "required_permission": "base.settings:write"},
                 {"label": "Utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read", "children": [
                     {"label": "Tous les utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read"},
-                    {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users#/new", "required_permission": "base.users:create"},
+                    {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users#/new", "required_permission": "base.users:write"},
                     {"label": "Rôles et permissions", "icon": "name=security&fill=white", "url": "/admin/base/users#/roles", "required_permission": "base.roles:read"},
                     {"label": "Sessions actives", "icon": "name=devices&fill=white", "url": "/admin/base/users#/sessions", "required_permission": "base.users:read"},
                     {"label": "Logs d'activité", "icon": "name=history&fill=white", "url": "/admin/base/users#/logs", "required_permission": "base.users:read"},
                 ]},
-                {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin", "children": [
-                    {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_role": "admin"},
-                    {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/modules#/install", "required_role": "admin"},
-                    {"label": "Mises à jour modules", "icon": "name=system_update&fill=white", "url": "/admin/base/modules#/updates", "required_role": "admin"},
+                {"label": "Modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_permission": "base.modules:read", "children": [
+                    {"label": "Tous les modules", "icon": "name=extension&fill=white", "url": "/admin/base/modules", "required_permission": "base.modules:read"},
+                    {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/modules#/install", "required_permission": "base.modules:write"},
+                    {"label": "Mises à jour modules", "icon": "name=system_update&fill=white", "url": "/admin/base/modules#/updates", "required_permission": "base.modules:write"},
                 ]},
-                {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write", "children": [
-                    {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
+                {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:read", "children": [
+                    {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:read"},
                     {"label": "Sites Web", "icon": "name=language&fill=white", "url": "/admin/base/settings#/websites", "required_permission": "base.settings:write"},
                     {"label": "Sécurité & Auth", "icon": "name=security&fill=white", "url": "/admin/base/settings#/auth-extensions", "required_permission": "base.settings:write"},
                     {"label": "Serveur ASGI & Workers", "icon": "name=dns&fill=white", "url": "/admin/base/settings#/server", "required_permission": "base.settings:write"},
                     {"label": "Performances & Cache", "icon": "name=speed&fill=white", "url": "/admin/base/settings#/cache", "required_permission": "base.settings:write"},
                     {"label": "Tâches planifiées", "icon": "name=schedule&fill=white", "url": "/admin/base/settings#/tasks", "required_permission": "base.settings:write"},
-                    {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:write"},
-                    {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/appearance#/languages", "required_permission": "base.settings:write"},
+                    {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:read"},
+                    {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/appearance#/languages", "required_permission": "base.settings:read"},
                 ]},
-                {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update", "required_role": "admin"}
+                {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update", "required_permission": "base.settings:write"}
             ]
         )
         
@@ -1502,12 +1847,12 @@ class Base(ApplicationModule):
             label="Système",
             icon="name=settings_applications&fill=white",
             priority=40,
-            required_role="admin",
+            required_permission=["base.settings:read", "base.users:read"],
             children=[
-                {"label": "Paramètres", "icon": "name=settings&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:write"},
-                {"label": "État du serveur", "icon": "name=monitor_heart&fill=white", "url": "/admin/base/system-status", "required_role": "admin"},
-                {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/users#/logs", "required_role": "admin"},
-                {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system", "required_role": "admin"}
+                {"label": "Paramètres", "icon": "name=settings&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:read"},
+                {"label": "État du serveur", "icon": "name=monitor_heart&fill=white", "url": "/admin/base/system-status", "required_permission": "base.settings:read"},
+                {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/users#/logs", "required_permission": "base.users:read"},
+                {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system", "required_permission": "base.settings:read"}
             ]
         )
 

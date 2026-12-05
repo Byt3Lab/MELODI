@@ -47,6 +47,25 @@ flowchart TD
 
 ---
 
+## 🏛️ Référence d'Architecture Modulaire (`docs/architecture/`)
+
+La spécification architecturale officielle distinguant **modules de base** (capacités réutilisables) et **modules métier** (orchestrateurs sectoriels), basée sur l'audit réel du code source, est disponible dans `docs/architecture/` :
+
+| Document | Sujet |
+| :--- | :--- |
+| [Vue d'ensemble](architecture/overview.md) | Vision globale en 4 couches (`core/`, `base/`, modules de base, modules métier) |
+| [Architecture Modulaire](architecture/modular-architecture.md) | Catégories de modules, règle de dépendance et arbre de décision |
+| [Modules de Base](architecture/base-modules.md) | Inventaire des 12 modules de base et 9 modules d'infrastructure existants vs cibles |
+| [Modules Métier](architecture/business-modules.md) | Concept de module métier, rôle d'orchestration et exemples sectoriels futurs |
+| [Responsabilités & Frontières](architecture/module-responsibilities.md) | Fiches 10 points et frontières critiques (produit/prix/stock, facture/paiement/compta) |
+| [Communication Inter-Modules](architecture/inter-module-communication.md) | `HookManager`, `integration_with_module`, `VirtualFKRegistry`, état réel de `EventBus` |
+| [Gestion des Dépendances](architecture/dependency-management.md) | `infos.json`, versions, cycles, `CentralVendorManager` et limites actuelles |
+| [Cycle de Vie des Modules](architecture/module-lifecycle.md) | Découverte, chargement, `init()`/`load()`/`_run()`, activation et désactivation |
+| [Règles Architecturales & Audit](architecture/architectural-rules.md) | Autonomie vs indépendance, règles d'or et audit des écarts dans le code |
+| [Exemple : Vente Retail](architecture/examples/retail-workflow.md) | Scénario pas-à-pas d'une vente au détail (`melodi_retail` cible) |
+
+---
+
 ## 📖 Guides Spécifiques & Standards du Projet
 
 En complément de ces manuels d'ingénierie, référez-vous aux standards opérationnels suivants :

@@ -6,6 +6,7 @@ from .languages import LanguagesAPIController
 from .users import UsersAPIController
 from .settings import SettingsAPIController
 from .themes import ThemesAPIController
+from .spotlight import SpotlightAPIController
 
 __all__ = [
     "AuthAPIController",
@@ -16,4 +17,5 @@ __all__ = [
     "UsersAPIController",
     "SettingsAPIController",
     "ThemesAPIController",
+    "SpotlightAPIController",
 ]

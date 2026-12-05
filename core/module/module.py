@@ -446,34 +446,38 @@ class Module:
             "children": children or []
         })
 
-    def register_dashboard_widget(self, title: str, component: str | Callable, dimensions: dict | None = None, priority: int = 0, required_role: str | None = None):
+    def register_dashboard_widget(self, title: str, component: str | Callable, dimensions: dict | None = None, priority: int = 0, required_role: str | None = None, required_permission: str | list[str] | None = None):
         """
         Registers a widget to be rendered on the Dashboard.
         - title: Name of the widget
         - component: HTML string or a Callable (function) that generates the HTML.
         - dimensions: Dict for grid sizing, e.g. {"w": 4, "h": 2}
         - priority: Display order
-        - required_role: Permission required to view this widget (e.g., 'admin')
+        - required_role: Role required to view this widget (e.g., 'admin')
+        - required_permission: Permission or list of permissions (ANY) required to view this widget (e.g., 'base.users:read')
         """
         self.register_contribution("dashboard", {
             "title": title,
             "component": component,
             "dimensions": dimensions or {},
             "priority": priority,
-            "required_role": required_role
+            "required_role": required_role,
+            "required_permission": required_permission
         })
 
-    def register_statusbar_item(self, component: str, priority: int = 0, required_role: str | None = None):
+    def register_statusbar_item(self, component: str, priority: int = 0, required_role: str | None = None, required_permission: str | list[str] | None = None):
         """
         Registers an item/widget to be rendered in the top Status Bar.
         - component: The HTML/Widget to render
         - priority: Display order
-        - required_role: Permission required to view this item (e.g., 'admin')
+        - required_role: Role required to view this item (e.g., 'admin')
+        - required_permission: Permission or list of permissions (ANY) required to view this item
         """
         self.register_contribution("statusbar", {
             "component": component,
             "priority": priority,
-            "required_role": required_role
+            "required_role": required_role,
+            "required_permission": required_permission
         })
 
     def add_registry_zone(self, zone: str):

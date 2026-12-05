@@ -1,172 +1,4 @@
-<style>
-  .mel-home-minimal {
-    width: 100%;
-    flex: 1 1 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: clamp(1rem, 3vw, 2.5rem) var(--ds-space-4, 1rem);
-    background-color: var(--ds-color-bg, #f8fafc);
-    color: var(--ds-color-text, #0f172a);
-    position: relative;
-    overflow: hidden;
-  }
-
-  .mel-home-mesh {
-    position: absolute;
-    inset: 0;
-    background-image:
-      radial-gradient(circle at 50% 25%, rgba(37, 99, 235, 0.08) 0%, transparent 55%),
-      linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-    background-size: 100% 100%, 48px 48px, 48px 48px;
-    mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 1) 35%, transparent 80%);
-    -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 1) 35%, transparent 80%);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .mel-home-center {
-    position: relative;
-    z-index: 1;
-    max-width: 720px;
-    width: 100%;
-    text-align: center;
-    margin: 0 auto;
-  }
-
-  .mel-hero-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.35rem 0.95rem;
-    border-radius: var(--ds-radius-full, 9999px);
-    background: var(--ds-color-surface, #ffffff);
-    border: 1px solid var(--ds-color-border, #e2e8f0);
-    box-shadow: var(--ds-shadow-xs);
-    font-size: var(--ds-font-size-xs, 0.78rem);
-    font-weight: 600;
-    color: var(--ds-color-text, #0f172a);
-    margin-bottom: 1.5rem;
-  }
-
-  .mel-hero-pill-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--ds-color-success, #059669);
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
-    flex-shrink: 0;
-  }
-
-  .mel-hero-title {
-    font-size: clamp(2rem, 4.5vw, 3.35rem);
-    font-weight: 800;
-    line-height: 1.15;
-    letter-spacing: -0.03em;
-    color: var(--ds-color-text, #0f172a);
-    margin: 0 0 1.1rem 0;
-  }
-
-  .mel-hero-title-accent {
-    background: linear-gradient(135deg, var(--ds-color-accent, #2563eb) 0%, #1d4ed8 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .mel-hero-subtitle {
-    font-size: clamp(0.98rem, 1.8vw, 1.12rem);
-    color: var(--ds-color-text-muted, #64748b);
-    line-height: 1.6;
-    max-width: 580px;
-    margin: 0 auto 2rem;
-  }
-
-  .mel-hero-actions {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.85rem;
-    flex-wrap: wrap;
-    margin-bottom: 2rem;
-  }
-
-  .mel-btn-primary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.55rem;
-    background: linear-gradient(135deg, var(--ds-primitive-blue-900, #002a4e) 0%, var(--ds-primitive-blue-800, #1e40af) 100%);
-    color: #ffffff !important;
-    font-weight: 600;
-    font-size: 0.95rem;
-    padding: 0.82rem 1.6rem;
-    border-radius: var(--ds-radius-lg, 12px);
-    text-decoration: none;
-    box-shadow: 0 4px 14px -2px rgba(0, 42, 78, 0.28);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .mel-btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px -3px rgba(0, 42, 78, 0.35);
-  }
-
-  .mel-btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.55rem;
-    background: var(--ds-color-surface, #ffffff);
-    color: var(--ds-color-text, #0f172a) !important;
-    font-weight: 600;
-    font-size: 0.95rem;
-    padding: 0.82rem 1.45rem;
-    border-radius: var(--ds-radius-lg, 12px);
-    border: 1px solid var(--ds-color-border, #e2e8f0);
-    text-decoration: none;
-    box-shadow: var(--ds-shadow-xs);
-    transition: transform 0.2s ease, background-color 0.2s ease;
-  }
-
-  .mel-btn-secondary:hover {
-    transform: translateY(-2px);
-    background: var(--ds-color-surface-hover, #f8fafc);
-  }
-
-  .mel-hero-trust {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--ds-color-border, #e2e8f0);
-  }
-
-  .mel-hero-trust-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-size: var(--ds-font-size-xs, 0.78rem);
-    color: var(--ds-color-text-muted, #64748b);
-    font-weight: 500;
-  }
-
-  @media (max-width: 575.98px) {
-    .mel-hero-actions {
-      flex-direction: column;
-      width: 100%;
-    }
-    .mel-btn-primary,
-    .mel-btn-secondary {
-      width: 100%;
-    }
-    .mel-hero-trust {
-      gap: 0.75rem 1.25rem;
-    }
-  }
-</style>
+<link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': 'home.css'}) }}">
 
 <main id="main-content" tabindex="-1" class="mel-home-minimal">
   <div class="mel-home-mesh" aria-hidden="true"></div>
@@ -187,41 +19,27 @@
 
     <div class="mel-hero-actions">
       <a href="/admin" class="mel-btn-primary">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-          <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-        </svg>
+        <img src="{{ _url('icons', {'name': 'dashboard', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 18px; height: 18px;">
         <span>{{ t('home.cta_access_admin', 'Accéder à mon espace') }}</span>
       </a>
 
       <a href="/admin/login" class="mel-btn-secondary">
         <span>{{ t('auth.login_title', 'Connexion') }}</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-          <polyline points="12 5 19 12 12 19"></polyline>
-        </svg>
+        <img src="{{ _url('icons', {'name': 'arrow_forward'}) }}" alt="" aria-hidden="true" class="auth-field-icon" style="width: 16px; height: 16px;">
       </a>
     </div>
 
     <div class="mel-hero-trust">
       <div class="mel-hero-trust-item">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ds-color-success, #059669)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="20 6 9 17 4 12"></polyline>
-        </svg>
+        <img src="{{ _url('icons', {'name': 'check_circle', 'fill': '#059669'}) }}" alt="" aria-hidden="true" style="width: 15px; height: 15px;">
         <span>{{ t('home.trust_ready', "Prêt à l'emploi") }}</span>
       </div>
       <div class="mel-hero-trust-item">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ds-color-success, #059669)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="20 6 9 17 4 12"></polyline>
-        </svg>
+        <img src="{{ _url('icons', {'name': 'extension', 'fill': '#059669'}) }}" alt="" aria-hidden="true" style="width: 15px; height: 15px;">
         <span>{{ t('home.trust_modular', '100% Modulaire') }}</span>
       </div>
       <div class="mel-hero-trust-item">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ds-color-success, #059669)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="20 6 9 17 4 12"></polyline>
-        </svg>
+        <img src="{{ _url('icons', {'name': 'verified_user', 'fill': '#059669'}) }}" alt="" aria-hidden="true" style="width: 15px; height: 15px;">
         <span>{{ t('home.trust_data', 'Données souveraines') }}</span>
       </div>
     </div>

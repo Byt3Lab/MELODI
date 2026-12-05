@@ -88,7 +88,7 @@ prefix – préfixe unique d'ID ("dsk_" ou "mob_")
             aria-controls="{{ l1_id }}">
             {{ nav_icon(item, "18px") }}
             <span>{{ _(item.label) | safe }}</span>
-            <img src="/static_base_icons?name=expand_more&fill=white" class="ms-auto collapse-arrow"
+            <img src="{{ _url('icons', {'name': 'expand_more', 'fill': 'white'}) }}" alt="" aria-hidden="true" class="ms-auto collapse-arrow"
                 style="width:14px;height:14px;transition:transform .2s;">
         </a>
 
@@ -206,7 +206,7 @@ SIDEBAR MOBILE (Offcanvas / Drawer)
                 style="width:40px;height:40px; border-radius: 10px; object-fit: contain;">
             <div style="min-width: 0; overflow: hidden;">
                 <h5 class="offcanvas-title text-white fw-semibold mb-0" id="mobileSidebarLabel"
-                    style="font-family: 'Inter', sans-serif; font-size: 0.85rem; letter-spacing: 0.02em;
+                    style="font-family: var(--ds-font-sans); font-size: 0.875rem; letter-spacing: -0.01em;
                            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ org_name }}</h5>
                 <span style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap;">{{ t('base.business_management', 'Business Management') }}</span>
             </div>
@@ -242,8 +242,8 @@ SIDEBAR DESKTOP (nav fixe Design System)
         <img src="{{ org_logo_path }}" alt="{{ org_name }}" class="ds-sidebar-brand-logo bg-white p-1 flex-shrink-0"
              style="width:40px; height:40px; border-radius: 10px; object-fit: contain;">
         <div class="ds-sidebar-brand-info" style="min-width: 0; overflow: hidden; flex: 1;">
-            <span class="ds-sidebar-brand-title" style="font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 600;
-                         letter-spacing: 0.02em; display: block;
+            <span class="ds-sidebar-brand-title" style="font-family: var(--ds-font-sans); font-size: 0.875rem; font-weight: 600;
+                         letter-spacing: -0.01em; display: block;
                          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ org_name }}</span>
             <span class="ds-sidebar-brand-subtitle" style="font-size:0.7rem; opacity:0.65; font-weight: 300; white-space: nowrap; display: block;">{{ t('base.business_management', 'Business Management') }}</span>
         </div>

@@ -1,10 +1,10 @@
 /**
  * MELODI ERP — Admin Shell Controller (Mobile-First & WCAG 2.1 AA)
  * Gère : sidebar desktop, flyouts accessibles clavier/souris, menu mobile,
- * filtre d'agences et statut de synchronisation serveur local via melodi.api.
+ * filtre d'agences, synchro serveur local et Spotlight extensible (GitHub-style).
  */
 
-export {};
+import { initSpotlight } from './spotlight.js';
 
 interface SyncStatusResponse {
   online?: boolean;
@@ -199,24 +199,6 @@ function initMobileSidebarSearch(): void {
   });
 }
 
-function initBranchSearch(): void {
-  const input = document.getElementById('branchSearchInput') as HTMLInputElement | null;
-  if (!input) return;
-  input.addEventListener('input', () => {
-    const query = input.value.toLowerCase().trim();
-    const items = document.querySelectorAll('#branchesListGroup .branch-item');
-    items.forEach((item) => {
-      const el = item as HTMLElement;
-      const name = el.getAttribute('data-name') || '';
-      const code = el.getAttribute('data-code') || '';
-      const country = el.getAttribute('data-country') || '';
-      const city = el.getAttribute('data-city') || '';
-      const matches = name.includes(query) || code.includes(query) || country.includes(query) || city.includes(query);
-      el.style.display = matches ? 'block' : 'none';
-    });
-  });
-}
-
 function initLocalSyncStatus(): void {
   const dot = document.getElementById('sync-dot') as HTMLElement | null;
   const txt = document.getElementById('sync-text') as HTMLElement | null;
@@ -282,6 +264,6 @@ function initLocalSyncStatus(): void {
 document.addEventListener('DOMContentLoaded', () => {
   initDesktopSidebar();
   initMobileSidebarSearch();
-  initBranchSearch();
   initLocalSyncStatus();
+  initSpotlight();
 });

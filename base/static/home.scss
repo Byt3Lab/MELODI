@@ -1,0 +1,167 @@
+/* ============================================================================
+   MELODI ERP — Public Home Page (Apple Keynote-Inspired, Mobile-First)
+   ============================================================================ */
+
+.mel-home-minimal {
+  width: 100%;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(2rem, 5vw, 4rem) var(--ds-space-4, 1rem);
+  background-color: var(--ds-color-bg);
+  color: var(--ds-color-text);
+  position: relative;
+  overflow: hidden;
+}
+
+.mel-home-mesh {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 15%, rgba(59, 130, 246, 0.10) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 45% at 80% 85%, rgba(14, 165, 233, 0.06) 0%, transparent 65%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mel-home-center {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  width: 100%;
+  text-align: center;
+  margin: 0 auto;
+}
+
+.mel-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 1rem;
+  border-radius: var(--ds-radius-full, 9999px);
+  background: var(--ds-surface-glass, var(--ds-color-surface));
+  backdrop-filter: var(--ds-glass-blur, saturate(180%) blur(20px));
+  -webkit-backdrop-filter: var(--ds-glass-blur, saturate(180%) blur(20px));
+  border: 1px solid var(--ds-hairline, var(--ds-color-border));
+  box-shadow: var(--ds-shadow-xs), var(--ds-inner-highlight);
+  font-size: var(--ds-font-size-xs, 0.78rem);
+  font-weight: 600;
+  color: var(--ds-color-text);
+  margin-bottom: 1.5rem;
+}
+
+.mel-hero-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--ds-color-success);
+  box-shadow: 0 0 0 3px var(--ds-color-success-bg);
+  flex-shrink: 0;
+}
+
+.mel-hero-title {
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  color: var(--ds-color-text);
+  margin: 0 0 1.25rem 0;
+}
+
+.mel-hero-title-accent {
+  background: linear-gradient(135deg, var(--ds-color-accent) 0%, var(--ds-color-primary-hover) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.mel-hero-subtitle {
+  font-size: clamp(1rem, 1.8vw, 1.15rem);
+  color: var(--ds-color-text-muted);
+  line-height: 1.6;
+  max-width: 560px;
+  margin: 0 auto 2.25rem;
+  font-weight: 400;
+}
+
+.mel-hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 2.5rem;
+}
+
+.mel-btn-primary,
+.mel-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 48px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.8rem 1.75rem;
+  border-radius: var(--ds-radius-full, 9999px);
+  text-decoration: none;
+  transition: transform var(--ds-transition-spring), box-shadow var(--ds-transition-fast), background-color var(--ds-transition-fast);
+}
+
+.mel-btn-primary {
+  background: var(--ds-color-primary);
+  color: var(--ds-color-primary-text, #ffffff) !important;
+  box-shadow: var(--ds-shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.mel-btn-primary:hover {
+  background: var(--ds-color-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--ds-shadow-lg);
+}
+
+.mel-btn-primary:active,
+.mel-btn-secondary:active {
+  transform: scale(0.985);
+}
+
+.mel-btn-secondary {
+  background: var(--ds-surface-glass, var(--ds-color-surface));
+  backdrop-filter: var(--ds-glass-blur, saturate(180%) blur(20px));
+  -webkit-backdrop-filter: var(--ds-glass-blur, saturate(180%) blur(20px));
+  color: var(--ds-color-text) !important;
+  border: 1px solid var(--ds-hairline, var(--ds-color-border));
+  box-shadow: var(--ds-shadow-xs), var(--ds-inner-highlight);
+}
+
+.mel-btn-secondary:hover {
+  background: var(--ds-color-surface-hover);
+  transform: translateY(-1px);
+}
+
+.mel-hero-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem 1.5rem;
+  flex-wrap: wrap;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--ds-hairline, var(--ds-color-border));
+}
+
+.mel-hero-trust-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--ds-font-size-xs, 0.8rem);
+  color: var(--ds-color-text-muted);
+  font-weight: 500;
+}
+
+@media (min-width: 576px) {
+  .mel-hero-actions {
+    flex-direction: row;
+    align-items: center;
+  }
+}

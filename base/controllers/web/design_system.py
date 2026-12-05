@@ -1,5 +1,5 @@
 from __future__ import annotations
-from core.routing import Request, Response
+from core.routing import Request, Response, require_permission
 from core.page_builder import Page, Component
 from base.components import (
     admin_layout,
@@ -19,8 +19,9 @@ class DesignSystemWebController:
     Accessible at /admin/design-system.
     """
 
-    @classmethod
-    async def index(cls, request: Request, response: Response):
+    @staticmethod
+    @require_permission("base.settings:read")
+    async def index(request: Request, response: Response):
         """Displays interactive design system showcase."""
 
         # 1. Create Showcase Root Component

@@ -38,9 +38,15 @@
     </div>
 
     <div class="card-body p-4 p-md-5">
-        <!-- Key Metrics Cards Row (3 colonnes équilibrées) -->
+        <!-- Key Metrics Cards Row (filtrées selon les permissions de l'utilisateur) -->
+        {% set can_users = (has_permission is not defined) or has_permission('base.users:read') %}
+        {% set can_users_write = (has_permission is not defined) or has_permission('base.users:write') %}
+        {% set can_roles = (has_permission is not defined) or has_permission('base.roles:read') %}
+        {% set can_modules = (has_permission is not defined) or has_permission('base.modules:read') %}
+        {% set can_settings = (has_permission is not defined) or has_permission('base.settings:read') %}
         <div class="row g-4 mb-4 pb-2">
             <!-- Users KPI -->
+            {% if can_users %}
             <div class="col-12 col-md-4">
                 <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
                     style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #e2e8f0;">
@@ -68,8 +74,10 @@
                     </a>
                 </div>
             </div>
+            {% endif %}
 
             <!-- Roles & Permissions KPI -->
+            {% if can_roles %}
             <div class="col-12 col-md-4">
                 <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
                     style="background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); border: 1px solid #bbf7d0;">
@@ -95,8 +103,10 @@
                     </a>
                 </div>
             </div>
+            {% endif %}
 
             <!-- Modules KPI -->
+            {% if can_modules %}
             <div class="col-12 col-md-4">
                 <div class="p-4 rounded-4 h-100 position-relative transition-all widget-stat-card"
                     style="background: linear-gradient(135deg, #ffffff 0%, #faf5ff 100%); border: 1px solid #e9d5ff;">
@@ -126,9 +136,11 @@
                     </a>
                 </div>
             </div>
+            {% endif %}
         </div>
 
         <!-- Quick Actions Hub -->
+        {% if can_users_write or can_roles or can_modules or can_settings %}
         <div class="p-4 rounded-4 bg-light bg-opacity-50 border" style="border-color: #e2e8f0 !important;">
             <h6
                 class="mb-3.5 pb-1 fw-bold text-dark small text-uppercase tracking-wider d-flex align-items-center gap-2">
@@ -137,6 +149,7 @@
                 {{ t('base_widget.raccourcis_rapides', 'Raccourcis Rapides') }}
             </h6>
             <div class="row g-3">
+                {% if can_users_write %}
                 <div class="col-6 col-md-3">
                     <a href="/admin/base/users#/new"
                         class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
@@ -145,7 +158,9 @@
                         <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.nouvel_utilisateur', '+ Utilisateur') }}</span>
                     </a>
                 </div>
+                {% endif %}
 
+                {% if can_roles %}
                 <div class="col-6 col-md-3">
                     <a href="/admin/base/users#/roles"
                         class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
@@ -154,7 +169,9 @@
                         <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.roles_securite', 'Rôles & Permissions') }}</span>
                     </a>
                 </div>
+                {% endif %}
 
+                {% if can_modules %}
                 <div class="col-6 col-md-3">
                     <a href="/admin/base/modules"
                         class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
@@ -163,7 +180,9 @@
                         <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.hub_modules', 'Hub Modules') }}</span>
                     </a>
                 </div>
+                {% endif %}
 
+                {% if can_settings %}
                 <div class="col-6 col-md-3">
                     <a href="/admin/base/settings"
                         class="btn btn-white btn-sm w-100 border text-start d-flex align-items-center gap-2.5 py-3 px-3.5 rounded-3 shadow-xs hover-card">
@@ -172,8 +191,10 @@
                         <span class="small fw-semibold text-dark text-truncate">{{ t('base_widget.parametres', 'Paramètres') }}</span>
                     </a>
                 </div>
+                {% endif %}
             </div>
         </div>
+        {% endif %}
     </div>
 </div>
 

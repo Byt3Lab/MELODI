@@ -95,18 +95,19 @@ MELODI ERP ne se limite pas à un simple back-office CRUD : il offre les fondati
 6. **Écosystème IA natif (`melodi_mcp`)** : MELODI intègre nativement le protocole **Model Context Protocol (MCP)** avec clés d'API dédiées et journaux d'audit, permettant aux assistants IA d'interagir de manière sécurisée et contrôlée avec les outils et données de l'ERP.
 7. **Résilience Absolue des Dépendances & Zéro Conflit** : Deux modules métiers peuvent requérir des versions incompatibles d'un même paquet Python sans risque de panne. Le système résout les dépendances transitives, isole les versions divergentes à chaud et permet leur cohabitation simultanée dans le même processus Python.
 
-### 2. Un Écosystème Riche et Interconnecté de Modules Métiers
+### 2. Un Écosystème Structuré : Modules de Base, Infrastructure et Modules Métier
 
-L'architecture de MELODI propulse déjà un écosystème complet de modules spécialisés collaborant par événements et hooks :
+L'architecture de MELODI sépare strictement les **modules de base** (capacités fonctionnelles autonomes et réutilisables) des **modules métier** (orchestrateurs sectoriels qui consomment les modules de base sans jamais inverser la dépendance). Pour le détail complet et l'audit architectural, consultez [docs/architecture/overview.md](docs/architecture/overview.md).
 
-| Domaine | Modules de l'Écosystème MELODI | Capacités Clés |
+| Catégorie | Modules Existants (`modules/`) | Capacités Clés |
 | :--- | :--- | :--- |
-| **Socle & Gouvernance** | `base`, `melodi_hub` | Authentification, RBAC, Multi-Agences, Annuaire CRM 360°, Devises, Taxes, Médias, Thèmes, Gestionnaire de Licences & Releases Hub. |
-| **Finance, Trésorerie & Comptabilité** | `melodi_accounting`, `melodi_treasury`, `melodi_wallet`, `melodi_payment`, `melodi_eco` | Plan comptable multi-zones, écritures automatisées par événements, journaux de trésorerie, portefeuilles numériques, transferts et passerelles de paiement. |
-| **Commerce, Catalogue & Facturation** | `melodi_product`, `melodi_invoicing`, `bobo_distribution` | Produits multi-variantes, unités de mesure, grilles tarifaires et promotions, devis/factures, distribution B2B/B2C avec commandes assistées. |
-| **Point de Vente & Restauration Temps Réel** | `melodi_pos`, `melodi_restaurant`, `melodi_fastfood` | Terminaux de caisse rapides (SPA), prise de commande mobile par table (Waiter SPA), écrans cuisine temps réel (KDS). |
-| **Opérations, Projets & Éducation** | `melodi_project`, `suku` | Tableaux Kanban, sprints, epics, dépendances de tâches, checklists ; gestion scolaire complète (cycles, classes, inscriptions, notes, bulletins et scolarité). |
-| **Communication, Web & Automatisation IA** | `melodi_website`, `melodi_communication`, `melodi_chat`, `melodi_automation`, `melodi_mcp` | CMS multi-sites avec révisions, campagnes multicanales et audiences, messagerie instantanée interne, moteur de workflows automatisés et serveur MCP pour agents IA. |
+| **Socle Système (`base/`)** | `base` | Authentification, RBAC, utilisateurs, rôles, layout admin, gestionnaire de modules. |
+| **Modules de Base — Référentiels** | `melodi_contacts`, `melodi_branches`, `melodi_geo`, `melodi_currency`, `melodi_taxation` | Annuaire universel de tiers, multi-agences, référentiel géographique, devises/taux, zones et règles fiscales. |
+| **Modules de Base — Catalogue, Facturation & Finance** | `melodi_product`, `melodi_invoicing`, `melodi_payment`, `melodi_treasury`, `melodi_accounting`, `melodi_wallet` | Catalogue multi-variantes et tarification (`PricingService`), factures, passerelle et tentatives de paiement, trésorerie, comptabilité (OpCodes), portefeuilles numériques. |
+| **Modules d'Infrastructure & Productivité** | `melodi_media`, `melodi_mail`, `melodi_mailbox`, `melodi_notifications`, `melodi_search`, `melodi_query`, `melodi_automation`, `melodi_hub`, `melodi_supervisor_center`, `melodi_supervisor_instance` | Médiathèque anti-N+1, e-mails SMTP/SES/IMAP, notifications temps réel, recherche unifiée, studio SQL, workflows événementiels, distribution et supervision de flotte. |
+| **Modules Métier / Verticaux** | *(extensions sectorielles `<editeur>_<nom>`)* | Orchestrateurs sectoriels (commerce/retail, distribution, restauration, éducation, projets, etc.) s'appuyant sur les modules de base. |
+
+> **Modules futurs / à développer :** `melodi_inventory` (stocks et mouvements), `melodi_retail` (vente au détail / POS), `melodi_distribution`, `melodi_manufacturing`, `melodi_restaurant`, `melodi_hotel`, `melodi_human_resources`, `melodi_project_management` (voir [docs/architecture/business-modules.md](docs/architecture/business-modules.md)).
 
 ---
 
@@ -284,6 +285,7 @@ PYTHONPATH=. venv/bin/pytest tests/test_e2e_central_install_and_migrations.py te
 
 ## 📚 Documentation Complémentaire
 
+- 🏛️ [Architecture Modulaire Officielle (Modules de Base vs Modules Métier)](docs/architecture/overview.md)
 - 🚀 [Déploiement (Central & Local), Migrations BD, Backups & Mises à Jour Core](docs/10_deployment_local_mode_and_updates.md)
 - 📦 [Gestion Centralisée & Hybride des Dépendances Vendor](docs/08_dependency_and_vendor_management.md)
 - 🔌 [Guide Technique de l'Architecture API-First & Multi-Clients](docs/api_first_architecture.md)

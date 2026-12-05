@@ -12,7 +12,8 @@ Ce document est le point d'entrée synthétique pour les agents IA travaillant s
   - `core/` : moteur de la plateforme (routage, DB, event bus, hooks, vendor manager). **Ne pas modifier** sauf demande explicite.
   - `base/` : module système central (auth, utilisateurs, rôles, layout admin, gestion des modules).
     - ⚠️ **`base/static/melodiJS/` est STRICTEMENT EN LECTURE SEULE** — ne jamais modifier, renommer ou altérer ces fichiers.
-  - `modules/<editeur>_<nom>/` : modules métiers et d'infrastructure (ex. `melodi_invoicing`, `byt3lab_suku`, `byt3lab_soko`).
+  - `modules/<editeur>_<nom>/` : modules d'infrastructure, modules de base (capacités réutilisables : `melodi_contacts`, `melodi_product`, `melodi_invoicing`, `melodi_payment`, `melodi_accounting`, etc.) et modules métier/verticaux (orchestrateurs sectoriels).
+  - **Règle d'architecture modulaire** : les **modules métier** utilisent les **modules de base** ; les **modules de base ne dépendent jamais des modules métier** (voir [docs/architecture/overview.md](docs/architecture/overview.md)).
   - `vendor/` : dépendances Python gérées dynamiquement par `CentralVendorManager` (ignoré par Git).
   - `tests/` : suite `unittest` à exécuter impérativement avec `venv/bin/python`.
 
@@ -61,7 +62,5 @@ venv/bin/python -m unittest tests/test_base_modules_spa.py -v
 
 ## 5. Documentation Architecture & Référence (`docs/`)
 
-- [01_introduction_architecture.md](docs/01_introduction_architecture.md) · [02_core_in_depth.md](docs/02_core_in_depth.md) · [03_base_module.md](docs/03_base_module.md)
-- [04_module_creation_guide.md](docs/04_module_creation_guide.md) · [05_inter_module_communication.md](docs/05_inter_module_communication.md) · [06_subsystems_reference.md](docs/06_subsystems_reference.md)
-- [07_core_api_reference.md](docs/07_core_api_reference.md) · [08_dependency_and_vendor_management.md](docs/08_dependency_and_vendor_management.md) · [09_infrastructure_and_business_modules.md](docs/09_infrastructure_and_business_modules.md)
-- [10_deployment_local_mode_and_updates.md](docs/10_deployment_local_mode_and_updates.md) · [api_first_architecture.md](docs/api_first_architecture.md) · [design_system.md](docs/design_system.md) · [melodijs_framework.md](docs/melodijs_framework.md)
+- **Architecture Modulaire Officielle (`docs/architecture/`)** : [overview.md](docs/architecture/overview.md) · [modular-architecture.md](docs/architecture/modular-architecture.md) · [base-modules.md](docs/architecture/base-modules.md) · [business-modules.md](docs/architecture/business-modules.md) · [module-responsibilities.md](docs/architecture/module-responsibilities.md) · [inter-module-communication.md](docs/architecture/inter-module-communication.md) · [dependency-management.md](docs/architecture/dependency-management.md) · [module-lifecycle.md](docs/architecture/module-lifecycle.md) · [architectural-rules.md](docs/architecture/architectural-rules.md) · [retail-workflow.md](docs/architecture/examples/retail-workflow.md)
+- **Guides & Manuels (`docs/`)** : [01_introduction_architecture.md](docs/01_introduction_architecture.md) · [02_core_in_depth.md](docs/02_core_in_depth.md) · [03_base_module.md](docs/03_base_module.md) · [04_module_creation_guide.md](docs/04_module_creation_guide.md) · [05_inter_module_communication.md](docs/05_inter_module_communication.md) · [06_subsystems_reference.md](docs/06_subsystems_reference.md) · [07_core_api_reference.md](docs/07_core_api_reference.md) · [08_dependency_and_vendor_management.md](docs/08_dependency_and_vendor_management.md) · [09_infrastructure_and_business_modules.md](docs/09_infrastructure_and_business_modules.md) · [10_deployment_local_mode_and_updates.md](docs/10_deployment_local_mode_and_updates.md) · [api_first_architecture.md](docs/api_first_architecture.md) · [design_system.md](docs/design_system.md) · [melodijs_framework.md](docs/melodijs_framework.md)

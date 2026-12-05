@@ -13,13 +13,13 @@
     <!-- === Colonne gauche (12 col mobile, 4 col desktop) === -->
     <div class="col-12 col-lg-4">
 
-      <!-- Fiche identité -->
+      <!-- Fiche identité Apple-style -->
       <div class="ds-card mb-4">
-        <div class="ds-card-body text-center">
-          <div class="ds-avatar ds-avatar-xl mx-auto mb-3" style="width: 80px; height: 80px; font-size: 1.85rem;">
+        <div class="ds-card-body text-center py-4">
+          <div class="ds-avatar ds-avatar-xl mx-auto mb-3" style="width: 84px; height: 84px; font-size: 1.9rem;">
             {{ profile_user.username[0] | upper }}
           </div>
-          <h2 class="h5 fw-bold mb-1">{{ full_name }}</h2>
+          <h2 class="h5 fw-bold mb-1" style="letter-spacing: -0.02em;">{{ full_name }}</h2>
           <span class="text-muted small font-monospace">@{{ profile_user.username }}</span>
           <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
             {% if is_sudo %}
@@ -32,34 +32,49 @@
             {% endif %}
           </div>
         </div>
-        <div class="ds-card-footer bg-transparent justify-content-stretch p-0">
-          <table class="ds-table w-100 mb-0 small">
-            <tbody>
-              <tr>
-                <th scope="row" class="text-muted fw-normal">{{ t('base.email', 'Email') }}</th>
-                <td class="fw-semibold text-end">{{ profile_user.email or '—' }}</td>
-              </tr>
-              <tr>
-                <th scope="row" class="text-muted fw-normal">{{ t('base.telephone', 'Téléphone') }}</th>
-                <td class="fw-semibold text-end">{{ profile_user.phone or '—' }}</td>
-              </tr>
-              <tr>
-                <th scope="row" class="text-muted fw-normal">{{ t('base.membre_depuis', 'Membre depuis') }}</th>
-                <td class="fw-semibold text-end">{{ profile_user.created_at.strftime('%d/%m/%Y') if profile_user.created_at else '—' }}</td>
-              </tr>
-              <tr>
-                <th scope="row" class="text-muted fw-normal">{{ t('base.derniere_connexion', 'Dernière connexion') }}</th>
-                <td class="fw-semibold text-end">{{ profile_user.last_login_at.strftime('%d/%m/%Y %H:%M') if profile_user.last_login_at else '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
+      </div>
+
+      <!-- Détails du compte (Apple Inset Grouped List) -->
+      <div class="ds-inset-group mb-4">
+        <div class="ds-inset-row">
+          <span class="ds-inset-row-label">
+            <img src="{{ _url('icons', {'name': 'mail'}) }}" alt="" aria-hidden="true" style="width:16px;height:16px;opacity:0.65;">
+            <span>{{ t('base.email', 'Email') }}</span>
+          </span>
+          <span class="ds-inset-row-value">{{ profile_user.email or '—' }}</span>
+        </div>
+        <div class="ds-inset-row">
+          <span class="ds-inset-row-label">
+            <img src="{{ _url('icons', {'name': 'call'}) }}" alt="" aria-hidden="true" style="width:16px;height:16px;opacity:0.65;">
+            <span>{{ t('base.telephone', 'Téléphone') }}</span>
+          </span>
+          <span class="ds-inset-row-value">{{ profile_user.phone or '—' }}</span>
+        </div>
+        <div class="ds-inset-row">
+          <span class="ds-inset-row-label">
+            <img src="{{ _url('icons', {'name': 'calendar_today'}) }}" alt="" aria-hidden="true" style="width:16px;height:16px;opacity:0.65;">
+            <span>{{ t('base.membre_depuis', 'Membre depuis') }}</span>
+          </span>
+          <span class="ds-inset-row-value">{{ profile_user.created_at.strftime('%d/%m/%Y') if profile_user.created_at else '—' }}</span>
+        </div>
+        <div class="ds-inset-row">
+          <span class="ds-inset-row-label">
+            <img src="{{ _url('icons', {'name': 'schedule'}) }}" alt="" aria-hidden="true" style="width:16px;height:16px;opacity:0.65;">
+            <span>{{ t('base.derniere_connexion', 'Dernière connexion') }}</span>
+          </span>
+          <span class="ds-inset-row-value">{{ profile_user.last_login_at.strftime('%d/%m/%Y %H:%M') if profile_user.last_login_at else '—' }}</span>
         </div>
       </div>
 
       <!-- Rôles -->
       <div class="ds-card mb-4">
         <div class="ds-card-header">
-          <h3 class="ds-card-title mb-0">{{ t('base.roles_attribues', 'Rôles attribués') }}</h3>
+          <div class="d-flex align-items-center gap-2">
+            <span class="ds-squircle-icon ds-squircle-icon-primary" aria-hidden="true">
+              <img src="{{ _url('icons', {'name': 'admin_panel_settings', 'fill': '#2563eb'}) }}" alt="" style="width:18px;height:18px;">
+            </span>
+            <h3 class="ds-card-title mb-0">{{ t('base.roles_attribues', 'Rôles attribués') }}</h3>
+          </div>
         </div>
         <div class="ds-card-body">
           {% if user_roles %}
@@ -81,9 +96,16 @@
 
       <!-- Préférences de localisation -->
       <section class="ds-card mb-4" aria-labelledby="profile-prefs-title">
-        <div class="ds-card-header flex-column align-items-start gap-1">
-          <h3 id="profile-prefs-title" class="ds-card-title mb-0">{{ t('base.preferences_de_localisation', 'Préférences de localisation') }}</h3>
-          <p class="text-muted small mb-0">{{ t('base.langue_d_interface_et', 'Langue d\'interface et fuseau horaire personnel.') }}</p>
+        <div class="ds-card-header">
+          <div class="d-flex align-items-center gap-3">
+            <span class="ds-squircle-icon ds-squircle-icon-info" aria-hidden="true">
+              <img src="{{ _url('icons', {'name': 'language', 'fill': '#0284c7'}) }}" alt="" style="width:18px;height:18px;">
+            </span>
+            <div>
+              <h3 id="profile-prefs-title" class="ds-card-title mb-0">{{ t('base.preferences_de_localisation', 'Préférences de localisation') }}</h3>
+              <p class="text-muted small mb-0">{{ t('base.langue_d_interface_et', 'Langue d\'interface et fuseau horaire personnel.') }}</p>
+            </div>
+          </div>
         </div>
         <div class="ds-card-body">
           <form method="POST" action="/admin/base/profile">
@@ -117,9 +139,16 @@
 
       <!-- Signature Électronique -->
       <section class="ds-card mb-4" aria-labelledby="profile-signature-title">
-        <div class="ds-card-header flex-column align-items-start gap-1">
-          <h3 id="profile-signature-title" class="ds-card-title mb-0">{{ t('base.signature_electronique', 'Signature Électronique') }}</h3>
-          <p class="text-muted small mb-0">{{ t('base.dessinez_votre_signature_elle', 'Dessinez votre signature. Elle sera utilisée pour authentifier les documents (ex: factures).') }}</p>
+        <div class="ds-card-header">
+          <div class="d-flex align-items-center gap-3">
+            <span class="ds-squircle-icon ds-squircle-icon-success" aria-hidden="true">
+              <img src="{{ _url('icons', {'name': 'draw', 'fill': '#059669'}) }}" alt="" style="width:18px;height:18px;">
+            </span>
+            <div>
+              <h3 id="profile-signature-title" class="ds-card-title mb-0">{{ t('base.signature_electronique', 'Signature Électronique') }}</h3>
+              <p class="text-muted small mb-0">{{ t('base.dessinez_votre_signature_elle', 'Dessinez votre signature. Elle sera utilisée pour authentifier les documents (ex: factures).') }}</p>
+            </div>
+          </div>
         </div>
         <div class="ds-card-body">
           <form method="POST" action="/admin/base/profile" id="signatureForm">
@@ -130,8 +159,8 @@
               <span>{{ t('base.signature_required_error', 'Veuillez dessiner votre signature avant d\'enregistrer.') }}</span>
             </div>
 
-            <div class="border rounded-3 mb-3 position-relative"
-              style="width: 100%; height: 200px; touch-action: none; background-color: var(--ds-color-surface-subtle);">
+            <div class="mb-3 position-relative"
+              style="width: 100%; height: 200px; touch-action: none; background-color: var(--ds-color-surface-subtle); border: 1px solid var(--ds-hairline, var(--ds-color-border)); border-radius: var(--ds-radius-xl, 16px); overflow: hidden;">
               <canvas id="signature-pad" aria-label="{{ t('base.signature_electronique', 'Zone de signature électronique') }}"
                 data-existing-svg="{{ profile_user.signature_data | e if profile_user.signature_data else '' }}"
                 style="width: 100%; height: 100%; display: block;"></canvas>
@@ -160,9 +189,16 @@
 
       <!-- Changement de mot de passe -->
       <section class="ds-card mb-4" aria-labelledby="profile-password-title">
-        <div class="ds-card-header flex-column align-items-start gap-1">
-          <h3 id="profile-password-title" class="ds-card-title mb-0">{{ t('base.securite_changer_le_mot', 'Sécurité — Changer le mot de passe') }}</h3>
-          <p class="text-muted small mb-0">{{ t('base.choisissez_un_mot_de', 'Choisissez un mot de passe fort et unique.') }}</p>
+        <div class="ds-card-header">
+          <div class="d-flex align-items-center gap-3">
+            <span class="ds-squircle-icon ds-squircle-icon-warning" aria-hidden="true">
+              <img src="{{ _url('icons', {'name': 'lock', 'fill': '#d97706'}) }}" alt="" style="width:18px;height:18px;">
+            </span>
+            <div>
+              <h3 id="profile-password-title" class="ds-card-title mb-0">{{ t('base.securite_changer_le_mot', 'Sécurité — Changer le mot de passe') }}</h3>
+              <p class="text-muted small mb-0">{{ t('base.choisissez_un_mot_de', 'Choisissez un mot de passe fort et unique.') }}</p>
+            </div>
+          </div>
         </div>
         <div class="ds-card-body">
           <form method="POST" action="/admin/base/profile" id="passwordChangeForm">
@@ -196,9 +232,14 @@
       <!-- Déconnexion -->
       <section class="ds-card" style="border-color: var(--ds-color-danger-border);">
         <div class="ds-card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <div>
-            <h3 class="h6 fw-bold mb-1 text-danger">{{ t('base.se_deconnecter', 'Se déconnecter') }}</h3>
-            <p class="text-muted small mb-0">{{ t('base.mettre_fin_a_votre', 'Mettre fin à votre session actuelle.') }}</p>
+          <div class="d-flex align-items-center gap-3">
+            <span class="ds-squircle-icon ds-squircle-icon-danger" aria-hidden="true">
+              <img src="{{ _url('icons', {'name': 'logout', 'fill': '#e11d48'}) }}" alt="" style="width:18px;height:18px;">
+            </span>
+            <div>
+              <h3 class="h6 fw-bold mb-1 text-danger">{{ t('base.se_deconnecter', 'Se déconnecter') }}</h3>
+              <p class="text-muted small mb-0">{{ t('base.mettre_fin_a_votre', 'Mettre fin à votre session actuelle.') }}</p>
+            </div>
           </div>
           <a href="/admin/logout" class="ds-btn ds-btn-danger w-100 w-sm-auto">
             <img src="{{ _url('icons', {'name': 'logout', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width:16px; height:16px;">

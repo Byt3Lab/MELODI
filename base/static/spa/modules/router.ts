@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { MelodiRouter } from '/static/base/melodiJS/index.js';
 import { InstalledModulesView } from './views/InstalledModulesView.js';
+import { ModuleDetailView } from './views/ModuleDetailView.js';
 import { MarketplaceView } from './views/MarketplaceView.js';
 import { UpdatesView } from './views/UpdatesView.js';
 import { VendorDependenciesView } from './views/VendorDependenciesView.js';
@@ -19,6 +20,16 @@ export const router = new MelodiRouter({
       path: '/list',
       name: 'modules-list',
       component: InstalledModulesView,
+    },
+    {
+      path: '/detail/:name',
+      name: 'module-detail',
+      component: ModuleDetailView,
+    },
+    {
+      path: '/view/:name',
+      name: 'module-view-alias',
+      component: ModuleDetailView,
     },
     {
       path: '/install',

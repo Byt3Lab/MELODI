@@ -45,80 +45,79 @@
     display: flex;
     align-items: center;
     gap: 0.65rem;
-    padding: 0.55rem 0.85rem;
-    border-radius: var(--ds-radius, 6px);
+    min-height: 40px;
+    padding: 0.5rem 0.85rem;
+    border-radius: var(--ds-radius-lg, 10px);
     text-decoration: none;
-    color: var(--ds-color-text-secondary, #475569);
+    color: var(--ds-color-text-muted);
     font-size: 0.875rem;
     font-weight: 500;
-    transition: all 0.15s ease-in-out;
+    transition: background-color var(--ds-transition-fast), color var(--ds-transition-fast), transform var(--ds-transition-fast);
     cursor: pointer;
 
     .nav-icon {
       width: 18px;
       height: 18px;
       flex-shrink: 0;
-      opacity: 0.75;
-      transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
+      opacity: 0.78;
+      transition: opacity var(--ds-transition-fast), transform var(--ds-transition-fast);
     }
 
     &:hover {
-      background-color: var(--ds-color-bg-hover, #f1f5f9);
-      color: var(--ds-color-primary, #0b5ed7);
+      background-color: var(--ds-color-surface-hover);
+      color: var(--ds-color-text);
 
       .nav-icon {
         opacity: 1;
-        transform: scale(1.05);
       }
     }
 
     &.active {
-      background-color: var(--ds-color-primary-light, rgba(11, 94, 215, 0.08));
-      color: var(--ds-color-primary, #0b5ed7);
+      background-color: var(--ds-color-primary-subtle);
+      color: var(--ds-color-primary);
       font-weight: 600;
 
       .nav-icon {
         opacity: 1;
-        transform: scale(1.05);
       }
     }
   }
 
   .stat-card {
     padding: 1rem 1.25rem;
-    border-radius: var(--ds-radius, 8px);
-    border: 1px solid var(--ds-color-border, #e2e8f0);
-    background: var(--ds-color-surface, #ffffff);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-    transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    border-radius: var(--ds-card-radius, 16px);
+    border: 1px solid var(--ds-hairline, var(--ds-color-border));
+    background: var(--ds-color-surface);
+    box-shadow: var(--ds-card-shadow);
+    transition: transform var(--ds-transition-spring), box-shadow var(--ds-transition-fast);
 
     &:hover {
       transform: translateY(-2px);
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.06);
+      box-shadow: var(--ds-shadow-md);
     }
   }
 
   .ds-site-card {
-    border: 1px solid var(--ds-color-border, #e2e8f0);
-    border-radius: var(--ds-radius, 8px);
-    transition: all 0.2s ease-in-out;
-    background: var(--ds-color-surface, #ffffff);
+    border: 1px solid var(--ds-hairline, var(--ds-color-border));
+    border-radius: var(--ds-card-radius, 16px);
+    transition: border-color var(--ds-transition-fast), box-shadow var(--ds-transition-fast);
+    background: var(--ds-color-surface);
 
     &:hover {
-      box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.08);
-      border-color: var(--ds-color-primary, #0b5ed7);
+      box-shadow: var(--ds-shadow-md);
+      border-color: var(--ds-color-primary);
     }
 
     &.is-active-site {
-      border: 2px solid var(--ds-color-success, #16a34a);
-      background: linear-gradient(to bottom right, var(--ds-color-surface, #ffffff), rgba(22, 163, 74, 0.02));
+      border: 2px solid var(--ds-color-success);
+      background: linear-gradient(to bottom right, var(--ds-color-surface), var(--ds-color-success-bg));
     }
   }
 
   .ds-table-responsive {
-    border-radius: var(--ds-radius, 8px);
+    border-radius: var(--ds-card-radius, 16px);
     overflow: hidden;
-    border: 1px solid var(--ds-color-border, #e2e8f0);
+    border: 1px solid var(--ds-hairline, var(--ds-color-border));
   }
 
   .table-success-light {

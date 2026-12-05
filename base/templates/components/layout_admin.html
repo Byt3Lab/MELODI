@@ -36,7 +36,7 @@ admin_content → contenu principal de la page
 
         <footer class="admin-footer mt-auto py-3 px-3 px-md-4 border-top">
             <div class="row align-items-center">
-                <div class="col-md-6 text-center text-md-start text-muted small f-nasalization">
+                <div class="col-md-6 text-center text-md-start text-muted small">
                     &copy; {{ current_year if current_year else "2026" }} MELODI | BYT3LAB. {{ t('base.tous_droits_reserves', 'Tous droits réservés.') }}
                 </div>
                 <div class="col-md-6 text-center text-md-end">
@@ -55,115 +55,86 @@ admin_content → contenu principal de la page
         <img src="{{ _url('icons', {'name': 'dashboard'}) }}" alt="" aria-hidden="true" class="mobile-nav-icon">
         <span>{{ t('common.dashboard', 'Accueil') }}</span>
     </a>
+    {% if has_permission is defined and has_permission('base.modules:read') %}
     <a href="/admin/base/modules" class="mobile-nav-item {% if '/modules' in cur_path %}active{% endif %}" {% if '/modules' in cur_path %}aria-current="page"{% endif %}>
         <img src="{{ _url('icons', {'name': 'extension'}) }}" alt="" aria-hidden="true" class="mobile-nav-icon">
         <span>{{ t('common.modules', 'Modules') }}</span>
     </a>
+    {% endif %}
     <button type="button" class="mobile-nav-item mobile-nav-menu-btn" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="{{ t('base.ouvrir_le_menu', 'Ouvrir le menu complet') }}">
         <img src="{{ _url('icons', {'name': 'menu'}) }}" alt="" aria-hidden="true" class="mobile-nav-icon">
         <span>{{ t('common.menu', 'Menu') }}</span>
     </button>
+    {% if has_permission is defined and has_permission('base.settings:read') %}
     <a href="/admin/base/settings" class="mobile-nav-item {% if '/settings' in cur_path %}active{% endif %}" {% if '/settings' in cur_path %}aria-current="page"{% endif %}>
         <img src="{{ _url('icons', {'name': 'settings'}) }}" alt="" aria-hidden="true" class="mobile-nav-icon">
         <span>{{ t('common.settings', 'Paramètres') }}</span>
     </a>
+    {% endif %}
     <a href="/admin/base/profile" class="mobile-nav-item {% if '/profile' in cur_path %}active{% endif %}" {% if '/profile' in cur_path %}aria-current="page"{% endif %}>
         <img src="{{ _url('icons', {'name': 'person'}) }}" alt="" aria-hidden="true" class="mobile-nav-icon">
         <span>{{ t('base.profil', 'Profil') }}</span>
     </a>
 </nav>
 
-{% if user and user.branches %}
-{# Modal de sélection d'agence #}
-<div class="modal fade ds-modal" id="switchBranchModal" tabindex="-1" aria-labelledby="switchBranchModalLabel"
-    aria-hidden="true">
-    <div class="modal-dialog ds-modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content ds-modal-content">
-            <div class="modal-header ds-modal-header">
-                <h5 class="modal-title ds-modal-title d-flex align-items-center gap-2" id="switchBranchModalLabel">
-                    <img src="{{ _url('icons', {'name': 'corporate_fare', 'fill': '#059669'}) }}" alt="" aria-hidden="true" style="width:22px;height:22px;">
-                    <span>{{ t('base.changer_d_agence', 'Changer d\'agence') }}</span>
-                </h5>
-                <button type="button" class="ds-close-btn" data-bs-dismiss="modal" aria-label="{{ t('common.close', 'Fermer') }}">✕</button>
-            </div>
-            <div class="modal-body ds-modal-body">
-                <p class="text-muted small mb-3">{{ t('base.selectionnez_l_agence_ou', 'Sélectionnez l\'agence ou la succursale que vous souhaitez gérer actuellement.') }}</p>
-
-                {# Barre de recherche / filtre #}
-                <div class="ds-input-icon-wrapper mb-3">
-                    <span class="ds-input-icon" aria-hidden="true">
-                        <img src="{{ _url('icons', {'name': 'search'}) }}" alt="" style="width:18px;height:18px;">
-                    </span>
-                    <input type="search" id="branchSearchInput" class="ds-input ds-input-with-icon"
-                        placeholder="{{ t('base.rechercher_par_nom_pays', 'Rechercher par nom, pays, ville, code...') }}"
-                        aria-label="{{ t('base.rechercher_par_nom_pays', 'Rechercher par nom, pays, ville, code...') }}">
-                </div>
-
-                {# Liste des agences #}
-                <div class="ds-list-group" style="max-height: 350px; overflow-y: auto;" id="branchesListGroup">
-                    {% if user.is_sudo %}
-                    <div class="branch-item" data-name="toutes les agences all">
-                        <form action="/admin/base/users/switch-branch" method="POST">
-                            <input type="hidden" name="branch_id" value="all">
-                            <button type="submit"
-                                class="ds-list-tile w-100 border-0 text-start d-flex align-items-center justify-content-between gap-2 {% if user.active_branch == 'all' %}active{% endif %}">
-                                <div>
-                                    <div class="fw-semibold">
-                                        {{ t('base.toutes_les_agences_global', 'Toutes les agences (Global)') }}
-                                    </div>
-                                    <div class="text-muted small mt-1 d-flex align-items-center gap-1">
-                                        <img src="{{ _url('icons', {'name': 'corporate_fare'}) }}" alt="" aria-hidden="true" style="width:12px;height:12px;opacity:0.6;">
-                                        <span>{{ t('base.gerer_toutes_les_succursales', 'Gérer toutes les succursales à la fois') }}</span>
-                                    </div>
-                                </div>
-                                {% if user.active_branch == 'all' %}
-                                <span class="ds-badge ds-badge-success ds-badge-pill">{{ t('base.active', 'Active') }}</span>
-                                {% else %}
-                                <span class="ds-btn ds-btn-outline ds-btn-sm">{{ t('base.selectionner', 'Sélectionner') }}</span>
-                                {% endif %}
-                            </button>
-                        </form>
-                    </div>
-                    {% endif %}
-
-                    {% for b in user.branches %}
-                    <div class="branch-item" data-name="{{ b.name|lower }}"
-                        data-code="{{ b.code|lower if b.code else '' }}"
-                        data-country="{{ b.country|lower if b.country else '' }}"
-                        data-city="{{ b.city|lower if b.city else '' }}">
-                        <form action="/admin/base/users/switch-branch" method="POST">
-                            <input type="hidden" name="branch_id" value="{{ b.id }}">
-                            <button type="submit"
-                                class="ds-list-tile w-100 border-0 text-start d-flex align-items-center justify-content-between gap-2 {% if b.id == user.active_branch %}active{% endif %}">
-                                <div>
-                                    <div class="fw-semibold d-flex align-items-center gap-2 flex-wrap">
-                                        <span>{{ b.name }}</span>
-                                        {% if b.code %}
-                                        <span class="ds-badge ds-badge-neutral">{{ b.code }}</span>
-                                        {% endif %}
-                                    </div>
-                                    {% if b.city or b.country %}
-                                    <div class="text-muted small mt-1 d-flex align-items-center gap-1">
-                                        <img src="{{ _url('icons', {'name': 'location_on'}) }}" alt="" aria-hidden="true" style="width:12px;height:12px;opacity:0.6;">
-                                        <span>{{ b.city }}{% if b.city and b.country %}, {% endif %}{{ b.country }}</span>
-                                    </div>
-                                    {% endif %}
-                                </div>
-                                {% if b.id == user.active_branch %}
-                                <span class="ds-badge ds-badge-success ds-badge-pill">{{ t('base.active', 'Active') }}</span>
-                                {% else %}
-                                <span class="ds-btn ds-btn-outline ds-btn-sm">{{ t('base.selectionner', 'Sélectionner') }}</span>
-                                {% endif %}
-                            </button>
-                        </form>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
+{# ── Palette de commandes globale extensible (MELODI Spotlight — Style GitHub) ── #}
+<div id="melodiCommandPalette" class="ds-cmdk-backdrop" role="dialog" aria-modal="true"
+    aria-label="{{ t('base.cmdk_open', 'Recherche rapide et commandes') }}" aria-hidden="true"
+    data-group-nav="{{ t('base.cmdk_group_nav', 'Navigation') }}"
+    data-group-actions="{{ t('base.cmdk_group_actions', 'Commandes') }}"
+    data-group-recents="{{ t('base.cmdk_group_recents', 'Récents') }}"
+    data-group-targets="{{ t('base.cmdk_group_targets', 'Modules & Filtres (query:)') }}"
+    data-group-help="{{ t('base.cmdk_group_help', 'Aide & Raccourcis') }}"
+    data-empty="{{ t('base.cmdk_empty', 'Aucun résultat trouvé') }}"
+    data-action-profile="{{ t('base.mon_profil', 'Mon Profil') }}"
+    data-action-branch="{{ t('base.changer_d_agence', 'Changer d\'agence') }}"
+    data-action-branch-desc="{{ t('base.cmdk_branch_desc', 'Sélectionner la succursale active') }}"
+    data-action-sidebar="{{ t('base.cmdk_toggle_sidebar', 'Basculer la barre latérale') }}"
+    data-action-sidebar-desc="{{ t('base.cmdk_toggle_sidebar_desc', 'Afficher ou masquer le menu de gauche') }}"
+    data-action-logout="{{ t('base.deconnexion', 'Déconnexion') }}"
+    data-help-query-title="{{ t('base.cmdk_help_query_title', 'query:<module>[.<filtre>] <terme>') }}"
+    data-help-query-desc="{{ t('base.cmdk_help_query_desc', 'Rechercher dans un module précis (ex: query:base.user dupont)') }}"
+    data-help-cmd-title="{{ t('base.cmdk_help_cmd_title', '> Commandes') }}"
+    data-help-cmd-desc="{{ t('base.cmdk_help_cmd_desc', 'Exécuter une action rapide ou une commande de module') }}"
+    data-help-nav-title="{{ t('base.cmdk_help_nav_title', '/ Aller à') }}"
+    data-help-nav-desc="{{ t('base.cmdk_help_nav_desc', 'Naviguer directement vers un module ou un écran') }}"
+    data-help-all-title="{{ t('base.cmdk_help_all_title', 'Tout (recherche locale)') }}"
+    data-help-all-desc="{{ t('base.cmdk_help_all_desc', 'Récents, écrans et commandes sans requête serveur') }}"
+    data-all-module-filters="{{ t('base.cmdk_all_module_filters', 'Rechercher dans tous les filtres du module') }}"
+    data-toast-done="{{ t('base.cmdk_toast_done', 'effectué') }}"
+    data-toast-error="{{ t('base.cmdk_toast_error', 'Erreur lors de la commande') }}"
+    data-toast-network="{{ t('base.cmdk_toast_network', 'Erreur réseau lors de la commande') }}"
+    data-icon-nav="{{ _url('icons', {'name': 'arrow_forward'}) }}"
+    data-icon-theme="{{ _url('icons', {'name': 'palette'}) }}"
+    data-icon-profile="{{ _url('icons', {'name': 'person'}) }}"
+    data-icon-logout="{{ _url('icons', {'name': 'logout'}) }}"
+    data-icon-help="{{ _url('icons', {'name': 'help_outline'}) }}"
+    data-icon-recent="{{ _url('icons', {'name': 'history'}) }}">
+    <div class="ds-cmdk-dialog">
+        <div class="ds-cmdk-search-bar">
+            <img src="{{ _url('icons', {'name': 'search'}) }}" alt="" aria-hidden="true" class="ds-cmdk-search-icon">
+            <span id="cmdkBreadcrumb" class="ds-cmdk-breadcrumb" style="display:none;"></span>
+            <input id="cmdkInput" type="search" class="ds-cmdk-input" autocomplete="off" spellcheck="false"
+                placeholder="{{ t('base.cmdk_placeholder', 'Tapez query:module.filtre, > commande ou / aller à...') }}"
+                aria-label="{{ t('base.cmdk_placeholder', 'Tapez query:module.filtre, > commande ou / aller à...') }}"
+                aria-controls="cmdkResults" aria-autocomplete="list">
+            <span id="cmdkSpinner" class="ds-cmdk-spinner" aria-hidden="true"></span>
+            <button type="button" id="cmdkCloseBtn" class="ds-close-btn" aria-label="{{ t('common.close', 'Fermer') }}">✕</button>
+        </div>
+        <div id="cmdkModes" class="ds-cmdk-modes" role="toolbar" aria-label="{{ t('base.cmdk_modes_label', 'Modes de recherche') }}">
+            <button type="button" class="ds-cmdk-mode-chip is-active" data-mode="" aria-pressed="true">{{ t('base.cmdk_mode_all', 'Tout') }}</button>
+            <button type="button" class="ds-cmdk-mode-chip" data-mode="query:" aria-pressed="false"><span class="ds-cmdk-mode-prefix">query:</span> {{ t('base.cmdk_mode_query', 'Recherche') }}</button>
+            <button type="button" class="ds-cmdk-mode-chip" data-mode=">" aria-pressed="false"><span class="ds-cmdk-mode-prefix">&gt;</span> {{ t('base.cmdk_mode_commands', 'Commandes') }}</button>
+            <button type="button" class="ds-cmdk-mode-chip" data-mode="/" aria-pressed="false"><span class="ds-cmdk-mode-prefix">/</span> {{ t('base.cmdk_mode_nav', 'Aller à') }}</button>
+            <button type="button" class="ds-cmdk-mode-chip" data-mode="?" aria-pressed="false"><span class="ds-cmdk-mode-prefix">?</span> {{ t('base.cmdk_mode_help', 'Aide') }}</button>
+        </div>
+        <div id="cmdkResults" class="ds-cmdk-list" role="listbox"></div>
+        <div class="ds-cmdk-footer">
+            <span>{{ t('base.cmdk_footer_nav', '↑↓ Naviguer · ↵ Ouvrir · ⌫ Retour · Esc Fermer') }}</span>
+            <span>MELODI Spotlight</span>
         </div>
     </div>
 </div>
-{% endif %}
 
 {# ── Scripts JS (toggle sidebar + WebSocket) ── #}
 <!-- MELODI_CHILDREN:scripts -->

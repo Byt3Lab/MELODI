@@ -18,10 +18,27 @@
     </div>
   </div>
 
-  {% set dashboard_widgets = registry.get_zone('dashboard') if registry is defined else [] %}
+  {% set cur_user = user if (user is defined and user) else (current_user if (current_user is defined and current_user) else {}) %}
+  {% set dashboard_widgets = registry.get_zone('dashboard', user=cur_user) if registry is defined else [] %}
   {% set visible_widgets = [] %}
   {% for item in dashboard_widgets %}
-    {% if not item.get('required_role') or (user is defined and user.get('role') == item.get('required_role')) %}
+    {% set req_role = item.get('required_role') %}
+    {% set req_perm = item.get('required_permission') %}
+    {% set role_ok = (not req_role) or cur_user.get('is_sudo') or (cur_user.get('role') == req_role) or (cur_user.get('roles') and req_role in cur_user.get('roles')) %}
+    {% set perm_ns = namespace(ok=True) %}
+    {% if req_perm and not cur_user.get('is_sudo') %}
+      {% if req_perm is string %}
+        {% set perm_ns.ok = (has_permission is defined and has_permission(req_perm)) %}
+      {% else %}
+        {% set perm_ns.ok = False %}
+        {% for p in req_perm %}
+          {% if has_permission is defined and has_permission(p) %}
+            {% set perm_ns.ok = True %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    {% endif %}
+    {% if role_ok and perm_ns.ok %}
       {% set _ = visible_widgets.append(item) %}
     {% endif %}
   {% endfor %}
@@ -34,18 +51,18 @@
     <div class="col-12 col-md-6 col-lg-4">
       <div class="ds-card p-3 h-100 d-flex flex-column justify-content-between gap-3">
         <div class="d-flex align-items-start justify-content-between gap-3">
-          <div class="d-flex align-items-start gap-2">
-            <div class="p-2 rounded bg-primary-subtle d-inline-flex align-items-center justify-content-center flex-shrink-0">
-              <img src="/static_base_icons?name=widgets&fill=4f46e5" alt="" style="width: 18px; height: 18px;">
-            </div>
-            <div>
-              <h2 class="h6 fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">{{ item.title }}</h2>
-              <div class="small text-muted font-monospace">{{ widget_id }}</div>
+          <div class="d-flex align-items-start gap-2 min-w-0">
+            <span class="ds-squircle-icon ds-squircle-icon-primary" aria-hidden="true">
+              <img src="{{ _url('icons', {'name': 'widgets', 'fill': '#2563eb'}) }}" alt="" style="width: 18px; height: 18px;">
+            </span>
+            <div class="min-w-0">
+              <h2 class="h6 fw-semibold mb-1 text-truncate" style="color: var(--ds-color-text);">{{ item.title }}</h2>
+              <div class="small text-muted font-monospace text-truncate">{{ widget_id }}</div>
             </div>
           </div>
-          <div class="form-check form-switch m-0">
+          <label class="ds-switch flex-shrink-0 mb-0" for="toggle-{{ widget_id }}" aria-label="{{ item.title }}">
             <input
-              class="form-check-input widget-visibility-toggle"
+              class="ds-switch-input widget-visibility-toggle"
               type="checkbox"
               role="switch"
               switch
@@ -53,12 +70,13 @@
               data-widget-id="{{ widget_id }}"
               checked
             >
-          </div>
+            <span class="ds-switch-slider"></span>
+          </label>
         </div>
 
         <div class="d-flex align-items-center justify-content-between pt-2 border-top small text-muted">
-          <span>{{ t('dashboard.widget_size', 'Taille grille') }} : {{ dims.get('w', 4) }} × {{ dims.get('h', 2) }}</span>
-          <span class="badge bg-success-subtle text-success widget-status-badge" data-status-for="{{ widget_id }}">
+          <span>{{ t('dashboard.widget_size', 'Taille grille') }} : <span class="font-monospace">{{ dims.get('w', 4) }} × {{ dims.get('h', 2) }}</span></span>
+          <span class="ds-badge ds-badge-success ds-badge-pill widget-status-badge" data-status-for="{{ widget_id }}">
             {{ t('dashboard.widget_visible', 'Visible') }}
           </span>
         </div>
@@ -68,8 +86,8 @@
   </div>
   {% else %}
   <div class="ds-empty-state text-center py-5">
-    <div class="ds-empty-state-icon mb-3">
-      <img src="/static_base_icons?name=dashboard_customize" alt="" style="width: 48px; height: 48px; opacity: 0.5;">
+    <div class="ds-empty-icon mb-3">
+      <img src="{{ _url('icons', {'name': 'dashboard_customize'}) }}" alt="" aria-hidden="true" style="width: 48px; height: 48px; opacity: 0.5;">
     </div>
     <h3 class="ds-empty-state-title h5">{{ t('dashboard.no_widgets_registered', 'Aucun widget enregistré') }}</h3>
     <p class="ds-empty-state-description text-muted small mb-3">{{ t('dashboard.no_widgets_desc', 'Aucun module actif n\'a encore déclaré de widget pour le tableau de bord.') }}</p>
@@ -94,10 +112,10 @@
       const badge = document.querySelector('[data-status-for="' + widgetId + '"]');
       if (!badge) return;
       if (isVisible) {
-        badge.className = 'badge bg-success-subtle text-success widget-status-badge';
+        badge.className = 'ds-badge ds-badge-success ds-badge-pill widget-status-badge';
         badge.textContent = '{{ t("dashboard.widget_visible", "Visible") }}';
       } else {
-        badge.className = 'badge bg-secondary-subtle text-secondary widget-status-badge';
+        badge.className = 'ds-badge ds-badge-neutral ds-badge-pill widget-status-badge';
         badge.textContent = '{{ t("dashboard.widget_hidden", "Masqué") }}';
       }
     }

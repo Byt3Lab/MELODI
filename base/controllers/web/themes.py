@@ -1,4 +1,4 @@
-from core.routing import Request, Response
+from core.routing import Request, Response, require_permission
 from core.page_builder import Page, Component
 from base.components import admin_layout
 
@@ -10,6 +10,7 @@ class ThemesWebController:
     """
 
     @staticmethod
+    @require_permission("base.settings:read")
     async def admin_appearance(request: Request, response: Response):
         """
         SPA Shell Route pour l'apparence, thèmes et langues (/admin/appearance).

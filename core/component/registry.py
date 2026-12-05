@@ -104,7 +104,7 @@ class Registry:
         # Sort by priority, highest first (default 0)
         all_items = sorted(all_items, key=lambda x: x.get("priority", 0), reverse=True)
 
-        # --- Navigation Hook: parent_id merging ---
+        # --- Navigation Hook: parent_id merging & RBAC filtering ---
         if zone == "navigation":
             all_items = self._resolve_parent_ids(all_items)
             user = context.get("user")
@@ -119,6 +119,19 @@ class Registry:
                     pass
             if user is not None:
                 all_items = self._filter_navigation_items(all_items, user)
+        elif zone in ("dashboard", "statusbar"):
+            user = context.get("user")
+            if user is None:
+                try:
+                    from quart import session
+                    import json
+                    raw = session.get("user_payload")
+                    if raw:
+                        user = json.loads(raw) if isinstance(raw, str) else raw
+                except Exception:
+                    pass
+            if user is not None:
+                all_items = [item for item in all_items if self._is_nav_item_authorized(item, user)]
 
         return all_items
 

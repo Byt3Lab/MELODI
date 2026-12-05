@@ -226,17 +226,21 @@ span.ds-badge-dot {
   background-color: var(--ds-color-surface);
   border: var(--ds-card-border);
   border-radius: var(--ds-card-radius);
-  box-shadow: var(--ds-card-shadow);
-  transition: box-shadow var(--ds-transition-fast), border-color var(--ds-transition-fast), transform var(--ds-transition-fast);
+  box-shadow: var(--ds-card-shadow), var(--ds-inner-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.5));
+  transition: box-shadow var(--ds-transition-spring, var(--ds-transition-fast)), border-color var(--ds-transition-fast), transform var(--ds-transition-spring, var(--ds-transition-fast));
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .ds-card-interactive:hover {
-  box-shadow: var(--ds-card-shadow-hover, var(--ds-shadow-md));
+  box-shadow: var(--ds-card-shadow-hover, var(--ds-shadow-md)), var(--ds-inner-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.5));
   border-color: var(--ds-color-border-strong);
   transform: translateY(-2px);
+}
+
+.ds-card-interactive:active {
+  transform: scale(0.99);
 }
 
 .ds-card-header {
@@ -427,6 +431,7 @@ span.ds-badge-dot {
   border-bottom: 1px solid var(--ds-color-border-subtle);
   color: var(--ds-color-text);
   vertical-align: middle;
+  font-variant-numeric: tabular-nums;
 }
 
 .ds-data-table tbody tr,
@@ -820,9 +825,9 @@ textarea.ds-input {
   line-height: var(--ds-line-height-tight);
   margin: 0 0 var(--ds-space-3) 0;
 }
-.ds-heading-1 { font-size: var(--ds-font-size-3xl); }
-.ds-heading-2 { font-size: var(--ds-font-size-2xl); }
-.ds-heading-3 { font-size: var(--ds-font-size-xl); }
+.ds-heading-1 { font-size: var(--ds-font-size-3xl); letter-spacing: -0.025em; }
+.ds-heading-2 { font-size: var(--ds-font-size-2xl); letter-spacing: -0.02em; }
+.ds-heading-3 { font-size: var(--ds-font-size-xl); letter-spacing: -0.015em; }
 .ds-heading-4 { font-size: var(--ds-font-size-lg); }
 .ds-heading-5 { font-size: var(--ds-font-size-base); }
 .ds-heading-6 { font-size: var(--ds-font-size-sm); }
@@ -2548,15 +2553,16 @@ body.modal-open {
   pointer-events: auto;
 }
 
+/* Mobile-First : Bottom Sheet façon iOS sur < 576px, puis dialogue centré >= 576px */
 .modal-dialog,
 .ds-modal-dialog {
   position: relative;
-  width: auto;
-  margin: 1.75rem auto;
-  max-width: 540px;
+  width: 100%;
+  margin: auto 0 0 0;
+  max-width: 100%;
   pointer-events: none;
-  transform: translateY(-20px);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(28px);
+  transition: transform var(--ds-transition-spring, 300ms cubic-bezier(0.16, 1, 0.3, 1));
 }
 
 .modal.show .modal-dialog,
@@ -2566,34 +2572,14 @@ body.modal-open {
 
 .modal-dialog-centered {
   display: flex;
-  align-items: center;
-  min-height: calc(100% - 3.5rem);
+  align-items: flex-end;
+  min-height: 100%;
 }
 
-.modal-sm, .ds-modal-sm { max-width: 400px; }
-.modal-md, .ds-modal-md { max-width: 540px; }
-.modal-lg, .ds-modal-lg { max-width: 800px; }
-.modal-xl, .ds-modal-xl { max-width: 1140px; }
-
-.modal-dialog,
-.ds-modal-dialog {
-  margin: 0.75rem;
-  max-width: calc(100vw - 1.5rem);
-}
-.modal-dialog-centered {
-  min-height: calc(100% - 1.5rem);
-}
-
-@media (min-width: 576px) {
-  .modal-dialog,
-  .ds-modal-dialog {
-    margin: 1.75rem auto;
-    max-width: 540px;
-  }
-  .modal-dialog-centered {
-    min-height: calc(100% - 3.5rem);
-  }
-}
+.modal-sm, .ds-modal-sm { max-width: 100%; }
+.modal-md, .ds-modal-md { max-width: 100%; }
+.modal-lg, .ds-modal-lg { max-width: 100%; }
+.modal-xl, .ds-modal-xl { max-width: 100%; }
 
 .modal-content,
 .ds-modal-content {
@@ -2602,13 +2588,53 @@ body.modal-open {
   flex-direction: column;
   width: 100%;
   pointer-events: auto;
-  background-color: var(--ds-color-surface, #ffffff);
+  background-color: var(--ds-surface-elevated, var(--ds-color-surface, #ffffff));
   background-clip: padding-box;
-  border: 1px solid var(--ds-color-border, #e2e8f0);
-  border-radius: var(--ds-radius-xl, 1rem);
-  box-shadow: var(--ds-shadow-2xl, 0 25px 50px -12px rgba(0, 0, 0, 0.25));
+  border: 1px solid var(--ds-color-border, rgba(15, 23, 42, 0.09));
+  border-radius: var(--ds-radius-2xl, 1.5rem) var(--ds-radius-2xl, 1.5rem) 0 0;
+  box-shadow: var(--ds-shadow-2xl, 0 25px 50px -12px rgba(0, 0, 0, 0.25)), var(--ds-inner-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.5));
+  padding-bottom: var(--ds-safe-area-bottom, 0px);
   outline: 0;
   overflow: hidden;
+}
+
+.modal-content::before,
+.ds-modal-content::before {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: var(--ds-radius-full, 9999px);
+  background: var(--ds-color-border-strong, rgba(15, 23, 42, 0.18));
+  margin: 8px auto 0;
+  flex-shrink: 0;
+}
+
+@media (min-width: 576px) {
+  .modal-dialog,
+  .ds-modal-dialog {
+    width: auto;
+    margin: 1.75rem auto;
+    max-width: 540px;
+    transform: translateY(-16px) scale(0.98);
+  }
+  .modal-dialog-centered {
+    align-items: center;
+    min-height: calc(100% - 3.5rem);
+  }
+  .modal-sm, .ds-modal-sm { max-width: 400px; }
+  .modal-md, .ds-modal-md { max-width: 540px; }
+  .modal-lg, .ds-modal-lg { max-width: 800px; }
+  .modal-xl, .ds-modal-xl { max-width: 1140px; }
+  .modal-content,
+  .ds-modal-content {
+    border-radius: var(--ds-radius-xl, 1rem);
+    padding-bottom: 0;
+  }
+  .modal-content::before,
+  .ds-modal-content::before {
+    display: none;
+  }
 }
 
 .modal-header,
@@ -4263,5 +4289,134 @@ body.sidebar-collapsed #admin-main {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--ds-space-2, 0.5rem);
+  }
+}
+
+/* ── 6. Apple HIG Patterns : Inset Grouped Lists, Squircle Icons & Motion ── */
+.ds-inset-group {
+  background-color: var(--ds-color-surface);
+  border: 1px solid var(--ds-hairline, var(--ds-color-border));
+  border-radius: var(--ds-card-radius, 16px);
+  overflow: hidden;
+  box-shadow: var(--ds-card-shadow);
+}
+
+.ds-inset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: var(--ds-touch-target-min, 44px);
+  padding: 0.75rem 1rem;
+  position: relative;
+  transition: background-color var(--ds-transition-fast);
+}
+
+.ds-inset-row + .ds-inset-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 1rem;
+  right: 0;
+  height: 1px;
+  background-color: var(--ds-hairline, var(--ds-color-border-subtle));
+}
+
+.ds-inset-row-interactive {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ds-inset-row-interactive:hover {
+  background-color: var(--ds-color-surface-subtle);
+}
+
+.ds-inset-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: var(--ds-font-size-sm, 0.875rem);
+  color: var(--ds-color-text-muted);
+  font-weight: 500;
+  min-width: 0;
+}
+
+.ds-inset-row-value {
+  font-size: var(--ds-font-size-sm, 0.875rem);
+  font-weight: 600;
+  color: var(--ds-color-text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.ds-squircle-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: var(--ds-color-surface-subtle);
+  border: 1px solid var(--ds-hairline, var(--ds-color-border-subtle));
+  box-shadow: var(--ds-inner-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.45));
+}
+
+.ds-squircle-icon-primary { background-color: var(--ds-color-primary-subtle); }
+.ds-squircle-icon-info    { background-color: var(--ds-color-info-bg); }
+.ds-squircle-icon-success { background-color: var(--ds-color-success-bg); }
+.ds-squircle-icon-warning { background-color: var(--ds-color-warning-bg); }
+.ds-squircle-icon-danger  { background-color: var(--ds-color-danger-bg); }
+
+/* Dropdowns translucides style macOS */
+.dropdown-menu {
+  background-color: var(--ds-surface-glass-strong, var(--ds-color-surface));
+  backdrop-filter: var(--ds-glass-blur, saturate(180%) blur(20px));
+  -webkit-backdrop-filter: var(--ds-glass-blur, saturate(180%) blur(20px));
+  border: 1px solid var(--ds-hairline, var(--ds-color-border)) !important;
+  border-radius: var(--ds-radius-xl, 14px);
+  box-shadow: var(--ds-shadow-apple-popover, var(--ds-shadow-lg)) !important;
+  padding: 0.375rem;
+}
+
+.dropdown-menu .dropdown-item {
+  border-radius: var(--ds-radius-md, 8px);
+  color: var(--ds-color-text);
+  transition: background-color var(--ds-transition-fast), color var(--ds-transition-fast);
+}
+
+.dropdown-menu .dropdown-item:hover,
+.dropdown-menu .dropdown-item:focus-visible {
+  background-color: var(--ds-color-surface-hover);
+  color: var(--ds-color-text);
+}
+
+.dropdown-menu .dropdown-item.active {
+  background-color: var(--ds-color-primary-subtle);
+  color: var(--ds-color-primary);
+}
+
+/* Respect de prefers-reduced-motion & forced-colors (Modern Web Guidance) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .ds-card,
+  .ds-inset-group,
+  .ds-btn,
+  .ds-input,
+  .ds-select,
+  .dropdown-menu {
+    border: 1px solid CanvasText !important;
   }
 }

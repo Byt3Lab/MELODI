@@ -39,10 +39,10 @@
                     <div class="ds-card-body">
                         <form class="d-flex flex-column gap-3" @submit.prevent="saveHubUrl">
                             <div>
-                                <label for="hub_url" class="form-label fw-semibold small">{{ t('base.url_serveur_hub', 'URL du serveur Hub') }}</label>
+                                <label for="hub_url" class="ds-label mb-1">{{ t('base.url_serveur_hub', 'URL du serveur Hub') }}</label>
                                 <input type="url" id="hub_url" v-model="hubUrl" class="ds-input w-100" placeholder="https://melodi.byt3lab.com" required />
                             </div>
-                            <div v-if="urlFeedback" class="small p-2 rounded" :class="urlFeedbackOk ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis'">
+                            <div v-if="urlFeedback" class="ds-alert py-2 small" :class="urlFeedbackOk ? 'ds-alert-success' : 'ds-alert-danger'" role="status">
                                 [[ urlFeedback ]]
                             </div>
                             <button type="submit" class="ds-btn ds-btn-primary w-100 w-sm-auto" :disabled="savingUrl">
@@ -68,10 +68,10 @@
                     <div class="ds-card-body">
                         <form class="d-flex flex-column gap-3" @submit.prevent="generateJwtToken">
                             <div>
-                                <label for="hub_api_key" class="form-label fw-semibold small">{{ t('base.cle_api_hub', 'Clé API Hub') }}</label>
+                                <label for="hub_api_key" class="ds-label mb-1">{{ t('base.cle_api_hub', 'Clé API Hub') }}</label>
                                 <input type="text" id="hub_api_key" v-model="apiKey" class="ds-input w-100" placeholder="hub_api_sec_..." required />
                             </div>
-                            <div v-if="tokenFeedback" class="small p-2 rounded" :class="tokenFeedbackOk ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis'">
+                            <div v-if="tokenFeedback" class="ds-alert py-2 small" :class="tokenFeedbackOk ? 'ds-alert-success' : 'ds-alert-danger'" role="status">
                                 [[ tokenFeedback ]]
                             </div>
                             <button type="submit" class="ds-btn ds-btn-primary w-100 w-sm-auto" :disabled="generatingJwt">

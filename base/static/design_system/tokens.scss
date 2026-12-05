@@ -59,9 +59,9 @@
   --ds-space-10: 2.5rem;   /* 40px */
   --ds-space-12: 3rem;     /* 48px */
 
-  /* ── 3. Primitives : Typographie ───────────────────────────────────────── */
-  --ds-font-sans: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --ds-font-mono: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  /* ── 3. Primitives : Typographie (Apple HIG / System-First) ────────────── */
+  --ds-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Roboto", "Segoe UI", sans-serif;
+  --ds-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   
   --ds-font-size-xs:   0.75rem;   /* 12px */
   --ds-font-size-sm:   0.875rem;  /* 14px */
@@ -133,20 +133,32 @@
   --ds-color-accent-hover:   var(--ds-primitive-blue-600);
   --ds-color-accent-subtle:  var(--ds-primitive-blue-50);
 
-  --ds-color-bg:             var(--ds-primitive-slate-100);
+  --ds-color-bg:             #f5f5f7;
   --ds-color-surface:        #ffffff;
-  --ds-color-surface-subtle: var(--ds-primitive-slate-50);
-  --ds-color-surface-hover:  var(--ds-primitive-slate-100);
-  --ds-color-surface-active: var(--ds-primitive-slate-200);
+  --ds-color-surface-elevated: #ffffff;
+  --ds-color-surface-subtle: #f2f2f7;
+  --ds-color-surface-hover:  #e9e9ef;
+  --ds-color-surface-active: #dfdfe6;
+
+  /* Matériaux & Translucidité (Vibrancy / Glassmorphism Apple-style) */
+  --ds-surface-glass:        rgba(255, 255, 255, 0.78);
+  --ds-surface-glass-strong: rgba(255, 255, 255, 0.90);
+  --ds-glass-blur:           saturate(180%) blur(20px);
+  --ds-inner-highlight:      inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --ds-hairline:             rgba(15, 23, 42, 0.08);
+  --ds-shadow-apple-card:    0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.03);
+  --ds-shadow-apple-popover: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+
+  accent-color: var(--ds-color-accent);
 
   --ds-color-text:           var(--ds-primitive-slate-900);
   --ds-color-text-muted:     var(--ds-primitive-slate-500);
   --ds-color-text-subtle:    var(--ds-primitive-slate-400);
   --ds-color-text-inverse:   #ffffff;
 
-  --ds-color-border:         var(--ds-primitive-slate-200);
-  --ds-color-border-subtle:  var(--ds-primitive-slate-100);
-  --ds-color-border-strong:  var(--ds-primitive-slate-300);
+  --ds-color-border:         rgba(15, 23, 42, 0.09);
+  --ds-color-border-subtle:  rgba(15, 23, 42, 0.05);
+  --ds-color-border-strong:  rgba(15, 23, 42, 0.16);
 
   --ds-color-focus-ring:     rgba(59, 130, 246, 0.28);
 
@@ -186,20 +198,21 @@
   --ds-safe-area-left: env(safe-area-inset-left, 0px);
   --ds-safe-area-right: env(safe-area-inset-right, 0px);
 
-  /* Navigation & Sidebar (contraste WCAG AA >= 4.5:1) */
-  --ds-sidebar-bg: #111827;
-  --ds-sidebar-surface: #1f2937;
+  /* Navigation & Sidebar (contraste WCAG AA >= 4.5:1 — Style macOS/iPadOS) */
+  --ds-sidebar-bg: #0f172a;
+  --ds-sidebar-surface: #1e293b;
   --ds-sidebar-text: #f8fafc;
   --ds-sidebar-text-muted: #cbd5e1;
-  --ds-sidebar-border: rgba(255, 255, 255, 0.12);
-  --ds-sidebar-hover-bg: rgba(255, 255, 255, 0.08);
-  --ds-sidebar-active-bg: var(--ds-primitive-blue-600);
+  --ds-sidebar-border: rgba(255, 255, 255, 0.08);
+  --ds-sidebar-hover-bg: rgba(255, 255, 255, 0.06);
+  --ds-sidebar-active-bg: rgba(59, 130, 246, 0.22);
+  --ds-sidebar-active-border: rgba(96, 165, 250, 0.36);
   --ds-sidebar-active-text: #ffffff;
 
-  --ds-card-radius:   var(--ds-radius-lg);
-  --ds-card-shadow:   var(--ds-shadow-sm);
+  --ds-card-radius:   var(--ds-radius-xl, 16px);
+  --ds-card-shadow:   var(--ds-shadow-apple-card, var(--ds-shadow-sm));
   --ds-card-shadow-hover: var(--ds-shadow-md);
-  --ds-card-border:   1px solid var(--ds-color-border);
+  --ds-card-border:   1px solid var(--ds-hairline, var(--ds-color-border));
 
   --ds-table-header-bg: var(--ds-color-surface-subtle);
   --ds-table-row-hover: var(--ds-color-surface-hover);
@@ -225,20 +238,30 @@ html[data-theme="night"] {
   --ds-color-accent-hover:   #93c5fd;
   --ds-color-accent-subtle:  rgba(96, 165, 250, 0.15);
 
-  --ds-color-bg:             #0b0f19;
-  --ds-color-surface:        #151c2e;
-  --ds-color-surface-subtle: #1e293b;
-  --ds-color-surface-hover:  #24334a;
-  --ds-color-surface-active: #2d3f5b;
+  --ds-color-bg:             #0c0d10;
+  --ds-color-surface:        #16181e;
+  --ds-color-surface-elevated: #1f222a;
+  --ds-color-surface-subtle: #1d2028;
+  --ds-color-surface-hover:  #262a34;
+  --ds-color-surface-active: #303542;
+
+  /* Matériaux & Translucidité en Dark Mode (Élévation par luminosité) */
+  --ds-surface-glass:        rgba(22, 24, 30, 0.78);
+  --ds-surface-glass-strong: rgba(28, 31, 39, 0.90);
+  --ds-glass-blur:           saturate(180%) blur(20px);
+  --ds-inner-highlight:      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --ds-hairline:             rgba(255, 255, 255, 0.09);
+  --ds-shadow-apple-card:    0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.25);
+  --ds-shadow-apple-popover: 0 18px 42px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
 
   --ds-color-text:           #f8fafc;
   --ds-color-text-muted:     #a3b3c9;
   --ds-color-text-subtle:    #8496ae;
   --ds-color-text-inverse:   #0f172a;
 
-  --ds-color-border:         #2d3b55;
-  --ds-color-border-subtle:  #1e293b;
-  --ds-color-border-strong:  #3e4f6f;
+  --ds-color-border:         rgba(255, 255, 255, 0.10);
+  --ds-color-border-subtle:  rgba(255, 255, 255, 0.06);
+  --ds-color-border-strong:  rgba(255, 255, 255, 0.18);
 
   --ds-color-focus-ring:     rgba(96, 165, 250, 0.35);
 
@@ -269,13 +292,14 @@ html[data-theme="night"] {
   --ds-shadow-xl:  0 20px 25px -5px rgba(0, 0, 0, 0.55), 0 8px 10px -6px rgba(0, 0, 0, 0.45);
   --ds-shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
 
-  --ds-sidebar-bg: #0f172a;
-  --ds-sidebar-surface: #1e293b;
+  --ds-sidebar-bg: #0c1220;
+  --ds-sidebar-surface: #162033;
   --ds-sidebar-text: #f8fafc;
   --ds-sidebar-text-muted: #cbd5e1;
-  --ds-sidebar-border: #2d3b55;
-  --ds-sidebar-hover-bg: rgba(148, 163, 184, 0.14);
-  --ds-sidebar-active-bg: #2563eb;
+  --ds-sidebar-border: rgba(255, 255, 255, 0.08);
+  --ds-sidebar-hover-bg: rgba(148, 163, 184, 0.10);
+  --ds-sidebar-active-bg: rgba(59, 130, 246, 0.24);
+  --ds-sidebar-active-border: rgba(96, 165, 250, 0.38);
   --ds-sidebar-active-text: #ffffff;
   color-scheme: dark;
 }

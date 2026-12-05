@@ -1,4 +1,4 @@
-from core.routing import Request, Response
+from core.routing import Request, Response, require_permission
 from core.page_builder import Page, Component
 from base.components import admin_layout
 from base.services.hub_client_service import HubClientService, DEFAULT_HUB_URL
@@ -13,6 +13,7 @@ class ModulesWebController:
     """
 
     @staticmethod
+    @require_permission("base.modules:read")
     async def admin_modules(request: Request, response: Response):
         """
         SPA Shell Route pour la gestion des modules et de la marketplace (/admin/modules).
@@ -26,6 +27,7 @@ class ModulesWebController:
         return await response.render_page(page)
 
     @staticmethod
+    @require_permission("base.settings:write")
     async def update(request: Request, response: Response):
         """
         Écran système de mise à jour du Core MELODI (/admin/base/update).
@@ -52,6 +54,7 @@ class ModulesWebController:
         return await response.render_page(page)
 
     @staticmethod
+    @require_permission("base.modules:write")
     async def update_module(request: Request, response: Response):
         """
         Écran de mise à jour dédiée pour un module tiers (/admin/base/update/module?mod=...).
@@ -71,6 +74,7 @@ class ModulesWebController:
         return await response.render_page(page)
 
     @staticmethod
+    @require_permission("base.modules:read")
     async def feedback(request: Request, response: Response):
         """
         Formulaire de retour Hub et signalement de bugs (/admin/base/feedback).

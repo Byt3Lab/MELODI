@@ -1,251 +1,40 @@
-<style>
-    :root {
-        --primary-gradient: linear-gradient(135deg, var(--ds-color-bg-dark, #0f172a) 0%, #1e293b 100%);
-        --accent-gradient: linear-gradient(135deg, var(--ds-color-danger, #ef4444) 0%, #dc2626 100%);
-        --glass-bg: rgba(255, 255, 255, 0.05);
-        --glass-border: rgba(255, 255, 255, 0.1);
-        --text-primary: var(--ds-color-text-light, #f8fafc);
-        --text-secondary: var(--ds-color-text-muted, #94a3b8);
-    }
+<link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': 'system_pages.css'}) }}">
 
-    body {
-        font-family: 'Inter', system-ui, -apple-system, sans-serif;
-        color: var(--text-primary);
-        background: #0f172a;
-        margin: 0;
-        padding: 0;
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .error-container {
-        max-width: 650px;
-        width: 100%;
-        padding: 2.5rem;
-        background: var(--glass-bg);
-        border: 1px solid var(--glass-border);
-        border-radius: 1.5rem;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-        backdrop-filter: blur(16px);
-        text-align: center;
-        position: relative;
-        overflow: hidden;
-        animation: fadeIn 0.8s ease-out;
-    }
-
-    .error-bg-glow {
-        position: absolute;
-        width: 300px;
-        height: 300px;
-        background: radial-gradient(circle, rgba(239, 68, 68, 0.1) 0%, rgba(0, 0, 0, 0) 70%);
-        border-radius: 50%;
-        top: -100px;
-        right: -100px;
-        z-index: 0;
-        pointer-events: none;
-    }
-
-    .error-icon {
-        width: 5rem;
-        height: 5rem;
-        background: rgba(239, 68, 68, 0.1);
-        color: #ef4444;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 1.5rem;
-        border: 1px solid rgba(239, 68, 68, 0.2);
-        animation: pulseRed 2s infinite;
-        position: relative;
-        z-index: 1;
-    }
-
-    .error-title {
-        font-size: 2rem;
-        font-weight: 800;
-        margin-bottom: 1rem;
-        color: #f8fafc;
-        background: linear-gradient(to right, #ffffff, #f1f5f9);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        position: relative;
-        z-index: 1;
-    }
-
-    .error-description {
-        font-size: 1.05rem;
-        color: var(--text-secondary);
-        margin-bottom: 2rem;
-        line-height: 1.6;
-        position: relative;
-        z-index: 1;
-    }
-
-    .troubleshoot-box {
-        background: rgba(15, 23, 42, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        border-radius: 1rem;
-        padding: 1.5rem;
-        text-align: left;
-        margin-bottom: 2rem;
-        position: relative;
-        z-index: 1;
-    }
-
-    .troubleshoot-title {
-        font-size: 1.1rem;
-        font-weight: 600;
-        color: #f8fafc;
-        margin-bottom: 1rem;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .troubleshoot-list {
-        margin: 0;
-        padding-left: 1.25rem;
-        color: var(--text-secondary);
-        font-size: 0.95rem;
-    }
-
-    .troubleshoot-list li {
-        margin-bottom: 0.75rem;
-    }
-
-    .troubleshoot-list li code {
-        background: rgba(255, 255, 255, 0.1);
-        padding: 0.2rem 0.4rem;
-        border-radius: 0.25rem;
-        color: #f8fafc;
-        font-family: monospace;
-    }
-
-    .btn-retry {
-        background: var(--accent-gradient);
-        color: white;
-        border: none;
-        padding: 0.8rem 2rem;
-        border-radius: 50px;
-        font-size: 1rem;
-        font-weight: 600;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        transition: all 0.3s ease;
-        text-decoration: none;
-        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
-        position: relative;
-        z-index: 1;
-    }
-
-    .btn-retry:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
-    }
-
-    .btn-retry:active {
-        transform: translateY(0);
-    }
-
-    .btn-retry:disabled {
-        background: #475569;
-        cursor: not-allowed;
-        box-shadow: none;
-        transform: none;
-    }
-
-    .loader-message {
-        display: none;
-        margin-top: 1rem;
-        font-size: 0.95rem;
-        color: #3b82f6;
-        font-weight: 500;
-        animation: pulseText 1.5s infinite;
-    }
-
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes pulseRed {
-        0% {
-            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
-        }
-        70% {
-            box-shadow: 0 0 0 15px rgba(239, 68, 68, 0);
-        }
-        100% {
-            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
-        }
-    }
-
-    @keyframes pulseText {
-        0%, 100% { opacity: 0.6; }
-        50% { opacity: 1; }
-    }
-
-    @keyframes spin {
-        from { transform: rotate(0deg); }
-        to { transform: rotate(360deg); }
-    }
-    
-    .spin-animation {
-        animation: spin 1s linear infinite;
-    }
-</style>
-
-<div class="error-container">
-    <div class="error-bg-glow"></div>
-    
-    <div class="error-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
-            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
-            <line x1="6" y1="6" x2="6.01" y2="6"></line>
-            <line x1="6" y1="18" x2="6.01" y2="18"></line>
-        </svg>
+<main id="main-content" tabindex="-1" class="sys-page">
+  <section class="sys-card" style="max-width: 620px;" aria-labelledby="db-error-title">
+    <div class="sys-icon-squircle sys-icon-squircle--danger" aria-hidden="true">
+      <img src="{{ _url('icons', {'name': 'dns', 'fill': '#e11d48'}) }}" alt="" style="width: 32px; height: 32px;">
     </div>
 
-    <h1 class="error-title">{{ t('base.erreur_de_connexion_base', 'Erreur de Connexion Base de Données') }}</h1>
-    <p class="error-description">
-        {{ t('base.impossible_de_se_connecter', 'Impossible de se connecter à la base de données PostgreSQL de l\'application. Veuillez vérifier vos paramètres et le statut de votre serveur de base de données.') }}
+    <h1 id="db-error-title" class="sys-title">{{ t('base.erreur_de_connexion_base', 'Erreur de Connexion Base de Données') }}</h1>
+    <p class="sys-desc">
+      {{ t('base.impossible_de_se_connecter', "Impossible de se connecter à la base de données PostgreSQL de l'application. Veuillez vérifier vos paramètres et le statut de votre serveur de base de données.") }}
     </p>
 
-    <div class="troubleshoot-box">
-        <div class="troubleshoot-title">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="16" x2="12" y2="12"></line>
-                <line x1="12" y1="8" x2="12.01" y2="8"></line>
-            </svg>
-            {{ t('base.pistes_de_resolution', 'Pistes de résolution') }}
-        </div>
-        <ul class="troubleshoot-list">
-            <li>{{ t('base.verifiez_que_votre_serveur', 'Vérifiez que votre serveur PostgreSQL est actif et accessible.') }}</li>
-            <li>{{ t('base.assurez_vous_que_les', 'Assurez-vous que les informations d\'identification dans le fichier') }} <code>{{ t('base.config_db_conf_json', 'config/core_db_conf.config') }}</code> {{ t('base.sont_correctes', 'sont correctes.') }}</li>
-            <li>{{ t('base.verifiez_les_ports_de', 'Vérifiez les ports de connexion et les autorisations d\'accès réseau (ex.') }} <code>{{ t('base.pg_hba_conf', 'pg_hba.conf') }}</code>).</li>
-        </ul>
+    <div class="sys-troubleshoot">
+      <div class="sys-troubleshoot-title">
+        <img src="{{ _url('icons', {'name': 'info', 'fill': '#e11d48'}) }}" alt="" aria-hidden="true" style="width: 17px; height: 17px;">
+        <span>{{ t('base.pistes_de_resolution', 'Pistes de résolution') }}</span>
+      </div>
+      <ul class="sys-troubleshoot-list">
+        <li>{{ t('base.verifiez_que_votre_serveur', 'Vérifiez que votre serveur PostgreSQL est actif et accessible.') }}</li>
+        <li>{{ t('base.assurez_vous_que_les', "Assurez-vous que les informations d'identification dans le fichier") }} <code>{{ t('base.config_db_conf_json', 'config/core_db_conf.config') }}</code> {{ t('base.sont_correctes', 'sont correctes.') }}</li>
+        <li>{{ t('base.verifiez_les_ports_de', "Vérifiez les ports de connexion et les autorisations d'accès réseau (ex.") }} <code>{{ t('base.pg_hba_conf', 'pg_hba.conf') }}</code>).</li>
+      </ul>
     </div>
 
-    <button id="retry-btn" onclick="retryConnection();" class="btn-retry">
-        <span id="btn-icon" style="display: inline-flex; align-items: center;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
-            </svg>
-        </span>
+    <div class="sys-actions">
+      <button id="retry-btn" type="button" onclick="retryConnection();" class="sys-btn sys-btn-danger">
+        <img id="btn-icon" src="{{ _url('icons', {'name': 'refresh', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 17px; height: 17px;">
         <span id="btn-text">{{ t('base.reessayer_la_connexion', 'Réessayer la connexion') }}</span>
-    </button>
-    
-    <div id="loader-msg" class="loader-message">
-        {{ t('base.redemarrage_des_services_de', 'Redémarrage des services de l\'application en cours...') }}
+      </button>
     </div>
-</div>
+
+    <div id="loader-msg" class="sys-loader-msg" role="status">
+      {{ t('base.redemarrage_des_services_de', "Redémarrage des services de l'application en cours...") }}
+    </div>
+  </section>
+</main>
 
 <script type="module">
 import PingSever from "/static/base/utils/ping_server.js";
@@ -253,22 +42,20 @@ import PingSever from "/static/base/utils/ping_server.js";
 async function retryConnection() {
     const btn = document.getElementById('retry-btn');
     const btnText = document.getElementById('btn-text');
-    const btnIcon = document.getElementById('btn-icon');
     const loaderMsg = document.getElementById('loader-msg');
-    
+
     btn.disabled = true;
     loaderMsg.style.display = 'block';
     btnText.textContent = 'Relance en cours...';
-    btnIcon.innerHTML = `<svg class="spin-animation" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>`;
 
     try {
         await fetch('/api/base/restart_server');
     } catch (e) {
         console.error("Erreur lors de la requête de redémarrage :", e);
     }
-    
+
     loaderMsg.textContent = "Redémarrage initié. Tentative de reconnexion...";
-    
+
     const pinger = new PingSever({
         message: "Redémarrage de l'application en cours. Tentative de reconnexion..."
     });

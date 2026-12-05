@@ -1,267 +1,35 @@
-<style>
-    :root {
-        --ds-err-bg: var(--ds-color-bg, #090d1a);
-        --ds-err-surface: var(--ds-color-surface, rgba(17, 24, 39, 0.6));
-        --ds-err-primary: var(--ds-color-primary, #4f46e5);
-    }
+<link rel="stylesheet" href="{{ _url('static', {'module': 'base', 'path': 'system_pages.css'}) }}">
 
-    .public-404-container {
-        font-family: var(--ds-font-sans, system-ui, -apple-system, sans-serif);
-        background: linear-gradient(135deg, var(--ds-err-bg) 0%, #05070f 100%);
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-        overflow: hidden;
-        color: #f3f4f6;
-        padding: 2rem 1rem;
-    }
-
-    /* Ambient glow elements */
-    .glow-sphere {
-        position: absolute;
-        border-radius: 50%;
-        filter: blur(120px);
-        opacity: 0.12;
-        z-index: 1;
-        animation: sphere-pulse 15s infinite alternate ease-in-out;
-    }
-
-    .sphere-1 {
-        width: 350px;
-        height: 350px;
-        background: #4f46e5;
-        top: 10%;
-        left: 15%;
-    }
-
-    .sphere-2 {
-        width: 450px;
-        height: 450px;
-        background: #0ea5e9;
-        bottom: 10%;
-        right: 15%;
-        animation-delay: -5s;
-    }
-
-    @keyframes sphere-pulse {
-        0% {
-            transform: scale(1) translate(0, 0);
-        }
-
-        100% {
-            transform: scale(1.3) translate(30px, -30px);
-        }
-    }
-
-    /* Outer Wrapper with glass design */
-    .premium-card {
-        background: rgba(17, 24, 39, 0.6);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 28px;
-        padding: 3.5rem 2.5rem;
-        max-width: 600px;
-        width: 100%;
-        text-align: center;
-        position: relative;
-        z-index: 10;
-        box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
-    }
-
-    /* Floating SVG Illustration Container */
-    .illustration-box {
-        margin: 0 auto 2rem auto;
-        position: relative;
-        width: 160px;
-        height: 160px;
-        animation: float-element 4s infinite ease-in-out;
-    }
-
-    @keyframes float-element {
-
-        0%,
-        100% {
-            transform: translateY(0px) rotate(0deg);
-        }
-
-        50% {
-            transform: translateY(-12px) rotate(2deg);
-        }
-    }
-
-    .error-number {
-        font-size: 5rem;
-        font-weight: 800;
-        margin: 0;
-        background: linear-gradient(135deg, #a5b4fc 0%, #818cf8 50%, #6366f1 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        letter-spacing: -2px;
-    }
-
-    .error-title {
-        font-size: 1.8rem;
-        font-weight: 700;
-        margin-top: 0.5rem;
-        margin-bottom: 1rem;
-        color: #ffffff;
-        letter-spacing: -0.5px;
-    }
-
-    .error-text {
-        font-size: 1.05rem;
-        color: #9ca3af;
-        line-height: 1.6;
-        margin-bottom: 2.2rem;
-    }
-
-    .path-details {
-        background: rgba(244, 63, 94, 0.08);
-        border: 1px solid rgba(244, 63, 94, 0.15);
-        color: #fda4af;
-        padding: 0.75rem 1.2rem;
-        border-radius: 12px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.9rem;
-        margin-bottom: 2rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        word-break: break-all;
-    }
-
-    /* Button styles */
-    .actions-row {
-        display: flex;
-        justify-content: center;
-        gap: 1rem;
-        flex-wrap: wrap;
-    }
-
-    .btn-action-primary {
-        background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
-        color: #ffffff !important;
-        border: none;
-        padding: 0.85rem 1.8rem;
-        font-weight: 600;
-        font-size: 0.95rem;
-        border-radius: 12px;
-        transition: all 0.25s ease;
-        box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.6rem;
-        cursor: pointer;
-    }
-
-    .btn-action-primary:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(79, 70, 229, 0.5);
-    }
-
-    .btn-action-secondary {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: #e5e7eb !important;
-        padding: 0.85rem 1.8rem;
-        font-weight: 600;
-        font-size: 0.95rem;
-        border-radius: 12px;
-        transition: all 0.25s ease;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.6rem;
-        cursor: pointer;
-    }
-
-    .btn-action-secondary:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #ffffff !important;
-        transform: translateY(-2px);
-    }
-</style>
-
-
-
-<div class="public-404-container">
-    <div class="glow-sphere sphere-1"></div>
-    <div class="glow-sphere sphere-2"></div>
-
-    <div class="premium-card">
-        <!-- Pure Inline SVG Illustration -->
-        <div class="illustration-box">
-            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"
-                style="width: 100%; height: 100%;">
-                <circle cx="50" cy="50" r="45" fill="url(#circle-grad)" opacity="0.15" />
-                <path d="M50 15A35 35 0 0 0 15 50A35 35 0 0 0 50 85A35 35 0 0 0 85 50" stroke="url(#stroke-grad)"
-                    stroke-width="2.5" stroke-linecap="round" stroke-dasharray="10 10" />
-                <circle cx="50" cy="50" r="22" fill="url(#core-grad)" />
-                <path d="M42 35C42 35 46 39 50 39C54 39 58 35 58 35" stroke="#ffffff" stroke-width="2"
-                    stroke-linecap="round" />
-                <circle cx="43" cy="48" r="2.5" fill="#ffffff" />
-                <circle cx="57" cy="48" r="2.5" fill="#ffffff" />
-                <path d="M48 57C48 57 49 59 50 59C51 59 52 57 52 57" stroke="#ffffff" stroke-width="1.5"
-                    stroke-linecap="round" />
-                <!-- Orbiting small sphere -->
-                <circle cx="78" cy="30" r="5" fill="#0ea5e9" />
-                <defs>
-                    <linearGradient id="circle-grad" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-                        <stop stop-color="#818cf8" />
-                        <stop offset="1" stop-color="#ec4899" />
-                    </linearGradient>
-                    <linearGradient id="stroke-grad" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-                        <stop stop-color="#4f46e5" />
-                        <stop offset="1" stop-color="#06b6d4" />
-                    </linearGradient>
-                    <linearGradient id="core-grad" x1="28" y1="28" x2="72" y2="72" gradientUnits="userSpaceOnUse">
-                        <stop stop-color="#6366f1" />
-                        <stop offset="1" stop-color="#4338ca" />
-                    </linearGradient>
-                </defs>
-            </svg>
-        </div>
-
-        <div class="error-number">404</div>
-        <h1 class="error-title">{{ t('base.page_introuvable', 'Page introuvable') }}</h1>
-        <p class="error-text">
-            {{ t('base.la_page_demandee_n', 'La page demandée n\'existe pas ou a été déplacée. Veuillez vérifier l\'adresse ou retourner sur le tableau de
-            bord.') }}
-        </p>
-
-        {% if path %}
-        <div>
-            <div class="path-details">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                    <path
-                        d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0-1A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM7 4h2v5H7V4zm0 6h2v2H7v-2z" />
-                </svg>
-                <span>{{ path }}</span>
-            </div>
-        </div>
-        {% endif %}
-
-        <div class="actions-row">
-            <a href="/" class="btn-action-primary">
-                <!-- Inline SVG Home Icon -->
-                <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
-                    <path
-                        d="M8.707 1.5a1 1 0 0 0-1.414 0L.646 8.146a.5.5 0 0 0 .708.708L2 8.207V13.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V8.207l.646.647a.5.5 0 0 0 .708-.708L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.707 1.5Z" />
-                </svg>
-                <span>{{ t('base.accueil', 'Accueil') }}</span>
-            </a>
-            <button onclick="window.history.back()" class="btn-action-secondary">
-                <!-- Inline SVG Back Icon -->
-                <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
-                    <path fill-rule="evenodd"
-                        d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z" />
-                </svg>
-                <span>{{ t('base.retour', 'Retour') }}</span>
-            </button>
-        </div>
+<main id="main-content" tabindex="-1" class="sys-page">
+  <section class="sys-card" aria-labelledby="err-404-title">
+    <div class="sys-icon-squircle" aria-hidden="true">
+      <img src="{{ _url('icons', {'name': 'explore_off', 'fill': '#2563eb'}) }}" alt="" style="width: 32px; height: 32px;">
     </div>
-</div>
+
+    <div class="sys-code">404</div>
+    <h1 id="err-404-title" class="sys-title">{{ t('base.page_introuvable', 'Page introuvable') }}</h1>
+    <p class="sys-desc">
+      {{ t('base.la_page_demandee_n', "La page demandée n'existe pas ou a été déplacée. Veuillez vérifier l'adresse ou retourner sur le tableau de bord.") }}
+    </p>
+
+    {% if path %}
+    <div>
+      <div class="sys-path-chip">
+        <img src="{{ _url('icons', {'name': 'link'}) }}" alt="" aria-hidden="true" style="width: 15px; height: 15px; opacity: 0.7;">
+        <span>{{ path }}</span>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="sys-actions">
+      <a href="/" class="sys-btn sys-btn-primary">
+        <img src="{{ _url('icons', {'name': 'home', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 17px; height: 17px;">
+        <span>{{ t('base.accueil', 'Accueil') }}</span>
+      </a>
+      <button type="button" onclick="window.history.back()" class="sys-btn sys-btn-secondary">
+        <img src="{{ _url('icons', {'name': 'arrow_back'}) }}" alt="" aria-hidden="true" style="width: 17px; height: 17px; opacity: 0.75;">
+        <span>{{ t('base.retour', 'Retour') }}</span>
+      </button>
+    </div>
+  </section>
+</main>

@@ -9,20 +9,20 @@
       <a href="/" class="auth-brand">
         <img src="{{ org_logo_path }}" width="44" height="44" alt="{{ org_name }}">
         <div class="auth-brand__text">
-          <strong class="f-beyonders">{{ org_name }}</strong>
+          <strong>{{ org_name }}</strong>
           <span>{{ t('base.business_management', 'Business Management') }}</span>
         </div>
       </a>
 
       <div class="auth-left__quote pt-4">
-        <h2 class="f-nasalization">{{ t('base.bienvenue_dans_votre', 'Bienvenue dans votre') }}<br>{{ t('base.espace_de_travail', 'espace de travail.') }}</h2>
+        <h2>{{ t('base.bienvenue_dans_votre', 'Bienvenue dans votre') }}<br>{{ t('base.espace_de_travail', 'espace de travail.') }}</h2>
         <p>{{ t('base.connectez_vous_pour_acceder', 'Connectez-vous pour accéder à votre tableau de bord et gérer vos opérations en temps réel.') }}</p>
       </div>
 
       <div class="auth-pills">
         <span class="auth-pill">{{ t('base.async', 'Async') }}</span>
         <span class="auth-pill">{{ t('base.modulaire', 'Modulaire') }}</span>
-        <span class="auth-pill f-nasalization">{{ t('base.securise', 'Sécurisé') }}</span>
+        <span class="auth-pill">{{ t('base.securise', 'Sécurisé') }}</span>
       </div>
 
     </div>
@@ -36,13 +36,13 @@
       <div class="d-flex d-md-none align-items-center justify-content-between gap-2 mb-4">
         <a href="/" class="d-flex align-items-center gap-2 text-decoration-none">
           <img src="{{ org_logo_path }}" width="34" height="34" alt="{{ org_name }}"
-            style="border-radius:8px; object-fit: contain;" class="bg-white p-1">
-          <strong class="f-beyonders" style="color:var(--ds-color-text); font-size:1rem;">{{ org_name }}</strong>
+            style="border-radius:10px; object-fit: contain;" class="bg-white p-1">
+          <strong style="color:var(--ds-color-text); font-size:1rem; letter-spacing:-0.01em;">{{ org_name }}</strong>
         </a>
         <a href="/" class="ds-btn ds-btn-ghost ds-btn-sm">{{ t('base.accueil', 'Accueil') }}</a>
       </div>
 
-      <h1 id="login-heading" class="f-beyonders auth-right__title">{{ t('auth.login_title', 'Connexion') }}</h1>
+      <h1 id="login-heading" class="auth-right__title">{{ t('auth.login_title', 'Connexion') }}</h1>
       <p class="auth-right__sub">{{ t('auth.login_subtitle', 'Entrez vos identifiants pour accéder à votre espace.') }}</p>
 
       {% if error %}
@@ -65,7 +65,7 @@
         <div class="mb-3">
           <label class="lp-field__label" for="account_choice">{{ t('auth.choose_account_email', 'Choisissez votre compte') }} ({{ selected_email }})</label>
           <div class="lp-field__control">
-            <img src="{{ _url('icons', {'name': 'person'}) }}" alt="" aria-hidden="true" style="width:18px;height:18px;opacity:0.65;">
+            <img src="{{ _url('icons', {'name': 'person'}) }}" alt="" aria-hidden="true" class="auth-field-icon">
             <select id="account_choice" name="account_choice" class="lp-field__input" required>
               <option value="" disabled selected>{{ t('base.selectionnez_un_compte', 'Sélectionnez un compte...') }}</option>
               {% for u in users_list %}
@@ -79,7 +79,7 @@
         <div class="mb-3">
           <label class="lp-field__label" for="username">{{ t('auth.identifier', 'Email ou identifiant') }}</label>
           <div class="lp-field__control">
-            <img src="{{ _url('icons', {'name': 'mail'}) }}" alt="" aria-hidden="true" style="width:18px;height:18px;opacity:0.65;">
+            <img src="{{ _url('icons', {'name': 'mail'}) }}" alt="" aria-hidden="true" class="auth-field-icon">
             <input type="text" id="username" name="username" class="lp-field__input"
               autocomplete="username" placeholder="{{ t('auth.identifier_placeholder', 'admin@entreprise.com') }}" required>
           </div>
@@ -89,14 +89,14 @@
         <div class="mb-3">
           <label class="lp-field__label" for="password">{{ t('auth.password', 'Mot de passe') }}</label>
           <div class="lp-field__control">
-            <img src="{{ _url('icons', {'name': 'lock'}) }}" alt="" aria-hidden="true" style="width:18px;height:18px;opacity:0.65;">
+            <img src="{{ _url('icons', {'name': 'lock'}) }}" alt="" aria-hidden="true" class="auth-field-icon">
             <input type="password" id="password" name="password" class="lp-field__input"
               autocomplete="current-password" placeholder="••••••••" required>
             <button type="button" class="btn-password-toggle"
               aria-label="{{ t('auth.toggle_password', 'Afficher ou masquer le mot de passe') }}"
               aria-pressed="false"
               onclick="var p=document.getElementById('password');var show=p.type==='password';p.type=show?'text':'password';this.setAttribute('aria-pressed',String(show));">
-              <img src="{{ _url('icons', {'name': 'visibility'}) }}" alt="" aria-hidden="true" style="width:18px;height:18px;opacity:0.65;">
+              <img src="{{ _url('icons', {'name': 'visibility'}) }}" alt="" aria-hidden="true" class="auth-field-icon">
             </button>
           </div>
         </div>
@@ -106,19 +106,19 @@
             <input type="checkbox" id="remember" name="remember">
             <span>{{ t('auth.remember_me', 'Se souvenir de moi') }}</span>
           </label>
-          <a href="/admin/forget-password" class="lp-forgot f-nasalization">{{ t('auth.forgot_password', 'Mot de passe oublié ?') }}</a>
+          <a href="/admin/forget-password" class="lp-forgot">{{ t('auth.forgot_password', 'Mot de passe oublié ?') }}</a>
         </div>
 
         <!-- MELODI_CHILDREN:before_submit -->
-        <button type="submit" class="auth-submit f-nasalization mb-4">
+        <button type="submit" class="auth-submit mb-4">
           <span>{{ t('auth.submit', 'Se connecter') }}</span>
           <img src="{{ _url('icons', {'name': 'arrow_forward', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width:18px;height:18px;">
         </button>
         <!-- MELODI_CHILDREN:after_submit -->
 
-        <p class="auth-footer-link">
+        <p class="auth-footer-link mb-0">
           {{ t('auth.no_account', 'Pas de compte ?') }}
-          <a href="/admin/register" class="f-nasalization">{{ t('auth.request_access', 'Demander un accès') }}</a>
+          <a href="/admin/register">{{ t('auth.request_access', 'Demander un accès') }}</a>
         </p>
         <!-- MELODI_CHILDREN:footer -->
       </form>

@@ -41,6 +41,7 @@ class SettingsWebController:
         return await response.render_page(page)
 
     @staticmethod
+    @require_permission("base.settings:write")
     async def settings_web_site_on(request: Request, response: Response):
         """
         Active un site web via URL directe (rétrocompatibilité MPA)
@@ -60,6 +61,7 @@ class SettingsWebController:
         return response.redirect("/admin/base/settings#/websites")
 
     @staticmethod
+    @require_permission("base.settings:write")
     async def settings_web_sites_clear(request: Request, response: Response):
         """
         Réinitialise le site actif sur 'base' via URL directe (rétrocompatibilité MPA)

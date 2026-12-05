@@ -41,11 +41,11 @@
         class="modules-toast"
         :class="'toast-' + toast.type"
       >
-        <div class="toast-icon">
-          <span v-if="toast.type === 'success'">✅</span>
-          <span v-else-if="toast.type === 'danger'">❌</span>
-          <span v-else-if="toast.type === 'warning'">⚠️</span>
-          <span v-else>ℹ️</span>
+        <div class="toast-icon" aria-hidden="true">
+          <img v-if="toast.type === 'success'" src="{{ _url('icons', {'name': 'check_circle', 'fill': '#059669'}) }}" alt="" style="width:18px;height:18px;" />
+          <img v-else-if="toast.type === 'danger'" src="{{ _url('icons', {'name': 'error', 'fill': '#e11d48'}) }}" alt="" style="width:18px;height:18px;" />
+          <img v-else-if="toast.type === 'warning'" src="{{ _url('icons', {'name': 'warning', 'fill': '#d97706'}) }}" alt="" style="width:18px;height:18px;" />
+          <img v-else src="{{ _url('icons', {'name': 'info', 'fill': '#0284c7'}) }}" alt="" style="width:18px;height:18px;" />
         </div>
         <div class="toast-body">
           <div class="toast-title">[[ toast.title ]]</div>
@@ -1200,11 +1200,11 @@
         class="modules-toast"
         :class="'toast-' + toast.type"
       >
-        <div class="toast-icon">
-          <span v-if="toast.type === 'success'">✅</span>
-          <span v-else-if="toast.type === 'danger'">❌</span>
-          <span v-else-if="toast.type === 'warning'">⚠️</span>
-          <span v-else>ℹ️</span>
+        <div class="toast-icon" aria-hidden="true">
+          <img v-if="toast.type === 'success'" src="{{ _url('icons', {'name': 'check_circle', 'fill': '#059669'}) }}" alt="" style="width:18px;height:18px;" />
+          <img v-else-if="toast.type === 'danger'" src="{{ _url('icons', {'name': 'error', 'fill': '#e11d48'}) }}" alt="" style="width:18px;height:18px;" />
+          <img v-else-if="toast.type === 'warning'" src="{{ _url('icons', {'name': 'warning', 'fill': '#d97706'}) }}" alt="" style="width:18px;height:18px;" />
+          <img v-else src="{{ _url('icons', {'name': 'info', 'fill': '#0284c7'}) }}" alt="" style="width:18px;height:18px;" />
         </div>
         <div class="toast-body">
           <div class="toast-title">[[ toast.title ]]</div>
@@ -1937,11 +1937,11 @@
         class="modules-toast"
         :class="'toast-' + toast.type"
       >
-        <div class="toast-icon">
-          <span v-if="toast.type === 'success'">✅</span>
-          <span v-else-if="toast.type === 'danger'">❌</span>
-          <span v-else-if="toast.type === 'warning'">⚠️</span>
-          <span v-else>ℹ️</span>
+        <div class="toast-icon" aria-hidden="true">
+          <img v-if="toast.type === 'success'" src="{{ _url('icons', {'name': 'check_circle', 'fill': '#059669'}) }}" alt="" style="width:18px;height:18px;" />
+          <img v-else-if="toast.type === 'danger'" src="{{ _url('icons', {'name': 'error', 'fill': '#e11d48'}) }}" alt="" style="width:18px;height:18px;" />
+          <img v-else-if="toast.type === 'warning'" src="{{ _url('icons', {'name': 'warning', 'fill': '#d97706'}) }}" alt="" style="width:18px;height:18px;" />
+          <img v-else src="{{ _url('icons', {'name': 'info', 'fill': '#0284c7'}) }}" alt="" style="width:18px;height:18px;" />
         </div>
         <div class="toast-body">
           <div class="toast-title">[[ toast.title ]]</div>
@@ -2569,6 +2569,219 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ====================================================================== -->
+<!-- VUE DÉTAIL D'UN MODULE (#/detail/:name)                                 -->
+<!-- ====================================================================== -->
+<template id="tpl-module-detail">
+  <div class="module-detail-view">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <button type="button" class="ds-btn ds-btn-outline-secondary ds-btn-sm" @click="goBack">
+        ← {{ t('modules.back_to_list', 'Retour aux modules') }}
+      </button>
+      <div class="d-flex align-items-center gap-2" v-if="mod && !mod.is_system">
+        <button
+          type="button"
+          class="ds-btn ds-btn-sm"
+          :class="mod.is_active ? 'ds-btn-outline-secondary' : 'ds-btn-primary'"
+          :disabled="actionBusy"
+          @click="toggleActivation"
+        >
+          <span v-if="actionBusy" class="spinner-border spinner-border-sm me-1"></span>
+          <span v-if="mod.is_active">{{ t('modules.deactivate', 'Désactiver') }}</span>
+          <span v-else>{{ t('modules.activate', 'Activer') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div v-if="loading" class="ds-card p-4 text-center text-muted">
+      <div class="spinner-border spinner-border-sm me-2"></div>
+      {{ t('common.loading', 'Chargement...') }}
+    </div>
+
+    <div v-else-if="error" class="ds-alert ds-alert-danger">
+      [[ error ]]
+    </div>
+
+    <div v-else-if="!mod" class="ds-card p-5 text-center">
+      <h3 class="ds-heading ds-heading-3 mb-2">{{ t('modules.not_found_title', 'Module introuvable') }}</h3>
+      <p class="text-muted mb-3">
+        {{ t('modules.not_found_desc', 'Le module demandé est introuvable ou n\'est plus installé.') }}
+        <code v-if="moduleName">[[ moduleName ]]</code>
+      </p>
+      <div>
+        <button type="button" class="ds-btn ds-btn-primary" @click="goBack">
+          {{ t('modules.back_to_list', 'Retour aux modules') }}
+        </button>
+      </div>
+    </div>
+
+    <div v-else class="d-flex flex-column gap-3">
+      <!-- En-tête fiche module -->
+      <div class="ds-card p-3 p-md-4">
+        <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center gap-3">
+          <img
+            :src="mod.icon"
+            :alt="mod.display_name"
+            class="rounded-3 flex-shrink-0"
+            style="width: 56px; height: 56px; object-fit: contain; background: var(--ds-color-surface-subtle); padding: 8px; border: 1px solid var(--ds-color-border);"
+          >
+          <div class="flex-grow-1 min-w-0">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <h2 class="ds-heading ds-heading-2 m-0">[[ mod.display_name ]]</h2>
+              <span v-if="mod.is_active" class="ds-badge ds-badge-pill ds-badge-success">{{ t('modules.status_active', 'Actif') }}</span>
+              <span v-else class="ds-badge ds-badge-pill ds-badge-neutral">{{ t('modules.status_inactive', 'Inactif') }}</span>
+              <span v-if="mod.is_system" class="ds-badge ds-badge-info ds-badge-pill">
+                {{ t('modules.system_badge', 'Système') }}
+              </span>
+              <span class="ds-badge ds-badge-neutral">v[[ mod.version ]]</span>
+            </div>
+            <p class="text-muted mb-1 small">
+              <code>[[ mod.name ]]</code>
+              <span v-if="mod.publisher"> · {{ t('modules.publisher', 'Éditeur') }} : <strong>[[ mod.publisher ]]</strong></span>
+              <span v-if="mod.author"> · {{ t('modules.author', 'Auteur') }} : [[ mod.author ]]</span>
+            </p>
+            <p class="mb-0 text-body" v-if="mod.description">[[ mod.description ]]</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alertes éventuelles -->
+      <div v-if="blockers.length > 0" class="ds-alert ds-alert-danger mb-0">
+        <strong>{{ t('modules.blockers', 'Blocages détectés') }} :</strong>
+        <ul class="mb-0 mt-1 ps-3">
+          <li v-for="b in blockers">[[ b ]]</li>
+        </ul>
+      </div>
+      <div v-if="warnings.length > 0" class="ds-alert ds-alert-warning mb-0">
+        <strong>{{ t('modules.warnings', 'Avertissements') }} :</strong>
+        <ul class="mb-0 mt-1 ps-3">
+          <li v-for="w in warnings">[[ w ]]</li>
+        </ul>
+      </div>
+
+      <!-- Onglets Détails / Dépendances -->
+      <div class="ds-card">
+        <div class="ds-card-header">
+          <div class="d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="ds-btn ds-btn-sm"
+              :class="activeTab === 'general' ? 'ds-btn-primary' : 'ds-btn-ghost'"
+              @click="setTab('general')"
+            >
+              {{ t('modules.tab_general', 'Informations') }}
+            </button>
+            <button
+              type="button"
+              class="ds-btn ds-btn-sm"
+              :class="activeTab === 'modules' ? 'ds-btn-primary' : 'ds-btn-ghost'"
+              @click="setTab('modules')"
+            >
+              {{ t('modules.tab_module_deps', 'Dépendances Modules') }}
+              <span class="ds-badge ds-badge-neutral ms-1">[[ moduleDeps.length ]]</span>
+            </button>
+            <button
+              type="button"
+              class="ds-btn ds-btn-sm"
+              :class="activeTab === 'python' ? 'ds-btn-primary' : 'ds-btn-ghost'"
+              @click="setTab('python')"
+            >
+              {{ t('modules.tab_python_deps', 'Dépendances Python') }}
+              <span class="ds-badge ds-badge-neutral ms-1">[[ pythonDeps.length ]]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="ds-card-body p-3 p-md-4">
+          <!-- Onglet Informations -->
+          <div v-if="activeTab === 'general'" class="row g-3">
+            <div class="col-12 col-md-6">
+              <div class="p-3 rounded-3" style="background: var(--ds-color-surface-subtle); border: 1px solid var(--ds-color-border-subtle);">
+                <div class="small text-muted">{{ t('modules.technical_name', 'Identifiant technique') }}</div>
+                <div class="fw-semibold mt-1"><code>[[ mod.name ]]</code></div>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="p-3 rounded-3" style="background: var(--ds-color-surface-subtle); border: 1px solid var(--ds-color-border-subtle);">
+                <div class="small text-muted">{{ t('modules.version', 'Version') }}</div>
+                <div class="fw-semibold mt-1">[[ mod.version ]]</div>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="p-3 rounded-3" style="background: var(--ds-color-surface-subtle); border: 1px solid var(--ds-color-border-subtle);">
+                <div class="small text-muted">{{ t('modules.publisher', 'Éditeur') }}</div>
+                <div class="fw-semibold mt-1">[[ mod.publisher || '—' ]]</div>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="p-3 rounded-3" style="background: var(--ds-color-surface-subtle); border: 1px solid var(--ds-color-border-subtle);">
+                <div class="small text-muted">{{ t('modules.readiness', 'État de préparation') }}</div>
+                <div class="fw-semibold mt-1">[[ readinessStatus ]]</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Onglet Dépendances Modules -->
+          <div v-else-if="activeTab === 'modules'">
+            <div v-if="moduleDeps.length === 0" class="text-muted small py-3 text-center">
+              {{ t('modules.no_module_deps', 'Aucune dépendance inter-module déclarée.') }}
+            </div>
+            <div v-else class="d-flex flex-column gap-2">
+              <div
+                v-for="dep in moduleDeps"
+                class="d-flex align-items-center justify-content-between gap-2 p-2 px-3 rounded-3"
+                style="background: var(--ds-color-surface-subtle); border: 1px solid var(--ds-color-border-subtle);"
+              >
+                <div>
+                  <div class="fw-semibold">[[ dep.name || dep ]]</div>
+                  <div class="small text-muted" v-if="dep.version">[[ dep.version ]]</div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span v-if="dep.status" class="ds-badge ds-badge-pill" :class="dep.status === 'active' || dep.status === 'ready' ? 'ds-badge-success' : 'ds-badge-warning'">
+                    [[ dep.status ]]
+                  </span>
+                  <button type="button" class="ds-btn ds-btn-ghost ds-btn-sm" @click="goToModule(dep.name || dep)">
+                    {{ t('common.view', 'Voir') }} →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Onglet Dépendances Python -->
+          <div v-else-if="activeTab === 'python'">
+            <div v-if="pythonDeps.length === 0" class="text-muted small py-3 text-center">
+              {{ t('modules.no_python_deps', 'Aucune dépendance Python spécifique déclarée.') }}
+            </div>
+            <div v-else class="table-responsive">
+              <table class="ds-table">
+                <thead>
+                  <tr>
+                    <th>{{ t('modules.package', 'Paquet') }}</th>
+                    <th>{{ t('modules.spec', 'Version requise') }}</th>
+                    <th>{{ t('modules.status', 'Statut') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="pkg in pythonDeps">
+                    <td><code>[[ pkg.name || pkg.package || pkg ]]</code></td>
+                    <td>[[ pkg.spec || pkg.version || '—' ]]</td>
+                    <td>
+                      <span class="ds-badge ds-badge-pill" :class="pkg.installed || pkg.status === 'installed' || pkg.status === 'ready' ? 'ds-badge-success' : 'ds-badge-warning'">
+                        [[ pkg.status || (pkg.installed ? 'installé' : 'manquant') ]]
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>

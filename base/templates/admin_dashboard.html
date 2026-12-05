@@ -13,12 +13,29 @@
     </div>
   </div>
 
-  <!-- Widgets Grid -->
+  <!-- Widgets Grid (Bento Apple-style) -->
+  {% set cur_user = user if (user is defined and user) else (current_user if (current_user is defined and current_user) else {}) %}
   <div id="dashboard-widgets-container" class="row g-4">
-    {% for item in registry.get_zone('dashboard', stats=(stats if stats is defined else {})) %}
-    {% if not item.get('required_role') or user.get('role') == item.get('required_role') %}
+    {% for item in registry.get_zone('dashboard', stats=(stats if stats is defined else {}), user=cur_user) %}
+    {% set req_role = item.get('required_role') %}
+    {% set req_perm = item.get('required_permission') %}
+    {% set role_ok = (not req_role) or cur_user.get('is_sudo') or (cur_user.get('role') == req_role) or (cur_user.get('roles') and req_role in cur_user.get('roles')) %}
+    {% set perm_ns = namespace(ok=True) %}
+    {% if req_perm and not cur_user.get('is_sudo') %}
+      {% if req_perm is string %}
+        {% set perm_ns.ok = (has_permission is defined and has_permission(req_perm)) %}
+      {% else %}
+        {% set perm_ns.ok = False %}
+        {% for p in req_perm %}
+          {% if has_permission is defined and has_permission(p) %}
+            {% set perm_ns.ok = True %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    {% endif %}
+    {% if role_ok and perm_ns.ok %}
     {% set w = item.get('dimensions', {}).get('w', 4) %}
-    {% set md_col = w * 3 %} <!-- Convert grid units (1-4) to bootstrap cols (3-12) as approximation -->
+    {% set md_col = w * 3 %}
     {% set col_class = 'col-12 col-md-6 col-lg-' ~ md_col %}
 
     <div class="widget-item {{ col_class }}" data-widget-id="{{ item.title | replace(' ', '_') | lower }}"
@@ -37,8 +54,8 @@
 
   <!-- Empty State (Hidden by default) with Design System Empty State -->
   <div id="dashboard-empty-state" class="ds-empty-state text-center py-5 d-none">
-    <div class="ds-empty-state-icon mb-3">
-      <img src="/static_base_icons?name=dashboard_customize" alt="" style="width: 48px; height: 48px; opacity: 0.5;">
+    <div class="ds-empty-icon mb-3">
+      <img src="{{ _url('icons', {'name': 'dashboard_customize'}) }}" alt="" aria-hidden="true" style="width: 48px; height: 48px; opacity: 0.5;">
     </div>
     <h3 class="ds-empty-state-title h5">{{ t('dashboard.empty_title', 'Aucun widget visible') }}</h3>
     <p class="ds-empty-state-description text-muted small mb-3">{{ t('dashboard.empty_desc', 'Personnalisez votre tableau de bord pour afficher des données.') }}</p>
@@ -54,20 +71,18 @@
     const emptyState = document.getElementById('dashboard-empty-state');
     const widgetItems = document.querySelectorAll('.widget-item');
 
-    // Load preferences
     const prefs = JSON.parse(localStorage.getItem('melodi_dashboard_prefs') || '{}');
     let visibleCount = 0;
 
     widgetItems.forEach(item => {
       const widgetId = item.getAttribute('data-widget-id');
-      // Default to visible if not in prefs (undefined is treated as true for new users)
       const isVisible = prefs[widgetId] !== false;
 
       if (isVisible) {
         item.style.display = 'block';
-        // Add fade-in animation
         item.style.opacity = '0';
-        item.style.animation = 'fadeIn 0.4s ease forwards';
+        item.style.animationDelay = (visibleCount * 55) + 'ms';
+        item.classList.add('is-visible');
         visibleCount++;
       } else {
         item.style.removeProperty('display');
@@ -75,13 +90,11 @@
       }
     });
 
-    // Show empty state if no widgets
     if (visibleCount === 0) {
       container.classList.add('d-none');
       emptyState.classList.remove('d-none');
     }
 
-    // Save default state for all widgets if storage was empty
     if (Object.keys(prefs).length === 0) {
       const initialPrefs = {};
       widgetItems.forEach(item => {
@@ -91,21 +104,3 @@
     }
   });
 </script>
-
-<style>
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .widget-item {
-    transition: all 0.3s ease;
-  }
-</style>

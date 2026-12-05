@@ -9,25 +9,30 @@
   color-scheme: dark;
   --ds-color-primary:        #3b82f6;
   --ds-color-primary-hover:  #60a5fa;
-  --ds-color-primary-active: #93c5fd;
-  --ds-color-primary-text:   #0f172a;
+  --ds-color-primary-active: #2563eb;
+  --ds-color-primary-text:   #ffffff;
 
   --ds-color-accent:         #60a5fa;
   --ds-color-accent-hover:   #93c5fd;
 
-  --ds-color-bg:             #0b0f19;
-  --ds-color-surface:        #151c2e;
-  --ds-color-surface-subtle: #1e293b;
-  --ds-color-surface-hover:  #24334a;
+  --ds-color-bg:             #0c0d10;
+  --ds-color-surface:        #16181e;
+  --ds-color-surface-elevated: #1f222a;
+  --ds-color-surface-subtle: #1d2028;
+  --ds-color-surface-hover:  #262a34;
+  --ds-surface-glass:        rgba(22, 24, 30, 0.78);
+  --ds-surface-glass-strong: rgba(28, 31, 39, 0.90);
+  --ds-inner-highlight:      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --ds-hairline:             rgba(255, 255, 255, 0.09);
 
   --ds-color-text:           #f8fafc;
   --ds-color-text-muted:     #94a3b8;
   --ds-color-text-subtle:    #64748b;
   --ds-color-text-inverse:   #0f172a;
 
-  --ds-color-border:         #2d3b55;
-  --ds-color-border-subtle:  #1e293b;
-  --ds-color-border-strong:  #3e4f6f;
+  --ds-color-border:         rgba(255, 255, 255, 0.10);
+  --ds-color-border-subtle:  rgba(255, 255, 255, 0.06);
+  --ds-color-border-strong:  rgba(255, 255, 255, 0.18);
 
   --ds-color-focus-ring:     rgba(96, 165, 250, 0.4);
 
