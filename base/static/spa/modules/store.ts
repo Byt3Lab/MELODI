@@ -122,6 +122,7 @@ export const store = new MelodiStore({
             version: m.version || infos.version || '1.0.0',
             author: m.author || infos.author || '',
             is_system: m.is_system !== undefined ? !!m.is_system : (m.name === 'base' || infos.type_distribution === 'core'),
+            module_type: m.module_type || infos.module_type || (m.name === 'base' ? 'base' : 'business'),
             icon: m.icon || (infos.icon ? (infos.icon.startsWith('name=') ? `/static_base_icons?${infos.icon}` : `/static_base_icons?name=${infos.icon}`) : `/static_module_img?name=${m.name}&target=icon`),
             readiness: m.readiness || {
               is_ready: true,

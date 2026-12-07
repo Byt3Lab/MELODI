@@ -14,6 +14,7 @@ export const MarketplaceView = {
       catalog: [],
       loadingCatalog: false,
       selectedCategory: 'all',
+      selectedModuleType: 'all', // 'all' | 'base' | 'business'
       searchQuery: '',
       showAdvancedFilters: false,
       selectedAuthor: 'all',
@@ -58,6 +59,7 @@ export const MarketplaceView = {
       return (
         Boolean((this.searchQuery || '').trim()) ||
         this.selectedCategory !== 'all' ||
+        this.selectedModuleType !== 'all' ||
         this.activeAdvancedFiltersCount > 0
       );
     },
@@ -65,11 +67,13 @@ export const MarketplaceView = {
     filteredCatalog() {
       const q = (this.searchQuery || '').toLowerCase().trim();
       const cat = this.selectedCategory;
+      const mType = this.selectedModuleType;
       const author = this.selectedAuthor;
       const dist = this.selectedDistribution;
       const status = this.selectedInstallStatus;
 
       const list = (this.catalog || []).filter((m) => {
+        if (mType !== 'all' && (m.module_type || 'business') !== mType) return false;
         if (cat !== 'all' && m.category !== cat) return false;
         if (author !== 'all' && (m.author || '') !== author) return false;
         if (dist !== 'all') {
@@ -226,6 +230,7 @@ export const MarketplaceView = {
     resetFilters() {
       this.searchQuery = '';
       this.selectedCategory = 'all';
+      this.selectedModuleType = 'all';
       this.selectedAuthor = 'all';
       this.selectedDistribution = 'all';
       this.selectedInstallStatus = 'all';

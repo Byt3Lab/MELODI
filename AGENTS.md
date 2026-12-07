@@ -15,7 +15,7 @@ Ce document est le point d'entrée synthétique pour les agents IA travaillant s
   - `modules/<editeur>_<nom>/` : modules d'infrastructure, modules de base (capacités réutilisables : `melodi_contacts`, `melodi_product`, `melodi_invoicing`, `melodi_payment`, `melodi_accounting`, etc.) et modules métier/verticaux (orchestrateurs sectoriels).
   - **Règle d'architecture modulaire** : les **modules métier** utilisent les **modules de base** ; les **modules de base ne dépendent jamais des modules métier** (voir [docs/architecture/overview.md](docs/architecture/overview.md)).
   - `vendor/` : dépendances Python gérées dynamiquement par `CentralVendorManager` (ignoré par Git).
-  - `tests/` : suite `unittest` à exécuter impérativement avec `venv/bin/python`.
+  - `tests/` : suite `unittest` **strictement réservée** aux tests de `core/` et du module système `base/`, à exécuter impérativement avec `venv/bin/python`. Les tests des modules vivent dans `modules/<editeur>_<nom>/tests/`.
 
 ---
 
@@ -33,6 +33,7 @@ Ce document est le point d'entrée synthétique pour les agents IA travaillant s
 10. **Internationalisation immédiate (`i18n`)** : tout libellé HTML doit utiliser `{{ t('cle', 'Fallback') }}` et disposer des packs `langs/fr/` et `langs/en/`.
 11. **Vérification obligatoire** : toute modification frontend/API doit être validée (`npm run build:check`, tests `venv/bin/python -m unittest ...`, vérification API/UI).
 12. **Navigation Admin & Permissions RBAC obligatoires** : tout appel à `self.register_navigation(...)` **DOIT** déclarer explicitement `required_permission` (sur l'entrée parente **et** sur chaque entrée dans `children`, en particulier pour les routes SPA avec hash `#/...` non résolues par le routeur), et les contrôleurs d'administration associés **DOIVENT** être protégés par `@require_permission(...)` afin qu'aucun menu inaccessible ne soit affiché dans la barre latérale.
+13. **Localisation stricte des tests par module** : tous les fichiers de tests d'un module **DOIVENT** être écrits dans le dossier `modules/<editeur>_<nom>/tests/` du module concerné (avec un `__init__.py`), et **JAMAIS** dans le dossier global `tests/`. Le dossier racine `tests/` est **exclusivement réservé** aux tests de `core/` et du module système `base/`.
 
 ---
 
@@ -55,7 +56,10 @@ Ce document est le point d'entrée synthétique pour les agents IA travaillant s
 npm run build:check
 
 # 2. Exécution des tests Python (toujours via venv/)
+# Tests core/ et base/ :
 venv/bin/python -m unittest tests/test_base_modules_spa.py -v
+# Tests d'un module spécifique :
+venv/bin/python -m unittest discover -s modules/<editeur>_<nom>/tests -v
 ```
 
 ---

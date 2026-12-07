@@ -76,7 +76,10 @@ modules/nom_du_module/
 │       ├── infos.json
 │       └── messages.json
 ├── static/
-└── templates/
+├── templates/
+└── tests/
+    ├── __init__.py
+    └── test_<nom_du_module>.py
 ```
 
 At minimum, each module should contain:
@@ -86,6 +89,7 @@ At minimum, each module should contain:
 - `controllers/` for HTTP/API handlers
 - `models/` for persistence models
 - `langs/` with language packs for at least `fr` (French) and `en` (English)
+- `tests/` for all unit and integration tests specific to this module (never place module tests in the root `tests/` directory, which is reserved exclusively for `core/` and `base/`)
 - optional `repositories/` and `services/` for logic separation
 
 ## 6. Module metadata, dependencies, and Central Vendor Management

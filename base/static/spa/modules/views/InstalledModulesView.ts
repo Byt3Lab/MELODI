@@ -58,6 +58,7 @@ export const InstalledModulesView = {
       searchQuery: '',
       filterStatus: '',
       filterPublisher: '',
+      filterModuleType: '', // '' | 'base' | 'business'
       selectedModules: [],
       allSelected: false,
       showDetailsModal: false,
@@ -110,11 +111,19 @@ export const InstalledModulesView = {
       }
       return list;
     },
+    baseModulesCount() {
+      return this.modules.filter((m) => (m.module_type || 'business') === 'base').length;
+    },
+    businessModulesCount() {
+      return this.modules.filter((m) => (m.module_type || 'business') !== 'base').length;
+    },
     filteredModules() {
       const q = (this.searchQuery || '').toLowerCase().trim();
       const st = this.filterStatus;
       const pub = this.filterPublisher;
+      const mType = this.filterModuleType;
       return this.modules.filter((m) => {
+        if (mType && (m.module_type || 'business') !== mType) return false;
         if (pub === '__none__' && m.publisher) return false;
         if (pub && pub !== '__none__' && String(m.publisher || '').toLowerCase() !== pub) return false;
         if (st === 'active' && !m.is_active) return false;

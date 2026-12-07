@@ -130,8 +130,17 @@
           </select>
         </div>
 
+        <!-- Filtre de type architectural (Module de base vs Module métier) -->
+        <div class="col-12 col-sm-6 col-md-2">
+          <select class="ds-input w-100" v-model="filterModuleType" aria-label="{{ t('modules.filter_type', 'Type de module') }}">
+            <option value="">{{ t('modules.all_types', 'Tous les types') }}</option>
+            <option value="base">{{ t('modules.type_base', 'Modules de base') }} ([[ baseModulesCount ]])</option>
+            <option value="business">{{ t('modules.type_business', 'Modules métier') }} ([[ businessModulesCount ]])</option>
+          </select>
+        </div>
+
         <!-- Filtre de statut -->
-        <div class="col-12 col-sm-6 col-md-3">
+        <div class="col-12 col-sm-6 col-md-2">
           <select class="ds-input w-100" v-model="filterStatus">
             <option value="">{{ t('modules.all_statuses', 'Tous les statuts') }} ([[ modules.length ]])</option>
             <option value="active">{{ t('modules.active', 'Actifs') }} ([[ activeCount ]])</option>
@@ -286,6 +295,8 @@
                   <span v-else class="badge bg-secondary">{{ t('modules.inactive', 'Inactif') }}</span>
 
                   <span v-if="m.is_system" class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{ t('modules.system', 'Système') }}</span>
+                  <span v-if="m.module_type === 'base'" class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ t('modules.badge_base', 'Base') }}</span>
+                  <span v-else class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ t('modules.badge_business', 'Métier') }}</span>
                 </div>
 
                 <!-- Badges Diagnostic de Dépendances (Readiness) -->
@@ -1395,6 +1406,14 @@
           </div>
         </div>
 
+        <!-- Filtre Type de module (Base vs Métier) -->
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <span class="small fw-semibold text-muted me-1">{{ t('modules.filter_type', 'Type') }} :</span>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedModuleType === 'all' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedModuleType = 'all'">{{ t('modules.all_types', 'Tous les types') }}</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedModuleType === 'base' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedModuleType = 'base'">{{ t('modules.type_base', 'Modules de base') }}</button>
+          <button type="button" class="ds-btn ds-btn-sm" :class="selectedModuleType === 'business' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedModuleType = 'business'">{{ t('modules.type_business', 'Modules métier') }}</button>
+        </div>
+
         <!-- Catégories de filtres -->
         <div class="d-flex flex-wrap gap-2">
           <button type="button" class="ds-btn ds-btn-sm" :class="selectedCategory === 'all' ? 'ds-btn-primary' : 'ds-btn-outline-secondary'" @click="selectedCategory = 'all'">Toutes</button>
@@ -1493,6 +1512,8 @@
 
             <div class="d-flex flex-wrap gap-2 mb-3">
               <span class="badge bg-primary-subtle text-primary border border-primary-subtle">v[[ detailModule.version ]]</span>
+              <span v-if="detailModule.module_type === 'base'" class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ t('modules.badge_base_full', 'Module de base') }}</span>
+              <span v-else class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ t('modules.badge_business_full', 'Module métier') }}</span>
               <span class="badge bg-secondary-subtle text-secondary-emphasis">[[ detailModule.category_label ]]</span>
               <span class="badge bg-info-subtle text-info-emphasis">[[ distributionLabel(detailModule.type_distribution) ]]</span>
               <span v-if="detailModule.min_melodi_version" class="badge bg-light text-dark border">MELODI ≥ [[ detailModule.min_melodi_version ]]</span>
@@ -2637,6 +2658,12 @@
               <span v-else class="ds-badge ds-badge-pill ds-badge-neutral">{{ t('modules.status_inactive', 'Inactif') }}</span>
               <span v-if="mod.is_system" class="ds-badge ds-badge-info ds-badge-pill">
                 {{ t('modules.system_badge', 'Système') }}
+              </span>
+              <span v-if="mod.module_type === 'base'" class="ds-badge ds-badge-primary ds-badge-pill">
+                {{ t('modules.badge_base_full', 'Module de base') }}
+              </span>
+              <span v-else class="ds-badge ds-badge-warning ds-badge-pill">
+                {{ t('modules.badge_business_full', 'Module métier') }}
               </span>
               <span class="ds-badge ds-badge-neutral">v[[ mod.version ]]</span>
             </div>

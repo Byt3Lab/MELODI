@@ -44,6 +44,7 @@ The following are prohibited:
 - duplicating business logic or API endpoints across the SPAs of the same module instead of sharing one REST API and shared components
 - écrire du code frontend en JavaScript pur (`.js`) au lieu de TypeScript (`.ts`) : l'écriture manuelle directe de fichiers `.js` est formellement interdite. Tous les scripts, composants, stores, routeurs et utilitaires frontend doivent obligatoirement être rédigés en `.ts` avec typage strict, puis compilés via `npm run build`
 - modifier directement un fichier `.js` généré par la compilation au lieu de son fichier source `.ts` d'origine, entraînant l'écrasement et la perte des modifications lors du prochain build
+- écrire des tests spécifiques à un module dans le dossier global racine `tests/` au lieu de `modules/<editeur>_<nom>/tests/` (le dossier racine `tests/` est strictement réservé à `core/` et `base/`)
 
 ## 20. Common pitfalls
 
@@ -101,6 +102,7 @@ Before considering a module complete, verify that:
 - [ ] entity deletion systematically executes a `before_delete` Filter hook passing the active DB `session` inside an atomic transaction (allowing third-party modules to simulate foreign key constraints, clean up data, or abort with full rollback),
 - [ ] code is fully asynchronous,
 - [ ] no blocking calls are present,
+- [ ] all module-specific tests are placed inside `modules/<editeur>_<nom>/tests/` (and NOT in the root `tests/` directory, which is reserved for `core/` and `base/`),
 - [ ] the module can be loaded without hidden dependencies.
 
 ## 22. Standard workflow

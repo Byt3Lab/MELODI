@@ -33,6 +33,51 @@ MODULE_ICONS_MAP = {
     "base": "/static_base_icons?name=extension&fill=4f46e5",
 }
 
+BASE_MODULE_NAMES = {
+    "base",
+    "melodi_contacts",
+    "melodi_product",
+    "melodi_invoicing",
+    "melodi_payment",
+    "melodi_accounting",
+    "melodi_treasury",
+    "melodi_wallet",
+    "melodi_geo",
+    "melodi_media",
+    "melodi_notifications",
+    "melodi_search",
+    "melodi_query",
+    "melodi_mailbox",
+    "melodi_communication",
+    "melodi_chat",
+    "melodi_automation",
+    "melodi_mcp",
+    "melodi_hub",
+    "melodi_economic",
+}
+
+
+def resolve_module_type(mod_name: str, infos: dict | None = None, is_system: bool = False) -> str:
+    """
+    Détermine le type architectural d'un module :
+    - 'base'     : module de base / capacité réutilisable ou infrastructure
+    - 'business' : module métier / vertical sectoriel
+    """
+    info_dict = infos or {}
+    explicit = str(info_dict.get("module_type") or info_dict.get("type_module") or "").strip().lower()
+    if explicit in ("base", "business"):
+        return explicit
+    if explicit in ("metier", "métier", "vertical"):
+        return "business"
+    if explicit in ("core", "infra", "infrastructure", "foundation"):
+        return "base"
+
+    cleaned_name = str(mod_name or "").strip().lower()
+    if is_system or cleaned_name in BASE_MODULE_NAMES or cleaned_name.startswith("melodi_supervisor_"):
+        return "base"
+    return "business"
+
+
 class ModulesAPIController:
     @staticmethod
     async def admin_modules_api(request: Request, response: Response):
@@ -47,6 +92,7 @@ class ModulesAPIController:
             version = infos.get("version") or m.get("version", "1.0.0")
             author = infos.get("author") or m.get("author", "")
             is_system = mod_name == "base" or infos.get("type_distribution") == "core" or bool(m.get("is_system", False))
+            module_type = resolve_module_type(mod_name, infos, is_system=is_system)
             
             raw_icon = infos.get("icon") or m.get("icon")
             if raw_icon:
@@ -79,6 +125,7 @@ class ModulesAPIController:
                 "version": version,
                 "author": author,
                 "is_system": is_system,
+                "module_type": module_type,
                 "icon": icon_url,
                 "infos": infos,
                 "path": m.get("path"),
@@ -713,6 +760,7 @@ class ModulesAPIController:
                 "title": title,
                 "category": mod_category,
                 "category_label": category_labels.get(mod_category, mod_category.capitalize()),
+                "module_type": mod.get("module_type") or resolve_module_type(slug or name, mod),
                 "type_distribution": type_distribution,
                 "min_melodi_version": mod.get("min_melodi_version") or "1.0.0",
                 "version": mod.get("latest_version") or "1.0.0",
