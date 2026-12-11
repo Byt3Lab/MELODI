@@ -94,11 +94,16 @@ class SettingsAPIController:
                 "redis_db": settings_map.get("redis_db", "0"),
                 "taskiq_broker_url": settings_map.get("taskiq_broker_url", "redis://127.0.0.1:6379/0"),
                 "num_workers": settings_map.get("num_workers", "1"),
+                "deployment_profile": getattr(getattr(app_obj, "config", None), "DEPLOYMENT_PROFILE", settings_map.get("deployment_profile", "basic")),
+                "restart_sync_mode": getattr(getattr(app_obj, "config", None), "RESTART_SYNC_MODE", settings_map.get("restart_sync_mode", "local")),
             }
             # Fusionner les autres clés personnalisées
             for k, v in settings_map.items():
                 if k not in data:
                     data[k] = v
+
+            from core.deployment.hosting import get_hosting_policy
+            data["hosting"] = get_hosting_policy(app_obj).to_public_dict()
 
             return response.send_json({"success": True, "data": data})
         except Exception as e:
@@ -168,6 +173,87 @@ class SettingsAPIController:
             repo = SettingRepository(module)
             body = request.json or {}
 
+            # Garde-fou Mode Hébergeur (bloque les clés de scaling / infrastructure verrouillées)
+            from core.deployment.hosting import (
+                get_hosting_policy,
+                is_hosting_locked,
+                hosting_locked_response,
+            )
+            hosting_key_groups = [
+                ("deployment_profile", "La configuration du profil de déploiement", {"deployment_profile", "restart_sync_mode"}),
+                ("workers", "La configuration des workers et du serveur ASGI", {
+                    "num_workers", "process_manager_mode", "active_process_manager_backend",
+                    "process_manager_enabled", "sidecar_enabled",
+                    "custom_process_manager_module", "custom_process_manager_url",
+                    "websocket_mode", "websocket_host", "websocket_port",
+                    "custom_websocket_module", "custom_websocket_url",
+                }),
+                ("cache", "La configuration du cache", {
+                    "mode_cache", "cache_backend", "active_cache_backend",
+                    "redis_host", "redis_port", "redis_password", "redis_db", "custom_cache_module",
+                }),
+                ("storage", "La configuration du stockage", {
+                    "mode_storage", "active_storage_backend",
+                    "aws_access_key_id", "aws_secret_access_key", "aws_bucket_name",
+                    "aws_region", "aws_endpoint_url", "gcs_bucket_name",
+                    "gcs_credentials_path", "custom_storage_module",
+                }),
+                ("tasks", "La configuration des tâches asynchrones", {
+                    "task_backend", "tasks_backend", "active_task_backend",
+                    "task_internal_workers", "task_internal_queue_mode",
+                    "task_internal_redis_host", "task_internal_redis_port",
+                    "task_internal_redis_password", "task_internal_redis_db", "task_internal_redis_key",
+                    "taskiq_broker_url", "taskiq_result_backend",
+                    "celery_broker_url", "celery_result_backend", "custom_task_module",
+                }),
+                ("database", "La configuration de la base de données", {
+                    "db_provider", "db_host", "db_port", "db_name",
+                    "db_user", "db_password", "db_pool_size", "db_max_overflow",
+                }),
+            ]
+            for lock_key, label, keys in hosting_key_groups:
+                if is_hosting_locked(request.app, lock_key) and any(k in body for k in keys):
+                    return hosting_locked_response(response, request.app, lock_key, label)
+
+            # Si workers n'est pas verrouillé mais max_workers est imposé, plafonner num_workers
+            hosting_policy = get_hosting_policy(request.app)
+            if "num_workers" in body and hosting_policy.enabled:
+                max_w = hosting_policy.get_enforced_int("max_workers", default=None, min_val=1, max_val=64)
+                if max_w is not None:
+                    try:
+                        if int(body["num_workers"]) > max_w:
+                            return hosting_locked_response(
+                                response,
+                                request.app,
+                                "workers",
+                                f"Le dépassement du plafond de {max_w} worker(s)",
+                            )
+                    except (ValueError, TypeError):
+                        pass
+
+            # Garde-fou de compatibilité avec le profil de déploiement actif
+            profile_sensitive_keys = {
+                "mode_cache", "cache_backend", "active_cache_backend",
+                "mode_storage", "active_storage_backend",
+                "task_backend", "tasks_backend", "active_task_backend",
+                "num_workers", "process_manager_mode", "active_process_manager_backend",
+                "restart_sync_mode",
+            }
+            if any(k in body for k in profile_sensitive_keys):
+                from core.deployment.profiles import DeploymentProfileManager
+                compat_report = await DeploymentProfileManager.validate_setting_change(
+                    request.app, overrides=body, check_live=False
+                )
+                if not compat_report.is_valid:
+                    first_err = compat_report.errors[0].details if compat_report.errors else "Configuration incompatible avec le profil de déploiement actif."
+                    return response.send_json({
+                        "success": False,
+                        "error": f"Modification refusée par le profil '{compat_report.profile}' : {first_err}",
+                        "validation": compat_report.to_dict(),
+                    }, status=422)
+
+            # Regrouper toutes les clés à écrire en une seule transaction atomique (bulk upsert)
+            bulk_items: dict[str, str | None] = {}
             for key, val in body.items():
                 if isinstance(val, (dict, list)):
                     val = json.dumps(val)
@@ -175,31 +261,34 @@ class SettingsAPIController:
                     val = "true" if val else "false"
                 elif val is not None:
                     val = str(val)
-                await repo.set_setting(key, val)
+                bulk_items[key] = val
 
             # Synchronisation nom organisation / application
             org_name_val = body.get("org_name") or body.get("app_name")
             if org_name_val is not None:
-                await repo.set_setting("org_name", str(org_name_val).strip())
-                await repo.set_setting("app_name", str(org_name_val).strip())
+                clean_org_name = str(org_name_val).strip()
+                bulk_items["org_name"] = clean_org_name
+                bulk_items["app_name"] = clean_org_name
                 try:
-                    from core.utils import save_config_db
-                    raw_org = getattr(request.app.config, "infos_org", {}) or {}
-                    raw_org["name"] = str(org_name_val).strip()
-                    await save_config_db("infos_org", raw_org, app=request.app)
+                    raw_org = dict(getattr(request.app.config, "infos_org", {}) or {})
+                    raw_org["name"] = clean_org_name
+                    bulk_items["infos_org"] = json.dumps(raw_org)
                     request.app.config.infos_org = raw_org
+                    if hasattr(request.app, "default_global_template_context"):
+                        request.app.default_global_template_context["org_name"] = clean_org_name
                 except Exception:
                     pass
 
             # Synchronisation email système / notifications
             sys_email_val = body.get("system_email") if "system_email" in body else body.get("org_email")
             if sys_email_val is not None:
-                await repo.set_setting("system_email", str(sys_email_val).strip())
-                await repo.set_setting("org_email", str(sys_email_val).strip())
+                clean_email = str(sys_email_val).strip()
+                bulk_items["system_email"] = clean_email
+                bulk_items["org_email"] = clean_email
 
             if "timezone" in body:
                 tz = str(body["timezone"]).strip()
-                await repo.set_setting("time_zone", tz)
+                bulk_items["time_zone"] = tz
                 if hasattr(request.app, "config"):
                     request.app.config.TIME_ZONE = tz
 
@@ -210,7 +299,7 @@ class SettingsAPIController:
 
             if "org_logo_url" in body:
                 logo_u = str(body["org_logo_url"])
-                await repo.set_setting("org_logo_path", logo_u)
+                bulk_items["org_logo_path"] = logo_u
                 if hasattr(request.app, "default_global_template_context"):
                     request.app.default_global_template_context["org_logo_path"] = logo_u
 
@@ -218,6 +307,14 @@ class SettingsAPIController:
                 fav_u = str(body["org_favicon_url"])
                 if hasattr(request.app, "default_global_template_context"):
                     request.app.default_global_template_context["org_favicon_url"] = fav_u
+
+            import inspect as _inspect
+            _bulk_fn = getattr(repo, "set_settings_bulk", None)
+            if _inspect.iscoroutinefunction(_bulk_fn):
+                await _bulk_fn(bulk_items)
+            else:
+                for k, v in bulk_items.items():
+                    await repo.set_setting(k, v)
 
             # Synchronisation spéciale du moteur de tâches asynchrones
             if any(k in body for k in ["tasks_backend", "task_backend", "active_task_backend", "task_internal_workers", "task_internal_queue_mode", "taskiq_broker_url"]):
@@ -242,7 +339,20 @@ class SettingsAPIController:
                 except Exception:
                     pass
 
-            if hasattr(request.app, "soft_reload"):
+            # Ne déclencher un soft_reload() complet que si une clé d'infrastructure/thème/site a changé
+            soft_reload_keys = {
+                "mode_cache", "cache_backend", "active_cache_backend",
+                "redis_host", "redis_port", "redis_password", "redis_db", "custom_cache_module",
+                "mode_storage", "active_storage_backend", "aws_access_key_id", "aws_secret_access_key",
+                "aws_bucket_name", "aws_region", "aws_endpoint_url", "gcs_bucket_name",
+                "gcs_credentials_path", "custom_storage_module",
+                "mode_email", "custom_email_module",
+                "task_backend", "tasks_backend", "active_task_backend", "taskiq_broker_url",
+                "taskiq_result_backend", "custom_task_module",
+                "org_theme", "site_active", "process_manager_enabled", "sidecar_enabled",
+                "websocket_mode", "websocket_host", "websocket_port",
+            }
+            if any(k in body for k in soft_reload_keys) and hasattr(request.app, "soft_reload"):
                 await request.app.soft_reload()
             if hasattr(request.app, "bump_config_version"):
                 await request.app.bump_config_version()
@@ -664,9 +774,12 @@ class SettingsAPIController:
     async def clear_cache(request: Request, response: Response):
         """POST /api/base/settings/cache/clear"""
         try:
+            import inspect
             if hasattr(request, "app") and hasattr(request.app, "cache") and request.app.cache:
                 if hasattr(request.app.cache, "clear"):
-                    await request.app.cache.clear()
+                    res = request.app.cache.clear()
+                    if inspect.isawaitable(res):
+                        await res
             return response.send_json({"success": True, "message": "Cache système purgé avec succès"})
         except Exception as e:
             return response.send_json({"success": False, "error": str(e)}, status=500)
@@ -681,7 +794,16 @@ class SettingsAPIController:
         Enregistre le nombre de workers (num_workers) en base de données et met à jour running_config.
         """
         try:
-            from core.utils import save_config_db
+            from core.utils import save_config_db, save_config
+            from core.deployment.profiles import DeploymentProfileManager
+            from core.deployment.hosting import (
+                get_hosting_policy,
+                is_hosting_locked,
+                hosting_locked_response,
+            )
+            if is_hosting_locked(request.app, "workers"):
+                return hosting_locked_response(response, request.app, "workers", "La modification du nombre de workers")
+
             module = getattr(request, 'module', None) or request.app.module_manager.modules.get("base")
             repo = SettingRepository(module or request.app)
             body = request.json or {}
@@ -691,8 +813,34 @@ class SettingsAPIController:
             except (ValueError, TypeError):
                 num_workers = 1
 
+            hosting_policy = get_hosting_policy(request.app)
+            if hosting_policy.enabled:
+                max_w = hosting_policy.get_enforced_int("max_workers", default=None, min_val=1, max_val=64)
+                if max_w is not None and num_workers > max_w:
+                    return hosting_locked_response(
+                        response,
+                        request.app,
+                        "workers",
+                        f"Le dépassement du plafond de {max_w} worker(s)",
+                    )
+
+            compat_report = await DeploymentProfileManager.validate_setting_change(
+                request.app, overrides={"num_workers": num_workers}, check_live=False
+            )
+            if not compat_report.is_valid:
+                first_err = compat_report.errors[0].details if compat_report.errors else "Nombre de workers insuffisant pour le profil actif."
+                return response.send_json({
+                    "success": False,
+                    "error": first_err,
+                    "validation": compat_report.to_dict(),
+                }, status=422)
+
             await save_config_db("num_workers", num_workers, app=request.app)
             await repo.set_setting("num_workers", str(num_workers))
+            try:
+                save_config("num_workers", str(num_workers))
+            except Exception:
+                pass
 
             if hasattr(request.app, "running_config") and isinstance(request.app.running_config, dict):
                 request.app.running_config["workers"] = num_workers
@@ -701,6 +849,177 @@ class SettingsAPIController:
                 "success": True,
                 "message": f"Nombre de workers Hypercorn enregistré avec succès ({num_workers}).",
                 "data": {"num_workers": num_workers}
+            })
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    # ─── Deployment Profiles & Scalability Tiers ────────────────────────────
+
+    @staticmethod
+    @require_permission("base.settings:read")
+    async def get_deployment_profile(request: Request, response: Response):
+        """
+        GET /api/base/settings/deployment-profile
+        Retourne le profil actif, sa source (env/db/default), les 4 profils disponibles
+        et le rapport de validation en temps réel.
+        """
+        try:
+            from core.deployment.profiles import DeploymentProfileManager
+            from core.deployment.hosting import get_hosting_policy
+
+            app_obj = request.app
+            cfg = getattr(app_obj, "config", None)
+            active_profile = getattr(cfg, "DEPLOYMENT_PROFILE", "basic") if cfg else "basic"
+            source = getattr(cfg, "DEPLOYMENT_PROFILE_SOURCE", "default") if cfg else "default"
+            restart_sync_mode = getattr(cfg, "RESTART_SYNC_MODE", "local") if cfg else "local"
+            hosting_policy = get_hosting_policy(app_obj)
+
+            report = await DeploymentProfileManager.validate(app_obj, target_profile=active_profile, check_live=True)
+            return response.send_json({
+                "success": True,
+                "data": {
+                    "active_profile": active_profile,
+                    "source": source,
+                    "locked_by_env": source == "env",
+                    "locked_by_hosting": hosting_policy.is_locked("deployment_profile"),
+                    "hosting": hosting_policy.to_public_dict(),
+                    "restart_sync_mode": restart_sync_mode,
+                    "profiles": DeploymentProfileManager.get_specs(),
+                    "validation": report.to_dict(),
+                },
+            })
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    @require_permission("base.settings:read")
+    async def validate_deployment_profile(request: Request, response: Response):
+        """
+        POST /api/base/settings/deployment-profile/validate
+        Simule la validation des prérequis pour un profil cible sans sauvegarder.
+        """
+        try:
+            from core.deployment.profiles import DeploymentProfileManager, normalize_profile
+
+            body = request.json or {}
+            target_profile = normalize_profile(body.get("profile") or body.get("target_profile")).value
+            overrides = {}
+            if "restart_sync_mode" in body and body["restart_sync_mode"]:
+                overrides["restart_sync_mode"] = body["restart_sync_mode"]
+            if "num_workers" in body and body["num_workers"] is not None:
+                overrides["num_workers"] = body["num_workers"]
+
+            check_live = bool(body.get("check_live", True))
+            report = await DeploymentProfileManager.validate(
+                request.app,
+                target_profile=target_profile,
+                overrides=overrides,
+                check_live=check_live,
+            )
+            return response.send_json({
+                "success": True,
+                "data": report.to_dict(),
+            })
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def save_deployment_profile(request: Request, response: Response):
+        """
+        POST /api/base/settings/deployment-profile
+        Active un profil de déploiement après vérification stricte de tous ses prérequis.
+        """
+        try:
+            from core.deployment.profiles import (
+                DeploymentProfileManager,
+                normalize_profile,
+                normalize_restart_sync_mode,
+            )
+            from core.deployment.hosting import is_hosting_locked, hosting_locked_response
+            from core.utils import save_config
+
+            app_obj = request.app
+            if is_hosting_locked(app_obj, "deployment_profile"):
+                return hosting_locked_response(response, app_obj, "deployment_profile", "Le changement de profil de déploiement")
+
+            cfg = getattr(app_obj, "config", None)
+            if cfg and getattr(cfg, "DEPLOYMENT_PROFILE_SOURCE", "default") == "env":
+                return response.send_json({
+                    "success": False,
+                    "error": "Le profil de déploiement est verrouillé par la variable d'environnement MELODI_DEPLOYMENT_PROFILE.",
+                }, status=409)
+
+            body = request.json or {}
+            target_profile_enum = normalize_profile(body.get("profile") or body.get("deployment_profile"))
+            target_profile = target_profile_enum.value
+            restart_sync_mode = normalize_restart_sync_mode(body.get("restart_sync_mode"), target_profile_enum).value
+
+            report = await DeploymentProfileManager.validate(
+                app_obj,
+                target_profile=target_profile,
+                overrides={"restart_sync_mode": restart_sync_mode},
+                check_live=bool(body.get("check_live", True)),
+            )
+            if not report.is_valid:
+                return response.send_json({
+                    "success": False,
+                    "error": f"Impossible d'activer le mode '{target_profile}' : {len(report.errors)} prérequis manquant(s).",
+                    "validation": report.to_dict(),
+                }, status=422)
+
+            module = getattr(request, "module", None) or app_obj.module_manager.modules.get("base")
+            repo = SettingRepository(module or app_obj)
+            await repo.set_setting("deployment_profile", target_profile)
+            await repo.set_setting("restart_sync_mode", restart_sync_mode)
+            try:
+                save_config("deployment_profile", target_profile)
+                save_config("restart_sync_mode", restart_sync_mode)
+            except Exception:
+                pass
+
+            if cfg:
+                cfg.DEPLOYMENT_PROFILE = target_profile
+                cfg.DEPLOYMENT_PROFILE_SOURCE = "db"
+                cfg.RESTART_SYNC_MODE = restart_sync_mode
+            app_obj.deployment_report = report
+
+            # Activer ou arrêter le RestartCoordinator natif selon le nouveau profil
+            coord = getattr(app_obj, "restart_coordinator", None)
+            if coord is not None:
+                if target_profile == "advanced" and restart_sync_mode == "redis_pubsub":
+                    await coord.start()
+                else:
+                    await coord.stop()
+
+            if hasattr(app_obj, "bump_config_version"):
+                await app_obj.bump_config_version()
+
+            return response.send_json({
+                "success": True,
+                "message": f"Mode de déploiement basculé sur '{DeploymentProfileManager.get_spec(target_profile)['name']}' avec succès.",
+                "data": {
+                    "active_profile": target_profile,
+                    "restart_sync_mode": restart_sync_mode,
+                    "validation": report.to_dict(),
+                },
+            })
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    @require_permission("base.settings:read")
+    async def get_hosting_policy_api(request: Request, response: Response):
+        """
+        GET /api/base/settings/hosting
+        Retourne l'état public de la politique Mode Hébergeur (verrous, provider, ui_mode).
+        """
+        try:
+            from core.deployment.hosting import get_hosting_policy
+            policy = get_hosting_policy(request.app)
+            return response.send_json({
+                "success": True,
+                "data": policy.to_public_dict(),
             })
         except Exception as e:
             return response.send_json({"success": False, "error": str(e)}, status=500)
@@ -785,6 +1104,194 @@ class SettingsAPIController:
                     return response.send_json({"success": False, "message": "TaskManager non disponible sur l'application."}, status=500)
 
             return response.send_json({"success": False, "message": f"Cible '{target_type}' non supportée."}, status=400)
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    # ─── Storage Providers Management API (StorageServiceRegistry) ───────────
+
+    @staticmethod
+    async def _user_can_write_settings(request: Request) -> bool:
+        import json
+        try:
+            user_raw = request.get_session("user_payload") or getattr(request, "data_context", {}).get("user_payload")
+            if not user_raw:
+                return False
+            user = json.loads(user_raw) if isinstance(user_raw, str) else user_raw
+            if not isinstance(user, dict):
+                return False
+            if user.get("is_sudo"):
+                return True
+            user_id = user.get("user_id")
+            cache = getattr(request.app, "cache", None)
+            user_permissions_cache = (cache.get("user_permissions") if cache else None) or {}
+            user_perms = user_permissions_cache.get(user_id, [])
+            return ("base.settings:write" in user_perms) or ("base.settings:*" in user_perms)
+        except Exception:
+            return False
+
+    @staticmethod
+    @require_permission("base.settings:read")
+    async def get_storage_providers(request: Request, response: Response):
+        """
+        GET /api/base/settings/storage/providers
+        Retourne tous les fournisseurs enregistrés dans StorageServiceRegistry avec
+        leur statut actif/inactif, le fournisseur par défaut et le droit d'écriture RBAC.
+        """
+        from base.services.storage_service_registry import StorageServiceRegistry
+
+        try:
+            module = getattr(request, "module", None) or request.app.module_manager.modules.get("base")
+            repo = SettingRepository(module)
+            registry = StorageServiceRegistry.get_instance(request.app)
+
+            enriched = await registry.list_services_enriched(repo)
+            active_ids = await registry.get_active_service_ids(repo)
+            default_id = await registry.get_default_service_id(repo)
+            can_write = await SettingsAPIController._user_can_write_settings(request)
+
+            return response.send_json({
+                "success": True,
+                "data": {
+                    "providers": [s.to_dict() for s in enriched],
+                    "active_ids": active_ids,
+                    "default_id": default_id,
+                    "can_write": can_write,
+                },
+            })
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def toggle_storage_provider(request: Request, response: Response):
+        """
+        POST /api/base/settings/storage/providers/toggle
+        Active ou désactive un fournisseur de stockage enregistré dans StorageServiceRegistry.
+        """
+        import json
+        from base.services.storage_service_registry import StorageServiceRegistry
+
+        try:
+            data = request.json or {}
+            raw_id = (data.get("id") or data.get("provider_id") or "").strip()
+            enabled = bool(data.get("enabled", True))
+            if not raw_id:
+                return response.send_json({"success": False, "error": "Identifiant du fournisseur requis."}, status_code=400)
+
+            module = getattr(request, "module", None) or request.app.module_manager.modules.get("base")
+            repo = SettingRepository(module)
+            registry = StorageServiceRegistry.get_instance(request.app)
+
+            service_id = registry.normalize_id(raw_id)
+            desc = registry.get_service(service_id)
+            if not desc:
+                return response.send_json({"success": False, "error": f"Fournisseur de stockage '{service_id}' introuvable."}, status_code=404)
+
+            if enabled and desc.extra.get("validation_error"):
+                return response.send_json(
+                    {"success": False, "error": f"Impossible d'activer '{desc.name}' : {desc.extra['validation_error']}"},
+                    status_code=400,
+                )
+
+            active_ids = list(await registry.get_active_service_ids(repo))
+            default_id = await registry.get_default_service_id(repo)
+
+            if enabled:
+                if service_id not in active_ids:
+                    active_ids.append(service_id)
+            else:
+                if service_id == default_id:
+                    return response.send_json(
+                        {"success": False, "error": "Impossible de désactiver le fournisseur par défaut. Choisissez d'abord un autre fournisseur par défaut."},
+                        status_code=400,
+                    )
+                remaining = [sid for sid in active_ids if sid != service_id]
+                if not remaining:
+                    return response.send_json(
+                        {"success": False, "error": "Au moins un fournisseur de stockage doit rester actif."},
+                        status_code=400,
+                    )
+                active_ids = remaining
+
+            await repo.set_setting("active_storage_services", json.dumps(active_ids))
+            if hasattr(request.app, "storage") and request.app.storage:
+                request.app.storage.reload_backend()
+
+            enriched = await registry.list_services_enriched(repo)
+            return response.send_json({
+                "success": True,
+                "message": f"Fournisseur '{desc.name}' {'activé' if enabled else 'désactivé'} avec succès.",
+                "data": {
+                    "providers": [s.to_dict() for s in enriched],
+                    "active_ids": active_ids,
+                    "default_id": default_id,
+                    "can_write": True,
+                },
+            })
+        except Exception as e:
+            return response.send_json({"success": False, "error": str(e)}, status=500)
+
+    @staticmethod
+    @require_permission("base.settings:write")
+    async def set_default_storage_provider(request: Request, response: Response):
+        """
+        POST /api/base/settings/storage/providers/default
+        Définit le fournisseur de stockage par défaut et l'active automatiquement si nécessaire.
+        """
+        import json
+        from base.services.storage_service_registry import StorageServiceRegistry
+
+        try:
+            data = request.json or {}
+            raw_id = (data.get("id") or data.get("provider_id") or "").strip()
+            if not raw_id:
+                return response.send_json({"success": False, "error": "Identifiant du fournisseur requis."}, status_code=400)
+
+            module = getattr(request, "module", None) or request.app.module_manager.modules.get("base")
+            repo = SettingRepository(module)
+            registry = StorageServiceRegistry.get_instance(request.app)
+
+            service_id = registry.normalize_id(raw_id)
+            desc = registry.get_service(service_id)
+            if not desc:
+                return response.send_json({"success": False, "error": f"Fournisseur de stockage '{service_id}' introuvable."}, status_code=404)
+
+            if desc.extra.get("validation_error"):
+                return response.send_json(
+                    {"success": False, "error": f"Impossible de définir '{desc.name}' par défaut : {desc.extra['validation_error']}"},
+                    status_code=400,
+                )
+
+            active_ids = list(await registry.get_active_service_ids(repo))
+            if service_id not in active_ids:
+                active_ids.append(service_id)
+
+            await repo.set_setting("active_storage_services", json.dumps(active_ids))
+            await repo.set_setting("default_storage_backend", service_id)
+            await repo.set_setting("mode_storage", service_id)
+
+            if hasattr(request.app, "config"):
+                if isinstance(request.app.config, dict):
+                    request.app.config["DEFAULT_STORAGE_BACKEND"] = service_id
+                    request.app.config["TYPE_STORAGE"] = service_id
+                else:
+                    setattr(request.app.config, "DEFAULT_STORAGE_BACKEND", service_id)
+                    setattr(request.app.config, "TYPE_STORAGE", service_id)
+
+            if hasattr(request.app, "storage") and request.app.storage:
+                request.app.storage.reload_backend()
+
+            enriched = await registry.list_services_enriched(repo)
+            return response.send_json({
+                "success": True,
+                "message": f"Fournisseur '{desc.name}' défini par défaut avec succès.",
+                "data": {
+                    "providers": [s.to_dict() for s in enriched],
+                    "active_ids": active_ids,
+                    "default_id": service_id,
+                    "can_write": True,
+                },
+            })
         except Exception as e:
             return response.send_json({"success": False, "error": str(e)}, status=500)
 

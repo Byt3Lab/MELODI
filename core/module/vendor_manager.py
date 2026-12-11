@@ -173,6 +173,8 @@ class CentralVendorManager:
         self.vendor_dir = self.base_dir / "vendor"
         self.isolated_dir = self.vendor_dir / "isolated"
         self.manifest_file = self.vendor_dir / "manifest.json"
+        self._isolated_map_cache: dict[str, dict[str, str]] | None = None
+        self._manifest_mtime: float = -1.0
         self._importer: ScopedVendorImporter | None = None
 
     @classmethod
@@ -224,15 +226,40 @@ class CentralVendorManager:
             return {"packages": {}, "isolated": {}}
 
     def _save_manifest(self, data: dict[str, Any]) -> None:
-        """Sauvegarde le manifest JSON."""
+        """Sauvegarde atomique du manifest JSON (désactivée en mode déploiement immuable 'ultimate')."""
+        if os.environ.get("MELODI_DEPLOYMENT_PROFILE", "basic").strip().lower() == "ultimate":
+            return
+        import tempfile
         self.vendor_dir.mkdir(parents=True, exist_ok=True)
-        with open(self.manifest_file, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+        fd, tmp_path = tempfile.mkstemp(prefix=".manifest_", suffix=".tmp", dir=str(self.vendor_dir))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+            os.replace(tmp_path, self.manifest_file)
+            self._isolated_map_cache = dict(data.get("isolated", {}))
+            try:
+                self._manifest_mtime = self.manifest_file.stat().st_mtime
+            except OSError:
+                self._manifest_mtime = -1.0
+        except Exception:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+            raise
 
     def get_isolated_map(self) -> dict[str, dict[str, str]]:
-        """Retourne la table de routage des paquets isolés {module_name: {pkg_name: version}}."""
+        """Retourne la table de routage des paquets isolés {module_name: {pkg_name: version}} (cachée en RAM)."""
+        if self._isolated_map_cache is not None:
+            return self._isolated_map_cache
         manifest = self.load_manifest()
-        return manifest.get("isolated", {})
+        iso = manifest.get("isolated", {})
+        self._isolated_map_cache = iso if isinstance(iso, dict) else {}
+        try:
+            self._manifest_mtime = self.manifest_file.stat().st_mtime if self.manifest_file.is_file() else -1.0
+        except OSError:
+            self._manifest_mtime = -1.0
+        return self._isolated_map_cache
 
     def parse_module_dependencies(self, module_path: Path) -> list[str]:
         """Extrait les dépendances déclarées dans infos.json (depends_python) ou requirements.txt."""
@@ -574,6 +601,12 @@ class CentralVendorManager:
 
     def _install_package(self, requirement_str: str, target_dir: Path) -> tuple[bool, str | None, str | None]:
         """Installe un paquet via pip --target et retourne (succès, version, détail_erreur)."""
+        if os.environ.get("MELODI_DEPLOYMENT_PROFILE", "basic").strip().lower() == "ultimate":
+            return (
+                False,
+                None,
+                "Installation pip à chaud interdite en mode déploiement 'ultimate' (runtime immuable).",
+            )
         try:
             cmd = [
                 sys.executable, "-m", "pip", "install",

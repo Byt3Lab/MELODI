@@ -135,3 +135,144 @@ venv/bin/pytest \
   tests/test_backup_and_server_status.py \
   -v
 ```
+
+---
+
+## 9. Modes de Déploiement & Scalabilité à 4 Niveaux (`#/deployment`)
+
+MELODI ERP intègre un moteur de profils de déploiement ([`core/deployment/profiles.py`](../core/deployment/profiles.py)) qui garantit un socle minimal d'infrastructure pour chaque palier de montée en charge.
+
+### 9.1 Matrice des 4 niveaux
+
+| Niveau (`MELODI_DEPLOYMENT_PROFILE`) | Workers / Instances | Base de données | Cache | Stockage fichiers | Secrets | Tâches async | Redémarrages |
+|---|---|---|---|---|---|---|---|
+| **1. `basic`** (Basique) | `>= 1` | SQLite ou PostgreSQL | Mémoire, Fichier ou Redis | Local ou module externe | Disque ou ENV | `internal` ou externe | Locaux (`scripts/start.py`) |
+| **2. `basic_plus`** (Basique Plus) | `>= 2` | **PostgreSQL obligatoire** | **Distribué obligatoire** (Redis) | Local autorisé | Disque partagé ou ENV (ENV recommandé) | `internal` ou externe | Locaux (`scripts/start.py`) |
+| **3. `advanced`** (Avancé) | `>= 2` / nœud (multi-nœuds) | **PostgreSQL obligatoire** | **Distribué obligatoire** (Redis) | **Local interdit** (module de stockage externe requis) | **ENV obligatoire** (`MELODI_SECRET_KEY`, `MELODI_JWT_SECRET_KEY`) | `taskiq` recommandé | **Synchronisés** : Superviseur externe OU **Redis Pub/Sub natif** (`melodi:cluster:restart`) |
+| **4. `ultimate`** (Ultime / Cluster) | `>= 2` réplicas | **PostgreSQL obligatoire** | **Distribué obligatoire** (Redis) | **Local interdit** (module de stockage externe requis) | **ENV obligatoire** | **Broker externe obligatoire** (`taskiq` / custom) | **Orchestrateur cluster** (runtime immuable, pas de ZIP/`pip install` à chaud) |
+
+> **Séparation modulaire du stockage** : le module système `base` ne contient aucun code spécifique S3 ou GCS. Pour les modes `advanced` et `ultimate`, un module externe dédié doit être installé et enregistré dans `StorageServiceRegistry`.
+
+### 9.2 Garde-fous de démarrage, variables d'environnement et probes
+
+- **Refus de démarrage strict en production (`MELODI_ENV=prod`)** : si la configuration ne respecte pas le profil actif, `Application.build()` refuse de démarrer en affichant le diagnostic complet. En cas d'urgence uniquement, définir `MELODI_SKIP_PROFILE_CHECK=1`.
+- **Variables d'environnement clés** :
+  - `MELODI_DEPLOYMENT_PROFILE` : `basic` | `basic_plus` | `advanced` | `ultimate` (verrouille le profil côté UI si défini).
+  - `MELODI_RESTART_SYNC_MODE` : `redis_pubsub` | `supervisor` (en mode `advanced`).
+  - `MELODI_WORKERS` : nombre de workers Hypercorn (défaut `1` en `basic`, `2` dès `basic_plus`).
+  - `MELODI_HYPERCORN_BACKLOG` : taille du backlog TCP Hypercorn (défaut `2048`).
+  - `MELODI_HYPERCORN_KEEP_ALIVE` : durée HTTP keep-alive en secondes (défaut `15`).
+  - `MELODI_DISABLE_UVLOOP` : `1` pour forcer la boucle `asyncio` standard au lieu de `uvloop` (Linux/macOS ; `uvloop` est activé automatiquement en production lorsqu'il est installé).
+  - `MELODI_DISABLE_ORJSON` : `1` pour revenir au sérialiseur `json` standard au lieu du provider `orjson` (Rust).
+  - `MELODI_SECRET_KEY` & `MELODI_JWT_SECRET_KEY` : clés partagées obligatoires en `advanced` et `ultimate`.
+  - `MELODI_DB_POOL_SIZE`, `MELODI_DB_MAX_OVERFLOW`, `MELODI_DB_POOL_RECYCLE`, `MELODI_DB_COMMAND_TIMEOUT` : tuning du pool `asyncpg` (`pool_pre_ping=True` activé par défaut).
+- **Probes de santé (Load Balancer / Kubernetes)** :
+  - `GET /healthz` : liveness probe légère (`200 OK`).
+  - `GET /readyz` : readiness probe vérifiant PostgreSQL (`SELECT 1`) et Redis (si requis par le profil), protégée par un micro-cache de 2 secondes (`200 OK` / `503 Service Unavailable`).
+- **Interface d'administration & API** :
+  - UI : `/admin/settings#/deployment` (diagnostic temps réel et liens de remédiation).
+  - API : `GET /api/base/settings/deployment-profile`, `POST /api/base/settings/deployment-profile/validate`, `POST /api/base/settings/deployment-profile` (`HTTP 422` si non conforme, `HTTP 409` si verrouillé par ENV).
+
+### 9.3 Plan de test interactif & benchmark
+
+```bash
+# Menu interactif complet (profils, API, non-régression, frontend, live, benchmark HTTP)
+python3 run.py --s test_suite
+
+# Exécution automatisée complète + génération des rapports HTML & Markdown dans storage/test_reports/
+python3 run.py --s test_suite --all
+
+# Tests live + benchmark de charge sur une instance active
+python3 run.py --s test_suite --suite live,load --url http://127.0.0.1:5000 --requests 200 --concurrency 20
+```
+
+---
+
+## 10. Mode Hébergeur Mutualisé (`hosting.json`)
+
+Pour les **hébergeurs mutualisés** (cPanel, Plesk, CloudLinux/Passenger, Docker multi-clients, PaaS) qui déploient MELODI ERP pour leurs clients tout en gardant le contrôle exclusif du scaling et des ressources, MELODI intègre une couche dédiée : [`core/deployment/hosting.py`](../core/deployment/hosting.py).
+
+### 10.1 Activation & Résolution (Fail-Closed)
+
+MELODI recherche automatiquement la politique hébergeur au démarrage dans l'ordre suivant :
+1. Variable d'environnement `MELODI_HOSTING_CONFIG` (recommandé en production, ex. `/etc/melodi/tenants/client_42.json` en lecture seule).
+2. `<racine>/hosting.json` (à côté de `main.py`, hors de `config/`).
+3. `<racine>/hosting.config` (alias).
+
+- **Comportement fail-closed** :
+  - Si un fichier existe mais contient du JSON invalide ou est vide, MELODI **refuse de démarrer** (`HostingConfigError`).
+  - Si `MELODI_HOSTING_REQUIRED=1` est défini dans l'environnement et que le fichier a été supprimé ou mis à `"enabled": false`, MELODI **refuse de démarrer**.
+  - Une fois chargée au démarrage, la politique est **gelée en mémoire** (`@dataclass(frozen=True)`, `MappingProxyType` + sceau HMAC-SHA256 sur clé aléatoire de boot). Toute tentative de falsification en mémoire bascule immédiatement tous les verrous en **fail-closed**.
+
+### 10.2 Exemple de fichier `hosting.json` (voir [`hosting.example.json`](../hosting.example.json))
+
+```json
+{
+  "enabled": true,
+  "provider": {
+    "name": "MonHebergeur Cloud",
+    "support_url": "https://support.monhebergeur.com",
+    "message": "La mise à l'échelle et l'infrastructure de cette instance sont gérées par votre hébergeur."
+  },
+  "ui_mode": "readonly",
+  "strict_fs_check": false,
+  "enforce": {
+    "deployment_profile": "basic",
+    "max_workers": 1,
+    "db_pool_size": 3,
+    "db_max_overflow": 2,
+    "restart_sync_mode": "local",
+    "restart_trigger_file": ""
+  },
+  "locks": {
+    "deployment_profile": true,
+    "workers": true,
+    "cache": true,
+    "storage": true,
+    "tasks": true,
+    "database": true,
+    "core_update": true,
+    "restart": false,
+    "module_upload": false,
+    "vendor_install": false,
+    "backups": false
+  }
+}
+```
+
+- **Par défaut** (même avec un fichier minimal `{"enabled": true}`) : seules les opérations de **scaling & infrastructure** (`deployment_profile`, `workers`, `cache`, `storage`, `tasks`, `database`, `core_update`) sont verrouillées (`HTTP 403` + `code: "HOSTING_LOCKED"` côté API, boutons désactivés ou masqués côté UI selon `ui_mode: "readonly" | "hidden"`).
+- **Modularité préservée** : `modules/`, `vendor/`, `restart` et `backups` restent libres par défaut pour que le client puisse installer des modules et leurs dépendances dans la limite du quota disque de son forfait (verrouillables à la carte ou via `"lock_all": true`).
+- **Support Phusion Passenger / cPanel** : définir `"restart_trigger_file": "tmp/restart.txt"` dans `enforce` pour que `schedule_restart()` touche ce fichier au lieu de tuer le processus.
+
+### 10.3 Durcissement OS recommandé (`scripts/harden_hosting.sh`)
+
+Pour empêcher tout module tiers de modifier le Core ou `hosting.json`, l'hébergeur applique la séparation **Lecture Seule (RO) / Lecture-Écriture (RW)** au niveau OS :
+
+```bash
+sudo ./scripts/harden_hosting.sh /var/www/client1 melodi melodi
+```
+
+- **RO (`root:melodi`)** : racine, `core/`, `base/`, `scripts/`, `main.py`, `hosting.json`.
+- **RW (`melodi:melodi`)** : `storage/`, `config/`, `modules/`, `vendor/`.
+- Définir `MELODI_HOSTING_REQUIRED=1` et `PYTHONDONTWRITEBYTECODE=1` dans le service systemd / Docker / Passenger.
+- Option `"strict_fs_check": true` : refuse de démarrer si `hosting.json`, `core/`, `base/` ou `main.py` sont encore modifiables par le processus MELODI.
+
+### 10.4 Limites Système & Base de Données (Responsabilité Hébergeur)
+
+Le Mode Hébergeur verrouille le scaling **côté applicatif (UI & API)**. Pour isoler complètement chaque client contre tout abus matériel ou exécution de sous-processus (`fork`/`subprocess`) depuis un module tiers, l'hébergeur applique les limites standards au niveau infrastructure :
+
+| Ressource | Mécanisme côté hébergeur | Exemple |
+|---|---|---|
+| **Processus / threads** | systemd `TasksMax`, Docker `--pids-limit`, CloudLinux LVE `NPROC` | `--pids-limit=64` |
+| **RAM & CPU** | cgroups v2 (`MemoryMax`, `CPUQuota`), Docker `--memory`/`--cpus`, LVE | `--memory=512m --cpus=1` |
+| **Espace disque (`modules/`, `vendor/`, `storage/`)** | Quota disque filesystem / taille de volume client | Quota du forfait client |
+| **Connexions PostgreSQL** | Rôle SQL dédié par client | `ALTER ROLE client_42 CONNECTION LIMIT 5;` |
+| **Modules tiers non vérifiés** | Option `"module_upload": true` dans `hosting.json` | Bloque les `.zip` arbitraires (Hub officiel uniquement) |
+
+### 10.5 API & Tests dédiés
+
+- `GET /api/base/settings/hosting` : expose la politique publique (`enabled`, `ui_mode`, `provider`, `locks`, `enforce`).
+- Suite de tests unitaires & sécurité anti-contournement :
+  ```bash
+  venv/bin/python -m unittest tests/test_hosting_mode.py -v
+  ```

@@ -1,16 +1,37 @@
+import os
 from jose import jwt, JWTError # ou 'import jwt' si tu utilises PyJWT
 from datetime import datetime, timedelta, timezone
 
+_CACHED_JWT_SECRET: str | None = None
+
+
+def invalidate_secret_cache() -> None:
+    """Invalide le cache RAM de la clé JWT (à appeler après rotation)."""
+    global _CACHED_JWT_SECRET
+    _CACHED_JWT_SECRET = None
+
+
 def get_secret_key():
+    global _CACHED_JWT_SECRET
+    env_key = os.environ.get("MELODI_JWT_SECRET_KEY")
+    if env_key and str(env_key).strip():
+        return str(env_key).strip()
+
+    if _CACHED_JWT_SECRET:
+        return _CACHED_JWT_SECRET
+
     from core.utils import get_config, save_config
 
     key = get_config("jwt_secret_key")
     if key and str(key).strip():
-        return str(key).strip()
+        _CACHED_JWT_SECRET = str(key).strip()
+        return _CACHED_JWT_SECRET
     else:
         from core.utils import generate
         key = generate.random_password(128)
-        save_config("jwt_secret_key", key)
+        if os.environ.get("MELODI_DEPLOYMENT_PROFILE", "basic").strip().lower() not in ("advanced", "ultimate"):
+            save_config("jwt_secret_key", key)
+        _CACHED_JWT_SECRET = key
         return key
 
 class JwtUtils:

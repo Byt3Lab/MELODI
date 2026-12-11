@@ -1,0 +1,30 @@
+{
+  "enabled": true,
+  "provider": {
+    "name": "MonHebergeur Cloud",
+    "support_url": "https://support.monhebergeur.com",
+    "message": "La mise à l'échelle et l'infrastructure de cette instance sont gérées par votre hébergeur."
+  },
+  "ui_mode": "readonly",
+  "strict_fs_check": false,
+  "enforce": {
+    "deployment_profile": "basic",
+    "max_workers": 1,
+    "db_pool_size": 3,
+    "db_max_overflow": 2,
+    "restart_sync_mode": "local"
+  },
+  "locks": {
+    "deployment_profile": true,
+    "workers": true,
+    "cache": true,
+    "storage": true,
+    "tasks": true,
+    "database": true,
+    "core_update": true,
+    "restart": false,
+    "module_upload": false,
+    "vendor_install": false,
+    "backups": false
+  }
+}

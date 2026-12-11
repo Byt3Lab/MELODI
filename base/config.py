@@ -41,3 +41,5 @@ class BaseTables(BaseModuleTables):
     # Local servers & offline sync
     LOCAL_SERVERS = f"{PREFIX_TABLE}local_servers"
     SYNC_QUEUE = f"{PREFIX_TABLE}sync_queue"
+    # Universal bug & error tracking
+    ERROR_EVENTS = f"{PREFIX_TABLE}error_events"

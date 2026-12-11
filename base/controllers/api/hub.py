@@ -160,8 +160,11 @@ class BaseHubAPIController:
     @staticmethod
     async def update_remote_core_api(request: Request, response: Response):
         from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
         if is_supervision_managed(request.app):
             return managed_mode_blocked_response(response, "La mise à jour du Core depuis le Hub")
+        if is_hosting_locked(request.app, "core_update"):
+            return hosting_locked_response(response, request.app, "core_update", "La mise à jour du Core depuis le Hub")
 
         if is_core_update_blocked(request.app):
             error_msg = request.module.t(

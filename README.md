@@ -273,6 +273,17 @@ Consultez [AGENTS.md](AGENTS.md) pour les règles architecturales détaillées e
 
 ---
 
+## 🏢 Mode Hébergeur Mutualisé (`hosting.json`)
+
+MELODI ERP propose un **Mode Hébergeur** dédié aux hébergeurs mutualisés (cPanel, Plesk, CloudLinux/Passenger, Docker multi-clients, PaaS) souhaitant déployer MELODI pour leurs clients tout en gardant le contrôle exclusif du scaling et des ressources :
+
+- **Activation déclarative** : déposez un fichier [`hosting.json`](hosting.example.json) à la racine de MELODI (ou pointez vers un fichier externe en lecture seule via `MELODI_HOSTING_CONFIG=/etc/melodi/client.json`).
+- **Verrouillage double (API `HTTP 403 HOSTING_LOCKED` + UI `readonly`/`hidden`)** : bloque les opérations de scaling/infrastructure côté client (profil de déploiement, workers, cache Redis, stockage, tâches async, pool DB, mise à jour Core) tout en préservant par défaut la modularité (`modules/`, `vendor/`, redémarrage applicatif).
+- **Sécurité anti-contournement (Fail-Closed)** : politique gelée en mémoire et scellée par HMAC-SHA256 au démarrage, refus de démarrage sur JSON invalide ou absence du fichier avec `MELODI_HOSTING_REQUIRED=1`, audit des droits disque (`strict_fs_check`) et script de durcissement [`scripts/harden_hosting.sh`](scripts/harden_hosting.sh).
+- 📖 Documentation complète : [docs/10_deployment_local_mode_and_updates.md](docs/10_deployment_local_mode_and_updates.md#10-mode-h%C3%A9bergeur-mutualis%C3%A9-hostingjson).
+
+---
+
 ## ✅ Exécution des Tests
 
 ```bash

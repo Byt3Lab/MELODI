@@ -5,20 +5,110 @@ from core.routing.response import Response
 from base.services.install_service import InstallService
 
 class SystemAPIController:
+    _readyz_cache: dict = {"ts": 0.0, "payload": None, "status": 503}
+    _readyz_lock: asyncio.Lock | None = None
+
     @staticmethod
     async def ping(request: Request, response: Response):
         app = request.app
         config = getattr(app, "config", None)
+        is_installed = getattr(app, "app_is_installed", None)
+        if is_installed is None:
+            is_installed = config.is_installed() if config else False
+        is_finish = getattr(app, "app_is_finish_install", None)
+        if is_finish is None:
+            is_finish = config.is_finish_install() if config else False
         return response.render_json({
             "status": "API is working!",
             "booted_mode": getattr(app, "booted_mode", "installer"),
+            "deployment_profile": getattr(config, "DEPLOYMENT_PROFILE", "basic") if config else "basic",
             "boot_id": getattr(app, "boot_id", None),
             "boot_ts": getattr(app, "boot_ts", None),
             "config_version": getattr(app, "_local_config_version", None),
             "supervision_mode": getattr(app, "supervision_mode", "standalone"),
-            "is_installed": config.is_installed() if config else False,
-            "is_finish_install": config.is_finish_install() if config else False,
+            "is_installed": bool(is_installed),
+            "is_finish_install": bool(is_finish),
         }), 200
+
+    @staticmethod
+    async def healthz(request: Request, response: Response):
+        """Liveness probe légère pour load balancers et orchestrateurs (Kubernetes / Docker)."""
+        app = request.app
+        config = getattr(app, "config", None)
+        return response.render_json({
+            "status": "ok",
+            "booted_mode": getattr(app, "booted_mode", "unknown"),
+            "deployment_profile": getattr(config, "DEPLOYMENT_PROFILE", "basic") if config else "basic",
+            "boot_id": getattr(app, "boot_id", None),
+        }), 200
+
+    @staticmethod
+    async def readyz(request: Request, response: Response):
+        """Readiness probe vérifiant PostgreSQL/DB et Redis (si requis par le profil actif).
+        Utilise un micro-cache de 2s en mémoire pour éviter les tempêtes de connexions sous charge."""
+        import time
+        from core.orm.model import text
+        from core.deployment.profiles import DeploymentProfileManager
+
+        app = request.app
+        config = getattr(app, "config", None)
+        profile = getattr(config, "DEPLOYMENT_PROFILE", "basic") if config else "basic"
+        db = getattr(app, "db", None)
+
+        now = time.monotonic()
+        cache_key = (id(app), profile, getattr(db, "engine", None) is not None)
+        cached = SystemAPIController._readyz_cache
+        if cached.get("key") == cache_key and cached.get("status") == 200 and (now - cached.get("ts", 0.0)) < 2.0 and cached.get("payload") is not None:
+            return response.render_json(cached["payload"]), 200
+
+        if SystemAPIController._readyz_lock is None:
+            SystemAPIController._readyz_lock = asyncio.Lock()
+
+        async with SystemAPIController._readyz_lock:
+            now = time.monotonic()
+            cached = SystemAPIController._readyz_cache
+            if cached.get("key") == cache_key and cached.get("status") == 200 and (now - cached.get("ts", 0.0)) < 2.0 and cached.get("payload") is not None:
+                return response.render_json(cached["payload"]), 200
+
+            checks = {}
+            ready = True
+
+            # 1. Vérification base de données
+            if db is not None and getattr(db, "engine", None) is not None:
+                try:
+                    async with db.get_session() as session:
+                        await session.execute(text("SELECT 1"))
+                    checks["database"] = {"ok": True}
+                except Exception as exc:
+                    checks["database"] = {"ok": False, "error": str(exc)}
+                    ready = False
+            else:
+                checks["database"] = {"ok": False, "error": "engine_not_initialized"}
+                ready = False
+
+            # 2. Vérification Redis si le profil requiert un cache distribué et que Redis est actif
+            spec = DeploymentProfileManager.get_spec(profile)
+            mode_cache = str(getattr(config, "MODE_CACHE", "local_memory") or "local_memory").strip().lower() if config else "local_memory"
+            if spec.get("requires_distributed_cache") and mode_cache == "redis":
+                redis_ok, redis_msg = await DeploymentProfileManager._ping_redis_async(
+                    getattr(config, "REDIS_HOST", "localhost"),
+                    int(str(getattr(config, "REDIS_PORT", 6379) or 6379)),
+                    getattr(config, "REDIS_PASSWORD", None),
+                    int(str(getattr(config, "REDIS_DB", 0) or 0)),
+                )
+                checks["redis"] = {"ok": redis_ok, "message": redis_msg}
+                if not redis_ok:
+                    ready = False
+
+            status_code = 200 if ready else 503
+            payload = {
+                "status": "ready" if ready else "not_ready",
+                "deployment_profile": profile,
+                "checks": checks,
+            }
+            if status_code == 200:
+                SystemAPIController._readyz_cache = {"key": cache_key, "ts": now, "payload": payload, "status": 200}
+            return response.render_json(payload), status_code
 
     @staticmethod
     async def install_api(request: Request, response: Response):
@@ -165,8 +255,11 @@ class SystemAPIController:
     @staticmethod
     async def restart_server(request: Request, response: Response):
         from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
         if is_supervision_managed(request.app):
             return managed_mode_blocked_response(response, "Le redémarrage manuel du serveur")
+        if is_hosting_locked(request.app, "restart"):
+            return hosting_locked_response(response, request.app, "restart", "Le redémarrage manuel du serveur")
 
         pm_enabled = getattr(request.app.config, "PROCESS_MANAGER_ENABLED", None)
         if pm_enabled is None:
@@ -196,6 +289,9 @@ class SystemAPIController:
 
     @staticmethod
     async def stop_server(request: Request, response: Response):
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
+        if is_hosting_locked(request.app, "restart"):
+            return hosting_locked_response(response, request.app, "restart", "L'arrêt manuel du serveur")
         pm_enabled = getattr(request.app.config, "PROCESS_MANAGER_ENABLED", None)
         if pm_enabled is None:
             pm_enabled = getattr(request.app.config, "SIDECAR_ENABLED", "true")

@@ -7,6 +7,8 @@ class QuartAdapter(WebServerInterface):
         self.app = Quart(__name__, template_folder='.')
         self.app.secret_key = ''  # Set a secret key for session management
         self.app.config['MAX_CONTENT_LENGTH'] = 512 * 1024 * 1024  # 512MB limit for uploads
+        from core.adapters.json_provider import install_json_provider
+        self.json_engine = install_json_provider(self.app)
         from core.utils.url import _url
         self.app.jinja_env.globals["_url"] = _url
 

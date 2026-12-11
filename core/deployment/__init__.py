@@ -1,0 +1,47 @@
+from core.deployment.profiles import (
+    DeploymentProfile,
+    RestartSyncMode,
+    CheckResult,
+    ProfileValidationReport,
+    DeploymentProfileManager,
+    PROFILE_SPECS,
+    normalize_profile,
+    normalize_restart_sync_mode,
+)
+from core.deployment.restart_coordinator import RestartCoordinator
+from core.deployment.hosting import (
+    HostingConfigError,
+    HostingPolicy,
+    HostingPolicyManager,
+    bind_hosting_policy,
+    unbind_hosting_policy,
+    get_hosting_policy,
+    is_hosting_locked,
+    hosting_locked_response,
+    touch_restart_trigger_file,
+    DEFAULT_HOSTING_LOCKS,
+    ALL_LOCK_KEYS,
+)
+
+__all__ = [
+    "DeploymentProfile",
+    "RestartSyncMode",
+    "CheckResult",
+    "ProfileValidationReport",
+    "DeploymentProfileManager",
+    "PROFILE_SPECS",
+    "normalize_profile",
+    "normalize_restart_sync_mode",
+    "RestartCoordinator",
+    "HostingConfigError",
+    "HostingPolicy",
+    "HostingPolicyManager",
+    "bind_hosting_policy",
+    "unbind_hosting_policy",
+    "get_hosting_policy",
+    "is_hosting_locked",
+    "hosting_locked_response",
+    "touch_restart_trigger_file",
+    "DEFAULT_HOSTING_LOCKS",
+    "ALL_LOCK_KEYS",
+]

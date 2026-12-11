@@ -30,6 +30,9 @@ class BackupsAPIController:
     @staticmethod
     @require_permission("base.modules:write")
     async def create_backup(request: Request, response: Response):
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
+        if is_hosting_locked(request.app, "backups"):
+            return hosting_locked_response(response, request.app, "backups", "La création de sauvegarde")
         try:
             body = getattr(request, "json", None) or {}
             target_type = str(body.get("target_type") or "module").strip().lower()
@@ -77,6 +80,9 @@ class BackupsAPIController:
     @staticmethod
     @require_permission("base.modules:write")
     async def restore_backup(request: Request, response: Response):
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
+        if is_hosting_locked(request.app, "backups"):
+            return hosting_locked_response(response, request.app, "backups", "La restauration de sauvegarde")
         try:
             params = getattr(request, "params", None) or {}
             body = getattr(request, "json", None) or {}
@@ -120,6 +126,9 @@ class BackupsAPIController:
     @staticmethod
     @require_permission("base.modules:write")
     async def delete_backup(request: Request, response: Response):
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
+        if is_hosting_locked(request.app, "backups"):
+            return hosting_locked_response(response, request.app, "backups", "La suppression de sauvegarde")
         try:
             params = getattr(request, "params", None) or {}
             backup_id = params.get("backup_id")

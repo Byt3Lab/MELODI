@@ -37,6 +37,12 @@ def start_server(host, port, env, plateform, service_name):
     child_env["MELODI_HOST"] = str(host)
     child_env.pop("MELODI_SERVER_MODE", None)
     child_env["MELODI_SUPERVISED_BY_STARTER"] = "1"
+    deployment_profile = (
+        os.environ.get("MELODI_DEPLOYMENT_PROFILE")
+        or get_config("deployment_profile")
+        or "basic"
+    ).strip().lower()
+    child_env["MELODI_DEPLOYMENT_PROFILE"] = deployment_profile
 
     if plateform == "auto":
         if sys.platform.startswith("linux"):
@@ -60,19 +66,39 @@ def start_server(host, port, env, plateform, service_name):
     child_env["MELODI_PLATFORM"] = str(plateform)
 
     def _build_command() -> list[str]:
-        num_workers = os.environ.get("MELODI_WORKERS") or get_config("num_workers", default=1)
+        default_workers = 2 if deployment_profile in ("basic_plus", "advanced", "ultimate") else 1
+        num_workers = os.environ.get("MELODI_WORKERS") or get_config("num_workers", default=default_workers)
         if plateform in ("linux", "mac", "docker"):
             if env == "prod":
-                return [
+                backlog = str(os.environ.get("MELODI_HYPERCORN_BACKLOG", "2048")).strip() or "2048"
+                keep_alive = str(os.environ.get("MELODI_HYPERCORN_KEEP_ALIVE", "15")).strip() or "15"
+                cmd = [
                     executable,
                     "-m",
                     "hypercorn",
                     "main:app",
                     "--workers",
                     str(num_workers),
+                    "--backlog",
+                    backlog,
+                    "--keep-alive",
+                    keep_alive,
                     "--bind",
                     f"0.0.0.0:{port}",
                 ]
+                disable_uvloop = str(os.environ.get("MELODI_DISABLE_UVLOOP", "")).strip().lower() in ("1", "true", "yes", "on")
+                worker_class = "asyncio"
+                if not disable_uvloop:
+                    try:
+                        import uvloop  # noqa: F401
+                        cmd.extend(["--worker-class", "uvloop"])
+                        worker_class = "uvloop"
+                    except ImportError:
+                        pass
+                from core.adapters.json_provider import is_orjson_enabled
+                json_engine = "orjson" if is_orjson_enabled() else "stdlib"
+                print(f"[MELODI] Runtime ASGI: worker_class={worker_class} | json={json_engine} | workers={num_workers}")
+                return cmd
             return [
                 executable,
                 "main.py",
@@ -165,6 +191,9 @@ def start_server(host, port, env, plateform, service_name):
                     restart_flag.unlink(missing_ok=True)
                 except OSError:
                     pass
+                if deployment_profile == "ultimate":
+                    print("[MELODI] Mode Ultime (Cluster) : sortie propre pour orchestration cluster.")
+                    return
                 print("[MELODI] Redémarrage demandé, relance du serveur...")
                 continue
 

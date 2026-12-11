@@ -6,6 +6,8 @@ import { AuthExtensionsSettingsView } from './views/AuthExtensionsSettingsView.j
 import { ServicesSettingsView } from './views/ServicesSettingsView.js';
 import { CacheSettingsView } from './views/CacheSettingsView.js';
 import { TasksSettingsView } from './views/TasksSettingsView.js';
+import { DeploymentProfileView } from './views/DeploymentProfileView.js';
+import { StorageSettingsView } from './views/StorageSettingsView.js';
 
 export const router = new MelodiRouter({
   mode: 'hash',
@@ -54,6 +56,16 @@ export const router = new MelodiRouter({
       path: '/tasks',
       name: 'settings-tasks',
       component: TasksSettingsView,
+    },
+    {
+      path: '/deployment',
+      name: 'settings-deployment',
+      component: DeploymentProfileView,
+    },
+    {
+      path: '/storage',
+      name: 'settings-storage',
+      component: StorageSettingsView,
     },
     {
       path: '*',

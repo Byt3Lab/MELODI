@@ -94,7 +94,7 @@ class StorageServiceRegistry:
         self._ensure_default_services()
 
     def _ensure_default_services(self):
-        """Assure que les services de stockage natifs (local, s3, gcstorage) sont toujours enregistrés."""
+        """Assure que le service de stockage natif 'local' est toujours enregistré."""
         if "local" not in self._services:
             self.register_service({
                 "id": "local",
@@ -102,24 +102,6 @@ class StorageServiceRegistry:
                 "description": "Stockage physique direct des fichiers et médias sur le disque du serveur.",
                 "icon": "folder_open",
                 "config_url": "/admin/base/settings/storage/local",
-                "module": "base"
-            })
-        if "s3" not in self._services:
-            self.register_service({
-                "id": "s3",
-                "name": "Amazon S3",
-                "description": "Stockage d'objets cloud haute disponibilité Amazon Web Services S3.",
-                "icon": "cloud_upload",
-                "config_url": "/admin/base/settings/storage/s3",
-                "module": "base"
-            })
-        if "gcstorage" not in self._services:
-            self.register_service({
-                "id": "gcstorage",
-                "name": "Google Cloud Storage",
-                "description": "Stockage d'objets sécurisé haute performance Google Cloud Storage (GCS).",
-                "icon": "cloud",
-                "config_url": "/admin/base/settings/storage/gcs",
                 "module": "base"
             })
 
@@ -136,12 +118,7 @@ class StorageServiceRegistry:
     def normalize_id(service_id: Any) -> str:
         if not service_id or not isinstance(service_id, str):
             return ""
-        clean = service_id.strip().lower()
-        if clean in ["aws", "amazon"]:
-            return "s3"
-        if clean in ["gcs", "google"]:
-            return "gcstorage"
-        return clean
+        return service_id.strip().lower()
 
     def register_service(self, data: Dict[str, Any] | StorageServiceDescriptor) -> StorageServiceDescriptor:
         """
@@ -170,8 +147,6 @@ class StorageServiceRegistry:
 
         if backend is not None:
             backend_type = "custom_instance"
-        elif module_name and module_name != "base" and service_id not in ["local", "s3", "gcstorage"]:
-            backend_type = "custom_module"
         else:
             backend_type = "native"
 

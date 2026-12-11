@@ -79,13 +79,13 @@ class TestMultiStorageService(unittest.IsolatedAsyncioTestCase):
             'module': 'melodi_cdn'
         })
 
-        # Check registered services (includes default local, s3, gcstorage + custom_cdn)
+        # Check registered services (only built-in local + dynamically registered custom_cdn)
         all_services = registry.list_services()
-        self.assertEqual(len(all_services), 4)
+        self.assertEqual(len(all_services), 2)
         service_ids = [s.id for s in all_services]
         self.assertIn('local', service_ids)
-        self.assertIn('s3', service_ids)
-        self.assertIn('gcstorage', service_ids)
+        self.assertNotIn('s3', service_ids)
+        self.assertNotIn('gcstorage', service_ids)
         self.assertIn('custom_cdn', service_ids)
 
         # Mock repository for active and default services
@@ -219,7 +219,6 @@ class TestMultiStorageService(unittest.IsolatedAsyncioTestCase):
 
     async def test_action_register_storage_service_auto_wire(self):
         from base.module import Base
-        from core.file_management.custom_module_storage import CustomModuleStorage
 
         storage = Storage(self.mock_app)
         self.mock_app.storage = storage
@@ -227,7 +226,7 @@ class TestMultiStorageService(unittest.IsolatedAsyncioTestCase):
         base_instance = Base(name="base", router_name="base")
         base_instance.app = self.mock_app
 
-        # 1. Enregistrement avec backend explicite
+        # 1. Enregistrement avec backend explicite conforme à StorageInterface
         mock_ftp_backend = MagicMock()
         mock_ftp_backend.get_public_url.return_value = 'https://ftp.example.com/file.png'
 
@@ -244,19 +243,18 @@ class TestMultiStorageService(unittest.IsolatedAsyncioTestCase):
         retrieved_backend = storage.get_backend('custom_ftp')
         self.assertEqual(retrieved_backend, mock_ftp_backend)
 
-        # 2. Enregistrement 100% découplé sans objet Python backend direct (module tiers)
-        await base_instance.action_register_storage_service({
+        # 2. Enregistrement d'un fournisseur tiers SANS objet backend -> rejeté proprement
+        missing_backend_res = await base_instance.action_register_storage_service({
             'id': 'sftp_cloud',
             'name': 'SFTP Cloud',
-            'description': 'SFTP managé par module tiers',
+            'description': 'SFTP sans instance backend',
             'icon': 'cloud_circle',
             'config_url': '/admin/sftp/settings',
             'module': 'melodi_sftp'
         })
 
-        sftp_backend = storage.get_backend('sftp_cloud')
-        self.assertIsInstance(sftp_backend, CustomModuleStorage)
-        self.assertEqual(sftp_backend.target_module, 'melodi_sftp')
+        self.assertFalse(missing_backend_res.get('success', True))
+        self.assertIn('StorageInterface', missing_backend_res.get('error', ''))
 
         # 3. Test de rejet d'un backend non conforme à StorageInterface
         class IncompleteStorageBackend:

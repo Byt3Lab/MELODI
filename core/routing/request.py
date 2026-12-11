@@ -52,10 +52,31 @@ class Request:
         self.user_agent = request.user_agent
         self.referrer = request.referrer
         self.cookies = request.cookies
-        self.files = await request.files
-        self.json = await request.get_json(silent=True) or {}
-        self.form = await request.form
         self.session = session
+
+        # Éviter de parser le corps HTTP (files/json/form) sur les requêtes sans body (GET/HEAD/OPTIONS)
+        if self.method in ("GET", "HEAD", "OPTIONS"):
+            self.files = {}
+            self.json = {}
+            self.form = {}
+        else:
+            ctype = (request.headers.get("Content-Type") or "").lower()
+            if "application/json" in ctype:
+                self.json = await request.get_json(silent=True) or {}
+                self.files = {}
+                self.form = {}
+            elif "multipart/form-data" in ctype:
+                self.files = await request.files
+                self.form = await request.form
+                self.json = {}
+            elif "application/x-www-form-urlencoded" in ctype:
+                self.form = await request.form
+                self.files = {}
+                self.json = {}
+            else:
+                self.files = await request.files
+                self.json = await request.get_json(silent=True) or {}
+                self.form = await request.form
         
         # Safe access to remote information
         self.remote_addr = getattr(request, 'remote_addr', "")

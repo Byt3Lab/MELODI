@@ -195,8 +195,8 @@ class Response:
                 res.status_code = status
             return res
         except RuntimeError:
-            import json
-            return json.dumps(data)
+            from core.adapters.json_provider import fast_json_dumps
+            return fast_json_dumps(data)
 
     def set_session(self, key: str, value):
         session[key] = value

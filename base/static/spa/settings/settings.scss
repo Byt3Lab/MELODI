@@ -123,4 +123,33 @@
   .table-success-light {
     background-color: rgba(22, 163, 74, 0.06) !important;
   }
+
+  .ds-profile-card {
+    cursor: pointer;
+    border: 1px solid var(--ds-hairline, var(--ds-color-border));
+    border-radius: var(--ds-card-radius, 16px);
+    background: var(--ds-color-surface);
+    transition: border-color var(--ds-transition-fast), box-shadow var(--ds-transition-fast), transform var(--ds-transition-fast);
+
+    &:hover {
+      border-color: var(--ds-color-primary);
+      box-shadow: var(--ds-shadow-md);
+      transform: translateY(-1px);
+    }
+
+    &.is-selected {
+      border: 2px solid var(--ds-color-primary);
+      box-shadow: 0 0 0 3px rgba(var(--ds-color-primary-rgb, 79, 70, 229), 0.12);
+    }
+
+    &.is-active {
+      background: linear-gradient(to bottom right, var(--ds-color-surface), rgba(22, 163, 74, 0.04));
+    }
+  }
+
+  .ds-check-row {
+    border: 1px solid var(--ds-hairline, var(--ds-color-border));
+    border-radius: 12px;
+    background: var(--ds-color-surface);
+  }
 }

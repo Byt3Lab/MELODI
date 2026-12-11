@@ -8,6 +8,11 @@ services:
     container_name: ${MELODI_CONTAINER_NAME:-melodi}
     restart: unless-stopped
 
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
     extra_hosts:
       - "host.docker.internal:host-gateway"
 

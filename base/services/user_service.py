@@ -37,8 +37,6 @@ class UserService(Service):
             branches = []
             active_branch = None
             try:
-                # S'assurer que le cache RBAC est initialisé
-                await self.app.init_rbac_cache()
                 user_permissions_cache = self.app.cache.get("user_permissions") or {}
                 user_perms = user_permissions_cache.get(user.user_id, [])
                 has_branch_read = "base.branches:read" in user_perms or "base.branches:*" in user_perms
@@ -94,7 +92,5 @@ class UserService(Service):
                 "branches": branches,
                 "active_branch": active_branch
             }
-            # Initialiser le cache RBAC
-            await self.app.init_rbac_cache()
             return payload
         return False

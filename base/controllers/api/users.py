@@ -76,10 +76,11 @@ class UsersAPIController:
 
             all_users = await user_repo.get_all_users(limit=100)
             all_roles = {r.role_id: r.name for r in await role_repo.get_all_roles()}
+            user_roles_map = await role_repo.get_roles_for_users([u.user_id for u in all_users])
 
             result = []
             for u in all_users:
-                u_role_ids = await role_repo.get_user_roles(u.user_id)
+                u_role_ids = user_roles_map.get(u.user_id, [])
                 u_role_names = [all_roles.get(rid, rid) for rid in u_role_ids]
 
                 # Filtres

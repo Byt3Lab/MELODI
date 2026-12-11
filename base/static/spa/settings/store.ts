@@ -31,8 +31,23 @@ export const store = new MelodiStore({
     cacheStats: { driver: 'memory', keys_count: 0, hit_ratio: 0, memory_usage_mb: 0, status: 'actif' },
     geoData: { countries: [], timezones: [], timezones_by_country: {} },
     serverMetrics: null,
+    deploymentProfile: null,
+    deploymentValidation: null,
+    hostingPolicy: {
+      enabled: false,
+      source: 'none',
+      ui_mode: 'readonly',
+      provider: { name: '', support_url: '', message: '' },
+      locks: {},
+      enforce: {},
+    },
     websites: [],
     activeWebSite: 'base',
+    storageProviders: [],
+    storageActiveIds: ['local'],
+    storageDefaultId: 'local',
+    storageCanWrite: false,
+    storageLoading: false,
     loading: false,
     error: null,
     successMessage: null,
@@ -71,6 +86,46 @@ export const store = new MelodiStore({
     SET_SERVER_METRICS(state, data) {
       state.serverMetrics = data;
     },
+    SET_STORAGE_PROVIDERS(state, payload) {
+      if (!payload) {
+        state.storageProviders = [];
+        state.storageActiveIds = ['local'];
+        state.storageDefaultId = 'local';
+        state.storageCanWrite = false;
+        return;
+      }
+      state.storageProviders = Array.isArray(payload.providers) ? payload.providers : [];
+      state.storageActiveIds = Array.isArray(payload.active_ids) ? payload.active_ids : ['local'];
+      state.storageDefaultId = payload.default_id || 'local';
+      state.storageCanWrite = Boolean(payload.can_write);
+    },
+    SET_STORAGE_LOADING(state, val) {
+      state.storageLoading = Boolean(val);
+    },
+    SET_DEPLOYMENT_PROFILE(state, data) {
+      state.deploymentProfile = data || null;
+      if (data && data.validation) {
+        state.deploymentValidation = data.validation;
+      }
+      if (data && data.hosting) {
+        state.hostingPolicy = data.hosting;
+      }
+    },
+    SET_HOSTING_POLICY(state, data) {
+      if (data && typeof data === 'object') {
+        state.hostingPolicy = {
+          enabled: !!data.enabled,
+          source: data.source || 'none',
+          ui_mode: data.ui_mode || 'readonly',
+          provider: data.provider || { name: '', support_url: '', message: '' },
+          locks: data.locks || {},
+          enforce: data.enforce || {},
+        };
+      }
+    },
+    SET_DEPLOYMENT_VALIDATION(state, data) {
+      state.deploymentValidation = data || null;
+    },
     SET_LOADING(state, val) {
       state.loading = !!val;
     },
@@ -97,10 +152,27 @@ export const store = new MelodiStore({
         const data = extractData(res);
         if (data) {
           commit('SET_SETTINGS', data);
+          if (data.hosting) {
+            commit('SET_HOSTING_POLICY', data.hosting);
+          }
           return data;
         }
       } catch (e: any) {
         commit('SET_ERROR', e.message || 'Erreur chargement paramètres');
+      }
+      return null;
+    },
+
+    async fetchHostingPolicy({ commit }) {
+      try {
+        const res = await window.melodi.api.get('/api/base/settings/hosting');
+        const data = extractData(res);
+        if (data) {
+          commit('SET_HOSTING_POLICY', data);
+          return data;
+        }
+      } catch (e: any) {
+        // Silencieux si non disponible
       }
       return null;
     },
@@ -302,6 +374,111 @@ export const store = new MelodiStore({
         }
       } catch (e: any) {
         commit('SET_ERROR', e.message || 'Erreur réseau');
+        return false;
+      }
+    },
+
+    async fetchDeploymentProfile({ commit }) {
+      try {
+        const res = await window.melodi.api.get('/api/base/settings/deployment-profile');
+        const data = extractData(res);
+        if (data) {
+          commit('SET_DEPLOYMENT_PROFILE', data);
+          return data;
+        }
+      } catch (e: any) {
+        commit('SET_ERROR', e.message || 'Impossible de charger le profil de déploiement');
+      }
+      return null;
+    },
+
+    async validateDeploymentProfile({ commit }, payload) {
+      try {
+        const res = await window.melodi.api.post('/api/base/settings/deployment-profile/validate', payload || {});
+        const data = extractData(res);
+        if (data) {
+          commit('SET_DEPLOYMENT_VALIDATION', data);
+          return data;
+        }
+      } catch (e: any) {
+        commit('SET_ERROR', e.message || 'Erreur lors de la validation du profil');
+      }
+      return null;
+    },
+
+    async saveDeploymentProfile({ commit, dispatch }, payload) {
+      commit('SET_ERROR', null);
+      commit('SET_SUCCESS_MESSAGE', null);
+      try {
+        const res = await window.melodi.api.post('/api/base/settings/deployment-profile', payload || {});
+        const success = (res && res.success !== false) && !(res && res.data && res.data.success === false);
+        if (success) {
+          const msg = (res && res.message) || (res && res.data && res.data.message) || 'Mode de déploiement mis à jour avec succès.';
+          commit('SET_SUCCESS_MESSAGE', msg);
+          await dispatch('fetchDeploymentProfile');
+          return true;
+        }
+        const err = (res && res.error) || (res && res.data && res.data.error) || 'Prérequis non satisfaits pour ce mode.';
+        if (res && res.validation) {
+          commit('SET_DEPLOYMENT_VALIDATION', res.validation);
+        } else if (res && res.data && res.data.validation) {
+          commit('SET_DEPLOYMENT_VALIDATION', res.data.validation);
+        }
+        commit('SET_ERROR', typeof err === 'string' ? err : (err.message || 'Erreur sauvegarde profil'));
+        return false;
+      } catch (e: any) {
+        commit('SET_ERROR', e.message || 'Erreur réseau');
+        return false;
+      }
+    },
+
+    async fetchStorageProviders({ commit }) {
+      commit('SET_STORAGE_LOADING', true);
+      try {
+        const res = await window.melodi.api.get('/api/base/settings/storage/providers');
+        const data = extractData(res);
+        if (data) {
+          commit('SET_STORAGE_PROVIDERS', data);
+          return data;
+        }
+      } catch (e: any) {
+        commit('SET_ERROR', e.message || 'Impossible de charger les fournisseurs de stockage');
+      } finally {
+        commit('SET_STORAGE_LOADING', false);
+      }
+      return null;
+    },
+
+    async toggleStorageProvider({ commit }, payload: { id: string; enabled: boolean }) {
+      commit('SET_ERROR', null);
+      commit('SET_SUCCESS_MESSAGE', null);
+      try {
+        const res = await window.melodi.api.post('/api/base/settings/storage/providers/toggle', payload);
+        const data = extractData(res);
+        if (data) {
+          commit('SET_STORAGE_PROVIDERS', data);
+        }
+        commit('SET_SUCCESS_MESSAGE', (res && res.message) || 'Statut du fournisseur de stockage mis à jour.');
+        return true;
+      } catch (e: any) {
+        commit('SET_ERROR', (e && e.data && e.data.error) || e.message || 'Erreur lors de la mise à jour du fournisseur.');
+        return false;
+      }
+    },
+
+    async setDefaultStorageProvider({ commit }, providerId: string) {
+      commit('SET_ERROR', null);
+      commit('SET_SUCCESS_MESSAGE', null);
+      try {
+        const res = await window.melodi.api.post('/api/base/settings/storage/providers/default', { id: providerId });
+        const data = extractData(res);
+        if (data) {
+          commit('SET_STORAGE_PROVIDERS', data);
+        }
+        commit('SET_SUCCESS_MESSAGE', (res && res.message) || 'Fournisseur de stockage par défaut mis à jour.');
+        return true;
+      } catch (e: any) {
+        commit('SET_ERROR', (e && e.data && e.data.error) || e.message || 'Erreur lors du changement de fournisseur par défaut.');
         return false;
       }
     },

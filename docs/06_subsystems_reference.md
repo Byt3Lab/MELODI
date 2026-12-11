@@ -1,6 +1,6 @@
 # ⚡ Chapitre 6 : Sous-Systèmes d'Infrastructure
 
-> **Objectif d'apprentissage :** Comprendre et exploiter les 4 grands sous-systèmes techniques du Core : les tâches d'arrière-plan asynchrones (`tasks`), le service de courriels multi-fournisseurs (`mail`), la couche d'abstraction de fichiers hybride (`file_management`) et le courtier temps réel WebSockets (`websocket`).
+> **Objectif d'apprentissage :** Comprendre et exploiter les 5 grands sous-systèmes techniques du Core : les tâches d'arrière-plan asynchrones (`tasks`), le service de courriels multi-fournisseurs (`mail`), la couche d'abstraction de fichiers hybride (`file_management`), le suivi universel des bugs (`error_tracking`) et les services temps réel/supervision découplés.
 
 ---
 
@@ -165,6 +165,19 @@ await ws_service.broadcast(
 
 ### 4.2 Superviseur de Processus (`modules/melodi_pm/`)
 Le module `melodi_pm` supervise les processus applicatifs et workers système (démarrage, arrêt, monitoring CPU/RAM, redémarrage automatique) sans alourdir le noyau.
+
+---
+
+## 5. Système Universel de Bug Tracking (`core/error_tracking/`)
+
+Pour garantir la visibilité des incidents en production multi-clients sans imposer de charge technique aux modules indépendants, le Core fournit `app.error_tracker` (`core/error_tracking/`) :
+
+- **Capture automatique et transparente** : le `Dispatcher` (`core/routing/dispatcher.py`) intercepte toute exception non gérée, attribue automatiquement le module fautif (`modules/<editeur>_<nom>/`, `base` ou `core`) et sa version (`infos.json`), nettoie les secrets et PII (`scrubber.py`), calcule une empreinte de déduplication (`fingerprint`) et renvoie un identifiant court support (`error_id`, ex. `ERR-7F3A9C2B`) dans la réponse JSON et le header `X-Error-Id`.
+- **Hiérarchie d'exceptions universelles** : `MelodiBusinessError` (`reportable=False`, refus métier attendu non envoyé au tracker) vs `MelodiTechnicalError` / `MelodiIntegrationError` (`reportable=True`).
+- **Administration locale & protection du Hub** : `base` persiste les erreurs dédupliquées dans `base_error_events`, expose `/admin/base/errors` (consultation, détail stacktrace, filtrage, suppression et purge d'espace) et remonte les lots vers `melodi_hub` (`POST /api/melodi_hub/v1/bugs/ingest`) **une fois tous les 15 à 30 jours aléatoirement** (ou manuellement par l'admin), **uniquement si au moins un bug est en attente**.
+- **Personnalisation par Actions, Filters et Events natifs** : aucun système multi-backend n'est requis ; tout module peut appeler les actions `"core"` (`error_tracker.capture_exception`, `error_tracker.capture_message`, `error_tracker.capture_client_error`) et `"base"` (`error_tracker.list_events`, `error_tracker.get_status`, `error_tracker.send_now`, `error_tracker.purge_events`), enrichir/filtrer via `error_tracker.collect_context` et `error_tracker.before_capture`, ou réagir via `error_tracker.captured` et `error_tracker.captured.<module_slug>`.
+
+> 👉 Voir le guide complet d'utilisation et d'exemples : [docs/agent_guides/error_tracking.md](agent_guides/error_tracking.md).
 
 ---
 

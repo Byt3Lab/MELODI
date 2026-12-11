@@ -144,8 +144,11 @@ class ModulesAPIController:
     @staticmethod
     async def upload_module_to_install(request: Request, response: Response):
         from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
         if is_supervision_managed(request.app):
             return managed_mode_blocked_response(response, "L'installation de module")
+        if is_hosting_locked(request.app, "module_upload"):
+            return hosting_locked_response(response, request.app, "module_upload", "Le téléversement de module ZIP")
         return await ModulesAPIController._install(request, response, options={})
 
     @staticmethod
@@ -182,6 +185,9 @@ class ModulesAPIController:
 
     @staticmethod
     async def upload_module_to_update(request: Request, response: Response):
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
+        if is_hosting_locked(request.app, "module_upload"):
+            return hosting_locked_response(response, request.app, "module_upload", "La mise à jour de module par archive ZIP")
         form = request.form or {}
         allow_backup = str(form.get("allow_backup", "false")).lower() == "true"
         allow_upgrade = str(form.get("allow_upgrade", "false")).lower() == "true"
@@ -228,8 +234,11 @@ class ModulesAPIController:
     @staticmethod
     async def upload_core_to_update(request: Request, response: Response):
         from base.services.supervision_guard import is_supervision_managed, managed_mode_blocked_response
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
         if is_supervision_managed(request.app):
             return managed_mode_blocked_response(response, "La mise à jour du Core")
+        if is_hosting_locked(request.app, "core_update"):
+            return hosting_locked_response(response, request.app, "core_update", "La mise à jour du Core")
 
         if is_core_update_blocked(request.app):
             error_msg = request.module.t(
@@ -516,6 +525,9 @@ class ModulesAPIController:
     @staticmethod
     async def vendor_isolate_api(request: Request, response: Response):
         """Isole une bibliothèque Python pour un module spécifique."""
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
+        if is_hosting_locked(request.app, "vendor_install"):
+            return hosting_locked_response(response, request.app, "vendor_install", "L'isolation de dépendance Python")
         body = request.json or {}
         module_name = body.get("module_name")
         package_spec = body.get("package_spec")
@@ -563,6 +575,9 @@ class ModulesAPIController:
     @staticmethod
     async def vendor_unisolate_api(request: Request, response: Response):
         """Supprime l'isolation d'un paquet pour un module."""
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
+        if is_hosting_locked(request.app, "vendor_install"):
+            return hosting_locked_response(response, request.app, "vendor_install", "La modification des dépendances Python")
         body = request.json or {}
         module_name = body.get("module_name")
         package_name = body.get("package_name")
@@ -580,6 +595,9 @@ class ModulesAPIController:
     @staticmethod
     async def vendor_clean_orphans_api(request: Request, response: Response):
         """Supprime les paquets orphelins non utilisés dans /vendor/."""
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
+        if is_hosting_locked(request.app, "vendor_install"):
+            return hosting_locked_response(response, request.app, "vendor_install", "Le nettoyage des dépendances Python")
         vm = getattr(request.app, "vendor_manager", None)
         if not vm:
             return response.render_json({"success": False, "error": "Vendor manager indisponible"}, status_code=500)
@@ -589,6 +607,9 @@ class ModulesAPIController:
     @staticmethod
     async def vendor_uninstall_api(request: Request, response: Response):
         """Désinstalle un paquet Python spécifique du vendor s'il n'est utilisé par aucun module."""
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
+        if is_hosting_locked(request.app, "vendor_install"):
+            return hosting_locked_response(response, request.app, "vendor_install", "La désinstallation de dépendance Python")
         body = request.json or {}
         package_name = body.get("package_name") or request.query.get("pkg")
         force = bool(body.get("force", False))
@@ -606,6 +627,9 @@ class ModulesAPIController:
     @staticmethod
     async def vendor_install_api(request: Request, response: Response):
         """Installe un paquet Python dans le vendor partagé ou en isolation."""
+        from core.deployment.hosting import is_hosting_locked, hosting_locked_response
+        if is_hosting_locked(request.app, "vendor_install"):
+            return hosting_locked_response(response, request.app, "vendor_install", "L'installation de dépendance Python")
         body = request.json or {}
         package_spec = body.get("package_spec")
         mode = body.get("mode", "shared")

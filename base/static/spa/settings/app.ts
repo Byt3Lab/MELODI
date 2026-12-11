@@ -22,6 +22,17 @@ function startSettingsApp() {
         currentHash: window.location.hash.replace(/^#\/?/, '') || 'general',
       };
     },
+    computed: {
+      hostingPolicy() {
+        return this.$store.state.hostingPolicy || { enabled: false, ui_mode: 'readonly', provider: {}, locks: {}, enforce: {} };
+      },
+      isHostingEnabled() {
+        return !!this.hostingPolicy.enabled;
+      },
+      isHostingHiddenMode() {
+        return this.isHostingEnabled && this.hostingPolicy.ui_mode === 'hidden';
+      },
+    },
     methods: {
       navTo(route) {
         this.currentHash = route;
@@ -29,6 +40,12 @@ function startSettingsApp() {
       },
       icon(name, fill = '#475569') {
         return iconUrl(name, fill);
+      },
+      isLocked(lockKey) {
+        return !!(this.isHostingEnabled && this.hostingPolicy.locks && this.hostingPolicy.locks[lockKey]);
+      },
+      isHidden(lockKey) {
+        return this.isHostingHiddenMode && this.isLocked(lockKey);
       },
     },
     mounted() {
@@ -53,11 +70,35 @@ function startSettingsApp() {
             </p>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <span class="ds-badge ds-badge-info d-inline-flex align-items-center gap-1">
+            <span v-if="isHostingEnabled" class="ds-badge ds-badge-warning d-inline-flex align-items-center gap-1" data-testid="hosting-mode-badge">
+              <img :src="icon('lock', '#b45309')" style="width: 14px; height: 14px;" alt="" />
+              Géré par [[ hostingPolicy.provider && hostingPolicy.provider.name ? hostingPolicy.provider.name : 'votre hébergeur' ]]
+            </span>
+            <span v-else class="ds-badge ds-badge-info d-inline-flex align-items-center gap-1">
               <img :src="icon('verified', '#0284c7')" style="width: 14px; height: 14px;" />
               Production Ready
             </span>
           </div>
+        </div>
+
+        <!-- Bandeau Mode Hébergeur -->
+        <div v-if="isHostingEnabled" class="ds-alert ds-alert-info mb-3 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2" data-testid="hosting-mode-banner">
+          <div class="d-flex align-items-start gap-2">
+            <img :src="icon('shield', '#0284c7')" style="width: 18px; height: 18px; margin-top: 2px;" alt="" />
+            <div class="small">
+              <strong>Mode Hébergeur actif ([[ hostingPolicy.provider && hostingPolicy.provider.name ? hostingPolicy.provider.name : 'Votre hébergeur' ]])</strong> —
+              [[ hostingPolicy.provider && hostingPolicy.provider.message ? hostingPolicy.provider.message : "La mise à l'échelle et l'infrastructure sont gérées par votre hébergeur." ]]
+            </div>
+          </div>
+          <a
+            v-if="hostingPolicy.provider && hostingPolicy.provider.support_url"
+            :href="hostingPolicy.provider.support_url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ds-btn ds-btn-secondary ds-btn-sm text-nowrap"
+          >
+            Support hébergeur ↗
+          </a>
         </div>
 
         <!-- Alertes Globales -->
@@ -112,17 +153,30 @@ function startSettingsApp() {
                 Système & Performance
               </div>
               <div class="settings-nav-group d-flex flex-column gap-1">
-                <a href="#/services" class="ds-sidebar-item" :class="{ active: ['services', 'server'].includes(currentHash) }" @click="navTo('services')">
+                <a v-if="!isHidden('deployment_profile')" href="#/deployment" class="ds-sidebar-item" :class="{ active: currentHash === 'deployment' }" @click="navTo('deployment')">
+                  <img :src="icon('cloud_done', '#475569')" class="nav-icon" alt="" />
+                  <span>Déploiement & Scalabilité</span>
+                  <img v-if="isLocked('deployment_profile')" :src="icon('lock', '#94a3b8')" class="ms-auto" style="width: 14px; height: 14px;" title="Verrouillé par votre hébergeur" alt="" />
+                </a>
+                <a v-if="!isHidden('workers')" href="#/services" class="ds-sidebar-item" :class="{ active: ['services', 'server'].includes(currentHash) }" @click="navTo('services')">
                   <img :src="icon('dns', '#475569')" class="nav-icon" alt="" />
                   <span>Serveur ASGI & Workers</span>
+                  <img v-if="isLocked('workers')" :src="icon('lock', '#94a3b8')" class="ms-auto" style="width: 14px; height: 14px;" title="Verrouillé par votre hébergeur" alt="" />
                 </a>
-                <a href="#/cache" class="ds-sidebar-item" :class="{ active: currentHash === 'cache' }" @click="navTo('cache')">
+                <a v-if="!isHidden('cache')" href="#/cache" class="ds-sidebar-item" :class="{ active: currentHash === 'cache' }" @click="navTo('cache')">
                   <img :src="icon('speed', '#475569')" class="nav-icon" alt="" />
                   <span>Performance & Cache</span>
+                  <img v-if="isLocked('cache')" :src="icon('lock', '#94a3b8')" class="ms-auto" style="width: 14px; height: 14px;" title="Verrouillé par votre hébergeur" alt="" />
                 </a>
-                <a href="#/tasks" class="ds-sidebar-item" :class="{ active: currentHash === 'tasks' }" @click="navTo('tasks')">
+                <a v-if="!isHidden('tasks')" href="#/tasks" class="ds-sidebar-item" :class="{ active: currentHash === 'tasks' }" @click="navTo('tasks')">
                   <img :src="icon('schedule', '#475569')" class="nav-icon" alt="" />
                   <span>Tâches Asynchrones</span>
+                  <img v-if="isLocked('tasks')" :src="icon('lock', '#94a3b8')" class="ms-auto" style="width: 14px; height: 14px;" title="Verrouillé par votre hébergeur" alt="" />
+                </a>
+                <a v-if="!isHidden('storage')" href="#/storage" class="ds-sidebar-item" :class="{ active: currentHash === 'storage' }" @click="navTo('storage')">
+                  <img :src="icon('folder_open', '#475569')" class="nav-icon" alt="" />
+                  <span>Stockage & Fichiers</span>
+                  <img v-if="isLocked('storage')" :src="icon('lock', '#94a3b8')" class="ms-auto" style="width: 14px; height: 14px;" title="Verrouillé par votre hébergeur" alt="" />
                 </a>
                 <a href="/admin/base/settings/hub" class="ds-sidebar-item">
                   <img :src="icon('hub', '#475569')" class="nav-icon" alt="" />

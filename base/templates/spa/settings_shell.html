@@ -410,10 +410,10 @@
           </div>
 
           <div class="d-flex justify-content-end border-top pt-3">
-            <button type="button" class="ds-btn ds-btn-primary d-flex align-items-center gap-2" @click="saveWorkersConfig" :disabled="savingWorkers">
+            <button type="button" class="ds-btn ds-btn-primary d-flex align-items-center gap-2" @click="saveWorkersConfig" :disabled="savingWorkers || ($store.state.hostingPolicy && $store.state.hostingPolicy.enabled && $store.state.hostingPolicy.locks && $store.state.hostingPolicy.locks.workers)" data-testid="btn-save-workers">
               <span v-if="savingWorkers" class="spinner-border spinner-border-sm"></span>
-              <img v-else src="/static_base_icons?name=save&fill=white" style="width: 16px; height: 16px;" />
-              Enregistrer le Nombre de Workers
+              <img v-else src="{{ _url('icons', {'name': 'save', 'fill': '#ffffff'}) }}" style="width: 16px; height: 16px;" />
+              {{ t('settings.save_workers_btn', 'Enregistrer le Nombre de Workers') }}
             </button>
           </div>
         </div>
@@ -539,7 +539,7 @@
         </div>
 
         <div class="d-flex justify-content-end pt-3 border-top">
-          <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
+          <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving || ($store.state.hostingPolicy && $store.state.hostingPolicy.enabled && $store.state.hostingPolicy.locks && $store.state.hostingPolicy.locks.cache)" data-testid="btn-save-cache">
             <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
             {{ t('settings.save_cache_btn', 'Enregistrer les paramètres de cache') }}
           </button>
@@ -791,7 +791,7 @@
         </div>
 
         <div class="d-flex justify-content-end pt-3 border-top">
-          <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving">
+          <button type="submit" class="ds-btn ds-btn-primary" :disabled="saving || ($store.state.hostingPolicy && $store.state.hostingPolicy.enabled && $store.state.hostingPolicy.locks && $store.state.hostingPolicy.locks.tasks)" data-testid="btn-save-tasks">
             <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
             {{ t('settings.save_tasks_btn', 'Enregistrer les paramètres de tâches') }}
           </button>
@@ -1054,6 +1054,282 @@
         <div v-show="filteredWebsites.length === 0" class="p-4 text-center ds-card">
           <p class="text-muted mb-0">{{ t('base.aucun_site_enregistre_dans', 'Aucun site enregistré dans le gestionnaire.') }}</p>
         </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 7. DÉPLOIEMENT & SCALABILITÉ (4 NIVEAUX) -->
+<template id="tpl-settings-deployment-profile">
+  <div class="settings-view">
+    <div class="ds-card p-3 p-md-4 shadow-sm mb-4">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4 border-bottom pb-3">
+        <div>
+          <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+            {{ t('settings.deployment_title', 'Mode de Déploiement & Scalabilité') }}
+          </h4>
+          <p class="text-muted small mb-0">
+            {{ t('settings.deployment_subtitle', 'Choisissez le niveau d\'architecture adapté à votre charge. Chaque niveau garantit un socle minimal vérifié automatiquement.') }}
+          </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="ds-btn ds-btn-secondary ds-btn-sm" @click="runValidation" :disabled="validating">
+            <span v-show="validating" class="spinner-border spinner-border-sm me-1"></span>
+            <img v-show="!validating" src="{{ _url('icons', {'name': 'refresh', 'fill': '#475569'}) }}" style="width: 15px; height: 15px;" class="me-1" alt="" />
+            {{ t('settings.deployment_recheck', 'Revérifier') }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Alerte si verrouillé par Mode Hébergeur -->
+      <div v-if="lockedByHosting" class="ds-alert ds-alert-warning mb-4 d-flex align-items-start gap-2" data-testid="deployment-hosting-locked-alert">
+        <img src="{{ _url('icons', {'name': 'lock', 'fill': '#b45309'}) }}" style="width: 18px; height: 18px; margin-top: 2px;" alt="" />
+        <div class="small">
+          <strong>{{ t('settings.deployment_hosting_locked_title', 'Profil verrouillé par le Mode Hébergeur') }} ([[ hostingProvider.name ]])</strong> :
+          [[ hostingProvider.message ]]
+        </div>
+      </div>
+
+      <!-- Alerte si verrouillé par ENV -->
+      <div v-if="lockedByEnv" class="ds-alert ds-alert-info mb-4 d-flex align-items-start gap-2">
+        <img src="{{ _url('icons', {'name': 'lock', 'fill': '#0284c7'}) }}" style="width: 18px; height: 18px; margin-top: 2px;" alt="" />
+        <div class="small">
+          <strong>{{ t('settings.deployment_env_locked_title', 'Profil verrouillé par l\'environnement') }}</strong> :
+          {{ t('settings.deployment_env_locked_desc', 'La variable MELODI_DEPLOYMENT_PROFILE impose ce niveau au démarrage. Modifiez la variable d\'environnement pour changer de niveau.') }}
+        </div>
+      </div>
+
+      <!-- Grille Mobile-First des 4 niveaux -->
+      <div class="row g-3 mb-4">
+        <div v-for="prof in profiles" :key="prof.id" class="col-12 col-md-6">
+          <div
+            class="ds-profile-card p-3 h-100 d-flex flex-column justify-content-between"
+            :class="{ 'is-selected': selectedProfile === prof.id, 'is-active': activeProfile === prof.id }"
+            @click="selectProfile(prof.id)"
+            role="button"
+            tabindex="0"
+          >
+            <div>
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <img :src="icon(prof.icon || 'dns', '#4f46e5')" style="width: 22px; height: 22px;" alt="" />
+                  <div>
+                    <div class="fw-bold" style="color: var(--ds-color-text, #0f172a);">
+                      [[ prof.order ]]. [[ prof.name ]]
+                    </div>
+                    <div class="text-muted small">[[ prof.subtitle ]]</div>
+                  </div>
+                </div>
+                <span v-if="activeProfile === prof.id" class="ds-badge ds-badge-success">
+                  {{ t('base.actif', 'Actif') }}
+                </span>
+              </div>
+              <p class="small text-muted mb-2">[[ prof.description ]]</p>
+              <ul class="small ps-3 mb-0 text-muted">
+                <li v-for="(req, idx) in (prof.requirements_summary || [])" :key="idx">[[ req ]]</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Option de synchronisation des redémarrages (Mode Avancé uniquement) -->
+      <div v-if="selectedProfile === 'advanced'" class="ds-card p-3 mb-4" style="background-color: var(--ds-color-bg-subtle, #f8fafc);">
+        <h6 class="fw-bold mb-2">{{ t('settings.deployment_restart_sync_title', 'Synchronisation des redémarrages multi-nœuds (Mode Avancé)') }}</h6>
+        <p class="small text-muted mb-3">
+          {{ t('settings.deployment_restart_sync_desc', 'Sélectionnez comment MELODI synchronise les redémarrages entre vos différents nœuds.') }}
+        </p>
+        <div class="row g-2">
+          <div class="col-12 col-md-6">
+            <label class="ds-check-row p-3 d-flex align-items-start gap-2 w-100" style="cursor: pointer;">
+              <input type="radio" name="restartSyncMode" value="redis_pubsub" v-model="restartSyncMode" @change="onRestartSyncChange" class="mt-1" />
+              <div>
+                <div class="fw-semibold small">{{ t('settings.deployment_sync_redis', 'Redis Pub/Sub natif') }}</div>
+                <div class="text-muted small">{{ t('settings.deployment_sync_redis_desc', 'Diffuse le signal de redémarrage à tous les nœuds via Redis avec décalage (rolling restart).') }}</div>
+              </div>
+            </label>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="ds-check-row p-3 d-flex align-items-start gap-2 w-100" style="cursor: pointer;">
+              <input type="radio" name="restartSyncMode" value="supervisor" v-model="restartSyncMode" @change="onRestartSyncChange" class="mt-1" />
+              <div>
+                <div class="fw-semibold small">{{ t('settings.deployment_sync_supervisor', 'Superviseur externe (Process Manager)') }}</div>
+                <div class="text-muted small">{{ t('settings.deployment_sync_supervisor_desc', 'Délègue la synchronisation au module superviseur enregistré (ex. melodi_supervisor).') }}</div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Checklist de conformité en temps réel -->
+      <div class="mb-4" v-if="validationReport">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0">
+            {{ t('settings.deployment_checklist_title', 'Diagnostic des prérequis minimaux') }}
+            <span v-if="selectedProfileSpec" class="text-muted fw-normal">([[ selectedProfileSpec.name ]])</span>
+          </h6>
+          <span class="ds-badge" :class="isTargetValid ? 'ds-badge-success' : 'ds-badge-danger'">
+            [[ isTargetValid ? 'Tous les prérequis obligatoires sont satisfaits' : (validationReport.error_count + ' prérequis bloquant(s)') ]]
+          </span>
+        </div>
+
+        <div class="d-flex flex-column gap-2">
+          <div v-for="chk in checks" :key="chk.code" class="ds-check-row p-3 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+            <div class="d-flex align-items-start gap-2">
+              <img :src="checkIcon(chk)" style="width: 18px; height: 18px; margin-top: 2px;" alt="" />
+              <div>
+                <div class="fw-semibold small" style="color: var(--ds-color-text, #0f172a);">[[ chk.label ]]</div>
+                <div class="small text-muted">
+                  {{ t('settings.deployment_current', 'Actuel') }} : <code>[[ chk.current_value ]]</code>
+                  &nbsp;|&nbsp;
+                  {{ t('settings.deployment_required', 'Requis') }} : <code>[[ chk.required_value ]]</code>
+                </div>
+                <div v-if="chk.details" class="small mt-1" :class="chk.passed ? 'text-muted' : (chk.severity === 'warning' ? 'text-warning' : 'text-danger')">
+                  [[ chk.details ]]
+                </div>
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="ds-badge" :class="checkBadgeClass(chk)">[[ checkStatusLabel(chk) ]]</span>
+              <button
+                v-if="!chk.passed && chk.remediation_route && chk.remediation_route !== '#/deployment'"
+                type="button"
+                class="ds-btn ds-btn-secondary ds-btn-sm"
+                @click="goToRemediation(chk.remediation_route)"
+              >
+                {{ t('settings.deployment_configure', 'Configurer') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barre d'action -->
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 pt-3 border-top">
+        <div class="small text-muted">
+          {{ t('settings.deployment_probes_hint', 'Probes disponibles :') }} <code>GET /healthz</code> &middot; <code>GET /readyz</code>
+        </div>
+        <button type="button" class="ds-btn ds-btn-primary" @click="applyProfile" :disabled="!canApply" data-testid="btn-apply-deployment-profile">
+          <span v-show="saving" class="spinner-border spinner-border-sm me-1"></span>
+          {{ t('settings.deployment_apply_btn', 'Appliquer ce mode de déploiement') }}
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 8. FOURNISSEURS DE STOCKAGE (StorageServiceRegistry) -->
+<template id="tpl-settings-storage">
+  <div class="settings-view">
+    <div class="ds-card p-3 p-md-4 shadow-sm mb-4">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4 border-bottom pb-3">
+        <div>
+          <h4 class="fw-bold mb-1" style="color: var(--ds-color-text, #0f172a);">
+            {{ t('settings.storage_title', 'Fournisseurs de Stockage & Fichiers') }}
+          </h4>
+          <p class="text-muted small mb-0">
+            {{ t('settings.storage_subtitle', 'Consultez les fournisseurs enregistrés dans StorageServiceRegistry, activez ceux que vous souhaitez utiliser et choisissez le fournisseur par défaut.') }}
+          </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="ds-badge ds-badge-info">
+            [[ activeCount ]] {{ t('settings.storage_active_count', 'actif(s)') }}
+          </span>
+          <button type="button" class="ds-btn ds-btn-outline ds-btn-sm" @click="refresh" :disabled="loading">
+            <img src="{{ _url('icons', {'name': 'refresh', 'fill': '#475569'}) }}" alt="" style="width: 15px; height: 15px;" class="me-1" />
+            <span>{{ t('settings.refresh', 'Actualiser') }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div v-if="!canWrite" class="ds-alert ds-alert-warning mb-3 small">
+        {{ t('settings.storage_readonly_notice', 'Accès en lecture seule : la permission base.settings:write est requise pour activer un fournisseur ou modifier le fournisseur par défaut.') }}
+      </div>
+
+      <div v-if="loading && !providers.length" class="d-flex flex-column gap-3">
+        <div class="ds-skeleton-line" style="height: 86px;"></div>
+        <div class="ds-skeleton-line" style="height: 86px;"></div>
+      </div>
+
+      <div v-else-if="!providers.length" class="text-center py-4 text-muted small">
+        {{ t('settings.storage_empty', 'Aucun fournisseur de stockage enregistré.') }}
+      </div>
+
+      <div v-else class="d-flex flex-column gap-3" data-testid="storage-providers-list">
+        <div
+          v-for="p in providers"
+          :key="p.id"
+          class="ds-card p-3 border rounded-3"
+          :data-testid="'storage-provider-' + p.id"
+          :style="p.is_default ? 'border-color: var(--ds-color-primary, #4f46e5) !important;' : ''"
+        >
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+            <div class="d-flex align-items-start gap-3">
+              <div
+                class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                style="width: 44px; height: 44px; background: var(--ds-color-bg-subtle, #f1f5f9); border: 1px solid var(--ds-color-border, #e2e8f0);"
+              >
+                <img :src="p.resolved_icon" alt="" style="width: 24px; height: 24px; object-fit: contain;" />
+              </div>
+              <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <strong style="color: var(--ds-color-text, #0f172a);">[[ p.name ]]</strong>
+                  <code class="small">[[ p.id ]]</code>
+                  <span class="ds-badge ds-badge-neutral small">[[ p.module ]]</span>
+                  <span v-if="p.is_default" class="ds-badge ds-badge-primary">
+                    {{ t('settings.storage_default_badge', 'Par défaut') }}
+                  </span>
+                  <span v-if="p.enabled" class="ds-badge ds-badge-success">
+                    {{ t('settings.storage_active_badge', 'Actif') }}
+                  </span>
+                  <span v-else class="ds-badge ds-badge-secondary">
+                    {{ t('settings.storage_inactive_badge', 'Inactif') }}
+                  </span>
+                </div>
+                <p class="small text-muted mb-0">[[ p.description ]]</p>
+                <div v-if="hasValidationError(p)" class="small text-danger mt-1">
+                  [[ p.extra.validation_error ]]
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 w-100 w-md-auto justify-content-end">
+              <a
+                v-if="p.config_url && p.id !== 'local'"
+                :href="p.config_url"
+                class="ds-btn ds-btn-outline ds-btn-sm"
+              >
+                {{ t('settings.deployment_configure', 'Configurer') }}
+              </a>
+              <button
+                v-if="!p.is_default"
+                type="button"
+                class="ds-btn ds-btn-outline ds-btn-sm"
+                :disabled="!canEdit || busyProviderId === p.id || hasValidationError(p)"
+                @click="setDefault(p)"
+                :data-testid="'btn-set-default-' + p.id"
+              >
+                {{ t('settings.storage_set_default', 'Définir par défaut') }}
+              </button>
+              <label class="ds-switch mb-0" :title="p.is_default ? '{{ t('settings.storage_cannot_disable_default', 'Impossible de désactiver le fournisseur par défaut') }}' : ''">
+                <input
+                  class="ds-switch-input"
+                  type="checkbox"
+                  role="switch"
+                  :checked="p.enabled"
+                  :disabled="!canEdit || p.is_default || busyProviderId === p.id || hasValidationError(p)"
+                  @change="toggleProvider(p)"
+                  :data-testid="'switch-storage-' + p.id"
+                />
+                <span class="ds-switch-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-top small text-muted">
+        {{ t('settings.storage_extensibility_hint', 'Seul le Stockage Local est fourni nativement par le Core. Les modules tiers peuvent enregistrer leurs propres fournisseurs (S3, GCS, SFTP, etc.) dans StorageServiceRegistry pour apparaître automatiquement ici.') }}
       </div>
     </div>
   </div>

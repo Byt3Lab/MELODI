@@ -90,12 +90,23 @@ class Application:
         self.email_manager = self.mail_service
         self.registry = Registry(app=self)
         self.storage = Storage(app=self)
+        from core.error_tracking import ErrorTracker
+        self.error_tracker = ErrorTracker(app=self)
         self.task_manager = TaskManager(active_backend_name=self.config.TASK_BACKEND, app=self)
         self.app_is_installed = self.config.is_installed()
         self.app_is_finish_install = self.config.is_finish_install()
         self.app_is_installing = self.config.is_installing()
         self.user_sudo_exist = False
-        self.cache = Cache()
+        self.cache = Cache(app=self)
+        from core.deployment import (
+            DeploymentProfileManager,
+            RestartCoordinator,
+            bind_hosting_policy,
+        )
+        self.deployment_manager = DeploymentProfileManager()
+        self.restart_coordinator = RestartCoordinator(self)
+        self.deployment_report = None
+        bind_hosting_policy(self, self.config.HOSTING_POLICY)
         self.list_404_pages = {}
         self.component_registry = ComponentRegistry()
         self.server.set_secret_key(self.config.secret_key)
@@ -110,6 +121,7 @@ class Application:
             "boot_ts": self.boot_ts,
             "booted_mode": getattr(self, "booted_mode", "unknown"),
             "supervision_mode": getattr(self, "supervision_mode", "standalone"),
+            "hosting_policy": self.hosting_policy.to_public_dict() if getattr(self, "hosting_policy", None) else {"enabled": False},
             "os_type": get_os_type(self),
             "is_docker": is_docker(self),
             "restart_command": get_restart_command(self),
@@ -117,15 +129,20 @@ class Application:
         }
 
         self.server.before_serving(self.build)
-        self.server.before_serving(self.inject_org_settings)
         self.server.after_serving(self.cleanup)
         self.server.before_request()(self._check_config_version_before_request)
 
     async def cleanup(self):
-        """Arrêt propre des tâches de fond et du pool de connexions DB."""
+        """Arrêt propre des tâches de fond, du coordinateur de restart et du pool de connexions DB."""
         import asyncio
         try:
-            event_mgr = getattr(getattr(self, "hook_manager", None), "event", None)
+            if getattr(self, "restart_coordinator", None) is not None:
+                await self.restart_coordinator.stop()
+        except Exception:
+            pass
+
+        try:
+            event_mgr = getattr(getattr(self, "hook_manager", None), "event_listener", None)
             bg_tasks = getattr(event_mgr, "background_tasks", None)
             if bg_tasks:
                 for task in list(bg_tasks):
@@ -200,7 +217,7 @@ class Application:
         except Exception:
             path = ""
 
-        if path.startswith(("/static/", "/melodijs/", "/api/base/ping")):
+        if path.startswith(("/static/", "/melodijs/", "/api/base/ping", "/healthz", "/readyz")):
             return
 
         now = time.monotonic()
@@ -256,9 +273,54 @@ class Application:
 
         os._exit(42)
 
-    def schedule_restart(self, delay: float = 0.3) -> dict[str, Any]:
-        """Planifie un redémarrage complet propre capté par le mini-superviseur (scripts/start.py)."""
+    def schedule_restart(self, delay: float = 0.3, broadcast: bool = True) -> dict[str, Any]:
+        """Planifie un redémarrage complet propre capté par le mini-superviseur (scripts/start.py)
+        ou coordonné entre nœuds selon le profil de déploiement actif."""
         import asyncio
+
+        from core.deployment.hosting import get_hosting_policy, is_hosting_locked, touch_restart_trigger_file
+
+        profile = getattr(self.config, "DEPLOYMENT_PROFILE", "basic")
+        restart_sync_mode = getattr(self.config, "RESTART_SYNC_MODE", "local")
+        hosting_policy = get_hosting_policy(self)
+
+        if is_hosting_locked(self, "restart"):
+            return {
+                "status": "hosting_locked",
+                "profile": profile,
+                "message": (
+                    f"Le redémarrage est verrouillé par votre hébergeur ({hosting_policy.get_provider_name()}). "
+                    f"{hosting_policy.get_provider_message()}"
+                ),
+                "boot_id": self.boot_id,
+                "boot_ts": self.boot_ts,
+            }
+
+        trigger_file = hosting_policy.get_restart_trigger_file()
+        if trigger_file:
+            ok, detail = touch_restart_trigger_file(self.config.PATH_DIR_RACINE, trigger_file)
+            return {
+                "status": "trigger_file_touched" if ok else "error",
+                "profile": profile,
+                "trigger_file": detail,
+                "message": (
+                    f"Redémarrage demandé via le fichier déclencheur hébergeur ({detail})."
+                    if ok
+                    else f"Échec du déclenchement de redémarrage ({detail})."
+                ),
+                "boot_id": self.boot_id,
+                "boot_ts": self.boot_ts,
+            }
+
+        if profile == "ultimate":
+            return {
+                "status": "orchestrator_managed",
+                "profile": profile,
+                "message": "En mode Ultime (Cluster), les redémarrages sont gérés par l'orchestrateur (rolling update).",
+                "boot_id": self.boot_id,
+                "boot_ts": self.boot_ts,
+            }
+
         restart_flag = self._get_restart_flag_path()
         try:
             restart_flag.parent.mkdir(parents=True, exist_ok=True)
@@ -275,6 +337,11 @@ class Application:
         self._restarting = True
 
         async def _delayed_exit():
+            if broadcast and profile == "advanced" and restart_sync_mode == "redis_pubsub":
+                try:
+                    await self.restart_coordinator.broadcast_restart(reason="schedule_restart", delay=delay)
+                except Exception:
+                    pass
             await asyncio.sleep(max(0.0, float(delay)))
             self._perform_process_restart()
 
@@ -286,6 +353,8 @@ class Application:
 
         return {
             "status": "restarting",
+            "profile": profile,
+            "restart_sync_mode": restart_sync_mode,
             "boot_id": self.boot_id,
             "boot_ts": self.boot_ts,
         }
@@ -365,8 +434,8 @@ class Application:
                 self.config.GOOGLE_APPLICATION_CREDENTIALS = settings["gcs_credentials_path"]
             if "custom_storage_module" in settings:
                 self.config.CUSTOM_STORAGE_MODULE = settings["custom_storage_module"]
-            if "mode_cache" in settings:
-                self.config.MODE_CACHE = settings["mode_cache"]
+            if "mode_cache" in settings or "active_cache_backend" in settings:
+                self.config.MODE_CACHE = settings.get("active_cache_backend") or settings.get("mode_cache") or "local_memory"
             if "redis_host" in settings:
                 self.config.REDIS_HOST = settings["redis_host"]
             if "redis_port" in settings:
@@ -377,6 +446,27 @@ class Application:
                 self.config.REDIS_DB = settings["redis_db"]
             if "custom_cache_module" in settings:
                 self.config.CUSTOM_CACHE_MODULE = settings["custom_cache_module"]
+
+            # Synchroniser le profil de déploiement depuis la DB si non verrouillé par ENV ou Mode Hébergeur
+            from core.deployment.profiles import normalize_profile, normalize_restart_sync_mode
+            from core.deployment.hosting import get_hosting_policy as _get_hp
+            _hp = _get_hp(self)
+            _dp_source = getattr(self.config, "DEPLOYMENT_PROFILE_SOURCE", "default")
+            if _dp_source not in ("env", "hosting") and not _hp.is_locked("deployment_profile") and "deployment_profile" in settings:
+                self.config.DEPLOYMENT_PROFILE = normalize_profile(settings["deployment_profile"]).value
+                self.config.DEPLOYMENT_PROFILE_SOURCE = "db"
+            if (
+                not (_hp.enabled and _hp.enforce.get("restart_sync_mode"))
+                and not _hp.is_locked("deployment_profile")
+                and "restart_sync_mode" in settings
+            ):
+                self.config.RESTART_SYNC_MODE = normalize_restart_sync_mode(
+                    settings["restart_sync_mode"],
+                    normalize_profile(self.config.DEPLOYMENT_PROFILE),
+                ).value
+
+            # Recharger effectivement le backend de cache configuré (corrige le blocage sur MemoryCache)
+            self._reload_cache_backend()
             if "mode_email" in settings:
                 self.config.EMAIL_MODE = settings["mode_email"]
             if "custom_email_module" in settings:
@@ -650,6 +740,9 @@ class Application:
         # Initialiser le cache des rôles et permissions
         await self.init_rbac_cache(broadcast=False)
 
+        # Valider la conformité du profil de déploiement actif
+        await self._enforce_deployment_profile_at_boot()
+
         try:
             db_ver = await self.get_config_db("system_config_version", default="0")
             self._local_config_version = str(db_ver) if db_ver is not None else "0"
@@ -657,6 +750,55 @@ class Application:
             self._local_config_version = "0"
 
         self.register_routers()
+
+    def _reload_cache_backend(self) -> None:
+        """Recharge le backend de cache actif à partir de self.config."""
+        if not getattr(self, "cache", None) or not hasattr(self.cache, "reload_backend"):
+            return
+        mode_cache = str(getattr(self.config, "MODE_CACHE", "local_memory") or "local_memory").strip().lower()
+        try:
+            if mode_cache == "redis":
+                port_raw = getattr(self.config, "REDIS_PORT", 6379)
+                db_raw = getattr(self.config, "REDIS_DB", 0)
+                self.cache.reload_backend(
+                    "redis",
+                    host=getattr(self.config, "REDIS_HOST", "localhost") or "localhost",
+                    port=int(str(port_raw).strip()) if str(port_raw).strip().isdigit() else 6379,
+                    password=getattr(self.config, "REDIS_PASSWORD", None) or None,
+                    db=int(str(db_raw).strip()) if str(db_raw).strip().isdigit() else 0,
+                )
+            elif mode_cache == "custom_module":
+                self.cache.reload_backend(
+                    "custom_module",
+                    target_module=getattr(self.config, "CUSTOM_CACHE_MODULE", ""),
+                )
+            else:
+                self.cache.reload_backend(mode_cache)
+        except Exception as exc:
+            print(f"[MELODI] Avertissement : impossible de recharger le backend de cache '{mode_cache}' ({exc}).")
+
+    async def _enforce_deployment_profile_at_boot(self) -> None:
+        """Valide le profil de déploiement au démarrage et démarre le coordinateur si nécessaire."""
+        import os
+        report = await self.deployment_manager.validate(self, check_live=True)
+        self.deployment_report = report
+
+        if not report.is_valid:
+            formatted = report.format_text()
+            skip_check = os.environ.get("MELODI_SKIP_PROFILE_CHECK", "").strip() == "1"
+            if getattr(self.config, "ENV", "dev") == "prod" and not skip_check:
+                print(formatted)
+                raise RuntimeError(
+                    f"Démarrage refusé : la configuration ne respecte pas le profil de déploiement "
+                    f"'{report.profile}'. Définissez MELODI_SKIP_PROFILE_CHECK=1 en secours.\n{formatted}"
+                )
+            print(f"[MELODI] AVERTISSEMENT PROFIL DE DÉPLOIEMENT :\n{formatted}")
+
+        if (
+            getattr(self.config, "DEPLOYMENT_PROFILE", "basic") == "advanced"
+            and getattr(self.config, "RESTART_SYNC_MODE", "local") == "redis_pubsub"
+        ):
+            await self.restart_coordinator.start()
 
     async def build_installer(self):
         from base.module import module as base_module

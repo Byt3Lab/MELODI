@@ -26,6 +26,14 @@ try:
 except (ValueError, TypeError):
     workers = 1
 
+# Appliquer le plafond max_workers du Mode Hébergeur s'il est actif
+from core.deployment.hosting import get_hosting_policy as _get_hosting_policy
+_hosting_policy = _get_hosting_policy(app)
+if _hosting_policy.enabled:
+    _max_w = _hosting_policy.get_enforced_int("max_workers", default=None, min_val=1, max_val=64)
+    if _max_w is not None and workers > _max_w:
+        workers = _max_w
+
 ws_port_env = os.environ.get("MELODI_WEBSOCKET_PORT") or os.environ.get("WEBSOCKET_PORT")
 try:
     ws_port = int(ws_port_env) if ws_port_env else (int(port) + 2)

@@ -74,9 +74,49 @@ class Dispatcher:
                 return result
             return await response.send_response("Error"), 500
         except Exception as e:
+            from core.error_tracking import MelodiError, ErrorSource
+
+            if isinstance(e, MelodiError) and not e.reportable:
+                status = int(getattr(e, "http_status", 400) or 400)
+                user_msg = e.user_message or str(e)
+                if self.type_dispatcher in ("api", "api_admin"):
+                    return response.send_json({"error": user_msg, "code": e.code}), status
+                return await response.send_response(user_msg), status
+
             import traceback
             traceback.print_exc()
             print(f"Error dispatching {path}: {e}")
+
+            error_id = None
+            tracker = getattr(self.app, "error_tracker", None)
+            if tracker is not None:
+                try:
+                    source = ErrorSource.API.value if self.type_dispatcher in ("api", "api_admin") else ErrorSource.HTTP.value
+                    error_id = await tracker.capture_exception(
+                        e,
+                        source=source,
+                        request=request,
+                        context={"dispatcher": self.type_dispatcher},
+                    )
+                except Exception:
+                    error_id = None
+
+            if error_id and hasattr(response, "set_header"):
+                try:
+                    response.set_header("X-Error-Id", error_id)
+                except Exception:
+                    pass
+
+            is_prod = getattr(getattr(self.app, "config", None), "ENV", "dev") == "prod"
+            err_msg = "Internal Server Error" if is_prod else f"Internal Server Error: {e}"
+            status = int(getattr(e, "http_status", 500) or 500) if isinstance(e, MelodiError) else 500
             if self.type_dispatcher in ("api", "api_admin"):
-                return response.send_json({"error": f"Internal Server Error: {e}"}), 500
-            return await response.send_response(f"Internal Server Error: {e}"), 500
+                payload = {"error": err_msg}
+                if error_id:
+                    payload["error_id"] = error_id
+                if isinstance(e, MelodiError):
+                    payload["code"] = e.code
+                return response.send_json(payload), status
+            if error_id:
+                return await response.send_response(f"{err_msg} (Réf: {error_id})"), status
+            return await response.send_response(err_msg), status

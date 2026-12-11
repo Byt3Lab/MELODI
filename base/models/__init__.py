@@ -6,3 +6,4 @@ from .role_model import RoleModel, RolePermissionModel, UserRoleModel, RoleInher
 from .permission_model import PermissionModel
 from .local_server_model import LocalServerModel
 from .sync_queue_model import SyncQueueModel
+from .error_event_model import ErrorEventModel

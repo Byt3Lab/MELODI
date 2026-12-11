@@ -14,6 +14,8 @@ class ModuleService(Service):
         Supprime un module du système.
         Retourne (True, message) si succès, ou (False, message_erreur).
         """
+        if hasattr(self.app, "config") and getattr(self.app.config, "DEPLOYMENT_PROFILE", "basic") == "ultimate":
+            return False, "Suppression de module à chaud interdite en mode déploiement 'ultimate' (runtime immuable)."
         if not module_name:
             return False, "Le nom du module est requis."
         
@@ -44,6 +46,8 @@ class ModuleService(Service):
         Gère l'extraction d'un module zippé et son installation dans le dossier modules/.
         Retourne (True, message) si succès, ou (False, message_erreur).
         """
+        if hasattr(self.app, "config") and getattr(self.app.config, "DEPLOYMENT_PROFILE", "basic") == "ultimate":
+            return False, "Installation de module ZIP à chaud interdite en mode déploiement 'ultimate' (runtime immuable)."
         if not file_storage or not file_storage.filename.endswith('.zip'):
             return False, "Le fichier fourni n'est pas une archive ZIP valide."
 

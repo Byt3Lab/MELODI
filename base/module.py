@@ -39,8 +39,8 @@ class Base(ApplicationModule):
         """
         Exécute la création des tables et les migrations de schéma de développement (ALTER TABLE) pour le module base.
         """
-        from base.models import SettingModel
-        await self.app.db.create_all([SettingModel])
+        from base.models import SettingModel, ErrorEventModel
+        await self.app.db.create_all([SettingModel, ErrorEventModel])
 
         from sqlalchemy import text
         from base.config import BaseTables
@@ -116,6 +116,7 @@ class Base(ApplicationModule):
         self._register_admin_routes()
         self._register_api_routes()
         self._register_telemetry_scheduler()
+        self._register_error_tracking_subsystem()
         
         self.register_special_routes()
         self._register_maintenance_hook()
@@ -200,6 +201,100 @@ class Base(ApplicationModule):
             self.app.server.after_serving(_stop_telemetry_task)
         except Exception as e:
             print(f"[MELODI Base] Telemetry scheduler registration warning: {e}")
+
+    def _register_error_tracking_subsystem(self):
+        """
+        Connecte le sink local `base_error_events` sur `app.error_tracker` et démarre
+        le scheduler asynchrone d'envoi vers MELODI Hub (intervalle aléatoire 15-30 jours,
+        ignoré si aucune erreur en attente).
+        """
+        import asyncio
+        import os
+
+        tracker = getattr(self.app, "error_tracker", None)
+        if tracker is not None:
+            async def _local_sink(event):
+                from base.services.error_tracking_service import ErrorTrackingService
+                svc = ErrorTrackingService(self)
+                await svc.record_event(event)
+
+            tracker.set_local_sink(_local_sink)
+
+        if os.environ.get("MELODI_DISABLE_ERROR_TRACKING_SCHEDULER", "").lower() in ("1", "true", "yes"):
+            return
+
+        if getattr(self.app, "_error_tracking_scheduler_registered", False):
+            return
+        self.app._error_tracking_scheduler_registered = True
+
+        async def _start_error_tracking_task():
+            if not getattr(self.app, "app_is_finish_install", False):
+                return
+            from base.services.error_tracking_service import ErrorTrackingService
+            svc = ErrorTrackingService(self)
+            try:
+                enabled = await svc.is_enabled()
+                if tracker is not None:
+                    tracker.set_enabled(enabled)
+            except Exception:
+                pass
+            existing = getattr(self.app, "_error_tracking_task", None)
+            if existing is not None and not existing.done():
+                return
+            if svc.get_block_reason() is not None:
+                return
+            self.app._error_tracking_task = asyncio.create_task(svc.run_scheduler_loop())
+
+        async def _stop_error_tracking_task():
+            task = getattr(self.app, "_error_tracking_task", None)
+            if task is not None and not task.done():
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+                except Exception:
+                    pass
+
+        try:
+            self.app.server.before_serving(_start_error_tracking_task)
+            self.app.server.after_serving(_stop_error_tracking_task)
+        except Exception as e:
+            print(f"[MELODI Base] Error tracking scheduler registration warning: {e}")
+
+    async def action_error_tracker_list_events(self, payload: dict | None = None) -> dict:
+        from base.services.error_tracking_service import ErrorTrackingService
+        p = payload if isinstance(payload, dict) else {}
+        svc = ErrorTrackingService(self)
+        return await svc.list_events(
+            module_slug=p.get("module_slug"),
+            severity=p.get("severity"),
+            sync_status=p.get("sync_status"),
+            source=p.get("source"),
+            query=p.get("query") or p.get("q"),
+            limit=int(p.get("limit", 50) or 50),
+            offset=int(p.get("offset", 0) or 0),
+        )
+
+    async def action_error_tracker_get_status(self, payload: dict | None = None) -> dict:
+        from base.services.error_tracking_service import ErrorTrackingService
+        return await ErrorTrackingService(self).get_sync_status()
+
+    async def action_error_tracker_send_now(self, payload: dict | None = None) -> dict:
+        from base.services.error_tracking_service import ErrorTrackingService
+        p = payload if isinstance(payload, dict) else {}
+        return await ErrorTrackingService(self).send_pending_to_hub(
+            manual=True,
+            ignore_block=bool(p.get("ignore_block", False)),
+        )
+
+    async def action_error_tracker_purge_events(self, payload: dict | None = None) -> dict:
+        from base.services.error_tracking_service import ErrorTrackingService
+        p = payload if isinstance(payload, dict) else {}
+        return await ErrorTrackingService(self).purge_events(
+            mode=str(p.get("mode", "synced")),
+            older_than_days=int(p.get("older_than_days", 30) or 30),
+        )
 
     def _register_default_task_services(self):
         """Enregistre les moteurs de tâches natifs du système MELODI."""
@@ -597,12 +692,18 @@ class Base(ApplicationModule):
         self.add_action("unregister_spotlight_module", self.action_unregister_spotlight_module)
         self.add_action("supervisor_delete_language", self.action_supervisor_delete_language)
         self.add_action("supervisor_restart", self.action_supervisor_restart)
+        self.add_action("error_tracker.list_events", self.action_error_tracker_list_events)
+        self.add_action("error_tracker.get_status", self.action_error_tracker_get_status)
+        self.add_action("error_tracker.send_now", self.action_error_tracker_send_now)
+        self.add_action("error_tracker.purge_events", self.action_error_tracker_purge_events)
         self.add_action("supervisor_soft_reload", self.action_supervisor_soft_reload)
 
     def _register_public_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes web publiques."""
         # 1. Register Public (Frontend) Routes
         self.router.add_route("/", HomeWebController.home, methods=["GET"])
+        self.router.add_route("/healthz", SystemAPIController.healthz, methods=["GET"])
+        self.router.add_route("/readyz", SystemAPIController.readyz, methods=["GET"])
 
     def _register_admin_routes(self):
         """Fonction interne d'initialisation : enregistrement des routes d'administration SPA (§8.6)."""
@@ -616,7 +717,9 @@ class Base(ApplicationModule):
         self.admin_router.add_route("/settings/hub", SettingsWebController.hub_settings, methods=["GET"])
         self.admin_router.add_route("/settings/widgets", AdminWebController.widgets_settings, methods=["GET"])
         from base.controllers.web.system_status import SystemStatusWebController
+        from base.controllers.web.error_tracking import ErrorTrackingWebController
         self.admin_router.add_route("/system-status", SystemStatusWebController.index, methods=["GET"])
+        self.admin_router.add_route("/errors", ErrorTrackingWebController.index, methods=["GET"])
         self.admin_router.add_route("/modules", ModulesWebController.admin_modules, methods=["GET"])
         self.admin_router.add_route("/appearance", ThemesWebController.admin_appearance, methods=["GET"])
         self.admin_router.add_route("/local-servers", AdminWebController.local_servers, methods=["GET"])
@@ -641,6 +744,8 @@ class Base(ApplicationModule):
         """Fonction interne d'initialisation : enregistrement des routes API."""
         self.api_router.add_route("/login", AuthAPIController.login_api, methods=["GET", "POST"])
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
+        self.api_router.add_route("/healthz", SystemAPIController.healthz, methods=["GET"])
+        self.api_router.add_route("/readyz", SystemAPIController.readyz, methods=["GET"])
         self.api_router.add_route("/dashboard/refresh-stats", AdminWebController.refresh_dashboard_stats, methods=["POST"])
 
         self.api_router.add_route("/users", UsersAPIController.get_users, methods=["GET"])
@@ -679,10 +784,29 @@ class Base(ApplicationModule):
         self.api_router.add_route("/hub/telemetry", require_permission("base.settings:read")(BaseHubAPIController.get_telemetry_status_api), methods=["GET"])
         self.api_router.add_route("/hub/telemetry/toggle", require_permission("base.settings:write")(BaseHubAPIController.toggle_telemetry_api), methods=["POST"])
         self.api_router.add_route("/hub/telemetry/send-now", require_permission("base.settings:write")(BaseHubAPIController.send_telemetry_now_api), methods=["POST"])
+
+        from base.controllers.api.error_tracking import BaseErrorTrackingAPIController
+        self.api_router.add_route("/errors/client", BaseErrorTrackingAPIController.capture_client_error_api, methods=["POST"])
+        for router in (self.api_router, self.api_admin_router):
+            router.add_route("/errors", BaseErrorTrackingAPIController.list_errors_api, methods=["GET"])
+            router.add_route("/errors/status", BaseErrorTrackingAPIController.get_status_api, methods=["GET"])
+            router.add_route("/errors/settings", BaseErrorTrackingAPIController.update_settings_api, methods=["POST"])
+            router.add_route("/errors/send-now", BaseErrorTrackingAPIController.send_now_api, methods=["POST"])
+            router.add_route("/errors/purge", BaseErrorTrackingAPIController.purge_errors_api, methods=["POST"])
+            router.add_route("/errors/<event_id>", BaseErrorTrackingAPIController.get_error_detail_api, methods=["GET"])
+            router.add_route("/errors/<event_id>/status", BaseErrorTrackingAPIController.update_error_status_api, methods=["POST"])
+            router.add_route("/errors/<event_id>", BaseErrorTrackingAPIController.delete_error_api, methods=["DELETE"])
         self.api_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
         self.api_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
         self.api_router.add_route("/settings/test-connection", SettingsAPIController.test_connection, methods=["POST"])
         self.api_router.add_route("/settings/server-workers", SettingsAPIController.save_server_workers, methods=["POST"])
+        self.api_router.add_route("/settings/deployment-profile", SettingsAPIController.get_deployment_profile, methods=["GET"])
+        self.api_router.add_route("/settings/deployment-profile/validate", SettingsAPIController.validate_deployment_profile, methods=["POST"])
+        self.api_router.add_route("/settings/deployment-profile", SettingsAPIController.save_deployment_profile, methods=["POST"])
+        self.api_router.add_route("/settings/hosting", SettingsAPIController.get_hosting_policy_api, methods=["GET"])
+        self.api_router.add_route("/settings/storage/providers", SettingsAPIController.get_storage_providers, methods=["GET"])
+        self.api_router.add_route("/settings/storage/providers/toggle", SettingsAPIController.toggle_storage_provider, methods=["POST"])
+        self.api_router.add_route("/settings/storage/providers/default", SettingsAPIController.set_default_storage_provider, methods=["POST"])
 
         # Modules API Routes
         self.api_router.add_route("/modules", ModulesAPIController.admin_modules_api, methods=["GET"])
@@ -772,6 +896,13 @@ class Base(ApplicationModule):
         self.api_admin_router.add_route("/settings/web-sites/clear", SettingsAPIController.clear_active_web_site, methods=["POST"])
         self.api_admin_router.add_route("/settings/upload-logo", SettingsAPIController.upload_logo, methods=["POST"])
         self.api_admin_router.add_route("/settings/upload-favicon", SettingsAPIController.upload_favicon, methods=["POST"])
+        self.api_admin_router.add_route("/settings/deployment-profile", SettingsAPIController.get_deployment_profile, methods=["GET"])
+        self.api_admin_router.add_route("/settings/deployment-profile/validate", SettingsAPIController.validate_deployment_profile, methods=["POST"])
+        self.api_admin_router.add_route("/settings/deployment-profile", SettingsAPIController.save_deployment_profile, methods=["POST"])
+        self.api_admin_router.add_route("/settings/hosting", SettingsAPIController.get_hosting_policy_api, methods=["GET"])
+        self.api_admin_router.add_route("/settings/storage/providers", SettingsAPIController.get_storage_providers, methods=["GET"])
+        self.api_admin_router.add_route("/settings/storage/providers/toggle", SettingsAPIController.toggle_storage_provider, methods=["POST"])
+        self.api_admin_router.add_route("/settings/storage/providers/default", SettingsAPIController.set_default_storage_provider, methods=["POST"])
         self.api_admin_router.add_route("/settings/server-metrics", SettingsAPIController.get_server_metrics, methods=["GET"])
         self.api_admin_router.add_route("/settings/auth-extensions", SettingsAPIController.get_auth_extensions, methods=["GET"])
         self.api_admin_router.add_route("/settings/auth-extensions/toggle", SettingsAPIController.toggle_auth_extension, methods=["POST"])
@@ -978,9 +1109,14 @@ class Base(ApplicationModule):
                 if db_p.module_name in target_modules and p_id not in declared_ids and db_p.is_active:
                     db_p.is_active = False
 
-            await session.commit()
-
-        # Maintenir également la liste en mémoire self.permissions
+            try:
+                await session.commit()
+            except Exception as exc:
+                # Multi-worker startup race: un autre worker vient déjà d'insérer les mêmes permissions
+                if "IntegrityError" in type(exc).__name__ or "UniqueViolation" in str(exc) or "UNIQUE constraint" in str(exc):
+                    await session.rollback()
+                else:
+                    raise
         if hasattr(self, "permissions") and isinstance(self.permissions, list):
             existing_ids = {getattr(p, "id", str(p)) for p in self.permissions}
             for item in parsed_items:
@@ -1129,7 +1265,13 @@ class Base(ApplicationModule):
                             session.add(RolePermissionModel(role_id=role_id, permission_id=pid))
                             existing_perms.add(pid)
 
-            await session.commit()
+            try:
+                await session.commit()
+            except Exception as exc:
+                if "IntegrityError" in type(exc).__name__ or "UniqueViolation" in str(exc) or "UNIQUE constraint" in str(exc):
+                    await session.rollback()
+                else:
+                    raise
 
         # Rafraîchir le cache RBAC
         await self.app.init_rbac_cache()
@@ -1269,11 +1411,18 @@ class Base(ApplicationModule):
                     # Backend valide conforme
                     desc.extra.pop("validation_error", None)
                     storage_facade.register_backend(desc.id, desc.backend)
-            elif desc.module and desc.module != "base" and desc.id not in ["local", "s3", "gcstorage"]:
-                # Service tiers sans backend direct -> Instanciation automatique de CustomModuleStorage
-                from core.file_management.custom_module_storage import CustomModuleStorage
-                custom_backend = CustomModuleStorage(app=self.app, target_module=desc.module)
-                storage_facade.register_backend(desc.id, custom_backend)
+            elif desc.id != "local":
+                error_msg = (
+                    f"Rejet du fournisseur de stockage '{desc.id}' (module '{desc.module}') : "
+                    "un objet 'backend' conforme à StorageInterface doit être fourni lors de l'enregistrement dans StorageServiceRegistry."
+                )
+                desc.extra["validation_error"] = error_msg
+                desc.enabled = False
+                return {
+                    "success": False,
+                    "error": error_msg,
+                    **desc.to_dict()
+                }
 
         res = desc.to_dict()
         res["success"] = True
@@ -1527,6 +1676,8 @@ class Base(ApplicationModule):
 
         # API installer route
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
+        self.api_router.add_route("/healthz", SystemAPIController.healthz, methods=["GET"])
+        self.api_router.add_route("/readyz", SystemAPIController.readyz, methods=["GET"])
         self.api_router.add_route("/install", SystemAPIController.install_api, methods=["POST"])
         self.api_router.add_route("/install/local/pair", SystemAPIController.install_local_pair_api, methods=["POST"])
         self.api_router.add_route("/install/local/finish", SystemAPIController.install_local_api, methods=["POST"])
@@ -1546,6 +1697,8 @@ class Base(ApplicationModule):
 
         # API route to reload the server (public for error page fetch)
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
+        self.api_router.add_route("/healthz", SystemAPIController.healthz, methods=["GET"])
+        self.api_router.add_route("/readyz", SystemAPIController.readyz, methods=["GET"])
         self.api_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
 
         self.register_webSite(infos={"name": "base site web", "url": "/"})
@@ -1560,6 +1713,8 @@ class Base(ApplicationModule):
 
         # API route
         self.api_router.add_route("/ping", SystemAPIController.ping, methods=["GET"])
+        self.api_router.add_route("/healthz", SystemAPIController.healthz, methods=["GET"])
+        self.api_router.add_route("/readyz", SystemAPIController.readyz, methods=["GET"])
         self.api_router.add_route("/install/finish", SystemAPIController.finish_install_api, methods=["POST"])
         self.api_router.add_route("/finish_install", SystemAPIController.finish_install_api, methods=["POST", "GET"])
         self.api_router.add_route("/restart_server", SystemAPIController.restart_server, methods=["GET"])
@@ -1830,6 +1985,7 @@ class Base(ApplicationModule):
                 ]},
                 {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:read", "children": [
                     {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:read"},
+                    {"label": "Stockage & Fichiers", "icon": "name=folder_open&fill=white", "url": "/admin/base/settings#/storage", "required_permission": "base.settings:read"},
                     {"label": "Sites Web", "icon": "name=language&fill=white", "url": "/admin/base/settings#/websites", "required_permission": "base.settings:write"},
                     {"label": "Sécurité & Auth", "icon": "name=security&fill=white", "url": "/admin/base/settings#/auth-extensions", "required_permission": "base.settings:write"},
                     {"label": "Serveur ASGI & Workers", "icon": "name=dns&fill=white", "url": "/admin/base/settings#/server", "required_permission": "base.settings:write"},
@@ -1851,6 +2007,7 @@ class Base(ApplicationModule):
             children=[
                 {"label": "Paramètres", "icon": "name=settings&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:read"},
                 {"label": "État du serveur", "icon": "name=monitor_heart&fill=white", "url": "/admin/base/system-status", "required_permission": "base.settings:read"},
+                {"label": "Suivi des bugs", "icon": "name=bug_report&fill=white", "url": "/admin/base/errors", "required_permission": "base.settings:read"},
                 {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/users#/logs", "required_permission": "base.users:read"},
                 {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system", "required_permission": "base.settings:read"}
             ]
@@ -1861,6 +2018,8 @@ class Base(ApplicationModule):
         if path == "/admin" or path.startswith("/admin/"):
             return True
         if path == "/api/admin" or path.startswith("/api/admin/"):
+            return True
+        if path in ("/healthz", "/readyz"):
             return True
         if path.startswith("/api/base/") or path in ("/api/login", "/api/me", "/api/ping"):
             return True

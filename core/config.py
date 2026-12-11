@@ -53,6 +53,12 @@ class Config:
     PORT = 5000
     ENV = "dev"
     SERVER_MODE = "central"  # "central" ou "local"
+    DEPLOYMENT_PROFILE = "basic"  # "basic", "basic_plus", "advanced", "ultimate"
+    DEPLOYMENT_PROFILE_SOURCE = "default"  # "env", "hosting", "db", "file", "default"
+    RESTART_SYNC_MODE = "local"  # "local", "redis_pubsub", "supervisor", "cluster"
+    HOSTING_POLICY = None
+    SECRET_KEY_FROM_ENV = False
+    JWT_SECRET_KEY_FROM_ENV = False
     CENTRAL_SERVER_URL = ""
     LOCAL_API_KEY = ""
     LOCAL_JWT_TOKEN = ""
@@ -75,6 +81,49 @@ class Config:
             self.SERVER_MODE = str(val).strip().lower()
         else:
             self.SERVER_MODE = "central"
+
+    def load_hosting_policy(self):
+        from core.deployment.hosting import HostingPolicyManager
+        self.HOSTING_POLICY = HostingPolicyManager.load(self.PATH_DIR_RACINE)
+
+    def load_deployment_profile(self):
+        from core.deployment.profiles import normalize_profile, normalize_restart_sync_mode
+
+        hosting_policy = getattr(self, "HOSTING_POLICY", None)
+        hosting_profile = (
+            hosting_policy.enforce.get("deployment_profile")
+            if (hosting_policy is not None and getattr(hosting_policy, "enabled", False))
+            else None
+        )
+        hosting_restart_sync = (
+            hosting_policy.enforce.get("restart_sync_mode")
+            if (hosting_policy is not None and getattr(hosting_policy, "enabled", False))
+            else None
+        )
+
+        env_val = os.environ.get("MELODI_DEPLOYMENT_PROFILE")
+        if env_val is not None and str(env_val).strip():
+            self.DEPLOYMENT_PROFILE = normalize_profile(env_val).value
+            self.DEPLOYMENT_PROFILE_SOURCE = "env"
+        elif hosting_profile:
+            self.DEPLOYMENT_PROFILE = normalize_profile(hosting_profile).value
+            self.DEPLOYMENT_PROFILE_SOURCE = "hosting"
+        else:
+            file_val = get_config("deployment_profile")
+            if file_val is not None and str(file_val).strip():
+                self.DEPLOYMENT_PROFILE = normalize_profile(file_val).value
+                self.DEPLOYMENT_PROFILE_SOURCE = "file"
+            else:
+                self.DEPLOYMENT_PROFILE = "basic"
+                self.DEPLOYMENT_PROFILE_SOURCE = "default"
+
+        sync_env = os.environ.get("MELODI_RESTART_SYNC_MODE") or hosting_restart_sync or get_config("restart_sync_mode")
+        self.RESTART_SYNC_MODE = normalize_restart_sync_mode(
+            sync_env, normalize_profile(self.DEPLOYMENT_PROFILE)
+        ).value
+
+    def is_immutable_deployment(self) -> bool:
+        return getattr(self, "DEPLOYMENT_PROFILE", "basic") == "ultimate"
 
     def load_local_server_config(self):
         self.CENTRAL_SERVER_URL = str(get_config("central_server_url") or "").strip().rstrip("/")
@@ -108,6 +157,8 @@ class Config:
         self.TASK_BACKEND = os.environ.get("TASK_BACKEND", "internal").strip()
 
     def __init__(self):
+        self.load_hosting_policy()
+        self.load_deployment_profile()
         self.ensure_storage_directories()
         self.ensure_config_directories()
         self.ensure_modules_directories()
@@ -171,20 +222,34 @@ class Config:
         self.TIME_ZONE = "UTC"
 
     def load_secret_key(self):
+        env_val = os.environ.get("MELODI_SECRET_KEY")
+        if env_val is not None and str(env_val).strip():
+            self.secret_key = str(env_val).strip()
+            self.SECRET_KEY_FROM_ENV = True
+            return
+        self.SECRET_KEY_FROM_ENV = False
         val = get_config("secret_key")
         if val is not None and str(val).strip():
             self.secret_key = str(val).strip()
             return
         self.secret_key = os.urandom(24).hex()
-        save_config("secret_key", self.secret_key)
+        if self.DEPLOYMENT_PROFILE not in ("advanced", "ultimate"):
+            save_config("secret_key", self.secret_key)
 
     def load_jwt_secret_key(self):
+        env_val = os.environ.get("MELODI_JWT_SECRET_KEY")
+        if env_val is not None and str(env_val).strip():
+            self.jwt_secret_key = str(env_val).strip()
+            self.JWT_SECRET_KEY_FROM_ENV = True
+            return
+        self.JWT_SECRET_KEY_FROM_ENV = False
         val = get_config("jwt_secret_key")
         if val is not None and str(val).strip():
             self.jwt_secret_key = str(val).strip()
             return
         self.jwt_secret_key = os.urandom(24).hex()
-        save_config("jwt_secret_key", self.jwt_secret_key)
+        if self.DEPLOYMENT_PROFILE not in ("advanced", "ultimate"):
+            save_config("jwt_secret_key", self.jwt_secret_key)
 
     def set_db_config(self, config:dict):
         self.db_config = config
@@ -255,9 +320,16 @@ class Config:
         create_dir_if_not_exist(self.PATH_DIR_CONFIG, permissions={"read":True,"write":True,"execute":True})
 
     def ensure_modules_directories(self):
-        create_dir_if_not_exist(self.PATH_DIR_MODULES, permissions={"read":True,"write":True,"execute":True})
-        path_init_py = join_paths(self.PATH_DIR_MODULES, "__init__.py")
-        write_file(path_file=path_init_py, content="")
+        if self.is_immutable_deployment():
+            return
+        try:
+            create_dir_if_not_exist(self.PATH_DIR_MODULES, permissions={"read":True,"write":True,"execute":True})
+            path_init_py = join_paths(self.PATH_DIR_MODULES, "__init__.py")
+            if not path_exist(path_init_py):
+                write_file(path_file=path_init_py, content="")
+        except OSError:
+            # En mode hébergeur, modules/ peut être monté en lecture seule
+            pass
 
     def ensure_storage_directories(self):  
         create_dir_if_not_exist(self.PATH_DIR_STORAGE, permissions={"read":True,"write":True,"execute":True})

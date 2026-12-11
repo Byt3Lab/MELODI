@@ -90,6 +90,20 @@ class RoleRepository(Repository):
             res = await session.execute(stmt)
             return list(res.scalars().all())
 
+    async def get_roles_for_users(self, user_ids: list[str]) -> dict[str, list[str]]:
+        """Charge en une seule requête SQL les rôles de plusieurs utilisateurs (élimine le N+1)."""
+        if not user_ids:
+            return {}
+        async with self.get_session() as session:
+            stmt = select(UserRoleModel.user_id, UserRoleModel.role_id).where(
+                UserRoleModel.user_id.in_(user_ids)
+            )
+            res = await session.execute(stmt)
+            mapping: dict[str, list[str]] = {uid: [] for uid in user_ids}
+            for uid, rid in res.all():
+                mapping.setdefault(uid, []).append(rid)
+            return mapping
+
     async def set_user_roles(self, user_id: str, role_ids: list[str]):
         async with self.get_session() as session:
             from sqlalchemy import delete as sqla_delete

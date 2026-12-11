@@ -72,6 +72,33 @@ class SettingRepository(Repository):
                 sess.add(obj)
             await sess.commit()
 
+    async def set_settings_bulk(self, items: dict[str, str | None]) -> None:
+        """Enregistre plusieurs paramètres dans une seule transaction atomique avec retry anti-conflit."""
+        if not items:
+            return
+        import asyncio
+        keys = list(items.keys())
+        last_exc = None
+        for attempt in range(4):
+            try:
+                async with self.get_session() as sess:
+                    stmt = select(SettingModel).where(SettingModel.key.in_(keys))
+                    res = await sess.execute(stmt)
+                    existing = {row.key: row for row in res.scalars().all()}
+                    for k, v in items.items():
+                        if k in existing:
+                            existing[k].value = v
+                        else:
+                            sess.add(SettingModel(key=k, value=v))
+                    await sess.commit()
+                    return
+            except Exception as exc:
+                last_exc = exc
+                if attempt < 3:
+                    await asyncio.sleep(0.015 * (attempt + 1))
+                    continue
+                raise last_exc
+
     async def delete_setting(self, key: str, session=None) -> bool:
         try:
             if session is not None:
