@@ -80,8 +80,8 @@ class ModuleService(Service):
             extract_dir = join_paths(temp_dir, "extracted")
             create_dir_if_not_exist(extract_dir, permissions={"read":True,"write":True,"execute":True})
             
-            with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
-                zip_ref.extractall(extract_dir)
+            from core.utils.zip_security import safe_extract_zip
+            safe_extract_zip(temp_zip_path, extract_dir)
 
             # Analyze the extracted content to locate the module source directory
             ignored_items = {"__MACOSX", ".DS_Store", ".git", "__pycache__"}
@@ -293,8 +293,8 @@ class ModuleService(Service):
             # Extraction
             extract_dir = join_paths(temp_dir, "extracted")
             create_dir_if_not_exist(extract_dir, permissions={"read":True,"write":True,"execute":True})
-            with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
-                zip_ref.extractall(extract_dir)
+            from core.utils.zip_security import safe_extract_zip
+            safe_extract_zip(temp_zip_path, extract_dir)
 
             print(f"[Melodi Core Update Debug] Archive extraite dans : {extract_dir}")
             raw_contents = os.listdir(extract_dir)

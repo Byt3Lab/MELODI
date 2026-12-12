@@ -236,8 +236,8 @@ class LanguageService(Service):
             extract_dir = join_paths(temp_dir, "extracted")
             create_dir_if_not_exist(extract_dir, permissions={"read": True, "write": True, "execute": True})
 
-            with zipfile.ZipFile(temp_zip_path, "r") as zip_ref:
-                zip_ref.extractall(extract_dir)
+            from core.utils.zip_security import safe_extract_zip
+            safe_extract_zip(temp_zip_path, extract_dir)
 
             # Trouver le dossier contenant infos.json
             lang_source_dir = None

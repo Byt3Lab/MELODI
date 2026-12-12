@@ -330,12 +330,6 @@ def build_core(root_dir: Path, dist_dir: Path, skip_obfuscate: bool = False):
         "restart.ps1",
         "install.sh",
         "install.ps1",
-        "delete_service.sh",
-        "delete_service.ps1",
-        "install_service.sh",
-        "install_service.ps1",
-        "install_postgresql.sh",
-        "install_postgresql.ps1",
         "stop_sidecar.sh",
         "stop_sidecar.ps1",
     ]

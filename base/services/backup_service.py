@@ -463,12 +463,8 @@ class BackupService:
         return deleted
 
     def _safe_extract_zip(self, zip_path: Path, extract_to: Path) -> None:
-        with zipfile.ZipFile(zip_path, "r") as zf:
-            for member in zf.namelist():
-                target = (extract_to / member).resolve()
-                if not str(target).startswith(str(extract_to.resolve())):
-                    raise ValueError(f"Chemin interdit détecté dans l'archive : {member}")
-            zf.extractall(extract_to)
+        from core.utils.zip_security import safe_extract_zip
+        safe_extract_zip(zip_path, extract_to)
 
     async def restore_backup(
         self,

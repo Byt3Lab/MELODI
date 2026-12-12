@@ -38,11 +38,14 @@ Inclus depuis layout_admin.html uniquement.
 
     {# ── Badge Mode Serveur Local & Statut Synchro ── #}
     {% if config is defined and config and config.SERVER_MODE == "local" %}
-    <div class="d-flex align-items-center gap-2 ms-1 me-auto flex-shrink-0">
-        <span class="ds-badge ds-badge-success ds-badge-dot d-inline-flex align-items-center gap-1 text-nowrap flex-shrink-0">
-            {{ t('base.local_server_pos', 'Serveur Local (POS)') }}
+    <div class="d-flex align-items-center gap-1 gap-sm-2 ms-1 me-2 flex-shrink-0" style="min-width: 0;">
+        <span class="ds-badge ds-badge-success ds-badge-pill d-inline-flex align-items-center gap-1 text-nowrap flex-shrink-0"
+            title="{{ t('base.local_server_pos', 'Serveur Local (POS)') }}">
+            <span aria-hidden="true" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:currentColor;"></span>
+            <span class="d-sm-none">POS</span>
+            <span class="d-none d-sm-inline">{{ t('base.local_server_pos', 'Serveur Local (POS)') }}</span>
         </span>
-        <button id="local-sync-btn" type="button" class="ds-badge ds-badge-neutral d-none d-md-inline-flex align-items-center gap-1 border-0 text-nowrap flex-shrink-0"
+        <button id="local-sync-btn" type="button" class="ds-badge ds-badge-neutral ds-badge-pill d-inline-flex align-items-center gap-1 border-0 text-nowrap flex-shrink-0"
             style="cursor: pointer;"
             title="{{ t('base.sync_now_title', 'Cliquer pour synchroniser maintenant') }}"
             data-label-synced="{{ t('base.sync_online', 'En ligne (Synchronisé)') }}"
@@ -50,8 +53,8 @@ Inclus depuis layout_admin.html uniquement.
             data-label-offline="{{ t('base.sync_offline', 'Hors-ligne') }}"
             data-label-syncing="{{ t('base.sync_in_progress', 'Synchronisation...') }}"
             data-label-error="{{ t('base.sync_error', 'Erreur de synchro') }}">
-            <span id="sync-dot" aria-hidden="true" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--ds-color-text-muted);"></span>
-            <span id="sync-text">{{ t('base.sync_checking', 'Vérification...') }}</span>
+            <span id="sync-dot" aria-hidden="true" style="display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--ds-color-text-muted);"></span>
+            <span id="sync-text" class="d-none d-md-inline">{{ t('base.sync_checking', 'Vérification...') }}</span>
         </button>
     </div>
     {% endif %}

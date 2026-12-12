@@ -557,12 +557,9 @@ Le projet MELODI dispose d'une série de scripts pour automatiser la gestion du 
 | :--- | :--- | :--- |
 | `dev.sh` | `dev.ps1` | Lance le serveur de développement via `python3 main.py`. |
 | `install.sh` | `install.ps1` | Crée l'environnement virtuel `venv` et installe les dépendances du fichier `requirements.txt`. |
-| `install_postgresql.sh` | `install_postgresql.ps1` | Installe et configure automatiquement une base de données PostgreSQL locale. |
 | `start.sh` | `start.ps1` | Démarre l'application en mode production (lance `scripts/start.py`). |
 | `stop.sh` | `stop.ps1` | Arrête proprement l'application en mode production (lance `scripts/stop.py`). |
 | `restart.sh` | `restart.ps1` | Redémarre l'application (lance `scripts/restart.py`). |
-| `install_service.sh` | `install_service.ps1` | Enregistre l'application en tant que service système d'arrière-plan (`systemd` ou Windows Service). |
-| `delete_service.sh` | `delete_service.ps1` | Désinstalle et supprime le service système de l'OS. |
 | `deploy.sh` | `deploy.ps1` | Exécute les routines de déploiement en production (lance `scripts/deploy.py`). |
 
 ### Logique d'Implémentation Python (`scripts/`)
@@ -573,9 +570,6 @@ Le projet MELODI dispose d'une série de scripts pour automatiser la gestion du 
 *   **`stop.py`** : Arrête proprement le serveur ou le service système de l'application selon l'OS (utilise `pkill` ou `taskkill` si le service n'est pas installé).
 *   **`restart.py`** : Redémarre proprement l'application ou son service.
 *   **`install_module_dependencies.py`** : Parcourt tous les modules complémentaires (dossier `modules/`) et installe leurs dépendances de manière isolée dans un sous-dossier `vendor/` propre à chaque module s'il contient un fichier `requirements.txt`.
-*   **`install_service.py`** : Crée et configure les fichiers nécessaires à l'enregistrement du service système (ex: fichier `.service` sur Linux).
-*   **`delete_service.py`** : Supprime la configuration et le fichier de service système de la machine.
-*   **`utils.py`** : Fonctions d'aide partagées (notamment pour tester l'état d'installation d'un service).
 
 ---
 

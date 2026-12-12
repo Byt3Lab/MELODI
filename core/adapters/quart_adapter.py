@@ -4,9 +4,26 @@ from .web_server_interface import WebServerInterface
 
 class QuartAdapter(WebServerInterface):
     def __init__(self):
+        import os
         self.app = Quart(__name__, template_folder='.')
         self.app.secret_key = ''  # Set a secret key for session management
         self.app.config['MAX_CONTENT_LENGTH'] = 512 * 1024 * 1024  # 512MB limit for uploads
+        # Hardened session cookie defaults
+        self.app.config['SESSION_COOKIE_HTTPONLY'] = True
+        self.app.config['SESSION_COOKIE_SAMESITE'] = os.environ.get('MELODI_COOKIE_SAMESITE', 'Lax')
+        if os.environ.get('MELODI_COOKIE_SECURE', '').strip().lower() in ('1', 'true', 'yes'):
+            self.app.config['SESSION_COOKIE_SECURE'] = True
+
+        @self.app.after_request
+        async def _apply_security_headers(response):
+            response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+            response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+            response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+            response.headers.setdefault('Permissions-Policy', 'geolocation=(), microphone=(), camera=()')
+            if os.environ.get('MELODI_ENV', '').strip().lower() == 'prod':
+                response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+            return response
+
         from core.adapters.json_provider import install_json_provider
         self.json_engine = install_json_provider(self.app)
         from core.utils.url import _url

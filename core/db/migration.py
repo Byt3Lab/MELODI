@@ -262,22 +262,134 @@ class Migration:
         
         return query
 
+    @staticmethod
+    def _split_sql_statements(sql_content: str) -> list[str]:
+        """Découpe un script SQL en instructions individuelles en respectant les chaînes, commentaires et blocs $$...$$."""
+        statements: list[str] = []
+        buf: list[str] = []
+        i = 0
+        n = len(sql_content)
+        in_single = False
+        in_double = False
+        in_line_comment = False
+        in_block_comment = False
+        dollar_tag: str | None = None
+
+        while i < n:
+            ch = sql_content[i]
+            nxt = sql_content[i + 1] if i + 1 < n else ""
+
+            if in_line_comment:
+                buf.append(ch)
+                if ch == "\n":
+                    in_line_comment = False
+                i += 1
+                continue
+
+            if in_block_comment:
+                buf.append(ch)
+                if ch == "*" and nxt == "/":
+                    buf.append(nxt)
+                    in_block_comment = False
+                    i += 2
+                    continue
+                i += 1
+                continue
+
+            if dollar_tag is not None:
+                if sql_content.startswith(dollar_tag, i):
+                    buf.append(dollar_tag)
+                    i += len(dollar_tag)
+                    dollar_tag = None
+                    continue
+                buf.append(ch)
+                i += 1
+                continue
+
+            if in_single:
+                buf.append(ch)
+                if ch == "'" and nxt == "'":
+                    buf.append(nxt)
+                    i += 2
+                    continue
+                if ch == "'":
+                    in_single = False
+                i += 1
+                continue
+
+            if in_double:
+                buf.append(ch)
+                if ch == '"' and nxt == '"':
+                    buf.append(nxt)
+                    i += 2
+                    continue
+                if ch == '"':
+                    in_double = False
+                i += 1
+                continue
+
+            if ch == "-" and nxt == "-":
+                in_line_comment = True
+                buf.append(ch)
+                buf.append(nxt)
+                i += 2
+                continue
+
+            if ch == "/" and nxt == "*":
+                in_block_comment = True
+                buf.append(ch)
+                buf.append(nxt)
+                i += 2
+                continue
+
+            if ch == "'":
+                in_single = True
+                buf.append(ch)
+                i += 1
+                continue
+
+            if ch == '"':
+                in_double = True
+                buf.append(ch)
+                i += 1
+                continue
+
+            if ch == "$":
+                tag_match = re.match(r"\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$", sql_content[i:])
+                if tag_match:
+                    dollar_tag = tag_match.group(0)
+                    buf.append(dollar_tag)
+                    i += len(dollar_tag)
+                    continue
+
+            if ch == ";":
+                stmt = "".join(buf).strip()
+                if stmt:
+                    statements.append(stmt)
+                buf = []
+                i += 1
+                continue
+
+            buf.append(ch)
+            i += 1
+
+        tail = "".join(buf).strip()
+        if tail:
+            statements.append(tail)
+        return statements
+
     async def _run_sql_migration(self, session, sql_file_path: str, migrations_dir: str, version: int):
-        """Lit et exécute le contenu d'un fichier SQL dans la session courante."""
+        """Lit et exécute le contenu d'un fichier SQL dans la session courante (compatible PostgreSQL asyncpg et SQLite)."""
         with open(sql_file_path, 'r', encoding='utf-8') as fh:
             sql_content = fh.read()
 
         sql_content = self._format_sql_query(sql_content, migrations_dir, version)
 
         if sql_content.strip():
-            # SQLite n'accepte qu'une seule instruction par appel execute()
-            db_provider = str(getattr(getattr(self.app, "config", None), "DB_PROVIDER", "postgresql") or "postgresql").lower()
-            if db_provider == "sqlite":
-                statements = [s.strip() for s in sql_content.split(";") if s.strip()]
-                for stmt in statements:
-                    await self.app.db.execute(query=stmt, session=session, query_type="write")
-            else:
-                await self.app.db.execute(query=sql_content, session=session, query_type="write")
+            # asyncpg (PostgreSQL) et aiosqlite (SQLite) refusent les multi-instructions dans un seul prepared statement
+            statements = self._split_sql_statements(sql_content)
+            for stmt in statements:
+                await self.app.db.execute(query=stmt, session=session, query_type="write")
 
     async def remove_tracking_migration_for_module(self, module_name: str):
         """Supprime l'entrée de suivi de migration pour un module désinstallé."""

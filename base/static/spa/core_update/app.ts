@@ -3,11 +3,22 @@ import { createApp } from '/static/base/melodiJS/index.js';
 import calculateSHA256 from '/static/base/utils/calculateSHA256.js';
 import PingSever from '/static/base/utils/ping_server.js';
 
+function compareSemver(a, b) {
+  const pa = String(a || '0').replace(/^v/i, '').split(/[.\-+]/).slice(0, 3).map((x) => parseInt(x, 10) || 0);
+  const pb = String(b || '0').replace(/^v/i, '').split(/[.\-+]/).slice(0, 3).map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+    if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+  }
+  return 0;
+}
+
 function startCoreUpdateApp() {
   const mountEl = document.getElementById('core-update-app');
   if (!mountEl) return;
 
   const currentVersion = mountEl.dataset.currentVersion || '0.1.0';
+  let rawSelectedFile = null;
   const targetPlatform = mountEl.dataset.targetPlatform || 'linux';
   const systemPlatform = mountEl.dataset.systemPlatform || 'Linux';
   const platformArch = mountEl.dataset.platformArch || 'x86_64';
@@ -22,7 +33,7 @@ function startCoreUpdateApp() {
         `[${new Date().toLocaleTimeString()}] Console de mise à jour initialisée (${isDocker ? 'Docker' : systemPlatform}).`,
       ];
       if (isDocker) {
-        initLogs.push('[INFO] Environnement Docker actif (plateform=docker).');
+        initLogs.push('[INFO] Environnement Docker actif (platform=docker).');
         initLogs.push('[VERROU] La mise à jour directe du Core via cette interface est désactivée.');
         initLogs.push('[ACTION] Utilisez MELODI Launcher pour mettre à jour MELODI et relancer le conteneur.');
       } else {
@@ -221,7 +232,7 @@ function startCoreUpdateApp() {
           if (rels.length > 0) {
             this.selectedReleaseVersion = rels[0].version;
             const latestVer = rels[0].version;
-            if (latestVer !== this.currentVersion) {
+            if (compareSemver(latestVer, this.currentVersion) > 0) {
               this.hubStatus = 'update_available';
               this.hubStatusTitle = `Mise à jour v${latestVer} disponible !`;
               this.hubStatusDesc = `Une nouvelle release compatible du Core MELODI est disponible sur le Hub.`;
@@ -340,11 +351,13 @@ function startCoreUpdateApp() {
           this.logMsg(`Fichier rejeté (${file.name}) : seule une archive .zip est acceptée.`, 'error');
           return;
         }
-        this.selectedFile = file;
+        rawSelectedFile = file;
+        this.selectedFile = { name: file.name, size: file.size };
         this.logMsg(`Archive sélectionnée : ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} Mo).`, 'info');
       },
 
       clearSelectedFile() {
+        rawSelectedFile = null;
         this.selectedFile = null;
         const input = document.getElementById('coreUpdateFileInput');
         if (input) input.value = '';
@@ -355,16 +368,16 @@ function startCoreUpdateApp() {
           this.logMsg('La mise à jour du Core est désactivée dans un conteneur Docker.', 'error');
           return;
         }
-        if (!this.selectedFile) {
+        if (!rawSelectedFile) {
           this.logMsg('Veuillez sélectionner une archive .zip avant de lancer la mise à jour.', 'error');
           return;
         }
 
         this.uploadingZip = true;
-        this.logMsg(`Initialisation du téléversement du Core (${this.selectedFile.name})...`, 'process');
+        this.logMsg(`Initialisation du téléversement du Core (${rawSelectedFile.name})...`, 'process');
 
         const formData = new FormData();
-        formData.append('file', this.selectedFile);
+        formData.append('file', rawSelectedFile);
         if (this.allowBackup) formData.append('allow_backup', 'true');
         if (this.allowUpgrade) formData.append('allow_upgrade', 'true');
 
@@ -372,7 +385,7 @@ function startCoreUpdateApp() {
         if (hash) {
           this.logMsg("Vérification de l'empreinte numérique SHA-256...", 'process');
           try {
-            const calculated = await calculateSHA256(this.selectedFile);
+            const calculated = await calculateSHA256(rawSelectedFile);
             if (calculated.toLowerCase() !== hash.toLowerCase()) {
               this.logMsg(`Hash SHA-256 invalide ! Calculé : ${calculated.substring(0, 16)}...`, 'error');
               this.uploadingZip = false;

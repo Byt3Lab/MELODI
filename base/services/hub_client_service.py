@@ -127,15 +127,35 @@ class HubClientService(Service):
 
     def resolve_url(self, hub_url: str, target_url: str) -> str:
         """
-        Resolves a target URL to absolute using hub_url if relative.
+        Resolves a target URL to absolute using hub_url if relative, with SSRF & credential-exfiltration guards.
         """
+        from urllib.parse import urlparse
+
         if not target_url:
             return ""
-        if target_url.startswith("http://") or target_url.startswith("https://"):
-            return target_url
-        if not target_url.startswith("/"):
-            target_url = "/" + target_url
-        return f"{hub_url}{target_url}"
+        raw = str(target_url).strip()
+        if "://" in raw:
+            resolved = raw
+        else:
+            if not raw.startswith("/"):
+                raw = "/" + raw
+            resolved = f"{hub_url.rstrip('/')}{raw}"
+
+        parsed = urlparse(resolved)
+        if parsed.scheme not in ("http", "https"):
+            raise ValueError(f"Schéma URL interdit pour le téléchargement Hub : {parsed.scheme}")
+
+        host = (parsed.hostname or "").lower()
+        blocked_hosts = {"169.254.169.254", "169.254.170.2", "metadata.google.internal", "fd00:ec2::254"}
+        if not host or host in blocked_hosts:
+            raise ValueError(f"Hôte interdit (protection SSRF) : {host}")
+
+        hub_parsed = urlparse((hub_url or "").strip())
+        if hub_parsed.netloc and parsed.netloc.lower() != hub_parsed.netloc.lower():
+            raise ValueError(
+                f"Origine de téléchargement non autorisée ({parsed.netloc}) : doit correspondre au Hub configuré ({hub_parsed.netloc})."
+            )
+        return resolved
 
     @staticmethod
     def get_system_platform_info() -> dict:

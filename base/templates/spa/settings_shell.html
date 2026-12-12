@@ -150,21 +150,30 @@
       </form>
     </div>
 
-    <div class="ds-card p-4 shadow-sm">
-      <h5 class="fw-bold mb-3">{{ t('settings.services_overview', 'Statut des Moteurs de Base') }}</h5>
-      <div class="row g-3">
-        <div class="col-md-6" v-for="srv in services" :key="srv.id">
-          <div class="stat-card h-100">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-              <span class="fw-bold">[[ srv.name ]]</span>
-              <span class="ds-badge ds-badge-success">[[ srv.status ]]</span>
+    <details class="ds-card p-3 p-md-4 shadow-sm" data-testid="general-engines-details">
+      <summary class="d-flex align-items-center justify-content-between gap-2 fw-semibold small text-muted" style="cursor: pointer; list-style: none;">
+        <span class="d-inline-flex align-items-center gap-2">
+          <img src="{{ _url('icons', {'name': 'code', 'fill': '#64748b'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;" />
+          <span>{{ t('settings.engines_summary', 'Détails techniques des moteurs système') }}</span>
+        </span>
+        <img src="{{ _url('icons', {'name': 'expand_more', 'fill': '#64748b'}) }}" alt="" aria-hidden="true" style="width: 18px; height: 18px;" />
+      </summary>
+      <div class="mt-3 pt-3 border-top">
+        <h5 class="fw-bold mb-3">{{ t('settings.services_overview', 'Statut des Moteurs de Base') }}</h5>
+        <div class="row g-3">
+          <div class="col-md-6" v-for="srv in services" :key="srv.id">
+            <div class="stat-card h-100">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="fw-bold">[[ srv.name ]]</span>
+                <span class="ds-badge ds-badge-success">[[ srv.status ]]</span>
+              </div>
+              <div class="text-muted small mb-1">Driver : <strong class="text-dark">[[ srv.driver ]]</strong></div>
+              <div class="text-muted small">[[ srv.description ]]</div>
             </div>
-            <div class="text-muted small mb-1">Driver : <strong class="text-dark">[[ srv.driver ]]</strong></div>
-            <div class="text-muted small">[[ srv.description ]]</div>
           </div>
         </div>
       </div>
-    </div>
+    </details>
   </div>
 </template>
 
@@ -1335,4 +1344,25 @@
   </div>
 </template>
 
+<script>
+  window.__MELODI_SETTINGS_I18N__ = {{ {
+    "page_title": t('settings.page_title', 'Paramètres du Système'),
+    "page_subtitle": t('settings.page_subtitle', 'Configurez l\'identité de votre organisation, le stockage et vos sites web. Les options techniques sont regroupées dans le sous-menu Développeur.'),
+    "general_nav_group": t('settings.general_nav_group', 'Paramètres généraux'),
+    "nav_overview": t('settings.nav_overview', "Vue d'ensemble"),
+    "nav_storage": t('settings.nav_storage', 'Stockage & Fichiers'),
+    "nav_websites": t('settings.nav_websites', 'Sites Web'),
+    "dev_section_title": t('settings.dev_section_title', 'Développeur'),
+    "dev_badge": t('settings.dev_badge', 'Avancé'),
+    "dev_warning_title": t('settings.dev_warning_title', 'Paramètres Développeur'),
+    "dev_warning_desc": t('settings.dev_warning_desc', "Ces options avancées concernent l'infrastructure, les performances et la sécurité technique. Modifiez-les avec précaution."),
+    "dev_back_general": t('settings.dev_back_general', 'Retour aux paramètres généraux'),
+    "nav_deployment": t('settings.nav_deployment', 'Déploiement & Scalabilité'),
+    "nav_workers": t('settings.nav_workers', 'Serveur ASGI & Workers'),
+    "nav_cache": t('settings.nav_cache', 'Performance & Cache'),
+    "nav_tasks": t('settings.nav_tasks', 'Tâches Asynchrones'),
+    "nav_auth": t('settings.nav_auth', 'Extensions & Auth'),
+    "nav_hub": t('settings.nav_hub', 'MELODI Hub & Télémétrie')
+  } | tojson }};
+</script>
 <script type="module" src="{{ _url('static', {'module': 'base', 'path': ['spa', 'settings', 'app.js']}) }}"></script>

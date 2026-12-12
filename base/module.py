@@ -1963,17 +1963,17 @@ class Base(ApplicationModule):
         # Dashboard item
         self.register_navigation(label="Tableau de bord", icon="name=dashboard&fill=white", url="/admin", priority=100)
         
-        # Gestion with Sub-menus
+        # Gestion with Sub-menus (essentiel pour utilisateurs non techniques)
         self.register_navigation(
             label="Gestion",
             icon="name=admin_panel_settings&fill=white",
             priority=90,
+            required_permission=["base.users:read", "base.modules:read", "base.settings:read"],
             children=[
-                {"label": "Tableau de bord", "icon": "name=dashboard&fill=white", "url": "/admin/base", "required_role": "admin"},
-                {"label": "Serveurs Locaux (POS)", "icon": "name=devices&fill=white", "url": "/admin/base/local-servers", "required_permission": "base.settings:write"},
+                {"label": "Tableau de bord", "icon": "name=dashboard&fill=white", "url": "/admin/base", "required_role": "admin", "required_permission": "base.settings:read"},
                 {"label": "Utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read", "children": [
                     {"label": "Tous les utilisateurs", "icon": "name=people&fill=white", "url": "/admin/base/users", "required_permission": "base.users:read"},
-                    {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users#/new", "required_permission": "base.users:write"},
+                    {"label": "Ajouter un utilisateur", "icon": "name=person_add&fill=white", "url": "/admin/base/users#/new", "required_permission": "base.users:create"},
                     {"label": "Rôles et permissions", "icon": "name=security&fill=white", "url": "/admin/base/users#/roles", "required_permission": "base.roles:read"},
                     {"label": "Sessions actives", "icon": "name=devices&fill=white", "url": "/admin/base/users#/sessions", "required_permission": "base.users:read"},
                     {"label": "Logs d'activité", "icon": "name=history&fill=white", "url": "/admin/base/users#/logs", "required_permission": "base.users:read"},
@@ -1983,33 +1983,35 @@ class Base(ApplicationModule):
                     {"label": "Ajouter un module", "icon": "name=add&fill=white", "url": "/admin/base/modules#/install", "required_permission": "base.modules:write"},
                     {"label": "Mises à jour modules", "icon": "name=system_update&fill=white", "url": "/admin/base/modules#/updates", "required_permission": "base.modules:write"},
                 ]},
-                {"label": "Paramètres globaux", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:read", "children": [
+                {"label": "Paramètres", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:read", "children": [
                     {"label": "Vue d'ensemble", "icon": "name=tune&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:read"},
+                    {"label": "Apparence & Thèmes", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:read"},
+                    {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/appearance#/languages", "required_permission": "base.settings:read"},
                     {"label": "Stockage & Fichiers", "icon": "name=folder_open&fill=white", "url": "/admin/base/settings#/storage", "required_permission": "base.settings:read"},
                     {"label": "Sites Web", "icon": "name=language&fill=white", "url": "/admin/base/settings#/websites", "required_permission": "base.settings:write"},
-                    {"label": "Sécurité & Auth", "icon": "name=security&fill=white", "url": "/admin/base/settings#/auth-extensions", "required_permission": "base.settings:write"},
-                    {"label": "Serveur ASGI & Workers", "icon": "name=dns&fill=white", "url": "/admin/base/settings#/server", "required_permission": "base.settings:write"},
-                    {"label": "Performances & Cache", "icon": "name=speed&fill=white", "url": "/admin/base/settings#/cache", "required_permission": "base.settings:write"},
-                    {"label": "Tâches planifiées", "icon": "name=schedule&fill=white", "url": "/admin/base/settings#/tasks", "required_permission": "base.settings:write"},
-                    {"label": "Thèmes & Apparence", "icon": "name=palette&fill=white", "url": "/admin/base/appearance", "required_permission": "base.settings:read"},
-                    {"label": "Langues & Traductions", "icon": "name=language&fill=white", "url": "/admin/base/appearance#/languages", "required_permission": "base.settings:read"},
                 ]},
-                {"label": "Mise à jour de l'application", "icon": "name=update&fill=white", "url": "/admin/base/update", "required_permission": "base.settings:write"}
+                {"label": "Serveurs Locaux (POS)", "icon": "name=devices&fill=white", "url": "/admin/base/local-servers", "required_permission": "base.settings:write"},
             ]
         )
-        
-        # System with Permissions and Sub-menus
+
+        # Développeur (sous-menu technique replié par défaut)
         self.register_navigation(
-            label="Système",
-            icon="name=settings_applications&fill=white",
+            label="Développeur",
+            icon="name=code&fill=white",
             priority=40,
             required_permission=["base.settings:read", "base.users:read"],
             children=[
-                {"label": "Paramètres", "icon": "name=settings&fill=white", "url": "/admin/base/settings", "required_permission": "base.settings:read"},
                 {"label": "État du serveur", "icon": "name=monitor_heart&fill=white", "url": "/admin/base/system-status", "required_permission": "base.settings:read"},
                 {"label": "Suivi des bugs", "icon": "name=bug_report&fill=white", "url": "/admin/base/errors", "required_permission": "base.settings:read"},
-                {"label": "Journaux", "icon": "name=list_alt&fill=white", "url": "/admin/base/users#/logs", "required_permission": "base.users:read"},
-                {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system", "required_permission": "base.settings:read"}
+                {"label": "Journaux d'activité", "icon": "name=list_alt&fill=white", "url": "/admin/base/users#/logs", "required_permission": "base.users:read"},
+                {"label": "Mise à jour de l'application", "icon": "name=system_update&fill=white", "url": "/admin/base/update", "required_permission": "base.settings:write"},
+                {"label": "MELODI Hub & Télémétrie", "icon": "name=hub&fill=white", "url": "/admin/base/settings/hub", "required_permission": "base.settings:write"},
+                {"label": "Déploiement & Scalabilité", "icon": "name=cloud_done&fill=white", "url": "/admin/base/settings#/deployment", "required_permission": "base.settings:write"},
+                {"label": "Serveur ASGI & Workers", "icon": "name=dns&fill=white", "url": "/admin/base/settings#/server", "required_permission": "base.settings:write"},
+                {"label": "Performances & Cache", "icon": "name=speed&fill=white", "url": "/admin/base/settings#/cache", "required_permission": "base.settings:write"},
+                {"label": "Tâches asynchrones", "icon": "name=schedule&fill=white", "url": "/admin/base/settings#/tasks", "required_permission": "base.settings:write"},
+                {"label": "Extensions & Auth", "icon": "name=security&fill=white", "url": "/admin/base/settings#/auth-extensions", "required_permission": "base.settings:write"},
+                {"label": "Design System", "icon": "name=palette&fill=white", "url": "/admin/design-system", "required_permission": "base.settings:read"},
             ]
         )
 
@@ -2084,11 +2086,14 @@ class Base(ApplicationModule):
             org_logo_url = ctx.get("org_logo_path") or "/static/base/melodi.png"
             org_favicon_url = ctx.get("org_favicon_url") or "/static/base/icon.png"
 
+            from core.utils import _url
+
             templates_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
             env = jinja2.Environment(
                 loader=jinja2.FileSystemLoader(templates_dir),
                 autoescape=jinja2.select_autoescape(["html", "xml"]),
             )
+            env.globals["_url"] = _url
             template = env.get_template("maintenance.html")
             html = template.render(
                 t=lambda key, default=None: self.t(key, default=default, lang=lang),

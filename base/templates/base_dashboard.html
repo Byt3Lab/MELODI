@@ -2,57 +2,12 @@
   <div class="ds-page-header mb-4">
     <div class="ds-page-header-title-box">
       <h1 class="ds-page-header-title mb-1">{{ t('dashboard.base_admin_title', 'Administration du Système') }}</h1>
-      <p class="ds-page-header-subtitle mb-0">{{ t('dashboard.base_admin_subtitle', 'Accès rapide aux modules, mises à jour, utilisateurs, paramètres et supervision de votre instance MELODI.') }}</p>
-    </div>
-    <div class="ds-page-header-actions ds-scroll-x">
-      <a href="/admin/base/update" class="ds-btn ds-btn-primary ds-btn-sm flex-shrink-0 d-inline-flex align-items-center gap-1 text-decoration-none">
-        <img src="{{ _url('icons', {'name': 'system_update_alt', 'fill': 'white'}) }}" alt="" aria-hidden="true" style="width: 15px; height: 15px;">
-        <span>{{ t('dashboard.core_update_btn', 'Mise à jour Core') }}</span>
-      </a>
-      <a href="/admin/base/system-status" class="ds-btn ds-btn-outline ds-btn-sm flex-shrink-0 d-inline-flex align-items-center gap-1 text-decoration-none">
-        <img src="{{ _url('icons', {'name': 'monitor_heart'}) }}" alt="" aria-hidden="true" style="width: 15px; height: 15px;">
-        <span>{{ t('dashboard.server_status_btn', 'État du serveur') }}</span>
-      </a>
+      <p class="ds-page-header-subtitle mb-0">{{ t('dashboard.base_admin_subtitle', 'Accès rapide aux utilisateurs, modules, apparence et paramètres essentiels de votre instance MELODI.') }}</p>
     </div>
   </div>
 
+  <!-- Administration essentielle (utilisateurs non techniques) -->
   <div class="row g-3">
-    <div class="col-12 col-sm-6 col-xl-4">
-      <a href="/admin/base/modules" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
-        <div class="d-flex align-items-start gap-3">
-          <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
-            <img src="{{ _url('icons', {'name': 'extension', 'fill': '#4f46e5'}) }}" alt="" style="width: 22px; height: 22px;">
-          </div>
-          <div class="min-w-0">
-            <h2 class="h6 fw-bold mb-1">{{ t('dashboard.modules_management', 'Gestion des modules') }}</h2>
-            <p class="text-muted small mb-0">{{ t('dashboard.modules_management_desc', 'Activez, désactivez, installez ou mettez à jour vos modules métiers et dépendances.') }}</p>
-          </div>
-        </div>
-        <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
-          <span>{{ t('common.open', 'Ouvrir') }}</span>
-          <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
-        </div>
-      </a>
-    </div>
-
-    <div class="col-12 col-sm-6 col-xl-4">
-      <a href="/admin/base/update" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
-        <div class="d-flex align-items-start gap-3">
-          <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
-            <img src="{{ _url('icons', {'name': 'system_update', 'fill': '#0284c7'}) }}" alt="" style="width: 22px; height: 22px;">
-          </div>
-          <div class="min-w-0">
-            <h2 class="h6 fw-bold mb-1">{{ t('dashboard.core_update_card', 'Mises à jour Core & Hub') }}</h2>
-            <p class="text-muted small mb-0">{{ t('dashboard.core_update_card_desc', 'Configurez le serveur Hub et déployez les mises à jour du noyau MELODI.') }}</p>
-          </div>
-        </div>
-        <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
-          <span>{{ t('common.open', 'Ouvrir') }}</span>
-          <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
-        </div>
-      </a>
-    </div>
-
     <div class="col-12 col-sm-6 col-xl-4">
       <a href="/admin/base/users" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
         <div class="d-flex align-items-start gap-3">
@@ -72,14 +27,32 @@
     </div>
 
     <div class="col-12 col-sm-6 col-xl-4">
+      <a href="/admin/base/modules" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
+        <div class="d-flex align-items-start gap-3">
+          <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
+            <img src="{{ _url('icons', {'name': 'extension', 'fill': '#4f46e5'}) }}" alt="" style="width: 22px; height: 22px;">
+          </div>
+          <div class="min-w-0">
+            <h2 class="h6 fw-bold mb-1">{{ t('dashboard.modules_management', 'Gestion des modules') }}</h2>
+            <p class="text-muted small mb-0">{{ t('dashboard.modules_management_desc', 'Activez, désactivez, installez ou mettez à jour vos modules métiers et dépendances.') }}</p>
+          </div>
+        </div>
+        <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
+          <span>{{ t('common.open', 'Ouvrir') }}</span>
+          <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
+        </div>
+      </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4">
       <a href="/admin/base/settings" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
         <div class="d-flex align-items-start gap-3">
           <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
             <img src="{{ _url('icons', {'name': 'settings', 'fill': '#d97706'}) }}" alt="" style="width: 22px; height: 22px;">
           </div>
           <div class="min-w-0">
-            <h2 class="h6 fw-bold mb-1">{{ t('dashboard.settings_management', 'Paramètres système') }}</h2>
-            <p class="text-muted small mb-0">{{ t('dashboard.settings_management_desc', 'Organisation, sites web, cache, tâches asynchrones et workers serveur.') }}</p>
+            <h2 class="h6 fw-bold mb-1">{{ t('dashboard.settings_management', 'Paramètres généraux') }}</h2>
+            <p class="text-muted small mb-0">{{ t('dashboard.settings_management_desc', 'Nom de l\'organisation, logo, fuseau horaire, sites web et stockage.') }}</p>
           </div>
         </div>
         <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
@@ -108,14 +81,14 @@
     </div>
 
     <div class="col-12 col-sm-6 col-xl-4">
-      <a href="/admin/base/system-status" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
+      <a href="/admin/base/settings/widgets" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
         <div class="d-flex align-items-start gap-3">
           <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
-            <img src="{{ _url('icons', {'name': 'monitor_heart', 'fill': '#e11d48'}) }}" alt="" style="width: 22px; height: 22px;">
+            <img src="{{ _url('icons', {'name': 'widgets', 'fill': '#6366f1'}) }}" alt="" style="width: 22px; height: 22px;">
           </div>
           <div class="min-w-0">
-            <h2 class="h6 fw-bold mb-1">{{ t('dashboard.server_status_card', 'État du Serveur') }}</h2>
-            <p class="text-muted small mb-0">{{ t('dashboard.server_status_card_desc', 'Supervisez en temps réel CPU, RAM, stockage disque, réseau et PostgreSQL.') }}</p>
+            <h2 class="h6 fw-bold mb-1">{{ t('dashboard.widgets_management', 'Gestion des widgets') }}</h2>
+            <p class="text-muted small mb-0">{{ t('dashboard.widgets_management_desc', 'Choisissez les widgets affichés sur votre tableau de bord principal.') }}</p>
           </div>
         </div>
         <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
@@ -142,41 +115,161 @@
         </div>
       </a>
     </div>
-
-    <div class="col-12 col-sm-6 col-xl-4">
-      <a href="/admin/base/settings/widgets" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
-        <div class="d-flex align-items-start gap-3">
-          <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
-            <img src="{{ _url('icons', {'name': 'widgets', 'fill': '#6366f1'}) }}" alt="" style="width: 22px; height: 22px;">
-          </div>
-          <div class="min-w-0">
-            <h2 class="h6 fw-bold mb-1">{{ t('dashboard.widgets_management', 'Gestion des widgets') }}</h2>
-            <p class="text-muted small mb-0">{{ t('dashboard.widgets_management_desc', 'Choisissez les widgets affichés sur votre tableau de bord principal.') }}</p>
-          </div>
-        </div>
-        <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
-          <span>{{ t('common.open', 'Ouvrir') }}</span>
-          <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
-        </div>
-      </a>
-    </div>
-
-    <div class="col-12 col-sm-6 col-xl-4">
-      <a href="/admin/base/users#/logs" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
-        <div class="d-flex align-items-start gap-3">
-          <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
-            <img src="{{ _url('icons', {'name': 'list_alt', 'fill': '#475569'}) }}" alt="" style="width: 22px; height: 22px;">
-          </div>
-          <div class="min-w-0">
-            <h2 class="h6 fw-bold mb-1">{{ t('dashboard.logs_management', 'Gestion des journaux') }}</h2>
-            <p class="text-muted small mb-0">{{ t('dashboard.logs_management_desc', 'Consultez l\'historique des connexions et des actions d\'administration.') }}</p>
-          </div>
-        </div>
-        <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
-          <span>{{ t('common.open', 'Ouvrir') }}</span>
-          <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
-        </div>
-      </a>
-    </div>
   </div>
+
+  <!-- Sous-menu Développeur (replié par défaut) -->
+  <details class="ds-card p-3 p-md-4 mt-4" id="admin-developer-tools" data-testid="admin-developer-section">
+    <summary class="d-flex align-items-center justify-content-between gap-3" style="cursor: pointer; list-style: none;">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
+          <img src="{{ _url('icons', {'name': 'code', 'fill': '#475569'}) }}" alt="" style="width: 22px; height: 22px;">
+        </div>
+        <div class="min-w-0">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h2 class="h6 fw-bold mb-0">{{ t('dashboard.dev_section_title', 'Outils Développeur & Avancés') }}</h2>
+            <span class="ds-badge ds-badge-warning">{{ t('dashboard.dev_badge', 'Technique') }}</span>
+          </div>
+          <p class="text-muted small mb-0 mt-1">{{ t('dashboard.dev_section_subtitle', 'Supervision serveur, mises à jour noyau, cache, workers, suivi des bugs et journaux.') }}</p>
+        </div>
+      </div>
+      <img src="{{ _url('icons', {'name': 'expand_more', 'fill': '#64748b'}) }}" alt="" aria-hidden="true" class="flex-shrink-0" style="width: 20px; height: 20px;">
+    </summary>
+
+    <div class="mt-3 pt-3 border-top">
+      <div class="ds-alert ds-alert-warning mb-3 d-flex align-items-start gap-2" role="note">
+        <img src="{{ _url('icons', {'name': 'warning', 'fill': '#b45309'}) }}" alt="" aria-hidden="true" class="flex-shrink-0" style="width: 18px; height: 18px; margin-top: 2px;">
+        <div class="small">
+          {{ t('dashboard.dev_warning', 'Zone réservée aux administrateurs techniques et développeurs. Une mauvaise configuration peut impacter la disponibilité de l\'application.') }}
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-12 col-sm-6 col-xl-4">
+          <a href="/admin/base/system-status" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
+            <div class="d-flex align-items-start gap-3">
+              <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
+                <img src="{{ _url('icons', {'name': 'monitor_heart', 'fill': '#e11d48'}) }}" alt="" style="width: 22px; height: 22px;">
+              </div>
+              <div class="min-w-0">
+                <h3 class="h6 fw-bold mb-1">{{ t('dashboard.server_status_card', 'État du Serveur') }}</h3>
+                <p class="text-muted small mb-0">{{ t('dashboard.server_status_card_desc', 'Supervisez en temps réel CPU, RAM, stockage disque, réseau et PostgreSQL.') }}</p>
+              </div>
+            </div>
+            <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
+              <span>{{ t('common.open', 'Ouvrir') }}</span>
+              <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
+            </div>
+          </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+          <a href="/admin/base/update" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
+            <div class="d-flex align-items-start gap-3">
+              <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
+                <img src="{{ _url('icons', {'name': 'system_update', 'fill': '#0284c7'}) }}" alt="" style="width: 22px; height: 22px;">
+              </div>
+              <div class="min-w-0">
+                <h3 class="h6 fw-bold mb-1">{{ t('dashboard.core_update_card', 'Mises à jour Core & Hub') }}</h3>
+                <p class="text-muted small mb-0">{{ t('dashboard.core_update_card_desc', 'Configurez le serveur Hub et déployez les mises à jour du noyau MELODI.') }}</p>
+              </div>
+            </div>
+            <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
+              <span>{{ t('common.open', 'Ouvrir') }}</span>
+              <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
+            </div>
+          </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+          <a href="/admin/base/settings#/deployment" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
+            <div class="d-flex align-items-start gap-3">
+              <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
+                <img src="{{ _url('icons', {'name': 'cloud_done', 'fill': '#0ea5e9'}) }}" alt="" style="width: 22px; height: 22px;">
+              </div>
+              <div class="min-w-0">
+                <h3 class="h6 fw-bold mb-1">{{ t('dashboard.infra_card', 'Infrastructure, Cache & Workers') }}</h3>
+                <p class="text-muted small mb-0">{{ t('dashboard.infra_card_desc', 'Mode de déploiement, workers ASGI, moteur de cache Redis, tâches asynchrones et hooks d\'auth.') }}</p>
+              </div>
+            </div>
+            <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
+              <span>{{ t('common.open', 'Ouvrir') }}</span>
+              <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
+            </div>
+          </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+          <a href="/admin/base/errors" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
+            <div class="d-flex align-items-start gap-3">
+              <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
+                <img src="{{ _url('icons', {'name': 'bug_report', 'fill': '#dc2626'}) }}" alt="" style="width: 22px; height: 22px;">
+              </div>
+              <div class="min-w-0">
+                <h3 class="h6 fw-bold mb-1">{{ t('dashboard.errors_card', 'Suivi des bugs') }}</h3>
+                <p class="text-muted small mb-0">{{ t('dashboard.errors_card_desc', 'Consultez les erreurs techniques capturées et leur synchronisation avec MELODI Hub.') }}</p>
+              </div>
+            </div>
+            <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
+              <span>{{ t('common.open', 'Ouvrir') }}</span>
+              <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
+            </div>
+          </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+          <a href="/admin/base/users#/logs" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
+            <div class="d-flex align-items-start gap-3">
+              <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
+                <img src="{{ _url('icons', {'name': 'list_alt', 'fill': '#475569'}) }}" alt="" style="width: 22px; height: 22px;">
+              </div>
+              <div class="min-w-0">
+                <h3 class="h6 fw-bold mb-1">{{ t('dashboard.logs_management', 'Gestion des journaux') }}</h3>
+                <p class="text-muted small mb-0">{{ t('dashboard.logs_management_desc', 'Consultez l\'historique des connexions et des actions d\'administration.') }}</p>
+              </div>
+            </div>
+            <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
+              <span>{{ t('common.open', 'Ouvrir') }}</span>
+              <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
+            </div>
+          </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+          <a href="/admin/base/settings/hub" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
+            <div class="d-flex align-items-start gap-3">
+              <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
+                <img src="{{ _url('icons', {'name': 'hub', 'fill': '#0284c7'}) }}" alt="" style="width: 22px; height: 22px;">
+              </div>
+              <div class="min-w-0">
+                <h3 class="h6 fw-bold mb-1">{{ t('dashboard.hub_card', 'MELODI Hub & Télémétrie') }}</h3>
+                <p class="text-muted small mb-0">{{ t('dashboard.hub_card_desc', 'Paramétrez la connexion au serveur Hub et la remontée de télémétrie.') }}</p>
+              </div>
+            </div>
+            <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
+              <span>{{ t('common.open', 'Ouvrir') }}</span>
+              <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
+            </div>
+          </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+          <a href="/admin/design-system" class="ds-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-reset">
+            <div class="d-flex align-items-start gap-3">
+              <div class="ds-stat-icon-wrapper flex-shrink-0" aria-hidden="true">
+                <img src="{{ _url('icons', {'name': 'palette', 'fill': '#64748b'}) }}" alt="" style="width: 22px; height: 22px;">
+              </div>
+              <div class="min-w-0">
+                <h3 class="h6 fw-bold mb-1">{{ t('dashboard.design_system_card', 'Design System') }}</h3>
+                <p class="text-muted small mb-0">{{ t('dashboard.design_system_card_desc', 'Catalogue des composants UI, tokens CSS et guides visuels MELODI.') }}</p>
+              </div>
+            </div>
+            <div class="d-flex align-items-center justify-content-end gap-1 mt-3 pt-2 border-top small fw-semibold text-primary">
+              <span>{{ t('common.open', 'Ouvrir') }}</span>
+              <img src="{{ _url('icons', {'name': 'chevron_right', 'fill': '#0284c7'}) }}" alt="" aria-hidden="true" style="width: 16px; height: 16px;">
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </details>
 </div>

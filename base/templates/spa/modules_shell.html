@@ -1444,11 +1444,14 @@
           <div class="ds-card p-3 h-100 d-flex flex-column justify-content-between shadow-sm">
             <div>
               <div class="d-flex align-items-start gap-3 mb-2">
-                <img :src="m.icon" alt="" style="width: 42px; height: 42px; border-radius: 10px; object-fit: contain; flex-shrink: 0;" class="p-1 border bg-light">
+                <img :src="m.icon" alt="" :style="m.logo_path ? 'width: 42px; height: 42px; border-radius: 10px; object-fit: cover; flex-shrink: 0;' : 'width: 42px; height: 42px; border-radius: 10px; object-fit: contain; flex-shrink: 0; padding: 4px;'" class="border bg-light">
                 <div class="flex-grow-1 min-w-0">
                   <h6 class="fw-bold mb-0 text-truncate" :title="m.name">[[ m.name ]]</h6>
                   <div class="small text-muted font-monospace text-truncate">@[[ m.slug ]]</div>
-                  <div class="small text-muted mt-1">Par <strong>[[ m.author ]]</strong></div>
+                  <div class="small text-muted mt-1 d-flex align-items-center gap-1">
+                    <img v-if="m.publisher_logo" :src="m.publisher_logo" alt="" style="width: 16px; height: 16px; border-radius: 4px; object-fit: cover; flex-shrink: 0;" class="border">
+                    <span class="text-truncate">Par <strong>[[ m.author ]]</strong></span>
+                  </div>
                 </div>
                 <span class="badge bg-light text-dark border flex-shrink-0">v[[ m.version ]]</span>
               </div>
@@ -1499,11 +1502,14 @@
           <div class="modal-content ds-card p-3 p-md-4 border shadow-lg">
             <div class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-3 mb-3">
               <div class="d-flex align-items-center gap-3 min-w-0">
-                <img :src="detailModule.icon" alt="" style="width: 44px; height: 44px; border-radius: 10px; object-fit: contain; flex-shrink: 0;" class="p-1 border bg-light" />
+                <img :src="detailModule.icon" alt="" :style="detailModule.logo_path ? 'width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex-shrink: 0;' : 'width: 44px; height: 44px; border-radius: 10px; object-fit: contain; flex-shrink: 0; padding: 4px;'" class="border bg-light" />
                 <div class="min-w-0">
                   <h5 class="fw-bold mb-0 text-truncate">[[ detailModule.name ]]</h5>
-                  <div class="small text-muted">
-                    <span class="font-monospace">@[[ detailModule.slug ]]</span> · Par <strong>[[ detailModule.author ]]</strong>
+                  <div class="small text-muted d-flex align-items-center gap-1 flex-wrap">
+                    <span class="font-monospace">@[[ detailModule.slug ]]</span>
+                    <span>·</span>
+                    <img v-if="detailModule.publisher_logo" :src="detailModule.publisher_logo" alt="" style="width: 16px; height: 16px; border-radius: 4px; object-fit: cover;" class="border" />
+                    <span>Par <strong>[[ detailModule.author ]]</strong></span>
                   </div>
                 </div>
               </div>
