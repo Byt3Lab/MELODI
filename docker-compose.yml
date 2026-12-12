@@ -1,6 +1,6 @@
 services:
   melodi:
-    image: byt3lab/melodi:1.0.0
+    image: melodi/erp:0.1.0
     build:
       context: .
       dockerfile: Dockerfile
